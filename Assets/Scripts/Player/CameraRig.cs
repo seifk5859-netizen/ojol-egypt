@@ -33,7 +33,7 @@ namespace OjolEgypt.Player {
   float hoodYaw, hoodPitch;             // look-around offsets, decay to centre
   Vector3 pivotSm; bool pivotInit;
   // phase 12: 0.35s pose blend on mode switch (no hard cut between views)
-  Vector3 blendPos; Quaternion blendRot; float blendT=1f;
+  Vector3 blendOffset; Quaternion blendRot; float blendT=1f; // offset from pivot, so the blend tracks a moving bike
   readonly RaycastHit[] hits = new RaycastHit[16];
 
   // per-mode framing: distance, default pitch, base FOV, follow stiffness
@@ -61,9 +61,9 @@ namespace OjolEgypt.Player {
   }
   public void SetMode(CameraMode m) {
     if (m == Mode) return;
-    if (EnsureCam()) { blendPos = camT.position; blendRot = camT.rotation;
-      blendT = 0f; }
-    Mode = m; hoodYaw = hoodPitch = 0f; frac = 1f;
+    if (EnsureCam()) { blendOffset = camT.position - pivotSm;
+      blendRot = camT.rotation; blendT = 0f; }
+    Mode = m; hoodYaw = hoodPitch = 0f; // keep frac: ease out, never clip
     Frame(m, out _, out float dp, out _, out _);
     if (m != CameraMode.Cinematic) pitch = dp; // cinematic keeps its sway
     OnModeChanged?.Invoke(m);
@@ -74,7 +74,9 @@ namespace OjolEgypt.Player {
   // Drag orbit. Sensitivity is applied by the caller (settings slider).
   public void AddOrbit(float dYaw, float dPitch) {
     manualTimer = 2.5f;
-    if (Mode == CameraMode.Hood || Mode == CameraMode.FirstPerson) {
+    bool fpActive = (Mode == CameraMode.Hood || Mode == CameraMode.FirstPerson)
+                    && (!player || player.Riding);
+    if (fpActive) {
       hoodYaw = Mathf.Clamp(hoodYaw + dYaw, -65f, 65f);
       hoodPitch = Mathf.Clamp(hoodPitch + dPitch, -28f, 32f);
     } else {
@@ -83,12 +85,13 @@ namespace OjolEgypt.Player {
                           Mode == CameraMode.Top ? 85f : 58f);
     }
   }
-  public void Zoom(float steps) => // scroll wheel, chase/cinematic only
+  public void Zoom(float steps) => // scroll wheel, orbit modes (not hood/FP)
     distScale = Mathf.Clamp(distScale - steps * 0.12f, 0.65f, 1.45f);
   public void AddShake(float amount) =>
     shake = Mathf.Min(0.6f, shake + amount);
-  public void Snap() { if (target) { pivotSm = target.position;
-    pivotInit = true; yaw = target.eulerAngles.y; } }
+  public void Snap() { frac = 1f; blendT = 1f; manualTimer = 0f;
+    if (target) { pivotSm = target.position;
+      pivotInit = true; yaw = target.eulerAngles.y; } }
 
   static float Damp(float cur, float target, float rate, float dt) =>
     Mathf.Lerp(cur, target, 1f - Mathf.Exp(-rate * dt));
@@ -108,11 +111,11 @@ namespace OjolEgypt.Player {
 
     // ---- heading follow ---------------------------------------------------
     if (Mode == CameraMode.Cinematic) {
-      if (manualTimer <= 0f) yaw += dt * 7f;              // slow auto-orbit
-      pitch = 15f + Mathf.Sin(Time.time * 0.16f) * 7f;    // gentle sway
+      if (manualTimer <= 0f) { yaw += dt * 7f;            // slow auto-orbit
+        pitch = 15f + Mathf.Sin(Time.time * 0.16f) * 7f; } // gentle sway
       dist *= 1f + Mathf.Sin(Time.time * 0.09f) * 0.16f;
-    } else if (manualTimer <= 0f && Mode != CameraMode.Hood
-               && Mode != CameraMode.FirstPerson) {
+    } else if (manualTimer <= 0f && !(riding && (Mode == CameraMode.Hood
+               || Mode == CameraMode.FirstPerson))) {
       // ease back behind the direction of travel; stiffer at speed so fast
       // corners don't leave the camera staring at a wall, looser at a crawl
       // so low-speed manoeuvring doesn't swing the view around.
@@ -136,24 +139,28 @@ namespace OjolEgypt.Player {
                                   Mathf.Max(0f, Vector3.Distance(pivotSm, pivotTarget) - 1.6f));
 
     Vector3 lookTarget;
-    if ((Mode == CameraMode.Hood || Mode == CameraMode.FirstPerson) && bike) {
+    if ((Mode == CameraMode.Hood || Mode == CameraMode.FirstPerson) && bike && riding) {
       // Hood: low over the cowl, bars fill the frame bottom, little roll.
       // FirstPerson: rider's eyes, full lean roll, look-around offsets.
       Vector3 eye = Mode == CameraMode.Hood
         ? bike.transform.TransformPoint(new Vector3(0f, 1.02f, 0.62f))
         : bike.transform.TransformPoint(new Vector3(0.14f, 1.60f, 0.08f));
       camT.position = Vector3.Lerp(camT.position, eye,
-                                    1f - Mathf.Exp(-34f * dt));
+                                    1f - Mathf.Exp(-45f * dt)); // near-rigid: no swim/clip into bars
       float roll = bike.LeanDegrees *
                    (Mode == CameraMode.Hood ? 0.18f : 0.55f);
       camT.rotation = bike.transform.rotation *
         Quaternion.Euler(defPitch + hoodPitch, hoodYaw, roll);
       lookTarget = camT.position + camT.forward * 10f;
     } else {
-      float d = dist * distScale;
-      Vector3 offset = Mode == CameraMode.Top
-        ? Quaternion.Euler(0f, yaw, 0f) * new Vector3(0f, d, -d * 0.32f)
-        : Quaternion.Euler(pitch, yaw, 0f) * new Vector3(0f, 0f, -d);
+      // hood/FP on foot: dist is 0 in the frame table, use a close chase
+      float d = (dist > 0f ? dist : 4.6f) * distScale;
+      float usePitch = Mode == CameraMode.Top ? pitch
+        : dist > 0f ? pitch : 14f;
+      // Top uses pitch too (drag used to do nothing there); at the 72-degree
+      // default this matches the old fixed offset.
+      Vector3 offset = Quaternion.Euler(usePitch, yaw, 0f) *
+                       new Vector3(0f, 0f, Mode == CameraMode.Top ? -d * 1.05f : -d);
       Vector3 desired = pivotSm + offset;
       Vector3 pos = desired;
       if (Mode != CameraMode.Top) pos = Collide(pivotSm, desired, dt);
@@ -162,7 +169,8 @@ namespace OjolEgypt.Player {
       // look slightly ahead of travel so corners open up early
       Vector3 vel = riding && bike ? bike.Velocity : Vector3.zero;
       Vector3 ahead = Vector3.ClampMagnitude(
-        new Vector3(vel.x, 0f, vel.z) * 0.32f, 3.2f);
+        new Vector3(vel.x, 0f, vel.z) * 0.32f, 3.2f) *
+        (manualTimer > 0f ? 0.3f : 1f);
       lookTarget = pivotSm + Vector3.up * 0.25f +
                    (Mode == CameraMode.Top
                      ? Quaternion.Euler(0f, yaw, 0f) * Vector3.forward * 5f
@@ -171,14 +179,15 @@ namespace OjolEgypt.Player {
     }
 
     // ---- speed FOV + impact shake ----------------------------------------
-    float fovTarget = baseFov + Mathf.Clamp01(speedKmh / 115f) *
+    float fwdKmh = riding && bike ? Mathf.Max(0f, bike.ForwardSpeedKmh) : 0f;
+    float fovTarget = baseFov + Mathf.Clamp01(fwdKmh / 115f) *
                       (Mode == CameraMode.Hood || Mode == CameraMode.FirstPerson
                          ? 11f : 14f);
     cam.fieldOfView = Damp(cam.fieldOfView, fovTarget, 3.2f, dt);
     if (blendT < 1f) { // ease from the previous pose into the new mode
       blendT = Mathf.Min(1f, blendT + dt / 0.35f);
       float e = blendT * blendT * (3f - 2f * blendT);
-      camT.position = Vector3.Lerp(blendPos, camT.position, e);
+      camT.position = Vector3.Lerp(pivotSm + blendOffset, camT.position, e);
       camT.rotation = Quaternion.Slerp(blendRot, camT.rotation, e);
     }
     if (shake > 0.001f) {
@@ -208,12 +217,16 @@ namespace OjolEgypt.Player {
         if (bike && (t == bike.transform || t.IsChildOf(bike.transform))) continue;
         if (t.GetComponentInParent<TrafficAI>() ||
             t.GetComponentInParent<PedestrianAI>()) continue;
+        // the street/ground plane is not a wall: the y-clamp below handles
+        // it, and treating it as one collapsed the boom on every slope
+        if (hits[i].normal.y > 0.65f && hits[i].point.y < pivot.y - 0.8f)
+          continue;
         targetFrac = Mathf.Min(targetFrac,
                                Mathf.Clamp01(hits[i].distance / dist));
       }
     }
     targetFrac = Mathf.Max(targetFrac, 0.10f); // never collapse into the head
-    float rate = targetFrac < frac ? 22f : 3.5f;
+    float rate = targetFrac < frac ? Mathf.Max(22f, (frac - targetFrac) * 45f) : 3.5f;
     frac = Mathf.MoveTowards(frac, targetFrac, rate * dt);
     return pivot + delta * frac;
   }

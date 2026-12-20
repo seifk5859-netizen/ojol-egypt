@@ -30,12 +30,14 @@ namespace OjolEgypt.Player {
   readonly Dictionary<Transform,Part> byTransform=new Dictionary<Transform,Part>();
   // on-foot procedural limbs
   Transform shoulderL,shoulderR,elbowL,elbowR,hipL,hipR,kneeL,kneeR,footHead,footCap;
+  Transform shoeL,shoeR,phoneProp; float footIdleTime;
   Quaternion footHeadRot, footCapRot; bool footBuilt;
   // smoothed state
   float steerSm, kmhSm, accelSm, prevKmh, headYawSm, helmetYawSm, buzzPhase, stridePhase;
   float bounce, bounceVel, prevBikeY, prevBikeVy, mountSide=1f, idleTime, moveBlendSm;
   bool prevBikeYValid;
   static Material shirtMat, pantsMat, skinMat, shoeMat;
+  static Material hairMat, darkMat, vestMat, trimMat, soleMat;
 
   public void Init(params Transform[] riderRoots){
    foreach(var r in riderRoots){ if(!r) continue;
@@ -79,30 +81,112 @@ namespace OjolEgypt.Player {
   void BuildFootLimbs(){
    if(footBuilt||!footBody) return; footBuilt=true;
    if(!shirtMat){ shirtMat=Mat(new Color(.15f,.35f,.8f)); pantsMat=Mat(new Color(.16f,.18f,.3f));
-     skinMat=Mat(new Color(.85f,.65f,.5f)); shoeMat=Mat(new Color(.12f,.12f,.14f)); }
+     skinMat=Mat(new Color(.85f,.65f,.5f)); shoeMat=Mat(new Color(.12f,.12f,.14f));
+     hairMat=Mat(new Color(.10f,.07f,.05f)); darkMat=Mat(new Color(.08f,.08f,.10f));
+     vestMat=Mat(new Color(.95f,.52f,.10f)); trimMat=Mat(new Color(.88f,.90f,.92f));
+     soleMat=Mat(Color.white); }
    var body=footBody.transform.Find("Body");
    if(body){ body.localPosition=new Vector3(0,1.14f,0); body.localScale=new Vector3(.52f,.40f,.40f); }
    Limb(footBody.transform,"Hips",new Vector3(0,.84f,0),PrimitiveType.Capsule,
         Vector3.zero,new Vector3(.46f,.20f,.36f),pantsMat);
    Limb(footBody.transform,"Neck",new Vector3(0,1.60f,0),PrimitiveType.Cylinder,
         Vector3.zero,new Vector3(.16f,.14f,.16f),skinMat);
+   // delivery jacket detail: hi-vis vest band + reflective stripe, zipper,
+   // collar, chest pocket, belt with buckle (all ride the torso sway)
+   Limb(footBody.transform,"VestBand",new Vector3(0,1.22f,0),PrimitiveType.Cylinder,
+        Vector3.zero,new Vector3(.55f,.20f,.43f),vestMat);
+   Limb(footBody.transform,"ReflectiveStripe",new Vector3(0,1.22f,0),PrimitiveType.Cylinder,
+        Vector3.zero,new Vector3(.57f,.055f,.45f),trimMat);
+   Limb(footBody.transform,"Zipper",new Vector3(0,1.16f,.215f),PrimitiveType.Cube,
+        Vector3.zero,new Vector3(.035f,.52f,.02f),darkMat);
+   Limb(footBody.transform,"Collar",new Vector3(0,1.50f,0),PrimitiveType.Cylinder,
+        Vector3.zero,new Vector3(.30f,.09f,.28f),vestMat);
+   Limb(footBody.transform,"ChestPocket",new Vector3(-.15f,1.36f,.21f),PrimitiveType.Cube,
+        Vector3.zero,new Vector3(.14f,.15f,.03f),vestMat);
+   Limb(footBody.transform,"Belt",new Vector3(0,.92f,0),PrimitiveType.Cylinder,
+        Vector3.zero,new Vector3(.48f,.07f,.40f),darkMat);
+   Limb(footBody.transform,"Buckle",new Vector3(0,.92f,.21f),PrimitiveType.Cube,
+        Vector3.zero,new Vector3(.11f,.06f,.02f),trimMat);
    footHead=footBody.transform.Find("Head"); footCap=footBody.transform.Find("Cap");
    if(footHead) footHeadRot=footHead.localRotation;
    if(footCap) footCapRot=footCap.localRotation;
+   BuildFace();
    shoulderL=Arm(-1); shoulderR=Arm(1); hipL=Leg(-1); hipR=Leg(1);
-   elbowL=shoulderL.GetChild(1); elbowR=shoulderR.GetChild(1);
-   kneeL=hipL.GetChild(1); kneeR=hipR.GetChild(1);
+   elbowL=shoulderL.Find("Elbow"); elbowR=shoulderR.Find("Elbow");
+   kneeL=hipL.Find("Knee"); kneeR=hipR.Find("Knee");
+   shoeL=kneeL.Find("ShoePivot"); shoeR=kneeR.Find("ShoePivot");
+   // phone prop in the left hand, shown only for the idle glance
+   var phoneGo=new GameObject("PhoneProp"); phoneGo.transform.SetParent(elbowL,false);
+   phoneGo.transform.localPosition=new Vector3(0,-.36f,.07f);
+   phoneGo.transform.localRotation=Quaternion.Euler(-18f,0,0);
+   phoneProp=phoneGo.transform;
+   Limb(phoneProp,"PhoneBody",Vector3.zero,PrimitiveType.Cube,Vector3.zero,
+        new Vector3(.14f,.24f,.025f),darkMat);
+   Limb(phoneProp,"PhoneScreen",new Vector3(0,0,.016f),PrimitiveType.Cube,Vector3.zero,
+        new Vector3(.12f,.21f,.006f),Mat(new Color(.55f,.80f,.95f)));
+   phoneGo.SetActive(false);
   }
+  // Face/hair/cap detail as children of the existing Head/Cap primitives.
+  // Those parents are non-uniformly scaled, so positions/scales are divided
+  // by the parent scale to land at the intended world size.
+  void BuildFace(){
+   if(footHead){
+    ChildPart(footHead,"Jaw",PrimitiveType.Sphere,new Vector3(0,-.13f,.04f),
+              new Vector3(.28f,.24f,.28f),skinMat);
+    ChildPart(footHead,"Beard",PrimitiveType.Sphere,new Vector3(0,-.16f,.09f),
+              new Vector3(.27f,.20f,.20f),hairMat);
+    ChildPart(footHead,"Nose",PrimitiveType.Sphere,new Vector3(0,-.02f,.20f),
+              new Vector3(.07f,.10f,.08f),skinMat);
+    ChildPart(footHead,"Mouth",PrimitiveType.Cube,new Vector3(0,-.11f,.185f),
+              new Vector3(.09f,.022f,.03f),darkMat);
+    ChildPart(footHead,"HairBack",PrimitiveType.Sphere,new Vector3(0,.05f,-.06f),
+              new Vector3(.41f,.34f,.38f),hairMat);
+    foreach(float side in new[]{-1f,1f}){
+     ChildPart(footHead,"Ear",PrimitiveType.Sphere,new Vector3(side*.20f,0,0),
+               new Vector3(.07f,.11f,.09f),skinMat);
+     ChildPart(footHead,"Eye",PrimitiveType.Sphere,new Vector3(side*.075f,.045f,.185f),
+               Vector3.one*.045f,darkMat);
+     var brow=ChildPart(footHead,"Brow",PrimitiveType.Cube,
+               new Vector3(side*.075f,.105f,.19f),new Vector3(.09f,.025f,.03f),hairMat);
+     brow.localRotation=Quaternion.Euler(0,0,side*-7f);
+    }
+   }
+   if(footCap){ // brim + front panel + button on Bootstrap's cap cylinder
+    var brim=ChildPart(footCap,"CapBrim",PrimitiveType.Cube,new Vector3(0,-.045f,.30f),
+              new Vector3(.34f,.035f,.26f),vestMat);
+    brim.localRotation=Quaternion.Euler(8f,0,0);
+    ChildPart(footCap,"CapPanel",PrimitiveType.Sphere,new Vector3(0,.02f,.10f),
+              new Vector3(.30f,.13f,.26f),trimMat);
+    ChildPart(footCap,"CapButton",PrimitiveType.Sphere,new Vector3(0,.075f,0),
+              Vector3.one*.07f,vestMat);
+   }
+  }
+  static Transform ChildPart(Transform parent,string name,PrimitiveType type,
+                             Vector3 worldOffset,Vector3 worldScale,Material mat){
+   var go=GameObject.CreatePrimitive(type); go.name=name;
+   go.transform.SetParent(parent,false);
+   Vector3 ps=parent.localScale;
+   go.transform.localPosition=new Vector3(worldOffset.x/ps.x,worldOffset.y/ps.y,worldOffset.z/ps.z);
+   go.transform.localScale=new Vector3(worldScale.x/ps.x,worldScale.y/ps.y,worldScale.z/ps.z);
+   Destroy(go.GetComponent<Collider>());
+   go.GetComponent<Renderer>().sharedMaterial=mat;
+   return go.transform; }
   Transform Arm(int side){
    var shoulder=Pivot(footBody.transform,side<0?"ShoulderL":"ShoulderR",
      new Vector3(side*.34f,1.40f,0));
+   Limb(shoulder,"ShoulderPad",Vector3.zero,PrimitiveType.Sphere,
+     Vector3.zero,Vector3.one*.21f,shirtMat);
    Limb(shoulder,"UpperArm",Vector3.zero,PrimitiveType.Capsule,
      new Vector3(0,-.17f,0),new Vector3(.15f,.30f,.15f),shirtMat);
+   Limb(shoulder,"SleeveCuff",Vector3.zero,PrimitiveType.Cylinder,
+     new Vector3(0,-.30f,0),new Vector3(.17f,.08f,.17f),vestMat);
    var elbow=Pivot(shoulder,"Elbow",new Vector3(0,-.34f,0));
    Limb(elbow,"Forearm",Vector3.zero,PrimitiveType.Capsule,
      new Vector3(0,-.15f,0),new Vector3(.13f,.26f,.13f),skinMat);
    Limb(elbow,"Hand",Vector3.zero,PrimitiveType.Sphere,
-     new Vector3(0,-.32f,0),Vector3.one*.14f,skinMat);
+     new Vector3(0,-.32f,0),new Vector3(.13f,.17f,.13f),skinMat);
+   Limb(elbow,"Thumb",Vector3.zero,PrimitiveType.Sphere,
+     new Vector3(-side*.06f,-.30f,.05f),Vector3.one*.07f,skinMat);
    return shoulder;
   }
   Transform Leg(int side){
@@ -110,10 +194,21 @@ namespace OjolEgypt.Player {
    Limb(hip,"Thigh",Vector3.zero,PrimitiveType.Capsule,
      new Vector3(0,-.21f,0),new Vector3(.20f,.34f,.20f),pantsMat);
    var knee=Pivot(hip,"Knee",new Vector3(0,-.42f,0));
+   Limb(knee,"KneePatch",Vector3.zero,PrimitiveType.Sphere,
+     new Vector3(0,-.02f,.07f),new Vector3(.15f,.15f,.10f),pantsMat);
    Limb(knee,"Shin",Vector3.zero,PrimitiveType.Capsule,
      new Vector3(0,-.19f,0),new Vector3(.16f,.32f,.16f),pantsMat);
-   Limb(knee,"Shoe",Vector3.zero,PrimitiveType.Cube,
-     new Vector3(0,-.38f,.07f),new Vector3(.17f,.09f,.32f),shoeMat);
+   Limb(knee,"Cuff",Vector3.zero,PrimitiveType.Cylinder,
+     new Vector3(0,-.34f,0),new Vector3(.18f,.07f,.18f),pantsMat);
+   var shoePivot=Pivot(knee,"ShoePivot",new Vector3(0,-.40f,0));
+   Limb(shoePivot,"Shoe",Vector3.zero,PrimitiveType.Cube,
+     new Vector3(0,.03f,.06f),new Vector3(.18f,.10f,.33f),shoeMat);
+   Limb(shoePivot,"Sole",Vector3.zero,PrimitiveType.Cube,
+     new Vector3(0,-.03f,.06f),new Vector3(.19f,.045f,.35f),soleMat);
+   Limb(shoePivot,"ToeCap",Vector3.zero,PrimitiveType.Sphere,
+     new Vector3(0,.03f,.22f),new Vector3(.17f,.09f,.12f),vestMat);
+   Limb(shoePivot,"Laces",Vector3.zero,PrimitiveType.Cube,
+     new Vector3(0,.09f,.08f),new Vector3(.10f,.025f,.14f),soleMat);
    return hip;
   }
   static Transform Pivot(Transform parent,string name,Vector3 pos){
@@ -288,20 +383,31 @@ namespace OjolEgypt.Player {
    footBody.transform.localRotation=Quaternion.Euler(bodyPitch,bodyYaw,bodyRoll);
    if(!footBuilt) return;
    // legs: swing + knee bend on recovery; arms counter-swing with elbow bend
-   AnimateSide(hipL,kneeL,shoulderL,elbowL,-1,amp,runBlend,moveBlend,breath,
+   AnimateSide(hipL,kneeL,shoulderL,elbowL,shoeL,-1,amp,runBlend,moveBlend,breath,
                sideFactor,swing,transitioning);
-   AnimateSide(hipR,kneeR,shoulderR,elbowR,1,amp,runBlend,moveBlend,breath,
+   AnimateSide(hipR,kneeR,shoulderR,elbowR,shoeR,1,amp,runBlend,moveBlend,breath,
                sideFactor,swing,transitioning);
-   // head look-around when idle, stabilised while moving
+   // head look-around when idle, stabilised while moving; after a few idle
+   // seconds the phone comes out and the head drops to it for a while
+   footIdleTime=moveBlend<0.15f&&!transitioning?footIdleTime+dt:0f;
+   bool phoneOut=footIdleTime>3.5f&&Mathf.Sin(t*0.35f)>-0.2f;
+   if(phoneProp&&phoneProp.gameObject.activeSelf!=phoneOut)
+     phoneProp.gameObject.SetActive(phoneOut);
    float lookYaw=(Mathf.Sin(t*0.4f)*26f+Mathf.Sin(t*0.17f)*12f)*(1f-moveBlend);
+   float lookPitch=phoneOut?30f:0f;
+   if(phoneOut) lookYaw*=0.25f;
    if(footHead) footHead.localRotation=
-     Quaternion.Euler(-bodyPitch*0.6f,lookYaw,-bodyRoll*0.6f)*footHeadRot;
+     Quaternion.Euler(-bodyPitch*0.6f+lookPitch,lookYaw,-bodyRoll*0.6f)*footHeadRot;
    if(footCap) footCap.localRotation=
-     Quaternion.Euler(-bodyPitch*0.6f,lookYaw*0.92f,-bodyRoll*0.6f)*footCapRot;
+     Quaternion.Euler(-bodyPitch*0.6f+lookPitch,lookYaw*0.92f,-bodyRoll*0.6f)*footCapRot;
+   if(phoneOut&&elbowL) // raise the phone hand, elbow tucked
+     elbowL.localRotation=Quaternion.Euler(-78f,0,10f);
+   if(phoneOut&&shoulderL)
+     shoulderL.localRotation=Quaternion.Euler(-34f,0,-8f);
   }
  
   void AnimateSide(Transform hip,Transform knee,Transform shoulder,Transform elbow,
-                   int side,float amp,float runBlend,float moveBlend,float breath,
+                   Transform shoe,int side,float amp,float runBlend,float moveBlend,float breath,
                    float sideFactor,float swing,bool transitioning){
    if(!hip) return;
    float ph=stridePhase+(side>0?0f:Mathf.PI);
@@ -318,6 +424,10 @@ namespace OjolEgypt.Player {
    knee.localRotation=Quaternion.Euler(kneeBend,0f,0f);
    shoulder.localRotation=Quaternion.Euler(armPitch,0f,side*(6f+3f*runBlend));
    elbow.localRotation=Quaternion.Euler(elbowBend,0f,0f);
+   if(shoe){ // toe-off push at the back of the stride, flat at strike
+     float toeOff=Mathf.Max(0f,Mathf.Cos(ph))*(16f+22f*runBlend)*moveBlend;
+     float heelUp=Mathf.Max(0f,-Mathf.Sin(ph))*7f*moveBlend;
+     shoe.localRotation=Quaternion.Euler(toeOff-heelUp,0f,0f); }
   }
  }
 }

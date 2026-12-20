@@ -28,7 +28,17 @@ namespace OjolEgypt.Systems {
   static readonly Dictionary<Color,Material> Mats=new Dictionary<Color,Material>();
   static Material Mat(Color c){ if(!Mats.TryGetValue(c,out var m)){
    m=new Material(Shader.Find("Universal Render Pipeline/Lit")??Shader.Find("Standard"));
-   m.color=c; Mats[c]=m; } return m; }
+   m.color=c;
+   // bulbs / string lights / TV / ceiling panels emit (no extra real
+   // lights: one point light per room), glass gets a reflective finish.
+   bool glow=c==new Color(1f,.88f,.6f)||c==new Color(1f,.82f,.45f)||
+             c==new Color(.3f,.6f,.35f)||c==new Color(.9f,.97f,1f);
+   bool glass=c==new Color(.7f,.85f,.9f)||c==new Color(.75f,.88f,1f)||
+              c==new Color(.65f,.82f,.88f);
+   if(glow){ m.EnableKeyword("_EMISSION"); m.SetColor("_EmissionColor",c*0.9f); }
+   if(m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness",glass?0.85f:0.15f);
+   if(m.HasProperty("_Glossiness")) m.SetFloat("_Glossiness",glass?0.85f:0.15f);
+   Mats[c]=m; } return m; }
   readonly List<Transform> fans=new List<Transform>();
   bool marked, built; float markTimer;
 
@@ -128,6 +138,24 @@ namespace OjolEgypt.Systems {
    Box(r,"Floor",new Vector3(0,-0.1f,0),new Vector3(12f,0.2f,10f),floor,true);
    for(int i=0;i<5;i++) Box(r,"FloorStrip",new Vector3(-4.8f+i*2.4f,0.012f,0),new Vector3(0.14f,0.025f,10f),
        new Color(floor.r*0.75f,floor.g*0.75f,floor.b*0.75f),false);
+   // tiled floor pattern: band-colour border, dark inner border, corner
+   // diamonds and a centre medallion (flat inlay boxes, combined as usual)
+   var floorDark=new Color(floor.r*0.75f,floor.g*0.75f,floor.b*0.75f);
+   foreach(float sd in new[]{-1f,1f}){
+    Box(r,"FloorBorder",new Vector3(0,0.03f,sd*4.35f),new Vector3(11.3f,0.035f,0.42f),band,false);
+    Box(r,"FloorBorder",new Vector3(sd*5.35f,0.03f,0),new Vector3(0.42f,0.035f,9.3f),band,false);
+    Box(r,"FloorBorderIn",new Vector3(0,0.032f,sd*3.95f),new Vector3(10.5f,0.035f,0.16f),floorDark,false);
+    Box(r,"FloorBorderIn",new Vector3(sd*4.95f,0.032f,0),new Vector3(0.16f,0.035f,8.5f),floorDark,false);
+    foreach(float sz in new[]{-1f,1f}){
+     var dia=Box(r,"FloorDiamond",new Vector3(sd*5.35f,0.035f,sz*4.35f),
+         new Vector3(0.62f,0.04f,0.62f),Color.white,false);
+     dia.transform.localRotation=Quaternion.Euler(0f,45f,0f);
+    }
+   }
+   var med=Box(r,"FloorMedallion",new Vector3(0,0.028f,0),new Vector3(2.3f,0.03f,2.3f),band,false);
+   med.transform.localRotation=Quaternion.Euler(0f,45f,0f);
+   var medIn=Box(r,"FloorMedallionIn",new Vector3(0,0.034f,0),new Vector3(1.45f,0.03f,1.45f),floorDark,false);
+   medIn.transform.localRotation=Quaternion.Euler(0f,45f,0f);
    Box(r,"Ceiling",new Vector3(0,3.32f,0),new Vector3(12.4f,0.24f,10.4f),new Color(.96f,.93f,.86f),true);
    Box(r,"RoofSlab",new Vector3(0,3.56f,0),new Vector3(12.9f,0.24f,10.9f),new Color(.62f,.42f,.32f),false);
    Box(r,"Parapet",new Vector3(0,3.95f,-5.25f),new Vector3(12.9f,0.55f,0.3f),wall,false);
@@ -143,6 +171,35 @@ namespace OjolEgypt.Systems {
    Box(r,"WallBand",new Vector3(5.82f,0.55f,0),new Vector3(0.08f,1.1f,10f),band,false);
    Box(r,"Cornice",new Vector3(0,3.02f,4.82f),new Vector3(12f,0.18f,0.1f),Color.white,false);
    Box(r,"Skirting",new Vector3(0,0.09f,4.83f),new Vector3(12f,0.18f,0.07f),new Color(.4f,.3f,.2f),false);
+   // two-tone band wraps the front wall too (either side of the door), with
+   // a white chair rail on top of the band all round the room
+   foreach(float sd in new[]{-1f,1f}){
+    Box(r,"WallBandF",new Vector3(sd*3.6f,0.55f,-4.82f),new Vector3(4.8f,1.1f,0.08f),band,false);
+    Box(r,"ChairRail",new Vector3(sd*3.6f,1.14f,-4.8f),new Vector3(4.8f,0.09f,0.1f),Color.white,false);
+    Box(r,"ChairRail",new Vector3(sd*5.8f,1.14f,0),new Vector3(0.1f,0.09f,10f),Color.white,false);
+   }
+   Box(r,"ChairRail",new Vector3(0,1.14f,4.8f),new Vector3(12f,0.09f,0.1f),Color.white,false);
+   // framed pictures either side of the door + corner wall sconces
+   // (emissive bulbs only; the room keeps its single point light)
+   foreach(float sd in new[]{-1f,1f}){
+    Box(r,"PictureFrame",new Vector3(sd*3.6f,2.35f,-4.82f),new Vector3(1.5f,1.05f,0.07f),
+        new Color(.45f,.32f,.20f),false);
+    Box(r,"PictureArt",new Vector3(sd*3.6f,2.35f,-4.77f),new Vector3(1.28f,0.84f,0.05f),
+        sd<0?new Color(.2f,.5f,.75f):new Color(.85f,.55f,.15f),false);
+    Box(r,"PictureArtIn",new Vector3(sd*3.6f,2.28f,-4.73f),new Vector3(0.7f,0.42f,0.04f),
+        sd<0?new Color(.85f,.55f,.15f):new Color(.25f,.55f,.45f),false);
+   }
+   foreach(var sc in new[]{new Vector3(-5.78f,2.5f,-4.3f),new Vector3(5.78f,2.5f,4.3f)}){
+    float inward=sc.x<0?1f:-1f;
+    Box(r,"SconceArm",sc+new Vector3(inward*0.16f,-0.12f,0),new Vector3(0.34f,0.07f,0.07f),
+        new Color(.35f,.35f,.37f),false);
+    Cyl(r,"SconceShade",sc+new Vector3(inward*0.34f,0.02f,0),0.42f,0.3f,band);
+    var sb=GameObject.CreatePrimitive(PrimitiveType.Sphere); sb.name="SconceBulb";
+    sb.transform.SetParent(r.transform,false);
+    sb.transform.localPosition=sc+new Vector3(inward*0.34f,-0.16f,0);
+    sb.transform.localScale=Vector3.one*0.22f; Destroy(sb.GetComponent<Collider>());
+    sb.GetComponent<Renderer>().sharedMaterial=Mat(new Color(1f,.88f,.6f));
+   }
    Box(r,"WallBack",new Vector3(0,1.6f,5f),new Vector3(12f,3.2f,0.3f),wall,true);
    Box(r,"WallL",new Vector3(-6f,1.6f,0),new Vector3(0.3f,3.2f,10f),wall,true);
    Box(r,"WallR",new Vector3(6f,1.6f,0),new Vector3(0.3f,3.2f,10f),wall,true);
@@ -233,6 +290,61 @@ namespace OjolEgypt.Systems {
        Vector3.one*0.2f,new Color(1f,.82f,.45f));
    Cyl(r,"PlantPot",new Vector3(5.2f,0.35f,-4.2f),0.7f,0.7f,new Color(.65f,.35f,.22f));
    Sph(r,"Plant",new Vector3(5.2f,1.25f,-4.2f),new Vector3(1.1f,1.3f,1.1f),new Color(.28f,.55f,.28f));
+   // ---- detail pass: front tables, games, hookah row, counter dressing --
+   foreach(float fx in new[]{-3.6f,3.6f}){ // two smaller tables by the door
+    Cyl(r,"AhwaTable",new Vector3(fx,0.72f,-3.25f),1.05f,0.09f,new Color(.88f,.86f,.82f));
+    Cyl(r,"TableLeg",new Vector3(fx,0.36f,-3.25f),0.16f,0.72f,new Color(.3f,.3f,.32f));
+    foreach(float s in new[]{-1f,1f}){
+     Box(r,"ChairSeat",new Vector3(fx+s*0.95f,0.46f,-3.25f),new Vector3(0.55f,0.09f,0.55f),
+         new Color(.55f,.38f,.22f),false);
+     Box(r,"ChairBack",new Vector3(fx+s*1.2f,0.85f,-3.25f),new Vector3(0.09f,0.85f,0.55f),
+         new Color(.55f,.38f,.22f),false);
+     Box(r,"ChairLegs",new Vector3(fx+s*0.95f,0.22f,-3.25f),new Vector3(0.45f,0.44f,0.45f),
+         new Color(.42f,.30f,.18f),false);
+    }
+    Cyl(r,"TeaOnTable",new Vector3(fx+0.25f,0.9f,-3.1f),0.2f,0.28f,new Color(.85f,.45f,.12f));
+   }
+   // backgammon board + cards on the middle table, bench cushions
+   Box(r,"Backgammon",new Vector3(0f,0.8f,-0.85f),new Vector3(0.85f,0.07f,0.6f),new Color(.5f,.34f,.2f),false);
+   for(int bg=0;bg<6;bg++) Box(r,"BackgammonPoint",new Vector3(-0.32f+bg*0.13f,0.85f,-0.85f),
+       new Vector3(0.09f,0.03f,0.42f),bg%2==0?Color.white:new Color(.25f,.2f,.16f),false);
+   for(int cd=0;cd<4;cd++){ var card=Box(r,"Card",new Vector3(3.35f+cd*0.16f,0.79f,-0.72f),
+       new Vector3(0.24f,0.02f,0.34f),Color.white,false);
+    card.transform.localRotation=Quaternion.Euler(0f,cd*14f,0f); }
+   foreach(float bz in new[]{-2.9f,-1.5f,-0.1f})
+    Box(r,"BenchCushion",new Vector3(-5.35f,0.98f,bz),new Vector3(0.85f,0.18f,1.25f),
+        new Color(.72f,.30f,.32f),false);
+   // spare hookahs lined up by the right wall
+   foreach(float hz in new[]{2.6f,3.6f}){
+    Cyl(r,"ShishaBase",new Vector3(5.45f,0.32f,hz),0.42f,0.64f,new Color(.2f,.45f,.75f));
+    Cyl(r,"ShishaStem",new Vector3(5.45f,0.95f,hz),0.09f,0.75f,new Color(.7f,.72f,.75f));
+    Sph(r,"ShishaHead",new Vector3(5.45f,1.42f,hz),Vector3.one*0.3f,new Color(.65f,.35f,.22f));
+   }
+   // glasses shelf, tray of teas, cash drawer, mint pot, pendants over counter
+   Box(r,"GlassShelf",new Vector3(4.55f,2.15f,4.75f),new Vector3(2.2f,0.09f,0.45f),new Color(.5f,.36f,.22f),false);
+   for(int gl=0;gl<5;gl++) Cyl(r,"Glass",new Vector3(3.75f+gl*0.4f,2.36f,4.75f),0.2f,0.17f,
+       new Color(.7f,.85f,.9f));
+   Cyl(r,"TeaTray",new Vector3(-2.6f,1.26f,3.85f),0.85f,0.06f,new Color(.75f,.77f,.8f));
+   foreach(float gx in new[]{-2.8f,-2.45f}) Cyl(r,"TeaGlass",new Vector3(gx,1.42f,3.85f),
+       0.2f,0.28f,new Color(.85f,.45f,.12f));
+   Box(r,"CashDrawer",new Vector3(-3.1f,0.82f,3.52f),new Vector3(1.1f,0.42f,0.08f),new Color(.35f,.24f,.15f),false);
+   Box(r,"DrawerHandle",new Vector3(-3.1f,0.82f,3.46f),new Vector3(0.4f,0.07f,0.06f),new Color(.85f,.65f,.25f),false);
+   Cyl(r,"MintPot",new Vector3(3.3f,1.4f,4.35f),0.45f,0.19f,new Color(.65f,.35f,.22f));
+   Sph(r,"Mint",new Vector3(3.3f,1.66f,4.35f),new Vector3(0.62f,0.5f,0.62f),new Color(.28f,.55f,.28f));
+   foreach(float lx in new[]{-2.2f,2.2f}){
+    Cyl(r,"PendantCord",new Vector3(lx,2.9f,4.1f),0.05f,0.6f,new Color(.2f,.2f,.2f));
+    Cyl(r,"PendantShade",new Vector3(lx,2.52f,4.1f),0.7f,0.38f,new Color(.2f,.45f,.35f));
+    Sph(r,"PendantBulb",new Vector3(lx,2.36f,4.1f),Vector3.one*0.26f,new Color(1f,.88f,.6f));
+   }
+   // TV antenna, runner rug, framed poster on the left wall
+   foreach(float sd in new[]{-1f,1f}){ var ant=Cyl(r,"Antenna",new Vector3(5.78f,3.05f,0.5f+sd*0.3f),
+       0.04f,0.75f,new Color(.62f,.64f,.66f));
+    ant.transform.localRotation=Quaternion.Euler(sd*38f,0f,0f); }
+   Box(r,"Runner",new Vector3(0,0.045f,-3.25f),new Vector3(4.6f,0.035f,1.6f),new Color(.65f,.18f,.2f),false);
+   Box(r,"RunnerIn",new Vector3(0,0.055f,-3.25f),new Vector3(4.1f,0.03f,1.15f),new Color(.85f,.7f,.45f),false);
+   Box(r,"PosterFrame",new Vector3(-5.8f,2.05f,-3.6f),new Vector3(0.08f,1.35f,1.05f),new Color(.45f,.32f,.20f),false);
+   Box(r,"PosterArt",new Vector3(-5.74f,2.05f,-3.6f),new Vector3(0.05f,1.18f,0.88f),new Color(.55f,.3f,.55f),false);
+   Sph(r,"PosterMoon",new Vector3(-5.7f,2.3f,-3.6f),new Vector3(0.06f,0.5f,0.5f),new Color(.95f,.85f,.5f));
    SignText(r,"قهوة الحارة",new Vector3(0,2.68f,4.72f),0f,0.55f,new Color(.55f,.3f,.15f));
    SignText(r,"شاي وقهوة وشيشة",new Vector3(-4.6f,2.1f,4.68f),0f,0.34f,Color.white);
    return r;
@@ -285,6 +397,49 @@ namespace OjolEgypt.Systems {
    Box(r,"Poster",new Vector3(-5.8f,2f,-1f),new Vector3(0.07f,1.5f,1.1f),new Color(.3f,.65f,.8f),false);
    Cyl(r,"PlantPot",new Vector3(-5.2f,0.35f,-4.2f),0.7f,0.7f,new Color(.3f,.6f,.4f));
    Sph(r,"Plant",new Vector3(-5.2f,1.2f,-4.2f),new Vector3(1f,1.2f,1f),new Color(.28f,.55f,.28f));
+   // ---- detail pass: aisle gondola, counter tech, cooler, light panels --
+   // double-sided aisle shelf (keeps the door-to-counter path clear)
+   Box(r,"Gondola",new Vector3(-2.9f,0.78f,-0.6f),new Vector3(0.95f,1.55f,3.7f),
+       new Color(.92f,.93f,.92f),true);
+   Box(r,"GondolaTop",new Vector3(-2.9f,1.62f,-0.6f),new Vector3(1.1f,0.1f,3.85f),
+       new Color(.15f,.6f,.35f),false);
+   foreach(float sd in new[]{-1f,1f}) for(int shelf=0;shelf<2;shelf++){
+    float sy=0.55f+shelf*0.62f;
+    Box(r,"GondolaBoard",new Vector3(-2.9f+sd*0.55f,sy,-0.6f),new Vector3(0.34f,0.06f,3.5f),
+        new Color(.75f,.78f,.76f),false);
+    for(int b=0;b<6;b++) Box(r,"GondolaBox",
+      new Vector3(-2.9f+sd*0.56f,sy+0.24f,-2.05f+b*0.58f),new Vector3(0.3f,0.42f,0.42f),
+      boxC[(shelf*6+b+(sd>0?3:0))%boxC.Length],false);
+   }
+   // counter: monitor + keyboard, prescription bags, small scale, panels
+   Box(r,"Monitor",new Vector3(1.85f,1.62f,3.25f),new Vector3(1.05f,0.68f,0.08f),new Color(.15f,.16f,.18f),false);
+   Box(r,"MonitorGlow",new Vector3(1.85f,1.62f,3.2f),new Vector3(0.92f,0.56f,0.05f),new Color(.9f,.97f,1f),false);
+   Box(r,"MonitorStand",new Vector3(1.85f,1.2f,3.25f),new Vector3(0.16f,0.28f,0.16f),new Color(.3f,.32f,.35f),false);
+   Box(r,"Keyboard",new Vector3(1.85f,1.16f,2.82f),new Vector3(0.95f,0.06f,0.36f),new Color(.85f,.86f,.88f),false);
+   for(int bg=0;bg<3;bg++) Box(r,"PrescriptionBag",new Vector3(-2.7f+bg*0.5f,1.32f,2.85f),
+       new Vector3(0.38f,0.5f,0.24f),Color.white,false);
+   Box(r,"CounterScale",new Vector3(-0.9f,1.22f,3.1f),new Vector3(0.62f,0.18f,0.62f),new Color(.8f,.82f,.85f),false);
+   for(int p=0;p<4;p++) Box(r,"CounterPanel",new Vector3(-2.4f+p*1.6f,0.55f,2.37f),
+       new Vector3(1.3f,0.8f,0.06f),new Color(.88f,.92f,.9f),false);
+   // water cooler, sanitizer stand by the door, floor guide strip
+   Box(r,"Cooler",new Vector3(5.3f,0.55f,-4.35f),new Vector3(0.85f,1.1f,0.85f),new Color(.9f,.92f,.94f),true);
+   Cyl(r,"CoolerBottle",new Vector3(5.3f,1.48f,-4.35f),0.58f,0.38f,new Color(.65f,.82f,.88f));
+   Box(r,"SanitizerStand",new Vector3(1.85f,0.6f,-4.3f),new Vector3(0.16f,1.2f,0.16f),new Color(.5f,.52f,.55f),false);
+   Cyl(r,"SanitizerBottle",new Vector3(1.85f,1.44f,-4.3f),0.26f,0.24f,new Color(.6f,.85f,.9f));
+   Box(r,"GuideStrip",new Vector3(0,0.045f,-1.2f),new Vector3(0.5f,0.035f,6.4f),new Color(.15f,.6f,.35f),false);
+   // fluorescent ceiling panels (emissive) + health poster frames
+   foreach(float px in new[]{-2.8f,2.8f}){
+    Box(r,"LightPanelFrame",new Vector3(px,3.16f,0),new Vector3(2.6f,0.09f,1.1f),new Color(.75f,.78f,.76f),false);
+    Box(r,"LightPanel",new Vector3(px,3.11f,0),new Vector3(2.4f,0.06f,0.92f),new Color(.9f,.97f,1f),false);
+   }
+   foreach(float pz in new[]{-2.6f,3.4f}){
+    Box(r,"PosterFrame",new Vector3(5.8f,2.05f,pz),new Vector3(0.08f,1.3f,1.0f),new Color(.45f,.32f,.20f),false);
+    Box(r,"PosterArt",new Vector3(5.74f,2.05f,pz),new Vector3(0.05f,1.12f,0.84f),
+        pz<0?new Color(.3f,.65f,.8f):new Color(.15f,.6f,.35f),false);
+   }
+   // fridge bottle rows behind the glass
+   for(int bt=0;bt<6;bt++) Cyl(r,"FridgeBottle",new Vector3(-5.45f+(bt%3)*0.32f,0.95f+(bt/3)*0.62f,2.95f),
+       0.22f,0.24f,boxC[bt%boxC.Length]);
    SignText(r,"صيدلية الشفا",new Vector3(0,2.95f,4.6f),0f,0.5f,new Color(.12f,.55f,.3f));
    return r;
   }
@@ -341,6 +496,65 @@ namespace OjolEgypt.Systems {
     Cyl(r,"LampCord",new Vector3(lx,2.9f,0.6f),0.05f,0.6f,new Color(.2f,.2f,.2f));
     Cyl(r,"LampShade",new Vector3(lx,2.52f,0.6f),0.8f,0.4f,new Color(.35f,.38f,.42f));
     Sph(r,"Bulb",new Vector3(lx,2.34f,0.6f),Vector3.one*0.28f,new Color(1f,.88f,.6f));
+   }
+   // ---- detail pass: drawers, engine stand, helmets, bay lines, clutter -
+   for(int dr=0;dr<4;dr++){ // workbench drawer fronts + handles
+    Box(r,"Drawer",new Vector3(-0.6f+dr*1.45f,0.52f,3.65f),new Vector3(1.25f,0.78f,0.06f),
+        new Color(.38f,.42f,.46f),false);
+    Box(r,"DrawerHandle",new Vector3(-0.6f+dr*1.45f,0.72f,3.6f),new Vector3(0.55f,0.07f,0.06f),
+        new Color(.75f,.77f,.8f),false);
+   }
+   // engine block on a stand in the corner
+   foreach(float lx in new[]{-5.15f,-4.35f}) foreach(float lz in new[]{-3.95f,-3.25f})
+    Box(r,"EngineStandLeg",new Vector3(lx,0.35f,lz),new Vector3(0.12f,0.7f,0.12f),new Color(.3f,.32f,.35f),false);
+   Box(r,"EngineBlock",new Vector3(-4.75f,0.95f,-3.6f),new Vector3(0.95f,0.55f,0.85f),new Color(.42f,.44f,.48f),true);
+   Box(r,"EngineHead",new Vector3(-4.75f,1.32f,-3.6f),new Vector3(0.8f,0.22f,0.7f),new Color(.6f,.62f,.65f),false);
+   for(int cy=0;cy<3;cy++) Cyl(r,"EngineCyl",new Vector3(-5.05f+cy*0.3f,1.52f,-3.6f),
+       0.2f,0.12f,new Color(.25f,.27f,.3f));
+   // helmet shelf + exhaust pipes rack on the right wall
+   Box(r,"HelmetShelf",new Vector3(5.62f,2.05f,1.7f),new Vector3(0.62f,0.09f,2.2f),new Color(.5f,.36f,.22f),false);
+   foreach(var hm in new[]{new Vector3(5.6f,2.32f,1.15f),new Vector3(5.6f,2.32f,2.25f)}){
+    Sph(r,"Helmet",hm,new Vector3(0.52f,0.46f,0.52f),hm.z<1.7f?new Color(.85f,.3f,.25f):new Color(.95f,.8f,.15f));
+    Box(r,"HelmetVisor",hm+new Vector3(-0.24f,0.02f,0),new Vector3(0.1f,0.18f,0.4f),new Color(.15f,.18f,.22f),false);
+   }
+   foreach(float pz in new[]{-2.1f,-1.65f,-1.2f}){
+    Cyl(r,"ExhaustPipe",new Vector3(5.62f,1.05f,pz),0.24f,1.05f,new Color(.72f,.74f,.77f));
+    Cyl(r,"ExhaustTip",new Vector3(5.62f,2.18f,pz),0.32f,0.09f,new Color(.3f,.32f,.35f));
+   }
+   // painted bay lines around the lift + floor drain
+   foreach(float sd in new[]{-1f,1f}){
+    Box(r,"BayLine",new Vector3(-2.6f+sd*1.35f,0.04f,0.6f),new Vector3(0.18f,0.03f,4.6f),
+        new Color(.95f,.8f,.2f),false);
+    Box(r,"BayLine",new Vector3(-2.6f,0.04f,0.6f+sd*2.3f),new Vector3(2.9f,0.03f,0.18f),
+        new Color(.95f,.8f,.2f),false);
+   }
+   Cyl(r,"FloorDrain",new Vector3(0.4f,0.035f,-2.2f),0.62f,0.04f,new Color(.3f,.32f,.35f));
+   // bench stool, articulated work lamp, calendar, air-hose coils
+   Cyl(r,"StoolSeat",new Vector3(0.4f,0.68f,3.05f),0.72f,0.12f,new Color(.65f,.25f,.2f));
+   Cyl(r,"StoolPost",new Vector3(0.4f,0.34f,3.05f),0.14f,0.32f,new Color(.5f,.52f,.55f));
+   Cyl(r,"StoolBase",new Vector3(0.4f,0.05f,3.05f),0.62f,0.09f,new Color(.35f,.37f,.4f));
+   var lampArm=Cyl(r,"WorkLampArm",new Vector3(4.35f,1.75f,4.45f),0.08f,1.15f,new Color(.3f,.32f,.35f));
+   lampArm.transform.localRotation=Quaternion.Euler(0f,0f,42f);
+   Cyl(r,"WorkLampShade",new Vector3(3.95f,2.12f,4.45f),0.55f,0.42f,new Color(.75f,.3f,.15f));
+   Sph(r,"WorkLampBulb",new Vector3(3.95f,1.96f,4.45f),Vector3.one*0.26f,new Color(1f,.88f,.6f));
+   Box(r,"CalendarFrame",new Vector3(-5.8f,2.3f,3.9f),new Vector3(0.07f,1.45f,1.15f),new Color(.45f,.32f,.20f),false);
+   Box(r,"Calendar",new Vector3(-5.75f,2.3f,3.9f),new Vector3(0.05f,1.28f,0.98f),Color.white,false);
+   Box(r,"CalendarHead",new Vector3(-5.72f,2.78f,3.9f),new Vector3(0.04f,0.3f,0.98f),new Color(.8f,.25f,.2f),false);
+   for(int hc=0;hc<3;hc++) Cyl(r,"HoseCoil",new Vector3(4.9f,0.16f+hc*0.17f,-2.45f),
+       0.95f-hc*0.14f,0.15f,new Color(.2f,.35f,.6f));
+   // cardboard boxes, broom, battery charger with cables, spare mirrors
+   Box(r,"Cardboard",new Vector3(2.6f,0.42f,-4.35f),Vector3.one*0.85f,new Color(.75f,.62f,.42f),true);
+   Box(r,"Cardboard",new Vector3(3.5f,0.36f,-4.4f),Vector3.one*0.72f,new Color(.8f,.68f,.48f),false);
+   Box(r,"CardboardTape",new Vector3(2.6f,0.86f,-4.35f),new Vector3(0.86f,0.04f,0.2f),new Color(.6f,.48f,.32f),false);
+   var broom=Cyl(r,"BroomHandle",new Vector3(-5.6f,0.95f,4.45f),0.07f,1.7f,new Color(.5f,.36f,.22f));
+   broom.transform.localRotation=Quaternion.Euler(12f,0f,-8f);
+   Box(r,"BroomHead",new Vector3(-5.45f,0.16f,4.62f),new Vector3(0.55f,0.32f,0.18f),new Color(.85f,.7f,.35f),false);
+   Box(r,"Charger",new Vector3(-1.15f,0.32f,-4.35f),new Vector3(0.75f,0.62f,0.55f),new Color(.25f,.4f,.65f),true);
+   Box(r,"ChargerDial",new Vector3(-1.15f,0.48f,-4.05f),new Vector3(0.42f,0.3f,0.05f),Color.white,false);
+   foreach(float sd in new[]{-1f,1f}){
+    Cyl(r,"MirrorStem",new Vector3(-5.72f,2.2f,1.6f+sd*0.45f),0.06f,0.3f,new Color(.62f,.64f,.66f));
+    Box(r,"Mirror",new Vector3(-5.66f,2.5f,1.6f+sd*0.45f),new Vector3(0.07f,0.34f,0.5f),
+        new Color(.7f,.85f,.9f),false);
    }
    SignText(r,"ورشة عم حسن",new Vector3(0,2.72f,4.72f),0f,0.55f,new Color(.65f,.25f,.15f));
    SignText(r,"تصليح بنص التمن",new Vector3(0,2.6f,-4.72f),180f,0.45f,new Color(.3f,.35f,.5f));

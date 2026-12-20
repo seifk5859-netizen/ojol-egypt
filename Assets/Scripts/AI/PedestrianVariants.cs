@@ -1,32 +1,51 @@
 using System.Collections.Generic; using UnityEngine;
 namespace OjolEgypt.AI {
- // Phase 7C pedestrian variety: curated Egyptian street archetypes instead of
- // full-random RGB shirts. Six kinds (shirt man, galabeya man, hijab woman,
- // kid, elderly with cane, worker in hi-vis), 6 skin tones, hair/beard/taqiya/
- // cap/hijab, backpacks and shopping bags, per-kind height + walk speed.
- // Materials are cached by colour (quantized palettes) so 80 peds share a
- // handful of materials instead of creating one per body part.
+ // Phase 13 pedestrian variety: curated Egyptian street archetypes with
+ // readable faces and clothing detail, still fully procedural (primitives).
+ // Six kinds (shirt man, galabeya man, hijab woman, uncovered woman, kid,
+ // elderly with cane, worker in hi-vis) plus per-person build/head-size
+ // proportions, ears/nose/eyes/brows, hair styles (short/curly/bald/bun/
+ // ponytail/long/taqiya/cap/hard-hat/hijab drape), beard/moustache/glasses/
+ // sunglasses, shirt stripes/pockets/collars, belts, jeans/shorts, cuffs,
+ // sandals/shoes with soles, galabeya placket buttons, vest reflective
+ // stripes, backpacks and shopping bags. Materials are cached by quantized
+ // colour so 80 peds share a handful of materials; part count is kept
+ // moderate (~22-30/ped) and ChunkCuller hides distant actors.
+ // Hierarchy contract for PedestrianAI: Visual/{Head,ArmL,ArmR,LegL,LegR},
+ // with Elbow under each arm and Shin under each leg (robe/dress kinds have
+ // no leg pivots, exactly as before).
  public static class PedestrianVariants {
   static readonly Dictionary<Color,Material> Mats=new Dictionary<Color,Material>();
-  internal static Material Mat(Color c){ if(!Mats.TryGetValue(c,out var m)){
+  internal static Material Mat(Color c){
+   // quantize so derived shades (darker skin, stripe tints) share materials
+   c=new Color(Mathf.Round(c.r*24f)/24f,Mathf.Round(c.g*24f)/24f,
+               Mathf.Round(c.b*24f)/24f);
+   if(!Mats.TryGetValue(c,out var m)){
     m=new Material(Shader.Find("Universal Render Pipeline/Lit")??Shader.Find("Standard"));
-    m.color=c; Mats[c]=m; } return m; }
+    m.color=c;
+    if(m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness",0.18f); // cloth, not plastic
+    Mats[c]=m; } return m; }
   static readonly Color[] Skin={ new Color(.92f,.74f,.58f),new Color(.85f,.65f,.48f),
     new Color(.76f,.55f,.40f),new Color(.66f,.45f,.32f),new Color(.55f,.37f,.26f),new Color(.45f,.30f,.21f) };
   static readonly Color[] Shirt={ new Color(.75f,.25f,.22f),new Color(.20f,.40f,.70f),
     new Color(.25f,.55f,.35f),new Color(.92f,.88f,.80f),new Color(.85f,.60f,.20f),
     new Color(.45f,.30f,.60f),new Color(.20f,.55f,.60f),new Color(.65f,.35f,.20f),
-    new Color(.30f,.30f,.35f),new Color(.80f,.45f,.55f) };
+    new Color(.30f,.30f,.35f),new Color(.80f,.45f,.55f),new Color(.15f,.30f,.55f),
+    new Color(.70f,.70f,.72f) };
   static readonly Color[] Pants={ new Color(.18f,.22f,.38f),new Color(.25f,.25f,.28f),
-    new Color(.45f,.38f,.28f),new Color(.35f,.30f,.22f),new Color(.15f,.15f,.18f) };
+    new Color(.45f,.38f,.28f),new Color(.35f,.30f,.22f),new Color(.15f,.15f,.18f),
+    new Color(.30f,.38f,.55f) }; // last = faded jeans
   static readonly Color[] Galabeya={ Color.white,new Color(.88f,.84f,.74f),
-    new Color(.55f,.58f,.62f),new Color(.40f,.45f,.50f),new Color(.70f,.62f,.48f) };
+    new Color(.55f,.58f,.62f),new Color(.40f,.45f,.50f),new Color(.70f,.62f,.48f),
+    new Color(.35f,.42f,.48f) };
   static readonly Color[] Hijab={ new Color(.85f,.45f,.55f),new Color(.35f,.50f,.75f),
     new Color(.55f,.35f,.65f),new Color(.30f,.60f,.50f),new Color(.90f,.75f,.45f),
-    new Color(.25f,.25f,.30f),new Color(.75f,.30f,.30f) };
+    new Color(.25f,.25f,.30f),new Color(.75f,.30f,.30f),new Color(.92f,.88f,.82f) };
   static readonly Color[] Hair={ new Color(.08f,.06f,.05f),new Color(.15f,.10f,.07f),
     new Color(.30f,.20f,.12f),new Color(.55f,.52f,.50f) }; // last = grey (elderly)
+  static readonly Color Dark=new Color(.10f,.09f,.10f);
   static Color Pick(Color[] a)=>a[Random.Range(0,a.Length)];
+  static Color Shade(Color c,float k)=>new Color(c.r*k,c.g*k,c.b*k);
 
   // Builds the "Visual" child parts under root, sets root scale (height/build),
   // returns the walk speed for this archetype.
@@ -35,70 +54,251 @@ namespace OjolEgypt.AI {
    Color skin=Pick(Skin), shirt=Pick(Shirt), pants=Pick(Pants);
    float roll=Random.value;
    bool kid=roll<0.08f, elderly=!kid&&roll<0.16f, worker=!kid&&!elderly&&roll<0.24f;
-   bool galabeya=!kid&&!worker&&Random.value<(elderly?0.55f:0.28f);
-   bool hijab=!kid&&!galabeya&&!worker&&Random.value<0.42f;
-   float hgt=kid?Random.Range(0.62f,0.76f):elderly?Random.Range(0.88f,0.97f):Random.Range(0.92f,1.10f);
-   root.transform.localScale=new Vector3(Random.Range(0.88f,1.12f),hgt,1f);
+   bool galabeya=!kid&&!worker&&Random.value<(elderly?0.55f:0.26f);
+   bool hijab=!kid&&!galabeya&&!worker&&Random.value<0.34f;
+   bool woman=!kid&&!galabeya&&!worker&&!hijab&&Random.value<0.38f; // uncovered hair
+   bool female=hijab||woman;
+   float hgt=kid?Random.Range(0.62f,0.76f):elderly?Random.Range(0.88f,0.97f)
+             :female?Random.Range(0.90f,1.04f):Random.Range(0.94f,1.10f);
+   float build=Random.Range(0.86f,1.18f);          // slim .. stocky
+   float headK=kid?Random.Range(1.08f,1.22f):Random.Range(0.94f,1.06f);
+   root.transform.localScale=new Vector3(build,hgt,build);
    if(elderly) pv.transform.localRotation=Quaternion.Euler(9f,0f,0f); // slight hunch
 
-   Color robe=Pick(Galabeya), hijabC=Pick(Hijab);
-   if(galabeya){ // long robe: tapered cylinder, no visible legs
-    Part(pv,"Body",PrimitiveType.Cylinder,new Vector3(0,-0.12f,0),new Vector3(0.60f,0.74f,0.60f),robe);
-    Part(pv,"Shoulders",PrimitiveType.Sphere,new Vector3(0,0.52f,0),new Vector3(0.58f,0.42f,0.50f),robe);
-   } else if(hijab){ // dress/abaya cone + torso
-    Color dress=Pick(Hijab);
-    Part(pv,"Body",PrimitiveType.Cylinder,new Vector3(0,-0.25f,0),new Vector3(0.58f,0.60f,0.58f),dress);
-    Part(pv,"Torso",PrimitiveType.Capsule,new Vector3(0,0.42f,0),new Vector3(0.48f,0.42f,0.46f),dress);
+   Color robe=Pick(Galabeya), hijabC=Pick(Hijab), dress=Pick(Hijab);
+   Color top=galabeya?robe:hijab?dress:worker?new Color(.30f,.35f,.55f):shirt;
+   float torsoW=0.50f*(0.92f+0.16f*(build-0.86f)/0.32f);
+   if(galabeya){ // long robe: tapered body, shoulders, placket + buttons, hem
+    Part(pv,"Body",PrimitiveType.Cylinder,new Vector3(0,-0.14f,0),
+         new Vector3(0.62f,0.72f,0.58f),robe);
+    Part(pv,"Hem",PrimitiveType.Cylinder,new Vector3(0,-0.80f,0),
+         new Vector3(0.66f,0.10f,0.62f),Shade(robe,0.88f));
+    Part(pv,"Shoulders",PrimitiveType.Sphere,new Vector3(0,0.50f,0),
+         new Vector3(torsoW+0.10f,0.42f,0.48f),robe);
+    Part(pv,"Placket",PrimitiveType.Cube,new Vector3(0,0.34f,0.26f),
+         new Vector3(0.09f,0.52f,0.05f),Shade(robe,0.82f));
+    for(int i=0;i<3;i++)
+     Part(pv,"Button",PrimitiveType.Sphere,new Vector3(0,0.52f-i*0.16f,0.29f),
+          Vector3.one*0.045f,Shade(robe,0.55f));
+    Part(pv,"Pocket",PrimitiveType.Cube,new Vector3(0.17f,0.42f,0.24f),
+         new Vector3(0.13f,0.15f,0.04f),Shade(robe,0.9f));
+    Feet(pv,skin,galabeya:true);
+   } else if(hijab){ // dress/abaya cone + torso + waist sash
+    Part(pv,"Body",PrimitiveType.Cylinder,new Vector3(0,-0.27f,0),
+         new Vector3(0.60f,0.58f,0.58f),dress);
+    Part(pv,"Hem",PrimitiveType.Cylinder,new Vector3(0,-0.82f,0),
+         new Vector3(0.64f,0.08f,0.62f),Shade(dress,0.85f));
+    Part(pv,"Torso",PrimitiveType.Capsule,new Vector3(0,0.42f,0),
+         new Vector3(torsoW,0.42f,0.44f),dress);
+    Part(pv,"Sash",PrimitiveType.Cylinder,new Vector3(0,0.16f,0),
+         new Vector3(0.54f,0.09f,0.52f),Shade(dress,0.7f));
+    Feet(pv,skin,galabeya:false);
    } else {
-    Part(pv,"Body",PrimitiveType.Capsule,new Vector3(0,0.30f,0),new Vector3(0.50f,0.52f,0.48f),
-      worker?new Color(.30f,.35f,.55f):shirt);
-    if(worker) Part(pv,"Vest",PrimitiveType.Cube,new Vector3(0,0.32f,0),new Vector3(0.54f,0.55f,0.52f),
-      new Color(.95f,.55f,.10f)); // hi-vis orange vest
+    // torso with collar, chest stripe or pocket, belt; hips block
+    Part(pv,"Body",PrimitiveType.Capsule,new Vector3(0,0.32f,0),
+         new Vector3(torsoW,0.50f,0.44f),top);
+    Part(pv,"Hips",PrimitiveType.Sphere,new Vector3(0,-0.02f,0),
+         new Vector3(torsoW*0.92f,0.34f,0.42f),woman&&Random.value<0.4f?dress:pants);
+    Part(pv,"Collar",PrimitiveType.Cylinder,new Vector3(0,0.68f,0),
+         new Vector3(0.30f,0.09f,0.28f),Shade(top,0.78f));
+    if(worker){
+     Part(pv,"Vest",PrimitiveType.Cube,new Vector3(0,0.34f,0),
+          new Vector3(torsoW+0.06f,0.54f,0.50f),new Color(.95f,.55f,.10f));
+     foreach(float y in new[]{0.46f,0.24f}) // reflective silver stripes
+      Part(pv,"VestStripe",PrimitiveType.Cube,new Vector3(0,y,0),
+           new Vector3(torsoW+0.08f,0.07f,0.52f),new Color(.85f,.88f,.90f));
+    } else if(Random.value<0.45f) // chest stripe (football-shirt style)
+     Part(pv,"Stripe",PrimitiveType.Cube,new Vector3(0,0.42f,0),
+          new Vector3(torsoW+0.03f,0.13f,0.47f),Pick(Shirt));
+    else // chest pocket + button line
+     Part(pv,"Pocket",PrimitiveType.Cube,new Vector3(-0.14f,0.46f,0.23f),
+          new Vector3(0.13f,0.14f,0.04f),Shade(top,0.82f));
+    Part(pv,"Belt",PrimitiveType.Cylinder,new Vector3(0,0.06f,0),
+         new Vector3(torsoW*0.96f,0.08f,0.45f),new Color(.25f,.17f,.11f));
+    bool shorts=kid||(!female&&Random.value<0.18f);
     foreach(float side in new[]{-1f,1f}){ // leg pivots at the hip for swing
      var hip=new GameObject(side<0?"LegL":"LegR"); hip.transform.SetParent(pv.transform,false);
      hip.transform.localPosition=new Vector3(side*0.14f,-0.02f,0f);
-     Part(hip,"Leg",PrimitiveType.Capsule,new Vector3(0,-0.42f,0),new Vector3(0.21f,0.44f,0.21f),pants);
-     Part(hip,"Shoe",PrimitiveType.Cube,new Vector3(0,-0.86f,0.06f),new Vector3(0.20f,0.10f,0.32f),
-       Pick(new[]{Color.white,new Color(.2f,.2f,.22f),new Color(.5f,.35f,.2f)}));
+     Part(hip,"Thigh",PrimitiveType.Capsule,new Vector3(0,-0.22f,0),
+          new Vector3(0.21f,0.26f,0.21f),shorts?pants:pants);
+     var knee=new GameObject("Shin"); knee.transform.SetParent(hip.transform,false);
+     knee.transform.localPosition=new Vector3(0,-0.44f,0f);
+     Part(knee,"ShinMesh",PrimitiveType.Capsule,new Vector3(0,-0.20f,0),
+          new Vector3(0.17f,0.24f,0.17f),shorts?skin:pants);
+     if(!shorts) Part(knee,"Cuff",PrimitiveType.Cylinder,new Vector3(0,-0.38f,0),
+          new Vector3(0.19f,0.08f,0.19f),Shade(pants,0.8f));
+     Shoe(knee,skin,sandal:Random.value<0.30f);
     }
    }
-   Part(pv,"Head",PrimitiveType.Sphere,new Vector3(0,1.05f,0),Vector3.one*0.38f,skin);
+   // neck + head pivot (face/hair ride along when PedestrianAI looks around)
+   Part(pv,"Neck",PrimitiveType.Cylinder,new Vector3(0,0.80f,0),
+        new Vector3(0.17f,0.16f,0.17f),Shade(skin,0.92f));
+   var head=new GameObject("Head"); head.transform.SetParent(pv.transform,false);
+   head.transform.localPosition=new Vector3(0,1.05f,0);
+   float hs=0.38f*headK;
+   Part(head,"Skull",PrimitiveType.Sphere,Vector3.zero,
+        new Vector3(hs*0.92f,hs*1.05f,hs*0.98f),skin);
+   Part(head,"Jaw",PrimitiveType.Sphere,new Vector3(0,-hs*0.34f,hs*0.10f),
+        new Vector3(hs*0.72f,hs*0.62f,hs*0.72f),skin);
+   foreach(float side in new[]{-1f,1f}){
+    Part(head,"Ear",PrimitiveType.Sphere,new Vector3(side*hs*0.46f,0,0),
+         new Vector3(0.07f,0.11f,0.09f),Shade(skin,0.95f));
+    Part(head,"Eye",PrimitiveType.Sphere,new Vector3(side*hs*0.20f,hs*0.08f,hs*0.44f),
+         Vector3.one*0.045f,Dark);
+    var brow=Part(head,"Brow",PrimitiveType.Cube,
+         new Vector3(side*hs*0.20f,hs*0.24f,hs*0.45f),
+         new Vector3(0.09f,0.025f,0.03f),elderly?Hair[3]:Hair[1]);
+    brow.transform.localRotation=Quaternion.Euler(0,0,side*-6f);
+   }
+   Part(head,"Nose",PrimitiveType.Sphere,new Vector3(0,-hs*0.08f,hs*0.50f),
+        new Vector3(0.07f,0.10f,0.08f),Shade(skin,0.9f));
+   Part(head,"Mouth",PrimitiveType.Cube,new Vector3(0,-hs*0.34f,hs*0.42f),
+        new Vector3(0.09f,0.022f,0.03f),Shade(skin,0.55f));
+
+   Color hair=elderly?Hair[3]:Pick(Hair);
    if(hijab){
-    Color hc=Pick(Hijab);
-    Part(pv,"Hijab",PrimitiveType.Sphere,new Vector3(0,1.10f,-0.05f),new Vector3(0.47f,0.54f,0.47f),hc);
-    Part(pv,"HijabDrape",PrimitiveType.Cylinder,new Vector3(0,0.78f,-0.03f),new Vector3(0.52f,0.30f,0.52f),hc);
-   } else {
-    Color hair=elderly?Hair[3]:Pick(Hair);
-    if(galabeya&&Random.value<0.7f) // taqiya skullcap
-     Part(pv,"Taqiya",PrimitiveType.Cylinder,new Vector3(0,1.22f,0),new Vector3(0.40f,0.08f,0.40f),
-       Pick(new[]{Color.white,new Color(.85f,.80f,.70f),new Color(.45f,.40f,.35f)}));
-    else if(Random.value<(kid?0.55f:0.30f)){ // baseball cap + brim
-     Color cap=Pick(Shirt);
-     Part(pv,"Cap",PrimitiveType.Sphere,new Vector3(0,1.16f,-0.02f),new Vector3(0.42f,0.28f,0.42f),cap);
-     Part(pv,"Brim",PrimitiveType.Cube,new Vector3(0,1.13f,0.24f),new Vector3(0.34f,0.05f,0.24f),cap);
-    } else // hair cap, slightly back so the face reads
-     Part(pv,"Hair",PrimitiveType.Sphere,new Vector3(0,1.13f,-0.05f),new Vector3(0.40f,0.34f,0.40f),hair);
-    if(!kid&&Random.value<(galabeya||elderly?0.55f:0.30f)) // beard
-     Part(pv,"Beard",PrimitiveType.Sphere,new Vector3(0,0.92f,0.10f),new Vector3(0.30f,0.30f,0.26f),hair);
+    Part(head,"Hijab",PrimitiveType.Sphere,new Vector3(0,0.07f,-0.06f),
+         new Vector3(0.47f,0.55f,0.47f),hijabC);
+    Part(head,"HijabFrame",PrimitiveType.Sphere,new Vector3(0,0.10f,0.10f),
+         new Vector3(0.40f,0.30f,0.34f),hijabC); // forehead band, face stays open
+    Part(pv,"HijabDrape",PrimitiveType.Cylinder,new Vector3(0,0.76f,-0.03f),
+         new Vector3(0.54f,0.32f,0.54f),hijabC);
+    if(Random.value<0.35f) Part(pv,"HijabTrim",PrimitiveType.Cylinder,
+         new Vector3(0,0.62f,-0.03f),new Vector3(0.56f,0.05f,0.56f),Shade(hijabC,0.75f));
+   } else if(worker&&Random.value<0.55f){ // hard hat + brim
+    Color hat=Pick(new[]{new Color(.95f,.75f,.15f),Color.white,new Color(.85f,.30f,.20f)});
+    Part(head,"HardHat",PrimitiveType.Sphere,new Vector3(0,0.10f,0),
+         new Vector3(0.44f,0.30f,0.44f),hat);
+    Part(head,"HardHatBrim",PrimitiveType.Cylinder,new Vector3(0,0.03f,0),
+         new Vector3(0.50f,0.04f,0.50f),hat);
+   } else if(galabeya&&Random.value<0.7f){ // taqiya skullcap + side hair
+    Part(head,"Taqiya",PrimitiveType.Cylinder,new Vector3(0,0.16f,0),
+         new Vector3(0.40f,0.10f,0.40f),
+         Pick(new[]{Color.white,new Color(.85f,.80f,.70f),new Color(.45f,.40f,.35f)}));
+    Part(head,"HairBack",PrimitiveType.Sphere,new Vector3(0,0.02f,-0.07f),
+         new Vector3(0.40f,0.30f,0.36f),hair);
+   } else if(Random.value<(kid?0.5f:0.28f)){ // baseball cap + brim + button
+    Color cap=Pick(Shirt);
+    Part(head,"Cap",PrimitiveType.Sphere,new Vector3(0,0.11f,-0.02f),
+         new Vector3(0.43f,0.29f,0.43f),cap);
+    var brim=Part(head,"Brim",PrimitiveType.Cube,new Vector3(0,0.06f,0.26f),
+         new Vector3(0.34f,0.04f,0.24f),Shade(cap,0.85f));
+    brim.transform.localRotation=Quaternion.Euler(7f,0,0);
+    Part(head,"CapButton",PrimitiveType.Sphere,new Vector3(0,0.26f,-0.02f),
+         Vector3.one*0.06f,Shade(cap,0.8f));
+   } else if(woman){ // bun / ponytail / long hair
+    float style=Random.value;
+    Part(head,"Hair",PrimitiveType.Sphere,new Vector3(0,0.09f,-0.06f),
+         new Vector3(0.42f,0.38f,0.42f),hair);
+    if(style<0.4f) Part(head,"Bun",PrimitiveType.Sphere,new Vector3(0,0.20f,-0.22f),
+         Vector3.one*0.20f,hair);
+    else if(style<0.7f){ var tail=Part(head,"Ponytail",PrimitiveType.Capsule,
+         new Vector3(0,-0.22f,-0.24f),new Vector3(0.15f,0.34f,0.15f),hair);
+      tail.transform.localRotation=Quaternion.Euler(-12f,0,0); }
+    else Part(head,"HairLong",PrimitiveType.Capsule,new Vector3(0,-0.30f,-0.16f),
+         new Vector3(0.40f,0.42f,0.22f),hair);
+   } else if(elderly||Random.value<0.16f){ // bald / thinning: side fringe only
+    Part(head,"HairSides",PrimitiveType.Sphere,new Vector3(0,-0.02f,-0.08f),
+         new Vector3(0.41f,0.30f,0.38f),hair);
+   } else if(Random.value<0.35f){ // curly mop: three puffs
+    Part(head,"Hair",PrimitiveType.Sphere,new Vector3(0,0.12f,-0.04f),
+         new Vector3(0.43f,0.34f,0.43f),hair);
+    foreach(float side in new[]{-1f,1f})
+     Part(head,"HairPuff",PrimitiveType.Sphere,new Vector3(side*0.14f,0.20f,0.05f),
+          Vector3.one*0.22f,hair);
+   } else // short back-and-sides, face reads clearly
+    Part(head,"Hair",PrimitiveType.Sphere,new Vector3(0,0.10f,-0.06f),
+         new Vector3(0.41f,0.35f,0.41f),hair);
+   if(!female&&!kid&&Random.value<(galabeya||elderly?0.55f:0.28f)) // beard
+    Part(head,"Beard",PrimitiveType.Sphere,new Vector3(0,-0.15f,0.10f),
+         new Vector3(0.31f,0.32f,0.27f),hair);
+   else if(!female&&!kid&&Random.value<0.30f) // moustache only
+    Part(head,"Moustache",PrimitiveType.Cube,new Vector3(0,-0.10f,0.18f),
+         new Vector3(0.16f,0.04f,0.05f),hair);
+   if(elderly&&Random.value<0.6f||Random.value<0.10f){ // glasses / sunglasses
+    Color frame=Random.value<0.5f?Dark:new Color(.05f,.05f,.08f);
+    foreach(float side in new[]{-1f,1f})
+     Part(head,"Lens",PrimitiveType.Cube,new Vector3(side*0.09f,0.03f,0.19f),
+          new Vector3(0.13f,0.10f,0.03f),frame);
+    Part(head,"GlassesBridge",PrimitiveType.Cube,new Vector3(0,0.05f,0.19f),
+         new Vector3(0.06f,0.025f,0.03f),frame);
    }
    foreach(float side in new[]{-1f,1f}){ // arm pivots at the shoulder
     var sh=new GameObject(side<0?"ArmL":"ArmR"); sh.transform.SetParent(pv.transform,false);
-    sh.transform.localPosition=new Vector3(side*0.34f,0.58f,0f);
-    Color sleeve=galabeya?robe:hijab?hijabC:worker?new Color(.30f,.35f,.55f):shirt;
-    Part(sh,"Arm",PrimitiveType.Capsule,new Vector3(0,-0.34f,0),new Vector3(0.17f,0.40f,0.17f),sleeve);
-    Part(sh,"Hand",PrimitiveType.Sphere,new Vector3(0,-0.72f,0),Vector3.one*0.15f,skin);
-    if(side>0&&Random.value<0.30f) // shopping bag in the right hand
-     Part(sh,"Bag",PrimitiveType.Cube,new Vector3(0.05f,-0.95f,0),new Vector3(0.34f,0.42f,0.20f),
-       Pick(new[]{Color.white,new Color(.9f,.8f,.5f),new Color(.6f,.8f,.9f)}));
+    sh.transform.localPosition=new Vector3(side*(torsoW*0.5f+0.09f),0.60f,0f);
+    Part(sh,"ShoulderPad",PrimitiveType.Sphere,Vector3.zero,
+         Vector3.one*0.20f,top);
+    bool longSleeve=galabeya||hijab||worker||Random.value<0.35f;
+    Part(sh,"UpperArm",PrimitiveType.Capsule,new Vector3(0,-0.18f,0),
+         new Vector3(0.17f,0.24f,0.17f),longSleeve?top:skin);
+    if(!longSleeve) Part(sh,"Sleeve",PrimitiveType.Cylinder,new Vector3(0,-0.08f,0),
+         new Vector3(0.20f,0.14f,0.20f),top); // short sleeve cuff
+    var elbow=new GameObject("Elbow"); elbow.transform.SetParent(sh.transform,false);
+    elbow.transform.localPosition=new Vector3(0,-0.38f,0f);
+    Part(elbow,"Forearm",PrimitiveType.Capsule,new Vector3(0,-0.16f,0),
+         new Vector3(0.14f,0.22f,0.14f),longSleeve?top:skin);
+    Part(elbow,"Hand",PrimitiveType.Sphere,new Vector3(0,-0.36f,0),
+         new Vector3(0.13f,0.16f,0.13f),worker?new Color(.85f,.70f,.30f):skin);
+    if(side>0&&Random.value<0.30f){ // shopping bag in the right hand
+     Color bagC=Pick(new[]{Color.white,new Color(.9f,.8f,.5f),new Color(.6f,.8f,.9f)});
+     Part(elbow,"Bag",PrimitiveType.Cube,new Vector3(0.05f,-0.62f,0),
+          new Vector3(0.34f,0.42f,0.20f),bagC);
+     Part(elbow,"BagStripe",PrimitiveType.Cube,new Vector3(0.05f,-0.50f,0),
+          new Vector3(0.35f,0.08f,0.21f),Pick(Shirt));
+    }
+    if(side<0&&Random.value<0.16f) // phone in the left hand
+     Part(elbow,"Phone",PrimitiveType.Cube,new Vector3(0,-0.40f,0.06f),
+          new Vector3(0.13f,0.22f,0.03f),Dark);
    }
-   if(elderly){ // cane in the right hand
-    var cane=Part(pv,"Cane",PrimitiveType.Cylinder,new Vector3(0.48f,-0.35f,0.10f),
-      new Vector3(0.06f,0.50f,0.06f),new Color(.45f,.32f,.20f));
+   if(elderly){ // cane with handle in the right hand
+    var cane=Part(pv,"Cane",PrimitiveType.Cylinder,new Vector3(0.50f,-0.38f,0.10f),
+      new Vector3(0.055f,0.52f,0.055f),new Color(.45f,.32f,.20f));
     cane.transform.localRotation=Quaternion.Euler(8f,0f,-6f);
+    Part(pv,"CaneHandle",PrimitiveType.Sphere,new Vector3(0.45f,0.16f,0.03f),
+         Vector3.one*0.09f,new Color(.35f,.24f,.15f));
    }
-   if(!galabeya&&!hijab&&Random.value<(kid?0.5f:0.22f)) // backpack (students/kids)
-    Part(pv,"Backpack",PrimitiveType.Cube,new Vector3(0,0.35f,-0.36f),new Vector3(0.44f,0.58f,0.24f),Pick(Shirt));
-   return kid?Random.Range(1.05f,1.55f):elderly?Random.Range(0.62f,0.92f):Random.Range(1.15f,1.65f);
+   if(!galabeya&&!hijab&&Random.value<(kid?0.5f:0.22f)){ // backpack + flap + straps
+    Color pack=Pick(Shirt);
+    Part(pv,"Backpack",PrimitiveType.Cube,new Vector3(0,0.34f,-0.34f),
+         new Vector3(0.44f,0.58f,0.24f),pack);
+    Part(pv,"BackpackFlap",PrimitiveType.Cube,new Vector3(0,0.56f,-0.36f),
+         new Vector3(0.46f,0.16f,0.26f),Shade(pack,0.75f));
+    Part(pv,"BackpackPocket",PrimitiveType.Cube,new Vector3(0,0.18f,-0.48f),
+         new Vector3(0.28f,0.24f,0.06f),Shade(pack,1.15f));
+   }
+   if(woman&&Random.value<0.35f) // handbag on the shoulder
+    Part(pv,"Handbag",PrimitiveType.Cube,new Vector3(-0.42f,0.02f,0),
+         new Vector3(0.16f,0.34f,0.36f),Pick(Hijab));
+   return kid?Random.Range(1.05f,1.55f):elderly?Random.Range(0.62f,0.92f)
+         :worker?Random.Range(1.25f,1.70f):Random.Range(1.15f,1.65f);
+  }
+  // visible feet under a robe/dress hem (sandals mostly)
+  static void Feet(GameObject pv,Color skin,bool galabeya){
+   foreach(float side in new[]{-1f,1f}){
+    var foot=new GameObject(side<0?"FootL":"FootR");
+    foot.transform.SetParent(pv.transform,false);
+    foot.transform.localPosition=new Vector3(side*0.15f,-0.88f,0.05f);
+    Shoe(foot,skin,sandal:galabeya||Random.value<0.5f,localY:0f);
+   }
+  }
+  static void Shoe(GameObject parent,Color skin,bool sandal,float localY=-0.40f){
+   if(sandal){ // sole + toe strap, toes read as skin
+    Part(parent,"Sole",PrimitiveType.Cube,new Vector3(0,localY,0.07f),
+         new Vector3(0.19f,0.05f,0.34f),new Color(.40f,.28f,.17f));
+    Part(parent,"Toes",PrimitiveType.Sphere,new Vector3(0,localY+0.04f,0.16f),
+         new Vector3(0.17f,0.08f,0.16f),skin);
+    Part(parent,"Strap",PrimitiveType.Cube,new Vector3(0,localY+0.07f,0.08f),
+         new Vector3(0.19f,0.04f,0.10f),new Color(.30f,.20f,.12f));
+   } else {
+    Color shoe=Pick(new[]{Color.white,new Color(.2f,.2f,.22f),
+                          new Color(.5f,.35f,.2f),new Color(.75f,.25f,.25f)});
+    Part(parent,"Shoe",PrimitiveType.Cube,new Vector3(0,localY+0.04f,0.06f),
+         new Vector3(0.20f,0.11f,0.33f),shoe);
+    Part(parent,"Sole",PrimitiveType.Cube,new Vector3(0,localY-0.02f,0.06f),
+         new Vector3(0.21f,0.05f,0.35f),Color.white);
+    Part(parent,"ToeCap",PrimitiveType.Sphere,new Vector3(0,localY+0.04f,0.22f),
+         new Vector3(0.19f,0.10f,0.12f),Shade(shoe,0.85f));
+   }
   }
   static GameObject Part(GameObject parent,string name,PrimitiveType type,Vector3 pos,Vector3 scale,Color color){
    var go=GameObject.CreatePrimitive(type); go.name=name; go.transform.SetParent(parent.transform,false);

@@ -6,23 +6,27 @@ namespace OjolEgypt.Core {
   void Awake(){
     var city=new GameObject("City"); var cityGen=city.AddComponent<CityGenerator>();
     var sunGo=new GameObject("Sun"); var sun=sunGo.AddComponent<Light>(); sun.type=LightType.Directional; sun.shadows=LightShadows.Soft;
-    sun.color=new Color(1f,.94f,.84f); sun.intensity=1.3f; sun.shadowStrength=0.85f;
+    sun.color=new Color(1f,.94f,.84f); sun.intensity=0.98f; sun.shadowStrength=0.72f;
     sun.shadowBias=0.04f; sun.shadowNormalBias=0.6f;
-    // gradient sky (procedural skybox, tinted by DayCycle) + trilight ambient
-    // (sky blue / sand bounce / dusty ground) + light horizon haze.
+    // Gradient sky (procedural skybox, tinted by DayCycle) + trilight ambient
+    // (pale dusty blue / sand bounce / dusty ground) + warm horizon haze.
+    // Initial values match DayCycle's noon so the first frame is already the
+    // pale warm Egyptian midday, not a saturated royal-blue sky that then
+    // snaps softer on DayCycle's first Update.
     var skyMat=new Material(Shader.Find("Skybox/Procedural"));
-    skyMat.SetColor("_SkyTint",new Color(.42f,.62f,.92f));
-    skyMat.SetColor("_GroundColor",new Color(.66f,.60f,.50f));
-    skyMat.SetFloat("_Exposure",1.15f); skyMat.SetFloat("_AtmosphereThickness",0.85f);
-    skyMat.SetFloat("_SunSize",0.045f); skyMat.SetFloat("_SunSizeConvergence",6f);
+    skyMat.SetColor("_SkyTint",new Color(.58f,.68f,.80f));
+    skyMat.SetColor("_GroundColor",new Color(.58f,.52f,.43f));
+    skyMat.SetFloat("_Exposure",0.95f); skyMat.SetFloat("_AtmosphereThickness",0.95f);
+    skyMat.SetFloat("_SunSize",0.04f); skyMat.SetFloat("_SunSizeConvergence",6f);
     RenderSettings.skybox=skyMat;
     RenderSettings.ambientMode=UnityEngine.Rendering.AmbientMode.Trilight;
-    RenderSettings.ambientSkyColor=new Color(.55f,.68f,.88f);
-    RenderSettings.ambientEquatorColor=new Color(.82f,.72f,.58f);
-    RenderSettings.ambientGroundColor=new Color(.52f,.44f,.34f);
+    RenderSettings.ambientSkyColor=new Color(.36f,.46f,.60f);
+    RenderSettings.ambientEquatorColor=new Color(.62f,.54f,.43f);
+    RenderSettings.ambientGroundColor=new Color(.42f,.35f,.27f);
+    RenderSettings.ambientIntensity=0.9f;
     RenderSettings.fog=true; RenderSettings.fogMode=FogMode.Linear;
-    RenderSettings.fogColor=new Color(.78f,.84f,.90f);
-    RenderSettings.fogStartDistance=170f; RenderSettings.fogEndDistance=560f;
+    RenderSettings.fogColor=new Color(.80f,.79f,.73f);
+    RenderSettings.fogStartDistance=130f; RenderSettings.fogEndDistance=500f;
     BuildClouds();
     var dc=new GameObject("DayCycle").AddComponent<DayCycle>(); dc.sun=sun;
     // bike greybox
@@ -149,7 +153,7 @@ namespace OjolEgypt.Core {
    mat.SetInt("_DstBlend",(int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
    mat.SetInt("_ZWrite",0); mat.DisableKeyword("_ALPHATEST_ON");
    mat.EnableKeyword("_ALPHABLEND_ON"); mat.renderQueue=3000;
-   mat.color=new Color(1f,1f,1f,0.62f);
+   mat.color=new Color(1f,0.97f,0.92f,0.44f); // warm, wispy; DayCycle drives alpha
    r.sharedMaterial=mat;
    r.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
    r.receiveShadows=false;

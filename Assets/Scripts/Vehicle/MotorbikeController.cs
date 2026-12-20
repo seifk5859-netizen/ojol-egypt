@@ -25,7 +25,7 @@ namespace OjolEgypt.Vehicle {
   public bool Grounded{get;private set;}
   public bool LightsOn{get;private set;}
   public Vector3 Velocity=>rb?rb.linearVelocity:Vector3.zero;
-  public float SpeedKmh=>rb?rb.linearVelocity.magnitude*3.6f:0f;
+  public float SpeedKmh=>rb?new Vector3(rb.linearVelocity.x,0f,rb.linearVelocity.z).magnitude*3.6f:0f; // horizontal: falls don't count
   public float ForwardSpeedKmh=>rb?Vector3.Dot(rb.linearVelocity,transform.forward)*3.6f:0f;
   public bool IsReversing=>ForwardSpeedKmh<-1f;
   public event Action OnHorn;
@@ -34,12 +34,14 @@ namespace OjolEgypt.Vehicle {
   Rigidbody rb;
   float throttleT, steerT, leanT, throttle, steer, lean;
   bool braking, handbrake, wheelieIn, stoppieIn, lightsManual;
+  float impactCooldown, damageCooldown;
+  readonly RaycastHit[] groundHits=new RaycastHit[8];
   Light headlight; Material lensMat;
 
   void Awake(){
     rb=GetComponent<Rigidbody>();
     rb.centerOfMass=new Vector3(0,-0.35f,0);
-    rb.linearDamping=0.25f; rb.angularDamping=2.5f;
+    rb.linearDamping=0.04f; rb.angularDamping=2.5f;
     BuildHeadlight();
   }
   // Spot + emissive lens built here so Bootstrap/models need no wiring.
@@ -100,17 +102,20 @@ namespace OjolEgypt.Vehicle {
     // analog smoothing: steer centres faster than it turns in (self-centring
     // feel), throttle rolls on gently but cuts quickly.
     steer=Approach(steer,steerT,
-      Mathf.Abs(steerT)<Mathf.Abs(steer)?8f:5.5f,dt);
+      Mathf.Abs(steerT)<Mathf.Abs(steer)?9f:6.5f,dt);
     throttle=Approach(throttle,throttleT,
-      Mathf.Abs(throttleT)<Mathf.Abs(throttle)?7f:3.8f,dt);
+      Mathf.Abs(throttleT)<Mathf.Abs(throttle)?9f:4.5f,dt);
     lean=Approach(lean,leanT,5f,dt);
 
     int tier=Mathf.Clamp(SaveSystem.Data.bikeTier,0,4);
     var d=SaveSystem.Data;
     Vector3 fwd=transform.forward, vel=rb.linearVelocity;
     float fs=Vector3.Dot(vel,fwd);                       // signed m/s
-    Grounded=Physics.Raycast(transform.position+Vector3.up*0.3f,
-                             Vector3.down,0.8f);
+    Grounded=false; // non-alloc + skip own colliders (ray starts inside them)
+    int gn=Physics.RaycastNonAlloc(transform.position+Vector3.up*0.3f,
+                                   Vector3.down,groundHits,0.8f);
+    for(int i=0;i<gn;i++){ var t=groundHits[i].transform;
+      if(t!=transform&&!t.IsChildOf(transform)){ Grounded=true; break; } }
     bool hardBrake=(braking||handbrake)&&fs>7f;
 
     // wheelie/stoppie amounts (light: capped pitch, need speed + intent)
@@ -124,8 +129,9 @@ namespace OjolEgypt.Vehicle {
 
     if(Grounded){
       float mass=rb.mass;
+      bool propelling=false;
       if(d.fuel>0f){
-        if(throttle>0f&&fs<topSpeeds[tier]){
+        if(throttle>0f&&fs<topSpeeds[tier]){ propelling=true;
           // torque curve: strong launch, tapers near top speed
           float curve=1f-Mathf.Clamp01(fs/topSpeeds[tier])*0.55f;
           float boost=1f+WheelieAmount*0.15f;
@@ -133,23 +139,32 @@ namespace OjolEgypt.Vehicle {
         } else if(throttle<0f){
           if(fs>1.2f) // rolling forward: S is the brake first
             rb.AddForce(-fwd*Mathf.Abs(throttle)*brakeForce*mass*0.4f);
-          else if(fs>-reverseTopSpeed) // then reverse, capped
-            rb.AddForce(fwd*throttle*accelerations[tier]*0.45f*mass*0.55f);
+          else if(fs>-reverseTopSpeed){ // then reverse, capped
+            propelling=true;
+            rb.AddForce(fwd*throttle*accelerations[tier]*0.45f*mass*0.55f); }
         }
-        d.fuel=Mathf.Max(0f,d.fuel-Mathf.Abs(throttle)*dt
-          *OjolEgypt.Economy.EconomySystem.FuelDrainPerSecond
-          *(throttle<0f?0.5f:1f)); // slow drain, anti-grind
+        if(propelling)
+          d.fuel=Mathf.Max(0f,d.fuel-Mathf.Abs(throttle)*dt
+            *OjolEgypt.Economy.EconomySystem.FuelDrainPerSecond
+            *(throttle<0f?0.5f:1f)); // slow drain, anti-grind
       }
       if(braking&&vel.magnitude>0.3f)
         rb.AddForce(-vel.normalized*brakeForce*mass*0.4f);
       if(handbrake&&vel.magnitude>0.3f)
         rb.AddForce(-vel.normalized*handbrakeForce*mass*0.4f);
+      if((braking||handbrake)&&Mathf.Abs(throttle)<0.05f){
+        // smooth hold under ~7 km/h so stops/parked bike don't creep
+        Vector3 hv=new Vector3(vel.x,0f,vel.z);
+        if(hv.magnitude<2f) rb.linearVelocity=new Vector3(
+          hv.x*Mathf.Exp(-6f*dt),vel.y,hv.z*Mathf.Exp(-6f*dt));
+      }
       if(Mathf.Abs(throttle)<0.05f&&!braking&&!handbrake&&Mathf.Abs(fs)>0.5f)
-        rb.AddForce(-fwd*Mathf.Sign(fs)*1.1f*mass*0.35f); // engine braking
+        // coasting: engine braking + aero drag, gentle enough to roll out
+        rb.AddForce(-fwd*Mathf.Sign(fs)*(0.45f+Mathf.Abs(fs)*0.014f)*mass);
 
       // steering: authority falls with speed, handbrake/wheelie trade-offs,
       // body lean adds yaw so Q/E actually helps tighten a corner.
-      float authority=steerRate/(1f+Mathf.Abs(fs)*0.055f);
+      float authority=(steerRate+10f)/(1f+Mathf.Abs(fs)*0.04f);
       if(handbrake) authority*=1.45f;
       authority*=1f-WheelieAmount*0.65f;
       float crawl=Mathf.Clamp01(Mathf.Abs(fs)/2.5f);
@@ -184,9 +199,12 @@ namespace OjolEgypt.Vehicle {
   }
   void OnCollisionEnter(Collision c){
     float impact=c.relativeVelocity.magnitude;
-    if(impact>3f) OnImpact?.Invoke(impact);
-    if(impact>6f){ SaveSystem.Data.bikeHealth=Mathf.Max(10f,
-      SaveSystem.Data.bikeHealth-(impact-6f)*2.2f); SaveSystem.Save(); }
+    if(impact>3f&&Time.time>=impactCooldown){
+      impactCooldown=Time.time+0.3f; OnImpact?.Invoke(impact); }
+    if(impact>6f&&Time.time>=damageCooldown){
+      damageCooldown=Time.time+1f;
+      SaveSystem.Data.bikeHealth=Mathf.Max(10f,
+        SaveSystem.Data.bikeHealth-(impact-6f)*2.2f); SaveSystem.Save(); }
   }
  }
 }

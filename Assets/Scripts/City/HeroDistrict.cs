@@ -15,6 +15,10 @@ namespace OjolEgypt.City {
  // static so CombineChunk merges the whole block into ~one mesh per material,
  // chunk stays in `chunks` for ChunkCuller distance culling. No new lights,
  // no textures, no per-frame code.
+ // Every building also dresses its two alley/party-wall faces
+ // (HeroFaceAlley: shuttered windows, AC, Juliet rails, laundry lines, soil
+ // pipes, back door, barred ground windows, cables, dish) and its setback
+ // top floor, so no face of any building is a blank box.
  // GENERALIZED (all districts): DistrictBlock() below builds every regular
  // block from the same HeroBuilding/HeroFace/HeroShop path at detail=0.6
  // (fewer rail bars/dentils/goods/sign-lights, block-level cloth/goods/
@@ -118,7 +122,7 @@ namespace OjolEgypt.City {
    // faceX/faceZ = outward face signs (market buildings face the lane);
    // cloth/goods/shut offsets pick a per-block palette subset (materials).
    public int district,faceX,faceZ,clothOff,goodsOff,shutOff; public float detail;
-   public bool textZ,textX,closedZ,closedX,dressAll; }
+   public bool textZ,textX,closedZ,closedX; }
   static Color PickCloth(HeroSpec s,System.Random rng)=>
    Cloth[s.detail>=1f?rng.Next(Cloth.Length):(s.clothOff+rng.Next(4))%Cloth.Length];
   static Color PickGoods(HeroSpec s,System.Random rng)=>
@@ -224,6 +228,15 @@ namespace OjolEgypt.City {
         s.detail>=1f?new Color(s.body.r*1.06f,s.body.g*1.06f,s.body.b*1.06f):s.body,parent,true);
     Box("SetbackRoof",new Vector3(s.x-nx*1.5f,sy+3.0f,s.z-nz*1.5f),
         new Vector3(sw+0.7f,0.24f,sd+0.7f),s.trim,parent,false);
+    // setback walls get windows on all four sides too (they read from the
+    // street and over the alley; blank top-floor boxes were the other tell)
+    foreach(var sn in new[]{new Vector3(0f,0f,nz),new Vector3(nx,0f,0f),
+                            new Vector3(0f,0f,-nz),new Vector3(-nx,0f,0f)}){
+     bool zf=Mathf.Abs(sn.z)>0.5f; float slen=zf?sw:sd;
+     var sc=new Vector3(s.x-nx*1.5f,0f,s.z-nz*1.5f)+sn*((zf?sd:sw)/2f);
+     foreach(float su in new[]{-slen/4f,slen/4f})
+      AlleyWindow(parent,rng,s,sc,sn,su,sy+1.55f,1.3f,1.6f);
+    }
     for(int i=0;i<4;i++){ // pergola beams over the terrace corner
      var beam=Box("Pergola",new Vector3(s.x+nx*(s.w/2f-2.2f),sy+2.55f,
         s.z+nz*(s.d/2f-4.4f+i*1.45f)),new Vector3(4.6f,0.14f,0.3f),HWood,parent,false);
@@ -237,10 +250,10 @@ namespace OjolEgypt.City {
    // both outward faces fully dressed
    HeroFace(parent,rng,s,new Vector3(0f,0f,nz),s.shopZ,s.signZ,s.textZ,s.closedZ);
    HeroFace(parent,rng,s,new Vector3(nx,0f,0f),s.shopX,s.signX,s.textX,s.closedX);
-   if(s.dressAll){ // market buildings: lite windows on the two plain faces
-    HeroFaceLite(parent,rng,s,new Vector3(0f,0f,-nz));
-    HeroFaceLite(parent,rng,s,new Vector3(-nx,0f,0f));
-   }
+   // alley / party-wall faces dressed too, every building in every district:
+   // no blank walls anywhere (windows/shutters/AC/laundry/pipes/back door).
+   HeroFaceAlley(parent,rng,s,new Vector3(0f,0f,-nz));
+   HeroFaceAlley(parent,rng,s,new Vector3(-nx,0f,0f));
    // corner bay: stacked corner balconies wrapping the street corner
    float cxp=s.x+nx*(s.w/2f), czp=s.z+nz*(s.d/2f);
    for(int f=1;f<s.floors;f++){
@@ -258,19 +271,163 @@ namespace OjolEgypt.City {
        new Vector3(0.3f,1.0f,0.85f),HMetal,parent,false);
   }
 
-  // Lite face: floor bands + simple windows + occasional AC (no shop).
-  void HeroFaceLite(Transform parent,System.Random rng,HeroSpec s,Vector3 n){
+  // Compact alley window: surround, glass, mullion, sill and شيش shutters in
+  // mixed states (closed / open flat / one side shut); new blocks get a
+  // roller-shutter box instead. ~6 boxes, palette colours already in the
+  // chunk, so no new combined materials. Also used on setback walls.
+  void AlleyWindow(Transform parent,System.Random rng,HeroSpec s,Vector3 c,Vector3 n,
+                   float u,float y,float w,float hh){
+   FBox(parent,c,n,u,y,0.06f,w+0.36f,hh+0.36f,0.14f,s.trim);          // surround
+   bool lit=rng.NextDouble()<0.18;
+   FBox(parent,c,n,u,y,0.11f,w,hh,0.07f,
+        lit?HLit:(rng.NextDouble()<(s.district==3?0.7:0.5)?HGlassL:HGlass));
+   if(s.detail>=1f&&rng.NextDouble()<0.4) // curtain strip (hero only)
+    FBox(parent,c,n,u-w*0.27f,y+0.06f,0.15f,w*0.4f,hh*0.84f,0.04f,HCurtain);
+   FBox(parent,c,n,u,y,0.16f,0.08f,hh,0.05f,HWoodD);                  // mullion
+   FBox(parent,c,n,u,y-hh/2f-0.12f,0.20f,w+0.5f,0.14f,0.38f,s.trim); // sill
+   if(s.district==3){ // roller shutter housing, no شيش in new blocks
+    if(rng.NextDouble()<0.75)
+     FBox(parent,c,n,u,y+hh/2f+0.22f,0.16f,w+0.24f,0.3f,0.24f,HMetalL);
+    return;
+   }
+   Color shut=PickShut(s,rng);
+   double state=rng.NextDouble()+(s.district==2?0.18:0.0);
+   if(state<0.32){ // closed شيش, one slat line across both leaves
+    foreach(float sd in new[]{-1f,1f})
+     FBox(parent,c,n,u+sd*w*0.26f,y,0.20f,w*0.5f,hh,0.06f,shut);
+    FBox(parent,c,n,u,y,0.24f,w*0.92f,0.07f,0.04f,HBlack);
+   } else { // open flat against the wall (sometimes one leaf left shut)
+    foreach(float sd in new[]{-1f,1f}){
+     if(state>0.8f&&sd>0){ FBox(parent,c,n,u+sd*w*0.26f,y,0.20f,w*0.5f,hh,0.06f,shut); continue; }
+     FBox(parent,c,n,u+sd*(w*0.5f+0.30f),y,0.12f,w*0.44f,hh,0.06f,shut);
+    }
+   }
+  }
+
+  // Alley / party-wall face: the two faces that used to be blank boxes.
+  // Floor bands + edge pilasters, a back door with lamp/step/canopy, barred
+  // ground windows, meter boxes, shuttered windows on every upper floor,
+  // AC units, shallow Juliet rails (a full balcony would meet the opposite
+  // building across a 4-6.5m alley), laundry lines, soil/drain pipes with
+  // collars and junction boxes, a sagging service cable, exposed-brick
+  // patches with weather streaks and a wall satellite dish. District
+  // character follows the outward faces: laundry/brick/cables fade out in
+  // riverside and vanish in new blocks, which get roller shutters instead.
+  // Everything is static batch geometry in colours the chunk already uses,
+  // so CombineChunk draw calls and ChunkCuller behaviour are unchanged;
+  // protrusion stays under ~1.1m so opposing faces never clash in the alley.
+  void HeroFaceAlley(Transform parent,System.Random rng,HeroSpec s,Vector3 n){
    bool zFace=Mathf.Abs(n.z)>0.5f;
    float len=zFace?s.w:s.d, half=(zFace?s.d:s.w)/2f;
    var c=new Vector3(s.x,0f,s.z)+n*half;
-   for(int f=1;f<s.floors;f++){
+   var t=new Vector3(n.z,0f,-n.x);
+   float h=s.floors*s.floorH;
+   bool hero=s.detail>=1f;
+   for(int f=1;f<s.floors;f++)
     FBox(parent,c,n,0f,f*s.floorH-0.12f,0.09f,len,0.26f,0.2f,s.trim);
+   foreach(float sd in new[]{-1f,1f}) // edge pilasters frame the face
+    FBox(parent,c,n,sd*(len/2f-0.45f),h/2f+0.6f,0.08f,0.7f,h-1.2f,0.18f,
+         hero?new Color(s.body.r*0.92f,s.body.g*0.92f,s.body.b*0.92f):s.trim);
+   // back door near one corner: frame, leaf, handle, canopy, step, lamp
+   float doorSide=rng.NextDouble()<0.5?-1f:1f, doorU=doorSide*(len/2f-2.4f);
+   FBox(parent,c,n,doorU,1.5f,0.08f,1.9f,3.0f,0.2f,HStoneD);
+   FBox(parent,c,n,doorU,1.42f,0.17f,1.45f,2.85f,0.14f,HWoodD);
+   FBox(parent,c,n,doorU-doorSide*0.5f,1.42f,0.27f,0.15f,0.15f,0.09f,Gold);
+   FBox(parent,c,n,doorU,3.22f,0.6f,2.4f,0.14f,1.2f,s.trim);          // canopy
+   FBox(parent,c,n,doorU,0.12f,0.55f,2.1f,0.24f,1.1f,HStone);         // step
+   HSph("AlleyDoorLamp",c+t*(doorU+doorSide*1.3f)+n*0.38f+Vector3.up*2.85f,
+       Vector3.one*0.4f,HLit,parent);
+   // meter boxes + conduit beside the door
+   FBox(parent,c,n,doorU-doorSide*1.55f,1.65f,0.2f,0.85f,1.05f,0.3f,HMetal);
+   FBox(parent,c,n,doorU-doorSide*1.55f,2.85f,0.14f,0.12f,1.4f,0.12f,HMetalL);
+   // barred ground-floor windows (kitchen/bathroom size)
+   foreach(float gu in new[]{-len/4f,len/4f}){
+    FBox(parent,c,n,gu,1.85f,0.06f,1.5f,1.35f,0.14f,s.trim);
+    FBox(parent,c,n,gu,1.85f,0.11f,1.25f,1.1f,0.07f,HGlass);
+    foreach(float bar in new[]{-0.32f,0.32f})
+     FBox(parent,c,n,gu+bar,1.85f,0.2f,0.07f,1.1f,0.05f,HMetal);
+    FBox(parent,c,n,gu,1.1f,0.2f,1.7f,0.13f,0.36f,s.trim);
+   }
+   // upper floors: shuttered windows + AC + Juliet rails + flower boxes
+   float bayW=len/3f;
+   double acP=hero?0.5:s.district==3?0.5:s.district==2?0.35:0.3;
+   double julietP=hero?0.4:s.district==3?0.12:0.22;
+   for(int f=1;f<s.floors;f++){
+    float y0=f*s.floorH;
     for(int b=0;b<3;b++){
-     float u=-len/2f+(b+0.5f)*(len/3f);
-     HeroWindow(parent,rng,s,c,n,u,f*s.floorH+1.72f,1.55f,1.95f,true);
-     if(rng.NextDouble()<0.3)
-      FBox(parent,c,n,u+1.6f,f*s.floorH+0.72f,0.42f,1.15f,0.82f,0.6f,HWhite);
+     float u=-len/2f+(b+0.5f)*bayW;
+     AlleyWindow(parent,rng,s,c,n,u,y0+1.72f,hero?1.6f:1.5f,1.9f);
+     if(rng.NextDouble()<acP){ // AC unit + grille (+ drip pipe on hero)
+      float au=u+bayW*0.30f;
+      FBox(parent,c,n,au,y0+0.78f,0.4f,1.15f,0.82f,0.58f,HWhite);
+      FBox(parent,c,n,au,y0+0.78f,0.71f,0.95f,0.62f,0.05f,HMetalL);
+      if(hero) FBox(parent,c,n,au+0.45f,y0+0.12f,0.16f,0.09f,0.55f,0.09f,HMetalL);
+     }
+     if(rng.NextDouble()<julietP){ // shallow Juliet rail under the window
+      FBox(parent,c,n,u,y0+1.18f,0.58f,2.3f,0.1f,0.1f,HMetal);
+      foreach(float sd in new[]{-1f,1f})
+       FBox(parent,c,n,u+sd*1.08f,y0+0.82f,0.58f,0.09f,0.72f,0.09f,HMetal);
+     }
+     if(rng.NextDouble()<(s.district==2?0.3:0.12)){ // flower box on the sill
+      FBox(parent,c,n,u,y0+0.72f,0.42f,1.3f,0.32f,0.38f,HBrick);
+      HSph("AlleyFlowers",c+t*u+n*0.45f+Vector3.up*(y0+1.02f),
+          new Vector3(1.2f,0.42f,0.42f),HLeafL,parent);
+     }
     }
+   }
+   // laundry lines strung along the face (none in new blocks)
+   int lines=hero?2:s.district==0?2:s.district==1?(rng.NextDouble()<0.5?2:1)
+             :s.district==2?1:0;
+   for(int i=0;i<lines&&s.floors>2;i++){
+    int f=1+rng.Next(0,s.floors-1);
+    float y=f*s.floorH+2.42f;
+    HBeam("AlleyLaundryLine",c+t*(-len/3f)+n*0.95f+Vector3.up*y,
+          c+t*(len/3f)+n*0.95f+Vector3.up*(y-0.3f),0.04f,HBlack,parent);
+    int items=3+rng.Next(0,2);
+    for(int cl=0;cl<items;cl++){
+     float u=-len/3f+(cl+0.5f)*((len*2f/3f)/items);
+     FBox(parent,c,n,u,y-0.62f-(u+len/3f)/(len*2f/3f)*0.3f,0.97f,
+          1.05f,1.1f,0.06f,PickCloth(s,rng));
+    }
+   }
+   // soil/drain pipes: main stack opposite the door + thinner painted pipe
+   float pipeU=-doorSide*(len/2f-1.15f);
+   HCyl("AlleyPipe",c+t*pipeU+n*0.3f+Vector3.up*(h/2f),0.26f,h/2f,HMetalL,parent);
+   for(int f=1;f<s.floors;f+=2){
+    FBox(parent,c,n,pipeU,f*s.floorH,0.3f,0.4f,0.16f,0.4f,HMetal);    // collar
+    FBox(parent,c,n,pipeU+0.55f,f*s.floorH+0.9f,0.18f,0.55f,0.7f,0.22f,HMetal); // junction box
+   }
+   HBeam("AlleyPipeElbow",c+t*pipeU+n*0.3f+Vector3.up*0.55f,
+         c+t*pipeU+n*0.95f+Vector3.up*0.08f,0.22f,HMetalL,parent);
+   if(rng.NextDouble()<0.65)
+    HCyl("AlleyPipe2",c+t*(doorSide*(len/2f-0.95f))+n*0.24f+Vector3.up*(h/2f),
+        0.16f,h/2f,s.paint,parent);
+   // sagging service cable along the face (underground in new blocks)
+   if(s.district!=3){
+    Vector3 prev=c+t*(-len/2f+0.4f)+n*0.38f+Vector3.up*3.55f;
+    for(int seg=1;seg<=3;seg++){
+     float u=-len/2f+0.4f+seg*((len-0.8f)/3f);
+     var pt=c+t*u+n*0.38f+Vector3.up*(3.55f-Mathf.Sin(seg/3f*Mathf.PI)*0.35f);
+     HBeam("AlleyCable",prev,pt,0.045f,HBlack,parent); prev=pt;
+    }
+   }
+   // exposed-brick patches + weather streaks (shaabi wear)
+   int patches=hero?2:s.district==0?2:s.district==1?2:s.district==2?1:0;
+   for(int i=0;i<patches;i++){
+    float u=(float)(rng.NextDouble()-0.5)*(len-6f), y=2.4f+(float)rng.NextDouble()*(h-4.5f);
+    FBox(parent,c,n,u,y,0.04f,1.5f+(float)rng.NextDouble()*1.6f,1.05f,0.07f,
+         rng.NextDouble()<0.5?HBrick:HBrickD);
+    for(int b2=0;b2<2;b2++)
+     FBox(parent,c,n,u,y-0.32f+b2*0.32f,0.08f,1.4f,0.06f,0.05f,HStreak);
+   }
+   // wall satellite dish on an upper floor
+   if(rng.NextDouble()<(hero?0.55:s.district<=1?0.35:0.15)&&s.floors>2){
+    float u=(float)(rng.NextDouble()-0.5)*(len-7f), y=(s.floors-1)*s.floorH+1.9f;
+    FBox(parent,c,n,u,y-0.55f,0.3f,0.12f,1.1f,0.12f,HMetal);
+    var dish=HCyl("AlleyDish",c+t*u+n*0.62f+Vector3.up*y,1.35f,0.09f,HWhite,parent);
+    dish.transform.localRotation=Quaternion.Euler(
+        Mathf.Abs(n.z)>0.5f?n.z*52f:0f,Mathf.Atan2(n.x,n.z)*Mathf.Rad2Deg,
+        Mathf.Abs(n.x)>0.5f?-n.x*52f:0f);
    }
   }
   void HeroFace(Transform parent,System.Random rng,HeroSpec s,Vector3 n,string shop,Color signC,bool textSign=true,bool closed=false){

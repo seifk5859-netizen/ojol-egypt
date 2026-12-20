@@ -15,7 +15,10 @@ namespace OjolEgypt.City {
  // Hero quality generalized: every regular block in all four districts is
  // built by DistrictBlock (HeroDistrict.cs) from the hero building/face/shop
  // path at district detail, market-street corner buildings included; the old
- // plain-box Block/Building pass is gone. CITY_STATS logs combined renderer
+ // plain-box Block/Building pass is gone. All four faces of every building
+ // are dressed: the two alley/party-wall faces get HeroFaceAlley (shuttered
+ // windows, AC, Juliet rails, laundry, soil pipes, back door, cables), so
+ // no blank walls remain. CITY_STATS logs combined renderer
  // /vertex/material/sign counts and generation time after every build.
  // Phase 7A landmarks: mosque (dome+minaret) replacing one central-north block,
  // corniche + Nile along the north edge (promenade, railing, palms, bobbing
@@ -329,7 +332,7 @@ namespace OjolEgypt.City {
      district=1, detail=0.6f, faceX=-sx, faceZ=sz,
      clothOff=mCloth, goodsOff=mGoods, shutOff=mShut,
      textZ=i==j, textX=true,
-     closedZ=rng.NextDouble()<0.06, closedX=rng.NextDouble()<0.06, dressAll=true});
+     closedZ=rng.NextDouble()<0.06, closedX=rng.NextDouble()<0.06});
    }
    HeroSidewalks(parent,rng,1,0.6f,true,bz%2==0);
    DistrictProps(parent,rng,1,mCloth,mGoods);

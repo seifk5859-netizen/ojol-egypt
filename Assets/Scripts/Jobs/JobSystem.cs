@@ -61,7 +61,11 @@ namespace OjolEgypt.Jobs {
   static readonly string[] Areas={"شارع السوق","عند الجامع الكبير","جنب المدرسة","ميدان المحطة","حارة النجارين","عند الكوبري","السوق القديم","شارع البحر","جنب القهوة","موقف الميكروباص"};
   readonly List<string> regulars=new List<string>(); // recent customers who may re-order
   int nextId=1; float offerTimer, waitTimer, prevSpeed, bumpCooldown, hintCooldown;
-  int emergencyFuelDay=-1; Rigidbody playerRb;
+  int emergencyFuelDay=-1; Rigidbody playerRb; bool suppressOfferEvent;
+  // Markers sit at y=0 while the bike/player ride above it (and bridges
+  // pass over streets): arrival checks must be horizontal, not 3D.
+  static float FlatDist(Vector3 a,Vector3 b){ float dx=a.x-b.x,dz=a.z-b.z;
+    return Mathf.Sqrt(dx*dx+dz*dz); }
   void Awake(){ I=this; }
   void Say(string msg){ OnEvent?.Invoke(msg); if(UI.Toast.I) UI.Toast.I.Show(msg); }
   // Speed of the bike the player is riding. The player object itself has no
@@ -71,7 +75,7 @@ namespace OjolEgypt.Jobs {
     if(!playerRb){ var bike=FindFirstObjectByType<MotorbikeController>();
       if(bike) playerRb=bike.GetComponent<Rigidbody>(); }
     if(!playerRb||!player) return 0f;
-    if(Vector3.Distance(player.position,playerRb.transform.position)>3f) return 0f; // on foot
+    if(FlatDist(player.position,playerRb.transform.position)>3f) return 0f; // on foot
     return new Vector3(playerRb.linearVelocity.x,0f,playerRb.linearVelocity.z).magnitude; } }
 
   void Update(){
@@ -79,7 +83,8 @@ namespace OjolEgypt.Jobs {
     UpdateSurge(dt,hour);
     // offers rotate: stale ones expire so the board never dead-ends
     for(int i=Offers.Count-1;i>=0;i--){ Offers[i].offerAge+=dt;
-      if(Offers[i].offerAge>80f) Offers.RemoveAt(i); }
+      if(Offers[i].offerAge>80f){ if(PendingChain==Offers[i]) PendingChain=null;
+        Offers.RemoveAt(i); } }
     offerTimer-=dt;
     int target=Active!=null?2:(EconomySystem.IsRushHour(hour)?5:4); // next job ready while busy
     if(Offers.Count<target&&offerTimer<=0f){ GenerateOffer();
@@ -90,7 +95,12 @@ namespace OjolEgypt.Jobs {
     bumpCooldown-=dt; hintCooldown-=dt;
     EmergencyFuel();
     if(Active.stage==JobStage.WaitingPickup){ // shop is preparing; timer paused (fair)
-      waitTimer-=dt; if(waitTimer<=0f) FinishPickup(); return; }
+      prevSpeed=SpeedMs;
+      if(player&&FlatDist(player.position,Active.pickup)>14f){
+        if(hintCooldown<=0f){ hintCooldown=5f;
+          Say("ارجع عند الاستلام عشان تستلم الطلب 📍"); } }
+      else { waitTimer-=dt; if(waitTimer<=0f) FinishPickup(); }
+      return; }
     Active.timeLeft-=dt;
     if(Active.timeLeft<=0f&&!Active.late){ // soft fail: pay cut once, never cancel at the door
       Active.late=true; Active.pay=Mathf.Max(25,EconomySystem.RoundCash(Active.pay*0.55f));
@@ -98,11 +108,12 @@ namespace OjolEgypt.Jobs {
     TrackCare(dt);
     TrackFragile(dt);
     if(Active.stage==JobStage.ToDropoff&&!halfwaySaid&&player
-       &&Vector3.Distance(player.position,Active.dropoff)<130f){
+       &&Active.timeLeft<Active.timeLimit*0.8f
+       &&FlatDist(player.position,Active.dropoff)<130f){
       halfwaySaid=true;
       Say($"💬 {Active.customerName}: أنا مستنيك عند الباب يا كابتن، قرّبت توصل؟"); }
     Vector3 targetPos=Active.stage==JobStage.ToPickup?Active.pickup:Active.dropoff;
-    if(player&&Vector3.Distance(player.position,targetPos)<arriveRadius){
+    if(player&&FlatDist(player.position,targetPos)<arriveRadius){
       bool mustSlow=Active.stage==JobStage.ToPickup
         ||Active.type==JobType.Passenger||Active.type==JobType.VipPassenger;
       if(mustSlow&&SpeedMs>6f){ if(hintCooldown<=0f){ hintCooldown=4f;
@@ -153,7 +164,7 @@ namespace OjolEgypt.Jobs {
              +(EconomySystem.IsRushHour(hour)?0.25f:0f);
     SurgeTimeLeft=UnityEngine.Random.Range(180f,300f);
     OnSurgeChanged?.Invoke();
-    Say($"⚡ طلب عالي في {SurgeName}! الأجرة ×{SurgeMul:0.0} لفترة قصيرة، الحق!");
+    Say($"⚡ طلب عالي في {SurgeName} (على بعد {(int)FlatDist(centre,player?player.position:centre)}م)! الأجرة ×{SurgeMul:0.0} لفترة قصيرة، الحق!");
   }
   // Fragile integrity: after pickup the goods have a freshness/safety
   // window. It drains in real time, faster when speeding or after bumps
@@ -179,7 +190,7 @@ namespace OjolEgypt.Jobs {
     bool passenger=Active.type==JobType.Passenger||Active.type==JobType.VipPassenger||Active.type==JobType.SchoolRun;
     if(!Active.fragile&&!passenger) return;
     float speed=SpeedMs;
-    if(prevSpeed-speed>3.5f+9f*dt&&prevSpeed>5f&&bumpCooldown<=0f){ // crash / hard brake
+    if(dt>0f&&(prevSpeed-speed)/dt>16f&&prevSpeed-speed>1.2f&&prevSpeed>5f&&bumpCooldown<=0f){ // crash (braking tops out ~12 m/s^2)
       bumpCooldown=2f; Active.careScore=Mathf.Max(0f,Active.careScore-0.25f);
       Say(passenger?"😬 الراكب اتخض من الخبطة! سوّق بهدوء":"📦 خبطة جامدة! الحاجة ممكن تتكسر، خلي بالك"); }
     float limitKmh=passenger?65f:60f;
@@ -192,10 +203,20 @@ namespace OjolEgypt.Jobs {
   public Job GenerateOffer(){
     var d=SaveSystem.Data; float hour=d.dayTime;
     var type=PickType(hour,d);
+    for(int t=0;t<3;t++){ int same=0; // board shouldn't be 4x the same job
+      foreach(var o in Offers) if(o.type==type) same++;
+      if(same<2) break; type=PickType(hour,d); }
     Vector3 centre=player?player.position:Vector3.zero;
-    float pa=UnityEngine.Random.Range(0f,Mathf.PI*2f);
-    float pr=50f+230f*Mathf.Pow(UnityEngine.Random.value,1.35f); // biased near: less unpaid riding
-    Vector3 pickup=ClampWorld(centre+new Vector3(Mathf.Cos(pa)*pr,0f,Mathf.Sin(pa)*pr));
+    Vector3 pickup=centre;
+    for(int t=0;t<4;t++){
+      float pa=UnityEngine.Random.Range(0f,Mathf.PI*2f);
+      float pr=50f+230f*Mathf.Pow(UnityEngine.Random.value,1.35f); // biased near: less unpaid riding
+      pickup=ClampWorld(centre+new Vector3(Mathf.Cos(pa)*pr,0f,Mathf.Sin(pa)*pr));
+      bool crowded=false; // don't stack pickups on each other / the active target
+      foreach(var o in Offers) if(FlatDist(pickup,o.pickup)<60f) crowded=true;
+      if(Active!=null&&FlatDist(pickup,Active.stage==JobStage.ToPickup
+          ?Active.pickup:Active.dropoff)<60f) crowded=true;
+      if(!crowded) break; }
     DistRange(type,out float dMin,out float dMax);
     float dist=UnityEngine.Random.Range(dMin,dMax);
     float da=UnityEngine.Random.Range(0f,Mathf.PI*2f);
@@ -213,7 +234,7 @@ namespace OjolEgypt.Jobs {
     j.distanceKm=Vector3.Distance(pickup,dropoff)/1000f;
     // multi-stop route: catering 2-3 stops, errands 2, parcels/grocery/
     // food sometimes a second order on the same run. Each extra stop pays
-    // +35% and adds its leg to distance/timer (below).
+    // +18% stop fee and adds its leg to distance/timer (below).
     int extraStops=type==JobType.Catering?(UnityEngine.Random.value<0.4f?2:1)
       :type==JobType.Errand?1
       :UnityEngine.Random.value<(type==JobType.Parcel?0.25f
@@ -231,7 +252,7 @@ namespace OjolEgypt.Jobs {
     j.waitSeconds=UnityEngine.Random.Range(wMin,wMax);
     float urgency=type==JobType.Pharmacy||type==JobType.Food
       ? UnityEngine.Random.Range(0.5f,1f) : UnityEngine.Random.value;
-    float mul=PayMul(type)*(1f+0.35f*j.stopsLeft);
+    float mul=PayMul(type)*(1f+0.18f*j.stopsLeft); // stop fee; legs already in distanceKm
     if(SurgeActive&&Vector3.Distance(pickup,SurgeCenter)<=SurgeRadius){
       j.surgeMul=SurgeMul; mul*=SurgeMul; }
     string tag="";
@@ -252,9 +273,9 @@ namespace OjolEgypt.Jobs {
     // tightened by urgency, loosened for heavy loads. Wait time is excluded.
     float totalM=(j.pickupKm+j.distanceKm)*1000f;
     j.timeLimit=j.timeLeft=Mathf.Clamp(
-      (70f+totalM/9f*1.35f)*TimerMul(type)*(1f-urgency*0.12f),100f,900f);
+      (50f+totalM/9f*1.28f)*TimerMul(type)*(1f-urgency*0.12f),80f,900f);
     j.note=tag+Note(type);
-    Offers.Add(j); OnOffer?.Invoke(j); return j;
+    Offers.Add(j); if(!suppressOfferEvent) OnOffer?.Invoke(j); return j;
   }
   static Vector3 ClampWorld(Vector3 p)=>new Vector3(
     Mathf.Clamp(p.x,-430f,430f),0f,Mathf.Clamp(p.z,-430f,430f));
@@ -354,6 +375,8 @@ namespace OjolEgypt.Jobs {
   public void Accept(Job j){
     if(Active!=null||j==null||!Offers.Contains(j)) return;
     Offers.Remove(j); Active=j; j.stage=JobStage.ToPickup; j.careScore=1f;
+    j.late=false; j.promisedTip=0; j.reviewReplied=false;
+    j.earlyBonus=j.tipPaid=j.chainBonusPaid=0;
     if(PendingChain==j) PendingChain=null;
     if(!j.isChain) ChainCount=0;
     j.stopIndex=0; j.fragileDamaged=false; halfwaySaid=false;
@@ -362,9 +385,10 @@ namespace OjolEgypt.Jobs {
     prevSpeed=SpeedMs; OnStageChanged?.Invoke(j);
     Say($"✅ قبلت الطلب: استلم من {j.pickupName}");
     Say($"💬 {j.customerName}: {AcceptLine(j.type)}"); }
-  public void Decline(Job j)=>Offers.Remove(j); // no penalty for declining, ever
+  public void Decline(Job j){ Offers.Remove(j); // no penalty, ever
+    if(PendingChain==j){ PendingChain=null; ChainCount=0; } }
   public void AbandonActive(){ // for a future cancel button; tiny rating cost only
-    if(Active==null) return; Active.stage=JobStage.Failed; Active=null; Streak=0;
+    if(Active==null) return; Active.stage=JobStage.Failed; Active=null; Streak=0; ChainCount=0;
     var d=SaveSystem.Data; d.rating=Mathf.Clamp(d.rating-0.01f,3.5f,5f); SaveSystem.Save();
     Say("لغيت الطلب، مفيش مشكلة يا كابتن"); }
   void Advance(){
@@ -387,13 +411,18 @@ namespace OjolEgypt.Jobs {
   }
   void FinishPickup(){
     Active.stage=JobStage.ToDropoff; OnStageChanged?.Invoke(Active);
-    if(Active.fragile){ // integrity window: generous, but speeding eats it
+    prevSpeed=SpeedMs;
+    if(Active.fragile){ // integrity window from the delivery leg itself,
+      // not the whole clock (which includes the pickup ride already done)
+      float legM=FlatDist(player?player.position:Active.pickup,Active.dropoff);
+      for(int i=Active.stopIndex+1;i<Active.StopsTotal;i++)
+        legM+=FlatDist(Active.stops[i-1],Active.stops[i]);
       Active.fragileTimeLimit=Active.fragileTimeLeft=
-        Mathf.Clamp(Active.timeLeft*0.9f,60f,600f); }
+        Mathf.Clamp(legM/9f*1.45f,45f,420f); }
     Say(Active.type==JobType.Passenger||Active.type==JobType.VipPassenger
       ?"الراكب ركب، يلا بينا 🏍️":"استلمت الطلب، يلا على الزبون 🏍️");
-    // one mid-job surprise on ~35% of jobs that have no event yet
-    if(Active.eventKind!=JobEventKind.None||UnityEngine.Random.value>0.35f) return;
+    // one mid-job surprise on ~35% of jobs
+    if(UnityEngine.Random.value>0.35f) return; // weather/regular tags don't block this
     if(UnityEngine.Random.value<0.5f){ // customer changed the address
       float a=UnityEngine.Random.Range(0f,Mathf.PI*2f), shift=UnityEngine.Random.Range(90f,220f);
       Vector3 old=Active.dropoff;
@@ -412,11 +441,12 @@ namespace OjolEgypt.Jobs {
   }
   void Complete(){
     var j=Active; j.stage=JobStage.Done;
-    bool passenger=j.type==JobType.Passenger||j.type==JobType.VipPassenger;
+    bool passenger=j.type==JobType.Passenger||j.type==JobType.VipPassenger||j.type==JobType.SchoolRun;
     float frac=j.timeLimit>0f?j.timeLeft/j.timeLimit:0f;
-    int tip=j.late?0:frac>0.5f?UnityEngine.Random.Range(15,36)
+    float tipScale=Mathf.Clamp(j.pay/90f,0.6f,1.8f); // tip fits the fare
+    int tip=j.late?0:Mathf.RoundToInt(tipScale*(frac>0.5f?UnityEngine.Random.Range(15,36)
                     :frac>0.25f?UnityEngine.Random.Range(8,21)
-                    :UnityEngine.Random.Range(0,9);
+                    :UnityEngine.Random.Range(0,9)));
     if(j.vip) tip*=2;
     if(j.promisedTip>0&&frac>0.25f) tip=Mathf.Max(tip,j.promisedTip);
     float careFactor=(j.fragile||passenger)?0.75f+0.25f*j.careScore:1f;
@@ -425,9 +455,9 @@ namespace OjolEgypt.Jobs {
     // phase 12 timed bonus: finishing with >40% of the clock left pays an
     // explicit early bonus (shown in the review breakdown), scaled by frac.
     j.earlyBonus=(!j.late&&frac>0.4f)
-      ? EconomySystem.RoundCash(j.pay*0.20f*Mathf.Clamp01((frac-0.4f)/0.6f+0.4f)) : 0;
+      ? EconomySystem.RoundCash(j.pay*0.35f*Mathf.Clamp01((frac-0.4f)/0.5f)) : 0;
     j.tipPaid=tip;
-    j.chainBonusPaid=j.isChain?EconomySystem.RoundCash(j.pay*0.10f*j.chainIndex):0;
+    j.chainBonusPaid=j.isChain?EconomySystem.RoundCash(j.pay*0.10f*Mathf.Min(j.chainIndex,5)):0;
     int final=EconomySystem.RoundCash(j.pay*careFactor)+tip+streakBonus
               +j.earlyBonus+j.chainBonusPaid;
     j.pay=final; // so completion toasts/UI show the true total incl. tip
@@ -462,14 +492,20 @@ namespace OjolEgypt.Jobs {
   // After a delivery, a nearby pickup often chains straight into the next
   // job: short unpaid leg, +10% per chain link, keeps the loop flowing.
   public Job SpawnChainOffer(Vector3 near,int chainIndex){
-    var j=GenerateOffer(); Offers.Remove(j);
+    suppressOfferEvent=true; var j=GenerateOffer(); suppressOfferEvent=false;
+    Offers.Remove(j);
     float a=UnityEngine.Random.Range(0f,Mathf.PI*2f);
     float r=UnityEngine.Random.Range(35f,110f);
     j.pickup=ClampWorld(near+new Vector3(Mathf.Cos(a)*r,0f,Mathf.Sin(a)*r));
     j.pickupName=PickupName(j.type);
     j.pickupKm=Vector3.Distance(near,j.pickup)/1000f;
     j.isChain=true; j.chainIndex=chainIndex; j.offerAge=0f;
-    j.pay=EconomySystem.RoundCash(j.pay*(1f+0.10f*chainIndex));
+    if(j.surgeMul>1f&&(!SurgeActive||FlatDist(j.pickup,SurgeCenter)>SurgeRadius)){
+      j.pay=EconomySystem.RoundCash(j.pay/j.surgeMul); // surge was for the old pickup
+      j.note=j.note.Replace($"⚡ طلب عالي ×{j.surgeMul:0.0} — ",""); j.surgeMul=1f; }
+    j.pay=EconomySystem.RoundCash(j.pay*(1f+0.10f*Mathf.Min(chainIndex,5)));
+    j.timeLimit=j.timeLeft=Mathf.Clamp( // clock was sized for the old pickup leg
+      (50f+(j.pickupKm+j.distanceKm)*1000f/9f*1.28f)*TimerMul(j.type),80f,900f);
     j.note=$"🔗 طلب متسلسل ×{chainIndex} — الاستلام قريب منك! "+j.note;
     Offers.Insert(0,j); PendingChain=j; OnOffer?.Invoke(j); return j; }
   void MaybeSpawnChain(Job done){

@@ -75,18 +75,25 @@ namespace OjolEgypt.Player {
         if(kb.digit6Key.wasPressedThisFrame) SetCameraMode(CameraMode.Cinematic);
       }
     }
-    // digital keys ramp to analog so keyboard steering isn't twitchy
+    if(PhotoMode.I&&PhotoMode.I.PanelActive){ // panel open: park, don't drive blind
+      hT=vT=lean=0f; brake=Riding; handbrake=wheelie=stoppie=false; }
+    // digital keys ramp to analog so keyboard steering isn't twitchy.
+    // Reversing an input (W->S brake, A->D) ramps much faster than pressing
+    // from neutral: the old single rate took ~0.4s to even start braking.
     kbSteer=Mathf.MoveTowards(kbSteer,hT,
-      (hT==0f?9f:6f)*dt); // phase 12: snappier, still analog-ramped
+      (hT==0f?10f:Mathf.Sign(hT)!=Mathf.Sign(kbSteer)&&kbSteer!=0f?13f:7.5f)*dt);
     kbThrottle=Mathf.MoveTowards(kbThrottle,vT,
-      (vT==0f?8f:5f)*dt);
+      (vT==0f?10f:Mathf.Sign(vT)!=Mathf.Sign(kbThrottle)&&kbThrottle!=0f?14f:6f)*dt);
     float h=kbSteer, v=kbThrottle;
     if(pad!=null){
       Vector2 stick=pad.leftStick.ReadValue();
-      if(Mathf.Abs(stick.x)>0.12f) h=stick.x;
-      if(!Riding&&Mathf.Abs(stick.y)>0.12f) v=stick.y;
+      float Dz(float x)=>Mathf.Abs(x)<=0.12f?0f
+        :Mathf.Sign(x)*(Mathf.Abs(x)-0.12f)/0.88f; // rescaled, no step at edge
+      if(Dz(stick.x)!=0f) h=Dz(stick.x);
+      if(!Riding&&Dz(stick.y)!=0f) v=Dz(stick.y);
       float trig=pad.rightTrigger.ReadValue()-pad.leftTrigger.ReadValue();
-      if(Riding&&Mathf.Abs(trig)>0.05f) v=trig;
+      if(Riding&&Mathf.Abs(trig)>0.05f)
+        v=Mathf.Sign(trig)*(Mathf.Abs(trig)-0.05f)/0.95f;
       brake|=pad.buttonWest.isPressed&&Riding;          // X / square
       handbrake|=pad.buttonEast.isPressed&&Riding;      // B / circle
       wheelie|=pad.buttonNorth.isPressed&&Riding;       // Y / triangle
@@ -110,6 +117,9 @@ namespace OjolEgypt.Player {
     brake|=TouchControls.Brake; handbrake|=TouchControls.Handbrake;
     wheelie|=TouchControls.Wheelie; stoppie|=TouchControls.Stoppie;
     run|=TouchControls.Run;
+
+    if(PhotoMode.I&&PhotoMode.I.PanelActive){ h=v=lean=0f;
+      brake=Riding; handbrake=wheelie=stoppie=false; }
 
     // ---- apply -------------------------------------------------------------
     if(Riding&&bike){
@@ -186,6 +196,23 @@ namespace OjolEgypt.Player {
       Rig.Tick(Time.deltaTime);
   }
 
+  readonly Collider[] spotHits=new Collider[12];
+  Vector3 DismountSpot(){
+    Vector3[] dirs={transform.right,-transform.right,
+                    -transform.forward,transform.forward};
+    foreach(var dir in dirs){
+      Vector3 cand=transform.position+dir*1.15f+Vector3.up*0.1f;
+      int n=Physics.OverlapSphereNonAlloc(cand+Vector3.up*0.9f,0.34f,spotHits);
+      bool blocked=false;
+      for(int i=0;i<n;i++){ var t=spotHits[i].transform;
+        if(t==transform||t.IsChildOf(transform)) continue;
+        if(bike&&(t==bike.transform||t.IsChildOf(bike.transform))) continue;
+        if(spotHits[i].isTrigger) continue;
+        blocked=true; break; }
+      if(!blocked) return cand;
+    }
+    return transform.position+Vector3.up*0.1f; // boxed in: step off in place
+  }
   public void ToggleRide(){
     if(Riding){
       if(bike&&bike.SpeedKmh>22f){ // no jumping off at speed
@@ -193,9 +220,9 @@ namespace OjolEgypt.Player {
         return; }
       Riding=false;
       if(bike) bike.SetInput(0f,0f,true,false,0f,false,false);
-      transform.position+=transform.right*1.1f+Vector3.up*0.1f;
+      transform.position=DismountSpot();
       vy=0f; if(cc) cc.enabled=true;
-    } else if(bike&&Vector3.Distance(transform.position,
+    } else if(bike&&bike.SpeedKmh<20f&&Vector3.Distance(transform.position,
                                      bike.transform.position)<2.8f){
       Riding=true; if(cc) cc.enabled=false;
       transform.position=bike.transform.position;
