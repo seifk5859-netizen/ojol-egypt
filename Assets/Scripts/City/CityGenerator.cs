@@ -92,6 +92,7 @@ namespace OjolEgypt.City {
  public static int Phase129Alley,Phase129Market,Phase129Corniche;
  public static int Phase130Alley,Phase130Market,Phase130Corniche;
  public static int Phase131Alley,Phase131Market,Phase131Corniche;
+ public static int Phase132Alley,Phase132Market,Phase132Corniche;
   static readonly Dictionary<Color,Material> Mats=new Dictionary<Color,Material>();
   static Material Mat(Color c){ if(!Mats.TryGetValue(c,out var m)){
     m=new Material(Shader.Find("Universal Render Pipeline/Lit")??Shader.Find("Standard")); m.color=c;
@@ -588,6 +589,7 @@ namespace OjolEgypt.City {
   Phase129Alley=0;Phase129Market=0;Phase129Corniche=0;
   Phase130Alley=0;Phase130Market=0;Phase130Corniche=0;
   Phase131Alley=0;Phase131Market=0;Phase131Corniche=0;
+  Phase132Alley=0;Phase132Market=0;Phase132Corniche=0;
    var rng=new System.Random(seed);
    float pitch=blockSize+roadWidth, totalX=blocksX*pitch, totalZ=blocksZ*pitch;
    roadsRoot=new GameObject("Roads").transform; roadsRoot.SetParent(transform,false);
@@ -922,6 +924,14 @@ namespace OjolEgypt.City {
      Box("LaneRunnerBand",new Vector3(-0.62f+rbs*0.62f,0.156f,-29.5f+rb*3.1f),
          new Vector3(0.58f,0.007f,0.34f),
          (rb+rbs)%3==0?HPaveD:new Color(.47f,.35f,.27f),parent,false); }
+   // p132 runner diamond inlays: p131 cart foreground centre runner was
+   // still a plain beige strip between cross-bands. Flush rotated stone
+   // diamonds (existing terracotta/HPaveD) mark each bay centre.
+   for(int rd=0;rd<19;rd++){ Phase132Market++;
+    var rdi=Box("LaneRunnerDiamond",new Vector3(0,0.158f,-27.95f+rd*3.1f),
+        new Vector3(0.58f,0.007f,0.58f),
+        rd%2==0?new Color(.47f,.35f,.27f):HPaveD,parent,false);
+    rdi.transform.localRotation=Quaternion.Euler(0f,45f,0f); }
    for(int d2=0;d2<14;d2++){ float dz=-28f+d2*4.3f+(float)rng.NextDouble()*2f;
     float dx=(d2%2==0?-1f:1f)*(3.8f+(float)rng.NextDouble()*1.8f); // p46 hug stall rows
     Cyl("LaneDust",new Vector3(dx,0.148f,dz),0.75f+(float)rng.NextDouble()*0.55f,0.004f,
@@ -1933,6 +1943,14 @@ namespace OjolEgypt.City {
     for(int sl=0;sl<3;sl++){ var bk=Box("BenchBack",new Vector3(bx,0.72f+sl*0.19f,-4.18f-sl*0.04f), // p107 real back height
         new Vector3(3f,0.16f,0.08f),sl%2==0?WoodD:Wood,parent,false);
      bk.transform.localRotation=Quaternion.Euler(-14f,0f,0f); }
+    // p132 bench back stiles: p131 corniche bench backs were three plain
+    // floating slats. Iron verticals on the camera face tie them into a
+    // real bench frame (existing RailGreen, merged, no new renderer).
+    Phase132Corniche++;
+    foreach(float stx in new[]{-0.9f,0f,0.9f}){
+     var bst=Box("BenchBackStile",new Vector3(bx+stx,0.88f,-4.30f),
+         new Vector3(0.09f,0.74f,0.07f),RailGreen,parent,false);
+     bst.transform.localRotation=Quaternion.Euler(-14f,0f,0f); }
     foreach(float ox in new[]{-1.35f,1.35f}){
      Box("BenchLeg",new Vector3(bx+ox,0.28f,-3.6f),new Vector3(0.14f,0.55f,0.75f),RailGreen,parent,false);
      Box("BenchArm",new Vector3(bx+ox,0.78f,-3.65f),new Vector3(0.12f,0.09f,0.85f),RailGreen,parent,false);

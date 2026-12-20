@@ -2796,6 +2796,14 @@ namespace OjolEgypt.City {
       WB(0.145f,2.35f,plaqueT,0.32f,0.44f,0.03f,HCurtain);
       WB(0.165f,2.42f,plaqueT-0.06f,0.055f,0.26f,0.02f,HTeal);
       WB(0.165f,2.28f,plaqueT+0.06f,0.13f,0.055f,0.02f,HTeal);
+      // p132 tiled wainscot: p131 alley foreground walls were blank plaster
+      // below the windows. Alternating teal/cream ceramic tiles (palette
+      // colours already in chunk) run under each house frontage.
+      CityGenerator.Phase132Alley++;
+      for(int tw=0;tw<8;tw++)
+       WB(0.075f,0.92f,tc-2.45f+tw*0.70f,0.62f,0.34f,0.035f,
+          (tw+seg)%2==0?HTeal:HCurtain);
+      WB(0.08f,1.13f,tc,5.66f,0.07f,0.045f,HStoneD);
       float upT=tc+((seg+(armZ?1:0))%2==0?-1.15f:1.25f);
       WB(0.09f,4.78f,upT,1.02f,1.22f,0.18f,HStone);
       WB(0.15f,4.78f,upT,0.76f,0.96f,0.10f,seg%8==1?HLit:HGlassL);
