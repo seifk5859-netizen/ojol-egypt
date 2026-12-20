@@ -47,6 +47,10 @@ namespace OjolEgypt.AI {
   public void SeedHeading(int dx,int dz){ dirX=dx; dirZ=dz; headingValid=false;
     transform.rotation=Quaternion.LookRotation(new Vector3(dx,0,dz)); }
   public float Speed=>speed; // m/s, for audio/camera consumers
+  public bool JunctionHeld{get;private set;} // p64 anti-gridlock hold (test/diagnostic)
+  public float LeaderGap{get;private set;}=999f; // p64 analytic queue gap
+  float HalfLen=>kind switch{VehicleKind.Trailer=>5.6f,VehicleKind.Truck=>3.4f,
+    VehicleKind.Pickup=>2.5f,VehicleKind.Microbus=>2.4f,VehicleKind.Van=>2.1f,_=>2.2f};
   float speed; int dirX=1, dirZ=0; System.Random rng;
   float blockedFor, hornCooldown; long lastTurnCell=long.MinValue;
   readonly List<Transform> wheels=new List<Transform>();
@@ -161,6 +165,11 @@ namespace OjolEgypt.AI {
      else { float road=Mathf.Round(aim.z/blockPitch)*blockPitch;
        pos=new Vector3(aim.x,baseY,road-laneOffset*sign); }
      if(Mathf.Abs(pos.x)>330f||Mathf.Abs(pos.z)>330f) continue;
+     // p64: never recycle into/just before a junction -- that was a
+     // stacking source (vehicle materialises in crossing traffic)
+     float jx=Mathf.Abs(pos.x-Mathf.Round(pos.x/blockPitch)*blockPitch);
+     float jz=Mathf.Abs(pos.z-Mathf.Round(pos.z/blockPitch)*blockPitch);
+     if(jx<20f&&jz<20f) continue;
      Vector3 rel=pos-cp; rel.y=0f;
      if(rel.sqrMagnitude<minPlayer*minPlayer||
         rel.sqrMagnitude>120f*120f) continue;
@@ -294,8 +303,7 @@ namespace OjolEgypt.AI {
     Vector3 fwd=new Vector3(dirX,0,dirZ);
     // cast from the nose so long vehicles (trailer/truck) brake in time;
     // staggered to every other frame per vehicle, result cached between
-    float halfLen=kind switch{VehicleKind.Trailer=>5.6f,VehicleKind.Truck=>3.4f,
-      VehicleKind.Pickup=>2.5f,VehicleKind.Microbus=>2.4f,VehicleKind.Van=>2.1f,_=>2.2f};
+    float halfLen=HalfLen;
     if((Time.frameCount+framePhase)%2==0||speed<0.5f){
       blockedCache=Physics.SphereCast(transform.position+fwd*(halfLen-1.2f)+Vector3.up*0.8f,1.1f,fwd,out var hit,followGap)
                  && hit.transform!=transform && !hit.collider.isTrigger;
@@ -342,6 +350,51 @@ namespace OjolEgypt.AI {
        if(speed>3.5f&&stopDist<7f&&yieldHornCd<=0f){
          yieldHornCd=8f+(float)rng.NextDouble()*7f;
          if(rng.NextDouble()<0.4) Honk(); } } }
+    // p64 intersection anti-stacking: (a) analytic leader matching so
+    // queues keep a real gap instead of spherecast bumper-touching,
+    // (b) junction reservation -- do not enter the box when a vehicle
+    // is already crossing it or the exit lane beyond is queued solid
+    // (gridlock: entering only stacks us across cross traffic).
+    JunctionHeld=false; LeaderGap=999f;
+    {
+     TrafficAI leader=null; float bestAhead=1e9f;
+     foreach(var o in All){ if(o==this||!o.isActiveAndEnabled) continue;
+       if(o.dirX!=dirX||o.dirZ!=dirZ) continue;
+       Vector3 rel=o.transform.position-transform.position; rel.y=0f;
+       float ahead=Vector3.Dot(rel,fwd);
+       float lat=Mathf.Abs(rel.sqrMagnitude-ahead*ahead);
+       if(ahead>0f&&ahead<bestAhead&&lat<1.7f*1.7f){ bestAhead=ahead; leader=o; } }
+     if(leader){ LeaderGap=bestAhead-halfLen-leader.HalfLen;
+       float want=leader.speed*Mathf.Clamp01((LeaderGap-2.0f)/6f)
+                  +Mathf.Clamp((LeaderGap-4.5f)*0.55f,0f,3f);
+       if(LeaderGap<followGap+6f) target=Mathf.Min(target,want);
+       if(LeaderGap<2.1f) target=0f; }
+     // junction reservation on approach (not once inside: then clear it)
+     if(distCentre>13.2f&&distCentre<34f&&svcState!=2){
+       float cx=ns?Mathf.Round(cross/blockPitch)*blockPitch:centreAhead;
+       float cz=ns?centreAhead:Mathf.Round(cross/blockPitch)*blockPitch;
+       int ex=dirX,ez=dirZ;
+       if(plannedCell==CellKey(cx,cz)&&(plannedDirX!=0||plannedDirZ!=0)){
+         ex=plannedDirX; ez=plannedDirZ; }
+       Vector3 exitDir=new Vector3(ex,0,ez);
+       Vector3 exitRight=new Vector3(ez,0,-ex);
+       bool occupied=false;
+       foreach(var o in All){ if(o==this||!o.isActiveAndEnabled) continue;
+         Vector3 rel=o.transform.position-new Vector3(cx,0,cz); rel.y=0f;
+         bool sameLane=o.dirX==dirX&&o.dirZ==dirZ;
+         // crossing vehicle inside the box (not our own queue leader)
+         if(!sameLane&&Mathf.Abs(rel.x)<11.5f&&Mathf.Abs(rel.z)<11.5f){
+           occupied=true; break; }
+         // exit lane queued beyond the junction: entering = gridlock
+         float alongExit=Vector3.Dot(rel,exitDir);
+         float latExit=Vector3.Dot(rel,exitRight);
+         if(alongExit>7f&&alongExit<26f&&Mathf.Abs(latExit-laneOffset)<2.0f
+            &&o.speed<2.2f){ occupied=true; break; } }
+       if(occupied){ JunctionHeld=true;
+         float toLine=distCentre-13.4f;
+         target=Mathf.Min(target,cruiseSpeed*Mathf.Clamp01(toLine/10f));
+         if(toLine<0.7f) target=0f; } }
+    }
     // tuk/microbus passenger stop: pull to the kerb mid-block, dwell with
     // hazards/indicator and a boarding rock, then indicate and pull out.
     // Only near the player (far stops are invisible queue chaos), never

@@ -1,0 +1,408 @@
+using UnityEditor; using UnityEngine; using UnityEngine.UI; using System.IO; using System.Collections.Generic;
+namespace OjolEgypt.EditorTools {
+ // Phase 64: intersection anti-stacking (leader gap matching +
+ // junction reservation/gridlock hold + no recycle into junction),
+ // pickup solid canvas side covers + cab door panel (P64Trim).
+ // Phase 62: pickup solid tailgate/bed walls + corner light clusters
+ // (p61 cage read), darker asphalt + brighter zebra, bigger/brighter
+ // minimap (112px, radius 82). Was phase 61 colour revival.
+// (7m tile, tileable height), charcoal fleet (no pure-black cage),
+// smaller grey-green traffic heads, paler midday sky; actor shadow
+// cutoff at 0.85x shadow distance with hysteresis + cached renderers.
+// Was phase 59: vertex-colour merging, budget 4500.
+ // P57Trim plates/grille/B-pillar, corniche sun-glitter + embankment
+ // course + far-bank upper windows, alley cable/junction/number plate.
+ // (was plain
+ // dark HMetal slab in shade), story NPC home yaw toward their street +
+ // turn-to-player inside 9m, vehicle P57Trim (fog lamps/drip rails/badge).
+ // Screenshots: hud, closeup, alley, cart, corniche, golden, night.
+ // xvfb-run Unity -batchmode -projectPath . -executeMethod OjolEgypt.EditorTools.Phase64Test.Run -logFile -
+ [InitializeOnLoad] public static class Phase64Test {
+  static double start; static int step,fails; static string saved;
+  static int frame0; static Vector3 spawnPos; static Quaternion spawnRot;
+  static readonly Dictionary<int,Vector3> traffic0=new Dictionary<int,Vector3>();
+  static readonly Dictionary<int,Vector3> ped0=new Dictionary<int,Vector3>();
+  public static bool armed{get=>EditorPrefs.GetBool("ojol_p64",false);set=>EditorPrefs.SetBool("ojol_p64",value);}
+  static Phase64Test(){EditorApplication.update+=Tick;}
+  public static void Run(){armed=true;BuildScene.Build();EditorApplication.EnterPlaymode();}
+  static void Check(string n,bool ok,string d=""){if(!ok)fails++;Debug.Log($"P64_CHECK {n} ok={ok} {d}");}
+  static GameObject HUD_Find(string name){
+   var canvas=Object.FindFirstObjectByType<Canvas>(); if(!canvas) return null;
+   foreach(var t in canvas.GetComponentsInChildren<Transform>(true))
+     if(t.name==name) return t.gameObject; return null; }
+  static void Shot(string name,bool hud=false){
+   var cam=Camera.main; var canvas=Object.FindFirstObjectByType<Canvas>();
+   if(canvas){canvas.gameObject.SetActive(hud);
+     if(hud){canvas.renderMode=RenderMode.ScreenSpaceCamera;canvas.worldCamera=cam;canvas.planeDistance=1f;}}
+   var tut=GameObject.Find("TutorialPanel"); if(tut)tut.SetActive(false);
+   int w=1280,h=720; var rt=new RenderTexture(w,h,24); var prev=cam.targetTexture;
+   cam.targetTexture=rt; cam.Render(); cam.Render(); RenderTexture.active=rt;
+   var tex=new Texture2D(w,h,TextureFormat.RGB24,false); tex.ReadPixels(new Rect(0,0,w,h),0,0); tex.Apply();
+   cam.targetTexture=prev; RenderTexture.active=null; Directory.CreateDirectory("Screenshots");
+   File.WriteAllBytes("Screenshots/"+name,tex.EncodeToPNG()); Object.Destroy(tex); Object.Destroy(rt);
+   if(canvas&&hud){canvas.renderMode=RenderMode.ScreenSpaceOverlay;canvas.worldCamera=null;canvas.gameObject.SetActive(true);}
+   Debug.Log("P64_SHOT "+name);}
+  static void Tick(){ if(!armed||!EditorApplication.isPlaying)return;
+   if(start==0){start=Time.time;frame0=Time.frameCount;}
+   double t=Time.time-start;
+   if(step==0&&t>4){ saved=OjolEgypt.Core.SaveSystem.ExportJson();
+    OjolEgypt.Core.SaveSystem.Data.tutorialDone=true;
+    OjolEgypt.Core.SaveSystem.Data.dayTime=10.2f;
+    var pc=Object.FindFirstObjectByType<OjolEgypt.Player.PlayerController>();
+    var bike=Object.FindFirstObjectByType<OjolEgypt.Vehicle.MotorbikeController>();
+    var jobs=Object.FindFirstObjectByType<OjolEgypt.Jobs.JobSystem>();
+    Check("components",pc&&bike&&jobs);
+    Check("post_grade",Camera.main&&Camera.main.GetComponent<OjolEgypt.World.PostGrade>());
+    Check("horizon_ring",GameObject.Find("Horizon")!=null);
+    Check("clouds_sky_layer",GameObject.Find("Clouds")&&GameObject.Find("Clouds").layer==31);
+    Check("far_plane_sky",Camera.main&&Camera.main.farClipPlane>=460f,Camera.main?Camera.main.farClipPlane.ToString("F0"):"none");
+    if(bike){spawnPos=bike.transform.position;spawnRot=bike.transform.rotation;}
+    int p35=0,p37=0,p38=0,p39=0,p40=0,p42=0,p43=0,p44=0,p45=0,p46=0,p47=0,p48=0,p49=0,p50=0,p52=0,p54=0,p55=0,p56=0,p57=0,p27=0,dump=0,planks=0,spokes=0,fronds=0,alleyWalls=0,medians=0,flowers=0,p29=0,p31=0;
+    foreach(var tr in Object.FindObjectsByType<Transform>(FindObjectsSortMode.None)){
+     if(tr.name=="P27Trim")p27++; if(tr.name=="Dumpster")dump++;
+     if(tr.name=="CartPlank")planks++; if(tr.name=="CartSpoke")spokes++;
+     if(tr.name=="Frond")fronds++; if(tr.name=="AlleyWall")alleyWalls++;
+     if(tr.name=="AvenueMedian")medians++; if(tr.name=="MedianFlower")flowers++; if(tr.name=="P29Trim")p29++; if(tr.name=="P31Trim")p31++; if(tr.name=="P35Trim")p35++; if(tr.name=="P37Trim")p37++; if(tr.name=="P38Trim")p38++; if(tr.name=="P39Trim")p39++; if(tr.name=="P41Trim")p40++; if(tr.name=="P42Trim")p42++; if(tr.name=="P43Trim")p43++; if(tr.name=="P44Trim")p44++; if(tr.name=="P45Trim")p45++; if(tr.name=="P46Trim")p46++; if(tr.name=="P47Trim")p47++; if(tr.name=="P48Trim")p48++; if(tr.name=="P49Trim")p49++; if(tr.name=="P50Trim")p50++; if(tr.name=="P52Trim")p52++; if(tr.name=="P54Trim")p54++; if(tr.name=="P55Trim")p55++; if(tr.name=="P56Trim")p56++; if(tr.name=="P57Trim")p57++; }
+    Debug.Log($"P64_PARTS trim={p27} dump={dump} planks={planks} spokes={spokes} fronds={fronds} alleyWalls={alleyWalls} medians={medians}");
+    // p58: trim batches merged into P58Body; geometry proof = merged verts
+    int p58body=0,p58npc=0,p58shop=0; long p58verts=0;
+    foreach(var tr in Object.FindObjectsByType<Transform>(FindObjectsSortMode.None)){
+     if(tr.name=="P58Body"){p58body++; var mf58=tr.GetComponent<MeshFilter>();
+       if(mf58&&mf58.sharedMesh)p58verts+=mf58.sharedMesh.vertexCount;}
+     if(tr.name=="P58Npc")p58npc++; if(tr.name=="P58Shop")p58shop++; }
+    Debug.Log($"P64_MERGED body={p58body} npc={p58npc} shop={p58shop} bodyVerts={p58verts}");
+    Check("vehicle_bodies_merged",p58body>=200,p58body.ToString());
+    Check("vehicle_trim_geometry_kept",p58verts>150000,p58verts.ToString());
+    Check("npc_merged",p58npc>=10,p58npc.ToString()); // p59 vertex bake: ~1/NPC
+    Check("shops_merged",p58shop>=20,p58shop.ToString());
+    int p59bike=0,p59ped=0,p59vertex=0; long p59verts=0;
+    foreach(var tr in Object.FindObjectsByType<Transform>(FindObjectsSortMode.None)){
+     if(tr.name=="P59Bike")p59bike++; if(tr.name=="P59Ped")p59ped++;
+     var rr=tr.GetComponent<Renderer>();
+     if(rr&&rr.sharedMaterial&&rr.sharedMaterial.name=="OjolVertexLit"){
+      p59vertex++; var mf59=tr.GetComponent<MeshFilter>();
+      if(mf59&&mf59.sharedMesh)p59verts+=mf59.sharedMesh.vertexCount; } }
+    Debug.Log($"P64_MERGED2 bike={p59bike} ped={p59ped} vertexRends={p59vertex} vertexVerts={p59verts}");
+    Check("bike_merged",p59bike>=1&&p59bike<=40,p59bike.ToString());
+    Check("peds_merged",p59ped>=100,p59ped.ToString());
+    Check("vertex_city_present",p59vertex>=100,p59vertex.ToString());
+    int npcParts=0; foreach(var tr in Object.FindObjectsByType<Transform>(FindObjectsSortMode.None)) if(tr.name.StartsWith("StoryNpc_")) npcParts+=tr.childCount;
+    Debug.Log($"P64_NPC parts={npcParts}"); Check("story_npc_merged_children",npcParts<=160,npcParts.ToString()); // p58 merged
+    var npc1=GameObject.Find("StoryNpc_1"); // عم حسن, market lane x=39 east of him
+    float npc1Fx=npc1?npc1.transform.forward.x:-9f;
+    Debug.Log($"P64_NPC1 forward={npc1?.transform.forward}"); Check("npc_home_faces_street",npc1Fx>0.7f,npc1Fx.ToString("F2"));
+    float maxPedH=0f; foreach(var pd in Object.FindObjectsByType<OjolEgypt.AI.PedestrianAI>(FindObjectsSortMode.None)) maxPedH=Mathf.Max(maxPedH,pd.transform.localScale.y);
+    Debug.Log($"P64_PED maxScaleY={maxPedH:F2}"); Check("ped_real_scale",maxPedH<=0.87f,maxPedH.ToString("F2"));
+    var cloudsGo=GameObject.Find("Clouds"); int cloudVerts=cloudsGo?cloudsGo.GetComponent<MeshFilter>().sharedMesh.vertexCount:0;
+    Debug.Log($"P64_CLOUDS verts={cloudVerts}");
+    Check("cloud_clusters_present",cloudVerts>=400,cloudVerts.ToString());
+    Check("avenue_medians_present",medians>=150,medians.ToString());
+    // batched parts (spokes/fronds/wall panels) merge into chunk meshes
+    // and lose their names; plank colliders survive as cart proof, and
+    // total mesh verts prove the added geometry is in the scene.
+    long verts=0;
+    foreach(var mf in Object.FindObjectsByType<MeshFilter>(FindObjectsSortMode.None))
+      if(mf.sharedMesh) verts+=mf.sharedMesh.vertexCount;
+    Debug.Log($"P64_VERTS total={verts}");
+    Check("handcarts_detailed",planks>=25,planks.ToString());
+    Check("added_geometry_present",verts>400000,verts.ToString());
+    var status=GameObject.Find("HudStatusCard");
+    bool hudOk=status!=null;
+    if(hudOk){ var rt=status.GetComponent<RectTransform>();
+      var img=status.GetComponent<Image>();
+      Debug.Log($"P64_HUD status={rt.sizeDelta} alpha={(img?img.color.a:0f):F2}");
+      hudOk=rt.sizeDelta.x>=160f&&img&&img.color.a>=0.5f; }
+    Check("hud_status_readable",hudOk);
+    foreach(var tr in Object.FindObjectsByType<Transform>(FindObjectsSortMode.None))
+      if(tr.name=="MenuToggleBtn"){ var trt=tr.GetComponent<RectTransform>();
+        Debug.Log($"P64_MENU parent={tr.parent.name} pos={trt.anchoredPosition} size={trt.sizeDelta} pivot={trt.pivot} anchor={trt.anchorMin} world={tr.position}"); }
+    var gas=GameObject.Find("GasBtn"); var rev=GameObject.Find("ReverseBtn");
+    var wheelie=GameObject.Find("WheelieBtn"); var camB=GameObject.Find("CameraBtn");
+    bool uiOk=gas&&rev&&wheelie&&camB;
+    if(uiOk){ var gr=gas.GetComponent<RectTransform>(); var rr=rev.GetComponent<RectTransform>();
+      var wr=wheelie.GetComponent<RectTransform>(); var cr=camB.GetComponent<RectTransform>();
+      Debug.Log($"P64_UI gas={gr.sizeDelta} rev={rr.sizeDelta} wheelie={wr.sizeDelta} cam={cr.sizeDelta}");
+      uiOk=gr.sizeDelta.x<=136f&&rr.sizeDelta.x>=100f&&wr.sizeDelta.x<=60f&&cr.sizeDelta.x<=60f; }
+    Check("right_buttons_redesigned",uiOk);
+    float gasAlpha=gas?gas.GetComponent<Image>().color.a:0f;
+    float hornAlpha=GameObject.Find("HornBtn")?GameObject.Find("HornBtn").GetComponent<Image>().color.a:0f;
+    Debug.Log($"P64_TOUCH gasAlpha={gasAlpha:F2} hornAlpha={hornAlpha:F2}");
+    Check("touch_buttons_opaque",gasAlpha>=0.8f&&hornAlpha>=0.85f);
+    // p44: every edge widget must sit >=14 canvas units inside the
+    // canvas rect (p43 shot: pedals/mount/camera clipped at edges)
+    var canvasRt=Object.FindFirstObjectByType<Canvas>().GetComponent<RectTransform>();
+    float worstMargin=1e9f; string worstName="";
+    foreach(string wn in new[]{"HudStatusCard","HudJobCard","GasBtn","BrakeBtn","MountBtn","CameraBtn","HornBtn","PhoneBtn","JoystickBase"}){
+      var wgo=HUD_Find(wn); if(!wgo){ worstMargin=-1f; worstName=wn+" missing"; continue; }
+      var wrt=wgo.GetComponent<RectTransform>(); var corners=new Vector3[4];
+      wrt.GetWorldCorners(corners);
+      foreach(var c in corners){ var lp=canvasRt.InverseTransformPoint(c);
+        float m=Mathf.Min(Mathf.Min(lp.x+canvasRt.rect.width/2f,canvasRt.rect.width/2f-lp.x),
+                          Mathf.Min(lp.y+canvasRt.rect.height/2f,canvasRt.rect.height/2f-lp.y));
+        if(m<worstMargin){ worstMargin=m; worstName=wn; } } }
+    Debug.Log($"P64_HUDMARGIN worst={worstMargin:F1} at {worstName} canvas={canvasRt.rect.size} screen={Screen.width}x{Screen.height}");
+    Check("hud_edge_margins",worstMargin>=14f,$"{worstMargin:F1} {worstName}");
+    var map=Object.FindFirstObjectByType<OjolEgypt.UI.Minimap>();
+    Check("minimap_zoomed",map&&map.worldRadius<=125f,map?map.worldRadius.ToString("F0"):"none");
+    int mapRoads=0; float roadAlpha=0f;
+    foreach(var mt in Object.FindObjectsByType<Transform>(FindObjectsSortMode.None))
+      if(mt.name=="MapRoad"&&mt.gameObject.activeInHierarchy){mapRoads++;
+        var img=mt.GetComponent<Image>(); if(img)roadAlpha=Mathf.Max(roadAlpha,img.color.a);}
+    Debug.Log($"P64_MINIMAP roads={mapRoads} alpha={roadAlpha:F2}");
+    var mapGo=HUD_Find("Minimap");
+    if(mapGo){ var mrt2=mapGo.GetComponent<RectTransform>();
+      Debug.Log($"P64_MAPFRAME active={mapGo.activeInHierarchy} pos={mrt2.anchoredPosition} size={mrt2.sizeDelta} sibling={mapGo.transform.GetSiblingIndex()}/{mapGo.transform.parent.childCount}"); }
+    if(mapGo){ string order=""; foreach(Transform ch in mapGo.transform.parent) order+=ch.name+","; Debug.Log("P64_CANVASORDER "+order); }
+    Check("minimap_frame_onscreen",mapGo&&mapGo.activeInHierarchy&&
+      mapGo.GetComponent<RectTransform>().anchoredPosition.x>=60f);
+    Check("minimap_roads_bright",mapRoads>=4&&roadAlpha>=0.5f,$"{mapRoads}/{roadAlpha:F2}");
+    int mapBlocks=0; foreach(var mt in Object.FindObjectsByType<Transform>(FindObjectsSortMode.None))
+      if(mt.name=="MapBlock"&&mt.gameObject.activeInHierarchy)mapBlocks++;
+    float mapGround=0f; var mapImg=mapGo?mapGo.GetComponent<Image>():null;
+    if(mapImg)mapGround=(mapImg.color.r+mapImg.color.g+mapImg.color.b)/3f;
+    Debug.Log($"P64_MINIMAP blocks={mapBlocks} ground={mapGround:F2}");
+    Check("minimap_blocks_warm",mapBlocks>=6&&mapGround>=0.25f,$"{mapBlocks}/{mapGround:F2}");
+    // p62: bigger map frame + tighter zoom, brighter ground
+    float mapSize=mapGo?mapGo.GetComponent<RectTransform>().sizeDelta.x:0f;
+    Debug.Log($"P64_MAP size={mapSize:F0} radius={(map?map.worldRadius:0f):F0} ground={mapGround:F2}");
+    Check("minimap_bigger_brighter",mapSize>=118f&&map&&map.worldRadius>=110f&&map.worldRadius<=125f&&mapGround>=0.60f,$"{mapSize:F0}/{(map?map.worldRadius:0f):F0}/{mapGround:F2}");
+    // p62: asphalt material darker than p61 pale slab
+    float roadLum=9f; int pickups62=0;
+    foreach(var r in Object.FindObjectsByType<Renderer>(FindObjectsSortMode.None))
+      foreach(var m in r.sharedMaterials) // roads merged/renamed: find asphalt albedo by value
+        if(m&&Mathf.Abs(m.color.r-0.185f)<0.02f&&Mathf.Abs(m.color.g-0.190f)<0.02f)
+          roadLum=Mathf.Min(roadLum,m.color.maxColorComponent);
+    foreach(var v in Object.FindObjectsByType<OjolEgypt.AI.TrafficAI>(FindObjectsSortMode.None))
+      if(v.kind==OjolEgypt.AI.VehicleKind.Pickup) pickups62++;
+    Debug.Log($"P64_ASPHALT roadMax={roadLum:F3} pickups={pickups62}");
+    Check("asphalt_darker",roadLum<0.22f,roadLum.ToString("F3"));
+    Check("pickups_present",pickups62>=2,pickups62.ToString());
+    // p64 anti-stacking proof: no two traffic vehicles interpenetrating
+    // (centre distance), junction holds observed/logged
+    float minPair=1e9f; int closePairs=0,held64=0;
+    var tv64=new List<OjolEgypt.AI.TrafficAI>(
+      Object.FindObjectsByType<OjolEgypt.AI.TrafficAI>(FindObjectsSortMode.None));
+    for(int i=0;i<tv64.Count;i++){ if(tv64[i].JunctionHeld)held64++;
+      for(int j=i+1;j<tv64.Count;j++){
+        float d=Vector3.Distance(tv64[i].transform.position,tv64[j].transform.position);
+        if(d<minPair)minPair=d; if(d<3.2f)closePairs++; } }
+    Debug.Log($"P64_STACK minPair={minPair:F2} closePairs={closePairs} junctionHeld={held64} traffic={tv64.Count}");
+    Check("traffic_no_stacking",closePairs==0&&minPair>3.2f,$"{minPair:F2}/{closePairs}");
+    int vans63=0; foreach(var v in Object.FindObjectsByType<OjolEgypt.AI.TrafficAI>(FindObjectsSortMode.None))
+      if(v.kind==OjolEgypt.AI.VehicleKind.Van||v.kind==OjolEgypt.AI.VehicleKind.Microbus) vans63++;
+    Debug.Log($"P64_VANS vansMicro={vans63}");
+    Check("vans_present",vans63>=2,vans63.ToString());
+    // p50: player arrow must render above road lines; objective card solid
+    bool arrowFront=false;
+    if(map&&map.playerArrow&&mapGo){
+      int ai=map.playerArrow.GetSiblingIndex(); arrowFront=true;
+      foreach(Transform ch in mapGo.transform)
+        if(ch.name=="MapRoad"&&ch.GetSiblingIndex()>ai) arrowFront=false; }
+    Check("minimap_arrow_front",arrowFront);
+    var jobCardGo=HUD_Find("HudJobCard");
+    float jobAlpha=jobCardGo?jobCardGo.GetComponent<Image>().color.a:0f;
+    Debug.Log($"P64_JOBCARD alpha={jobAlpha:F2}");
+    Check("hud_objective_opaque",jobAlpha>=0.8f,jobAlpha.ToString("F2"));
+    int rends=0;
+    foreach(var r in Object.FindObjectsByType<Renderer>(FindObjectsSortMode.None))
+      if(r.enabled&&r.gameObject.activeInHierarchy)rends++;
+    Debug.Log($"P64_PERF renderers={rends}");
+    Check("renderers_budget",rends<4500,rends.ToString()); // p59 tightened from 7000 (baseline 6623)
+    // Phase 58 renderer budget audit: who owns the enabled renderers?
+    var byRoot=new Dictionary<string,int>(); var byName=new Dictionary<string,int>();
+    int shadowCasters=0; long visVerts=0;
+    foreach(var r in Object.FindObjectsByType<Renderer>(FindObjectsSortMode.None)){
+      if(!r.enabled||!r.gameObject.activeInHierarchy) continue;
+      var root=r.transform; while(root.parent) root=root.parent;
+      string rk=root.name; byRoot[rk]=byRoot.TryGetValue(rk,out var c1)?c1+1:1;
+      string nk=r.gameObject.name; byName[nk]=byName.TryGetValue(nk,out var c2)?c2+1:1;
+      if(r.shadowCastingMode!=UnityEngine.Rendering.ShadowCastingMode.Off) shadowCasters++;
+      var mf=r.GetComponent<MeshFilter>(); if(mf&&mf.sharedMesh) visVerts+=mf.sharedMesh.vertexCount; }
+    var roots=new List<KeyValuePair<string,int>>(byRoot);
+    roots.Sort((a,b)=>b.Value.CompareTo(a.Value));
+    for(int i=0;i<System.Math.Min(18,roots.Count);i++)
+      Debug.Log($"P64_ROOT {roots[i].Key}={roots[i].Value}");
+    var names=new List<KeyValuePair<string,int>>(byName);
+    names.Sort((a,b)=>b.Value.CompareTo(a.Value));
+    for(int i=0;i<System.Math.Min(18,names.Count);i++)
+      Debug.Log($"P64_NAME {names[i].Key}={names[i].Value}");
+    Debug.Log($"P64_SHADOW casters={shadowCasters} visVerts={visVerts}");
+    // p60 actor shadow cutoff + preset plumbing + paler midday sky
+    var culler=Object.FindFirstObjectByType<OjolEgypt.Systems.ChunkCuller>();
+    var pm=Object.FindFirstObjectByType<OjolEgypt.Core.PerformanceManager>();
+    Debug.Log($"P64_ACTORSHADOW casting={(culler?culler.ShadowCastingActors:-1)} casters={(culler?culler.ActiveShadowCasters:-1)} culled={(culler?culler.ShadowCulledActors:-1)} toggles={(culler?culler.ShadowToggles:-1)} shadowDist={(culler?culler.shadowDist:-1f):F1}");
+    Check("actor_shadow_culled_far",culler&&culler.ShadowCulledActors>0,culler?culler.ShadowCulledActors.ToString():"none");
+    Check("actor_shadow_near_kept",culler&&culler.ShadowCastingActors>0&&culler.ActiveShadowCasters>0);
+    bool presetOk=false;
+    if(pm){ pm.ApplyQuality(OjolEgypt.Core.GraphicsQuality.Low);
+      bool lowOk=pm.ActorShadowDistance==0f;
+      pm.ApplyQuality(OjolEgypt.Core.GraphicsQuality.Medium);
+      presetOk=lowOk&&Mathf.Abs(pm.ActorShadowDistance-46.75f)<0.1f;
+      Debug.Log($"P64_PRESET lowOk={lowOk} mediumActorShadow={pm.ActorShadowDistance:F2}"); }
+    Check("shadow_preset_plumbing",presetOk);
+    var skyMat=RenderSettings.skybox;
+    float skyR=skyMat&&skyMat.HasProperty("_SkyTint")?skyMat.GetColor("_SkyTint").r:-1f;
+    Debug.Log($"P64_SKY tintR={skyR:F2} at dayTime={OjolEgypt.Core.SaveSystem.Data.dayTime:F1}");
+    Check("midday_sky_paler",skyR>=0.40f,skyR.ToString("F2"));
+    // p61 colour revival proof: grade saturation + no dark fleet paint
+    Camera.main.Render(); // grade state updates in OnRenderImage
+    var pg=Camera.main.GetComponent<OjolEgypt.World.PostGrade>();
+    Debug.Log($"P64_GRADE sat={(pg?pg.Saturation:-1f):F2}");
+    Check("noon_saturation_revived",pg&&pg.Saturation>=1.10f,pg?pg.Saturation.ToString("F2"):"none");
+    int darkPaint=0,paintSeen=0;
+    foreach(var r in Object.FindObjectsByType<Renderer>(FindObjectsSortMode.None))
+      foreach(var m in r.sharedMaterials)
+        if(m&&(m.name.StartsWith("CarPaint")||m.name.StartsWith("PickupPaint")||m.name.StartsWith("TruckPaint")||m.name.StartsWith("VanPaint"))){
+          paintSeen++; if(m.color.maxColorComponent<0.35f)darkPaint++; }
+    Debug.Log($"P64_FLEET paintSlots={paintSeen} dark={darkPaint}");
+    Check("fleet_no_dark_cage_paint",paintSeen>=8&&darkPaint==0,$"{darkPaint}/{paintSeen}");
+    foreach(var v in Object.FindObjectsByType<OjolEgypt.AI.TrafficAI>(FindObjectsSortMode.None))
+      traffic0[v.GetInstanceID()]=v.transform.position;
+    foreach(var v in Object.FindObjectsByType<OjolEgypt.AI.PedestrianAI>(FindObjectsSortMode.None))
+      ped0[v.GetInstanceID()]=v.transform.position;
+    Check("traffic_present",traffic0.Count>=10,traffic0.Count.ToString());
+    Check("peds_present",ped0.Count>=10,ped0.Count.ToString());
+    // p57 spawn density: seeded avenues must still hold traffic near
+    // spawn at t=4s (p56 hud shot was near-empty), peds on sidewalks
+    int nearTraffic=0,nearPeds=0;
+    foreach(var kv in traffic0) if(kv.Value.magnitude<95f) nearTraffic++;
+    foreach(var kv in ped0) if(kv.Value.magnitude<95f) nearPeds++;
+    Debug.Log($"P64_DENSITY traffic={traffic0.Count} near95={nearTraffic} peds={ped0.Count} nearPeds95={nearPeds}");
+    Check("spawn_traffic_density",nearTraffic>=10,nearTraffic.ToString());
+    Check("spawn_ped_density",nearPeds>=10,nearPeds.ToString());
+    if(jobs){ int bad=0; float paySum=0f,distSum=0f;
+      for(int i=0;i<20;i++){ var j=jobs.GenerateOffer(); paySum+=j.pay;
+        distSum+=j.pickupKm+j.distanceKm;
+        if(j.pay<=0||j.distanceKm<=0||(j.pickupName+j.dropoffName).Contains("�"))bad++;
+        jobs.Offers.Remove(j); }
+      Debug.Log($"P64_JOBS meanPay={paySum/20f:F0} meanRoadKm={distSum/20f:F2} bad={bad}/20");
+      Check("job_offers_sane",bad==0); }
+    float crow=Vector3.Distance(Vector3.zero,new Vector3(100f,0f,100f));
+    float road=OjolEgypt.Jobs.JobSystem.RoadDistance(Vector3.zero,new Vector3(100f,0f,100f));
+    Check("road_distance_diagonal",road>crow*1.15f&&road<210f,road.ToString("F0"));
+    string json=OjolEgypt.Core.SaveSystem.ExportJson();
+    Check("save_roundtrip",OjolEgypt.Core.SaveSystem.ImportJson(json));
+    if(pc){ pc.SetCameraMode(OjolEgypt.Player.CameraMode.ChaseNear); pc.Rig.Snap();
+      Check("camera_speed_amount",pc.Rig.SpeedAmount>=0f&&pc.Rig.SpeedAmount<=1f); }
+    step=1;}
+   else if(step==1&&t>6){ Shot("phase64-hud.png",true); step=2; }
+   else if(step==2&&t>7.5){ Shot("phase64-closeup.png");
+    // p64 pickup-side proof: park beside nearest pickup, face its flank
+    OjolEgypt.AI.TrafficAI pk=null; float pkBest=1e9f;
+    foreach(var v in Object.FindObjectsByType<OjolEgypt.AI.TrafficAI>(FindObjectsSortMode.None))
+      if(v.kind==OjolEgypt.AI.VehicleKind.Pickup){
+        float d=v.transform.position.sqrMagnitude;
+        if(d<pkBest){pkBest=d;pk=v;} }
+    var bikeP=Object.FindFirstObjectByType<OjolEgypt.Vehicle.MotorbikeController>();
+    var pcP=Object.FindFirstObjectByType<OjolEgypt.Player.PlayerController>();
+    if(pk&&bikeP){ var rbP=bikeP.GetComponent<Rigidbody>();
+      if(rbP){rbP.linearVelocity=Vector3.zero;rbP.angularVelocity=Vector3.zero;}
+      // park on the road-centre side (other side is shop frontage)
+      Vector3 side=Mathf.Abs(pk.transform.forward.z)>0.5f
+        ?new Vector3(Mathf.Sign(Mathf.Round(pk.transform.position.x/78f)*78f-pk.transform.position.x),0f,0f)
+        :new Vector3(0f,0f,Mathf.Sign(Mathf.Round(pk.transform.position.z/78f)*78f-pk.transform.position.z));
+      if(side.sqrMagnitude<0.1f)side=Vector3.right;
+      bikeP.transform.position=pk.transform.position-pk.transform.forward*8f+side*5f+Vector3.up*0.6f;
+      Vector3 look=pk.transform.position-bikeP.transform.position; look.y=0f;
+      bikeP.transform.rotation=Quaternion.LookRotation(look);
+      Debug.Log($"P64_PICKUP pos={pk.transform.position} bike={bikeP.transform.position}"); }
+    if(pcP){pcP.SetCameraMode(OjolEgypt.Player.CameraMode.ChaseNear);pcP.Rig.Snap();}
+    step=25; }
+   else if(step==25&&t>8.15){ Shot("phase64-pickup.png"); step=3; }
+   else if(step==3&&t>10.5){
+    int carsMoved=0,pedsMoved=0;
+    foreach(var v in Object.FindObjectsByType<OjolEgypt.AI.TrafficAI>(FindObjectsSortMode.None))
+      if(traffic0.TryGetValue(v.GetInstanceID(),out var p0)&&Vector3.Distance(p0,v.transform.position)>3f)carsMoved++;
+    foreach(var v in Object.FindObjectsByType<OjolEgypt.AI.PedestrianAI>(FindObjectsSortMode.None))
+      if(ped0.TryGetValue(v.GetInstanceID(),out var p0)&&Vector3.Distance(p0,v.transform.position)>1f)pedsMoved++;
+    Debug.Log($"P64_OBSERVED carsMoved={carsMoved} pedsMoved={pedsMoved}");
+    Check("traffic_moving",carsMoved>=5,carsMoved.ToString());
+    float minPair2=1e9f; int close2=0,held2=0;
+    var tv642=new List<OjolEgypt.AI.TrafficAI>(
+      Object.FindObjectsByType<OjolEgypt.AI.TrafficAI>(FindObjectsSortMode.None));
+    for(int i=0;i<tv642.Count;i++){ if(tv642[i].JunctionHeld)held2++;
+      for(int j=i+1;j<tv642.Count;j++){
+        float d=Vector3.Distance(tv642[i].transform.position,tv642[j].transform.position);
+        if(d<minPair2)minPair2=d; if(d<3.2f)close2++; } }
+    Debug.Log($"P64_STACK2 minPair={minPair2:F2} closePairs={close2} junctionHeld={held2}");
+    Check("traffic_no_stacking_later",close2==0&&minPair2>3.2f,$"{minPair2:F2}/{close2}");
+    Check("peds_moving",pedsMoved>=5,pedsMoved.ToString());
+    var pc=Object.FindFirstObjectByType<OjolEgypt.Player.PlayerController>();
+    var bike=Object.FindFirstObjectByType<OjolEgypt.Vehicle.MotorbikeController>();
+    if(bike){var rb=bike.GetComponent<Rigidbody>(); if(rb){rb.linearVelocity=Vector3.zero;rb.angularVelocity=Vector3.zero;}
+     bike.transform.position=new Vector3(-39f,0.6f,-16f); bike.transform.rotation=Quaternion.Euler(0,180f,0);}
+    if(pc){pc.SetCameraMode(OjolEgypt.Player.CameraMode.ChaseNear);pc.Rig.Snap();}
+    step=4;}
+   else if(step==4&&t>13){
+    var pc=Object.FindFirstObjectByType<OjolEgypt.Player.PlayerController>();
+    float alley=pc&&pc.Rig?pc.Rig.AlleyAmount:-1f;
+    Debug.Log($"P64_ALLEY inAlley={alley:F2}");
+    Check("alley_camera_engaged",alley>0.25f,alley.ToString("F2"));
+    Shot("phase64-alley.png");
+    // p54 NPC facing proof: park 4.5m east of عم حسن (outside interact
+    // range, inside turn range) facing him; he must turn east to player.
+    var bikeN=Object.FindFirstObjectByType<OjolEgypt.Vehicle.MotorbikeController>();
+    var npcN=GameObject.Find("StoryNpc_1");
+    if(bikeN&&npcN){ var rbN=bikeN.GetComponent<Rigidbody>();
+      if(rbN){rbN.linearVelocity=Vector3.zero;rbN.angularVelocity=Vector3.zero;}
+      bikeN.transform.position=npcN.transform.position+new Vector3(4.5f,0.6f,0f);
+      bikeN.transform.rotation=Quaternion.Euler(0f,-90f,0f);
+      Debug.Log($"P64_NPCPOS npc={npcN.transform.position} bike={bikeN.transform.position}"); }
+    if(pc){pc.SetCameraMode(OjolEgypt.Player.CameraMode.ChaseNear);pc.Rig.Snap();}
+    step=41; }
+   else if(step==41&&t>14.4){
+    var npcN2=GameObject.Find("StoryNpc_1");
+    float dot=npcN2?Vector3.Dot(npcN2.transform.forward,Vector3.right):-9f;
+    Debug.Log($"P64_NPCFACE dotEast={dot:F2} forward={npcN2?.transform.forward}");
+    Check("npc_turns_to_player",dot>0.75f,dot.ToString("F2"));
+    Shot("phase64-npc.png");
+    var pc=Object.FindFirstObjectByType<OjolEgypt.Player.PlayerController>();
+    // cart angle (p38 fix): phase37 shot sat inside a shop awning.
+    // Pick a market-lane handcart (lane centre x=39) and park in the
+    // open lane south of it, facing the cart.
+    GameObject plank=null; float bestPlank=1e9f;
+    foreach(var tr in Object.FindObjectsByType<Transform>(FindObjectsSortMode.None))
+      if(tr.name=="CartPlank"&&tr.position.x>30f&&tr.position.x<40f){
+        float score=Mathf.Abs(tr.position.z+15f);
+        if(score<bestPlank){bestPlank=score;plank=tr.gameObject;} } // p40 deterministic cart angle
+    if(!plank)plank=GameObject.Find("CartPlank");
+    var bike2=Object.FindFirstObjectByType<OjolEgypt.Vehicle.MotorbikeController>();
+    if(plank&&bike2){ var rb2=bike2.GetComponent<Rigidbody>();
+      if(rb2){rb2.linearVelocity=Vector3.zero;rb2.angularVelocity=Vector3.zero;}
+      var pp=plank.transform.position;
+      bike2.transform.position=new Vector3(pp.x+4.2f,0.6f,pp.z-8.5f);
+      var dir=pp-bike2.transform.position;
+      bike2.transform.rotation=Quaternion.Euler(0f,
+        Mathf.Atan2(dir.x,dir.z)*Mathf.Rad2Deg,0f);
+      Debug.Log($"P64_CART plank={pp} bike={bike2.transform.position}"); }
+    if(pc){pc.SetCameraMode(OjolEgypt.Player.CameraMode.ChaseNear);pc.Rig.Snap();}
+    step=6; }
+   else if(step==6&&t>15.6){ Shot("phase64-cart.png");
+    // open-area sky: corniche promenade facing the Nile (+Z)
+    var pc0=Object.FindFirstObjectByType<OjolEgypt.Player.PlayerController>();
+    var bike0=Object.FindFirstObjectByType<OjolEgypt.Vehicle.MotorbikeController>();
+    if(bike0){var rb0=bike0.GetComponent<Rigidbody>(); if(rb0){rb0.linearVelocity=Vector3.zero;rb0.angularVelocity=Vector3.zero;}
+     bike0.transform.position=new Vector3(-52f,0.6f,324f); bike0.transform.rotation=Quaternion.Euler(0f,0f,0f);}
+    if(pc0){pc0.SetCameraMode(OjolEgypt.Player.CameraMode.ChaseNear);pc0.Rig.Snap();}
+    step=8; }
+   else if(step==8&&t>16.8){ Shot("phase64-corniche.png");
+    var pc=Object.FindFirstObjectByType<OjolEgypt.Player.PlayerController>();
+    // night angle: back at spawn street after dark (lighting/sky check)
+    var bike=Object.FindFirstObjectByType<OjolEgypt.Vehicle.MotorbikeController>();
+    if(bike){var rb=bike.GetComponent<Rigidbody>(); if(rb){rb.linearVelocity=Vector3.zero;rb.angularVelocity=Vector3.zero;}
+     bike.transform.position=spawnPos; bike.transform.rotation=spawnRot;}
+    OjolEgypt.Core.SaveSystem.Data.dayTime=17.8f;
+    if(pc){pc.SetCameraMode(OjolEgypt.Player.CameraMode.ChaseNear);pc.Rig.Snap();}
+    step=5;}
+   else if(step==5&&t>19.0){ // p34: wait for ChunkCuller to restore spawn chunks (p33 golden shot was an empty culled lot)
+    Shot("phase64-golden.png");
+    OjolEgypt.Core.SaveSystem.Data.dayTime=20.6f; step=7;}
+   else if(step==7&&t>20.3){
+    Shot("phase64-night.png");
+    double fps=(Time.frameCount-frame0)/System.Math.Max(0.01,t);
+    Debug.Log($"P64_FPS editorAvg={fps:F1} (software render, not a phone measure)");
+    if(saved!=null)OjolEgypt.Core.SaveSystem.ImportJson(saved);
+    Debug.Log($"P64_RESULT fails={fails}"); armed=false; EditorApplication.Exit(fails==0?0:1);}
+  }
+ }
+}

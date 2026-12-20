@@ -1639,6 +1639,81 @@ namespace OjolEgypt.AI {
       new Vector3(0f,ground+0.38f,min.z-0.07f),
       new Vector3(bodyHalf*1.84f,0.15f,0.16f));
     b63.Flush(root,"P63Trim"); }
+   if(!root.Find("P64Trim")&&(kind==VehicleKind.Pickup||kind==VehicleKind.Trailer)){
+    // p64 pickup side: p63 hud/closeup the upper bed cage read as a
+    // thin grey wireframe you could see the road through. Solid
+    // canvas side covers (Egyptian work pickup) over the cage with
+    // stitched ribs, thick painted posts, top rail, plus a solid
+    // cab-door lower panel + side step so the flank reads as body.
+    var b64=new DetailBatch();
+    var canvas64=DetailMat(new Color(.55f,.52f,.38f),0.25f); // faded olive canvas
+    var canvasD64=DetailMat(new Color(.42f,.40f,.29f),0.25f);
+    var paint64=DetailMat(new Color(.92f,.90f,.84f),0.45f);
+    var stripe64=DetailMat(accent,0.5f);
+    if(kind==VehicleKind.Trailer){
+     // trailer cage side (p64 closeup foreground): solid canvas
+     // curtain sides with ribs + top/bottom rails over the lattice
+     foreach(float sx in new[]{-1f,1f}){
+      b64.Add(canvas64,PrimitiveType.Cube,
+        new Vector3(sx*(bodyHalf-0.02f),ground+1.85f,-halfL*0.28f),
+        new Vector3(0.05f,1.55f,halfL*1.18f));
+      for(int i=0;i<9;i++)
+       b64.Add(canvasD64,PrimitiveType.Cube,
+         new Vector3(sx*(bodyHalf+0.015f),ground+1.85f,
+           -halfL*0.82f+i*halfL*0.135f),
+         new Vector3(0.02f,1.50f,0.055f));
+      b64.Add(paint64,PrimitiveType.Cube,
+        new Vector3(sx*(bodyHalf-0.01f),ground+2.66f,-halfL*0.28f),
+        new Vector3(0.08f,0.07f,halfL*1.22f));
+      b64.Add(stripe64,PrimitiveType.Cube,
+        new Vector3(sx*(bodyHalf+0.015f),ground+1.12f,-halfL*0.28f),
+        new Vector3(0.02f,0.10f,halfL*1.18f)); }
+     b64.Flush(root,"P64Trim"); }
+    else {
+    foreach(float sx in new[]{-1f,1f}){
+     // solid canvas cover over upper bed cage
+     b64.Add(canvas64,PrimitiveType.Cube,
+       new Vector3(sx*(bodyHalf-0.015f),ground+1.56f,-halfL*0.58f),
+       new Vector3(0.045f,0.88f,halfL*0.72f));
+     // stitched vertical ribs + horizontal seam on the canvas
+     for(int i=0;i<5;i++)
+      b64.Add(canvasD64,PrimitiveType.Cube,
+        new Vector3(sx*(bodyHalf+0.012f),ground+1.56f,
+          -halfL*0.58f-halfL*0.30f+i*halfL*0.15f),
+        new Vector3(0.02f,0.86f,0.045f));
+     b64.Add(canvasD64,PrimitiveType.Cube,
+       new Vector3(sx*(bodyHalf+0.012f),ground+1.56f,-halfL*0.58f),
+       new Vector3(0.02f,0.045f,halfL*0.72f));
+     // thick painted corner posts + top rail over the cover
+     foreach(float pz in new[]{-halfL*0.93f,-halfL*0.23f})
+      b64.Add(paint64,PrimitiveType.Cube,
+        new Vector3(sx*(bodyHalf-0.01f),ground+1.54f,pz),
+        new Vector3(0.075f,0.96f,0.075f));
+     b64.Add(paint64,PrimitiveType.Cube,
+       new Vector3(sx*(bodyHalf-0.01f),ground+2.03f,-halfL*0.58f),
+       new Vector3(0.08f,0.055f,halfL*0.76f));
+     // accent stripe along canvas bottom edge tying to bed stripe
+     b64.Add(stripe64,PrimitiveType.Cube,
+       new Vector3(sx*(bodyHalf+0.015f),ground+1.14f,-halfL*0.58f),
+       new Vector3(0.02f,0.07f,halfL*0.72f));
+     // solid cab door lower panel + handle + side step
+     b64.Add(paint64,PrimitiveType.Cube,
+       new Vector3(sx*(bodyHalf+0.004f),ground+0.72f,halfL*0.34f),
+       new Vector3(0.025f,0.66f,halfL*0.52f));
+     b64.Add(trim27,PrimitiveType.Cube,
+       new Vector3(sx*(bodyHalf+0.025f),ground+0.98f,halfL*0.18f),
+       new Vector3(0.03f,0.045f,0.24f)); // door handle
+     b64.Add(trim27,PrimitiveType.Cube,
+       new Vector3(sx*(bodyHalf+0.05f),ground+0.30f,halfL*0.30f),
+       new Vector3(0.16f,0.05f,halfL*0.55f)); } // side step
+    // canvas rear flap over tailgate top (closes cage from behind)
+    b64.Add(canvas64,PrimitiveType.Cube,
+      new Vector3(0f,ground+1.56f,min.z+0.01f),
+      new Vector3(bodyHalf*1.82f,0.88f,0.045f));
+    b64.Add(canvasD64,PrimitiveType.Cube,
+      new Vector3(0f,ground+1.56f,min.z-0.02f),
+      new Vector3(0.05f,0.86f,0.02f)); // rear flap centre seam
+    b64.Flush(root,"P64Trim"); } }
    }
   }
   // ---- primitive fallback (phase 20) --------------------------------------
