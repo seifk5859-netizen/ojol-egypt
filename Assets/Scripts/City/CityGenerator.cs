@@ -63,6 +63,7 @@ namespace OjolEgypt.City {
  public static int Phase100Tufts,Phase100MarketFloor,Phase100Alley;
  public static int Phase101Alley,Phase101Market,Phase101Corniche;
  public static int Phase102Alley,Phase102Market,Phase102Corniche;
+ public static int Phase103Road,Phase103Walk;
   static readonly Dictionary<Color,Material> Mats=new Dictionary<Color,Material>();
   static Material Mat(Color c){ if(!Mats.TryGetValue(c,out var m)){
     m=new Material(Shader.Find("Universal Render Pipeline/Lit")??Shader.Find("Standard")); m.color=c;
@@ -183,8 +184,8 @@ namespace OjolEgypt.City {
      case 3: // concrete / pavement tiles / painted curb
       float tile=(((int)(u/64f)+(int)(w/64f))%2==0)?0.012f:-0.012f; // p37 checker was giant tiles
       bool joint=u%64f<2f||w%64f<2f;
-      n=0.97f+tile+blotch*0.11f+fine*0.08f+micro*0.05f+grain-(joint?0.05f:0f); // p60 joints halved
-      if(rng.NextDouble()<0.05) n-=0.13f;           // pitted aggregate
+      n=0.97f+tile+blotch*0.14f+fine*0.09f+micro*0.05f+grain-(joint?0.10f:0f); // p103 joints back: world-scale walk repeat makes them 1.5m slabs, not grid
+      if(rng.NextDouble()<0.08) n-=0.16f;           // p103 pitted aggregate visible in foreground
       tr=1.025f; tb=0.945f;                         // warm sandy concrete
       hh=joint?-0.35f:tile*2f+fine*0.35f+micro*0.4f; break; // p60 joint relief halved
      case 4: // asphalt aggregate + sandy dust settled in the blotches
@@ -194,11 +195,15 @@ namespace OjolEgypt.City {
       // rhythm, and every contrast term is roughly halved vs p59, whose
       // closeup/hud shots read as a dark tile grid, not a road.
       float big=TexNoise(u,w,64,seed+41)-0.5f; // cell must divide 256 to tile
-      n=0.96f+big*0.055f+blotch*0.030f+fine*0.055f+micro*0.028f+grain*0.5f;
+      float clus=TexNoise(u,w,16,seed+43)-0.5f; // p103 aggregate clusters ~0.3m
+      // p103: p60-p97 halved every term until foreground asphalt was one
+      // flat grey slab in p102 shots; contrast back up (mean renormalized
+      // below, tile seamless) at a finer 4.7m repeat in RoadMat.
+      n=0.96f+big*0.075f+clus*0.065f+blotch*0.040f+fine*0.080f+micro*0.040f+grain*0.9f;
       float sp=(float)rng.NextDouble();
-      if(sp<0.07f) n+=0.045f; else if(sp<0.13f) n-=0.06f; // aggregate flecks, no height step
+      if(sp<0.09f) n+=0.075f; else if(sp<0.17f) n-=0.090f; // aggregate flecks, no height step
       float dust=Mathf.Clamp01(big*2.2f+blotch*1.2f); // pale dust patches
-      tr=1f+dust*0.08f; tg=1f+dust*0.035f; tb=1f-dust*0.05f;
+      tr=1f+dust*0.11f; tg=1f+dust*0.05f; tb=1f-dust*0.07f;
       // p60 seamless height: ONLY tileable noise (fine/micro wrap);
       // the old hh carried per-pixel grain + speckle steps, whose tile
       // edge discontinuity baked a dark bump seam every repeat.
@@ -291,7 +296,7 @@ namespace OjolEgypt.City {
     for(int p=0;p<9;p++){
      int pw=(int)((30+rng.Next(52))*k),ph=(int)((22+rng.Next(40))*k),
          px0=rng.Next(S),py0=rng.Next(S);
-     float f=0.982f+(float)rng.NextDouble()*0.030f; // p60 repair blobs barely step
+     float f=0.968f+(float)rng.NextDouble()*0.045f; // p103 repair blobs read again
      for(int y=0;y<ph;y++) for(int x=0;x<pw;x++){
       float ex=(x/(float)pw-0.5f)*2f, ey=(y/(float)ph-0.5f)*2f;
       float d=ex*ex+ey*ey+ (TexNoise((px0+x)/k,(py0+y)/k,24,seed+31+p)-0.5f)*0.55f;
@@ -307,7 +312,7 @@ namespace OjolEgypt.City {
       ang+=(float)(rng.NextDouble()-0.5)*0.55f;
       cx+=Mathf.Cos(ang)*1.6f*k; cy+=Mathf.Sin(ang)*1.6f*k;
       int i=((Mathf.RoundToInt(cy)%S)+S)%S*S+((Mathf.RoundToInt(cx)%S)+S)%S;
-      var c0=px[i]; px[i]=new Color(c0.r*0.94f,c0.g*0.94f,c0.b*0.94f); // p60 hairline, not slash
+      var c0=px[i]; px[i]=new Color(c0.r*0.90f,c0.g*0.90f,c0.b*0.90f); // p103 hairline visible, not slash
       ht[i]-=0.15f; } }
    }
    // Normalize mean luminance to the pre-phase-32 level per kind: contrast
@@ -516,6 +521,7 @@ namespace OjolEgypt.City {
   Phase100Tufts=0;Phase100MarketFloor=0;Phase100Alley=0;
   Phase101Alley=0;Phase101Market=0;Phase101Corniche=0;
   Phase102Alley=0;Phase102Market=0;Phase102Corniche=0;
+  Phase103Road=0;Phase103Walk=0;
    var rng=new System.Random(seed);
    float pitch=blockSize+roadWidth, totalX=blocksX*pitch, totalZ=blocksZ*pitch;
    roadsRoot=new GameObject("Roads").transform; roadsRoot.SetParent(transform,false);
@@ -2092,10 +2098,25 @@ namespace OjolEgypt.City {
     if(m.HasProperty("_BaseColor")) m.SetColor("_BaseColor",asphalt);
     if(m.HasProperty("_Color")) m.SetColor("_Color",asphalt);
     // finish (0.30 grazing sheen + aggregate bump) set by SetTex kind 4
-    SetTex(m,4,vertical?2f:90f,vertical?90f:2f); // p60 ~7m tile: 3.5m repeat read as tile grid
+    SetTex(m,4,vertical?3f:134f,vertical?134f:3f); // p103 ~4.7m tile: 7m tile + halved contrast read flat in p102
     if(vertical) roadMatV=m; else roadMatH=m; }
    return m; }
+  // p103 sidewalk material at world scale: shared HPave concrete repeated
+  // 2x over a 64m walk box = 32m tiles, so pavements were pale flat slabs
+  // in every shot. Dedicated mats repeat the 3m concrete tile along the
+  // walk (1.5m slab quarters + joints), +2 combined renderers total.
+  static Material walkMatV,walkMatH;
+  static Material WalkMat(bool vertical){
+   var m=vertical?walkMatV:walkMatH;
+   if(!m){ m=new Material(Shader.Find("Universal Render Pipeline/Lit")??Shader.Find("Standard"));
+    m.color=HPave;
+    if(m.HasProperty("_BaseColor")) m.SetColor("_BaseColor",HPave);
+    if(m.HasProperty("_Color")) m.SetColor("_Color",HPave);
+    SetTex(m,3,vertical?1f:21f,vertical?21f:1f);
+    if(vertical) walkMatV=m; else walkMatH=m; }
+   return m; }
   void Road(Vector3 pos,Vector3 size){
+   Phase103Road++;
    bool vertical=size.z>size.x;
    Box("Road",pos,size,new Color(.16f,.16f,.17f),roadsRoot,false,RoadMat(vertical));
    // Phase 16 street narrowing by eye: polished dark wheel tracks on both
@@ -2235,14 +2256,14 @@ namespace OjolEgypt.City {
     // each kerb (stops at junctions like the walks) so the 14m carriage-
     // way reads as parking + two lanes, not one empty slab.
     if(vertical){
-     Box("Walk",new Vector3(pos.x-hw,0.06f,along),new Vector3(3f,0.12f,blockSize),HPave,roadsRoot,false);
-     Box("Walk",new Vector3(pos.x+hw,0.06f,along),new Vector3(3f,0.12f,blockSize),HPave,roadsRoot,false);
+     Phase103Walk++; Box("Walk",new Vector3(pos.x-hw,0.06f,along),new Vector3(3f,0.12f,blockSize),HPave,roadsRoot,false,WalkMat(true));
+     Phase103Walk++; Box("Walk",new Vector3(pos.x+hw,0.06f,along),new Vector3(3f,0.12f,blockSize),HPave,roadsRoot,false,WalkMat(true));
      foreach(float sd in new[]{-1f,1f})
       Box("Shoulder",new Vector3(pos.x+sd*5.85f,pos.y+0.0215f,along),
           new Vector3(2.3f,0.003f,blockSize),new Color(.284f,.288f,.298f),roadsRoot,false); // p97 shoulder up
     } else {
-     Box("Walk",new Vector3(along,0.06f,pos.z-hw),new Vector3(blockSize,0.12f,3f),HPave,roadsRoot,false);
-     Box("Walk",new Vector3(along,0.06f,pos.z+hw),new Vector3(blockSize,0.12f,3f),HPave,roadsRoot,false);
+     Phase103Walk++; Box("Walk",new Vector3(along,0.06f,pos.z-hw),new Vector3(blockSize,0.12f,3f),HPave,roadsRoot,false,WalkMat(false));
+     Phase103Walk++; Box("Walk",new Vector3(along,0.06f,pos.z+hw),new Vector3(blockSize,0.12f,3f),HPave,roadsRoot,false,WalkMat(false));
      foreach(float sd in new[]{-1f,1f})
       Box("Shoulder",new Vector3(along,pos.y+0.0215f,pos.z+sd*5.85f),
           new Vector3(blockSize,0.003f,2.3f),new Color(.284f,.288f,.298f),roadsRoot,false); // p97 shoulder up
