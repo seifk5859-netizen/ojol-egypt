@@ -31,7 +31,8 @@ namespace OjolEgypt.Player {
         cc.Move(move.normalized*(run?runSpeed:walkSpeed)*Time.deltaTime); }
       cc.Move(Vector3.down*9.8f*Time.deltaTime);
     }
-    if(mouse!=null&&mouse.rightButton.isPressed){ Vector2 d=mouse.delta.ReadValue(); camYaw+=d.x*0.25f; camPitch=Mathf.Clamp(camPitch-d.y*0.25f,-10f,55f); }
+    if(mouse!=null&&mouse.rightButton.isPressed){ Vector2 d=mouse.delta.ReadValue(); float sens=0.25f*SaveSystem.Data.sensitivity; // settings slider, live
+      camYaw+=d.x*sens; camPitch=Mathf.Clamp(camPitch-d.y*sens,-10f,55f); }
     else if(Riding&&bike) camYaw=Mathf.LerpAngle(camYaw,bike.transform.eulerAngles.y,Time.deltaTime*2.2f);
     // gentle stamina drain (floor 10, never harsh): eat/sleep indoors to refill
     var pd=SaveSystem.Data;

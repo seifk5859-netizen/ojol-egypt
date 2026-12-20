@@ -1,0 +1,58 @@
+using UnityEngine; using UnityEngine.UI; using OjolEgypt.Core; using OjolEgypt.Systems;
+namespace OjolEgypt.UI {
+ // First-run step-by-step Arabic hints. Shows once (SaveSystem.Data.tutorialDone),
+ // dismissible any time via «تخطي», replayable from Settings («إعادة شرح البداية»).
+ // Non-blocking card: the game keeps running behind it, player taps «التالي».
+ public class Tutorial : MonoBehaviour {
+  public static Tutorial I { get; private set; }
+  GameObject panel; Text titleText, bodyText, progressText; Button nextBtn;
+  int step;
+  public bool PanelActive=>panel!=null&&panel.activeSelf;
+  public int StepIndex=>step;
+  public int StepCount=>Steps.Length;
+  static readonly (string title,string body)[] Steps={
+   ("أهلاً بيك يا كابتن! 🛵","إنت سواق توصيل في مدينة مصرية. وصّل الطلبات، اكسب فلوس، وطوّر الموتوسيكل بتاعك لحد ما تبقى أحسن كابتن في المنطقة."),
+   ("افتح الموبايل 📱","دوس زرار «طلبات» تحت على اليمين، هتلاقي طلبات قريبة. شوف الأجر والصافي التقريبي قبل ما تقبل، واختار اللي يناسبك."),
+   ("استلم الطلب 📦","امشِ ورا العلامة الصفرا على الخريطة المصغرة لحد ما توصل لمحل الاستلام، واستنى ثواني لحد ما الطلب يجهز معاك."),
+   ("وصّل للزبون 🏠","بعد الاستلام العلامة هتوديك لبيت الزبون. وصّل قبل ما الوقت يخلص عشان تقييمك يفضل عالي وتاخد الأجر كامل."),
+   ("السواقة والتحكم 🎮","بنزين وفرامل ورجوع على الشاشة، أو WASD والمسافة للفرامل. دوس «انزل/اركب» أو حرف F عشان تنزل تمشي على رجليك وتدخل المحلات."),
+   ("خلي بالك ⚠️","راقب البنزين وحالة الموتوسيكل فوق على الشمال، ومتخبطش في العربيات والناس. الشرطة بتراقب السرعة والإشارات!"),
+   ("كبّر شغلك ⭐","كل طلب بيكسبك فلوس وخبرة. طوّر الموتوسيكل والبيت واللبس، وخلّص مهام وإنجازات عشان توصل لمستويات أعلى. يلا بينا!"),
+  };
+  void Awake(){ I=this; }
+  void OnDestroy(){ if(I==this) I=null; }
+  void Start(){ SaveSystem.EnsureLoaded(); BeginIfFirstRun(); }
+  public void Build(Transform root){
+   panel=new GameObject("TutorialPanel"); panel.transform.SetParent(root,false);
+   var rt=panel.AddComponent<RectTransform>(); rt.anchorMin=rt.anchorMax=new Vector2(.5f,.5f);
+   rt.sizeDelta=new Vector2(680,380); rt.anchoredPosition=new Vector2(0,30);
+   panel.AddComponent<Image>().color=new Color(.06f,.09f,.15f,.96f);
+   titleText=Bootstrap.Txt(panel.transform,"",36,new Vector2(.5f,1),new Vector2(0,-55),new Color(1f,.85f,.25f));
+   bodyText=Bootstrap.Txt(panel.transform,"",27,new Vector2(.5f,.5f),new Vector2(0,25),Color.white);
+   bodyText.horizontalOverflow=HorizontalWrapMode.Wrap; bodyText.verticalOverflow=VerticalWrapMode.Overflow;
+   bodyText.rectTransform.sizeDelta=new Vector2(600,190);
+   progressText=Bootstrap.Txt(panel.transform,"",22,new Vector2(.5f,0),new Vector2(0,95),new Color(.75f,.8f,.9f));
+   nextBtn=Bootstrap.Btn(panel.transform,"التالي ▶",new Vector2(.5f,0),new Vector2(-140,42),new Vector2(240,64),new Color(.15f,.65f,.3f));
+   nextBtn.onClick.AddListener(()=>{ if(AudioManager.I) AudioManager.I.Click(); Next(); });
+   var skipBtn=Bootstrap.Btn(panel.transform,"تخطي ✕",new Vector2(.5f,0),new Vector2(140,42),new Vector2(240,64),new Color(.45f,.3f,.3f));
+   skipBtn.onClick.AddListener(()=>{ if(AudioManager.I) AudioManager.I.Click(); Skip(); });
+   panel.SetActive(false);
+  }
+  public void BeginIfFirstRun(){ if(!SaveSystem.Data.tutorialDone) Show(0); }
+  public void ShowAgain()=>Show(0); // from Settings; finishing again just re-saves the flag
+  void Show(int s){ if(panel==null) return; step=Mathf.Clamp(s,0,Steps.Length-1); panel.SetActive(true); Refresh(); }
+  void Refresh(){
+   titleText.text=ArabicShaper.Shape(Steps[step].title);
+   bodyText.text=ArabicShaper.Shape(Steps[step].body);
+   progressText.text=ArabicShaper.Shape($"خطوة {step+1} من {Steps.Length}");
+   var lbl=nextBtn.GetComponentInChildren<Text>();
+   if(lbl) lbl.text=ArabicShaper.Shape(step>=Steps.Length-1?"يلا نبدأ! ✓":"التالي ▶");
+  }
+  public void Next(){ if(step>=Steps.Length-1) Finish(); else { step++; Refresh(); } }
+  public void Skip()=>Finish();
+  void Finish(){
+   SaveSystem.Data.tutorialDone=true; SaveSystem.Save();
+   if(panel) panel.SetActive(false);
+  }
+ }
+}

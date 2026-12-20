@@ -1,15 +1,58 @@
 using UnityEngine;
 namespace OjolEgypt.Core {
- // Phone performance: dynamic resolution + quality scaling, distance culling,
- // capped shadows. Target 60fps mid Android, never below 30.
+ public enum GraphicsQuality { Low=0, Medium=1, High=2 }
+ // Phone performance: player-chosen quality preset (Low/Medium/High: shadows,
+ // render resolution, LOD, cull distance, AA) as the CEILING, plus dynamic
+ // resolution/quality scaling under it when fps sags. Target 60fps mid
+ // Android, never below 30. Built-in RP, so QualitySettings apply directly.
  public class PerformanceManager : MonoBehaviour {
+  public static PerformanceManager I { get; private set; }
   public Transform player; public float cullDistance=220f, shadowDistance=70f;
+  public GraphicsQuality Current { get; private set; } = GraphicsQuality.Medium;
+  public float ResScale { get; private set; } = 0.85f; // preset resolution scale
+  float baseLodBias=0.85f;
   float fpsTimer; int frames; float avgFps=60f;
   void Awake(){
-    QualitySettings.vSyncCount=0; if(Application.isBatchMode){ QualitySettings.shadows=ShadowQuality.Disable; cullDistance=170f; } Application.targetFrameRate=60;
+    I=this;
+    QualitySettings.vSyncCount=0; Application.targetFrameRate=60;
+    var cam=Camera.main; if(cam) cam.allowDynamicResolution=true; // ScalableBufferManager needs this
+    ApplyQuality((GraphicsQuality)Mathf.Clamp(SaveSystem.Data.graphicsQuality,0,2));
+  }
+  void Start(){ // save may load after Awake (GameManager.Start): re-apply persisted preset
+    SaveSystem.EnsureLoaded();
+    ApplyQuality((GraphicsQuality)Mathf.Clamp(SaveSystem.Data.graphicsQuality,0,2));
+  }
+  void OnDestroy(){ if(I==this) I=null; }
+  // Applies a preset immediately and remembers it in the save data (caller saves).
+  public void ApplyQuality(GraphicsQuality q){
+    Current=q; SaveSystem.Data.graphicsQuality=(int)q; tier=-1; // re-adapt under new ceiling
+    switch(q){
+     case GraphicsQuality.Low: // weakest phones / battery saver
+      ResScale=0.65f; cullDistance=150f; shadowDistance=0f; baseLodBias=0.6f;
+      QualitySettings.shadows=ShadowQuality.Disable; QualitySettings.shadowCascades=0;
+      QualitySettings.shadowResolution=ShadowResolution.Low;
+      QualitySettings.antiAliasing=0; QualitySettings.anisotropicFiltering=AnisotropicFiltering.Disable;
+      QualitySettings.pixelLightCount=0; break;
+     case GraphicsQuality.High:
+      ResScale=1f; cullDistance=240f; shadowDistance=85f; baseLodBias=1.2f;
+      QualitySettings.shadows=ShadowQuality.All; QualitySettings.shadowCascades=4;
+      QualitySettings.shadowResolution=ShadowResolution.High;
+      QualitySettings.antiAliasing=4; QualitySettings.anisotropicFiltering=AnisotropicFiltering.ForceEnable;
+      QualitySettings.pixelLightCount=2; break;
+     default: // Medium: the shipped default balance
+      ResScale=0.85f; cullDistance=195f; shadowDistance=55f; baseLodBias=0.85f;
+      QualitySettings.shadows=ShadowQuality.HardOnly; QualitySettings.shadowCascades=2;
+      QualitySettings.shadowResolution=ShadowResolution.Medium;
+      QualitySettings.antiAliasing=2; QualitySettings.anisotropicFiltering=AnisotropicFiltering.Enable;
+      QualitySettings.pixelLightCount=1; break;
+    }
+    if(Application.isBatchMode) QualitySettings.shadows=ShadowQuality.Disable; // headless tests stay fast
     QualitySettings.shadowDistance=shadowDistance;
-    QualitySettings.shadowCascades=2; QualitySettings.anisotropicFiltering=AnisotropicFiltering.Enable;
-    var cam=Camera.main; if(cam){ cam.farClipPlane=cullDistance+60f; cam.layerCullDistances=new float[32];
+    QualitySettings.lodBias=baseLodBias;
+    ScalableBufferManager.ResizeBuffers(ResScale,ResScale);
+    var cam=Camera.main;
+    if(cam){ cam.allowDynamicResolution=true; cam.farClipPlane=cullDistance+60f;
+      cam.layerCullDistances=new float[32];
       for(int i=0;i<32;i++) cam.layerCullDistances[i]=cullDistance; }
   }
   void Update(){
@@ -18,13 +61,15 @@ namespace OjolEgypt.Core {
   }
   int tier=-1; // -1 unknown, 0 full, 1 reduced; only touch buffers/quality on tier CHANGE
   void Adapt(){ // (ResizeBuffers every second reallocates render targets = hitch)
-    if(avgFps<38f&&tier!=1){ tier=1; // step down: resolution, shadows, LOD bias
-      ScalableBufferManager.ResizeBuffers(0.75f,0.75f);
-      QualitySettings.shadowDistance=45f; QualitySettings.lodBias=0.7f;
-      if(Camera.main) Camera.main.farClipPlane=200f;
-    } else if(avgFps>55f&&tier!=0){ tier=0;
-      ScalableBufferManager.ResizeBuffers(1f,1f);
-      QualitySettings.shadowDistance=shadowDistance; QualitySettings.lodBias=1f;
+    if(avgFps<38f&&tier!=1){ tier=1; // step down under the preset ceiling
+      float s=Mathf.Max(0.5f,ResScale*0.8f);
+      ScalableBufferManager.ResizeBuffers(s,s);
+      QualitySettings.shadowDistance=shadowDistance*0.65f;
+      QualitySettings.lodBias=baseLodBias*0.75f;
+      if(Camera.main) Camera.main.farClipPlane=cullDistance*0.85f+40f;
+    } else if(avgFps>55f&&tier!=0){ tier=0; // back up to the chosen preset, never above
+      ScalableBufferManager.ResizeBuffers(ResScale,ResScale);
+      QualitySettings.shadowDistance=shadowDistance; QualitySettings.lodBias=baseLodBias;
       if(Camera.main) Camera.main.farClipPlane=cullDistance+60f;
     }
   }

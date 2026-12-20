@@ -93,12 +93,12 @@ namespace OjolEgypt.Core {
   }
 
   static Font uiFont;
-  static Font UiFont{ get{ if(uiFont==null)
+  internal static Font UiFont{ get{ if(uiFont==null)
      uiFont=Resources.Load<Font>("Fonts/OjolArabicUI-Bold")
          ?? Resources.Load<Font>("Fonts/NotoSansArabic-Bold")
          ?? Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
    return uiFont; } }
-  static Text Txt(Transform parent,string text,int size,Vector2 anchor,Vector2 pos,Color color){
+  internal static Text Txt(Transform parent,string text,int size,Vector2 anchor,Vector2 pos,Color color){
    var go=new GameObject("Text"); go.transform.SetParent(parent,false);
    var t=go.AddComponent<Text>(); t.text=ArabicShaper.Shape(text); t.fontSize=size; t.color=color;
    t.font=UiFont;
@@ -106,7 +106,7 @@ namespace OjolEgypt.Core {
    var rt=go.GetComponent<RectTransform>(); rt.anchorMin=rt.anchorMax=anchor; rt.anchoredPosition=pos; rt.sizeDelta=new Vector2(520,60);
    var sh=go.AddComponent<Shadow>(); sh.effectColor=new Color(0,0,0,0.7f); sh.effectDistance=new Vector2(2,-2);
    return t; }
-  static Button Btn(Transform parent,string label,Vector2 anchor,Vector2 pos,Vector2 size,Color color){
+  internal static Button Btn(Transform parent,string label,Vector2 anchor,Vector2 pos,Vector2 size,Color color){
    var go=new GameObject("Btn_"+label); go.transform.SetParent(parent,false);
    var img=go.AddComponent<Image>(); img.color=color;
    var rt=go.GetComponent<RectTransform>(); rt.anchorMin=rt.anchorMax=anchor; rt.anchoredPosition=pos; rt.sizeDelta=size;
@@ -193,6 +193,13 @@ namespace OjolEgypt.Core {
    mount.onClick.AddListener(()=>{ pc.ToggleRide(); if(AudioManager.I) AudioManager.I.Click(); });
    // quest text refresher
    var qr=new GameObject("QuestRefresher").AddComponent<QuestTextRefresher>(); qr.label=questText;
+   // Phase7: pause/settings menu + first-run tutorial (panels last = on top)
+   var settings=new GameObject("SettingsMenu").AddComponent<SettingsMenu>();
+   var pauseBtn=Btn(root,"⚙ إعدادات",new Vector2(0,1),new Vector2(105,-205),new Vector2(190,62),new Color(.25f,.3f,.45f,.9f));
+   pauseBtn.onClick.AddListener(()=>{ settings.Toggle(); if(AudioManager.I) AudioManager.I.Click(); });
+   settings.Build(root);
+   var tutorial=new GameObject("Tutorial").AddComponent<Tutorial>();
+   tutorial.Build(root); settings.tutorial=tutorial;
   }
 
   static GameObject LoadModel(string name,Transform parent,Vector3 pos,Quaternion rot){

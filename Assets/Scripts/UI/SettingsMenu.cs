@@ -1,0 +1,103 @@
+using UnityEngine; using UnityEngine.UI; using UnityEngine.InputSystem;
+using OjolEgypt.Core; using OjolEgypt.Systems;
+namespace OjolEgypt.UI {
+ // Pause + settings: music/SFX volume, camera sensitivity, graphics quality
+ // (Low/Medium/High via PerformanceManager), replay tutorial. Values persist in
+ // SaveSystem.Data; audio/sensitivity apply live, quality applies immediately.
+ // Open with the ⚙ HUD button or Esc/P; opening pauses the game.
+ public class SettingsMenu : MonoBehaviour {
+  public static SettingsMenu I { get; private set; }
+  public Tutorial tutorial;
+  GameObject panel; Slider musicSlider, sfxSlider, sensSlider;
+  Text musicLabel, sfxLabel, sensLabel; Button[] qualityBtns=new Button[3];
+  public bool PanelActive=>panel!=null&&panel.activeSelf;
+  void Awake(){ I=this; }
+  void OnDestroy(){ if(I==this) I=null; }
+  void Start(){ SaveSystem.EnsureLoaded(); }
+  void Update(){
+   var kb=Keyboard.current;
+   if(kb!=null&&(kb.escapeKey.wasPressedThisFrame||kb.pKey.wasPressedThisFrame)) Toggle();
+  }
+  public void Build(Transform root){
+   panel=new GameObject("SettingsPanel"); panel.transform.SetParent(root,false);
+   var rt=panel.AddComponent<RectTransform>(); rt.anchorMin=rt.anchorMax=new Vector2(.5f,.5f);
+   rt.sizeDelta=new Vector2(660,640); rt.anchoredPosition=Vector2.zero;
+   panel.AddComponent<Image>().color=new Color(.06f,.09f,.15f,.97f);
+   Bootstrap.Txt(panel.transform,"⚙ الإعدادات",38,new Vector2(.5f,1),new Vector2(0,-52),new Color(1f,.85f,.25f));
+   musicLabel=RowLabel(-118); musicSlider=MakeSlider(-158,0f,1f,v=>{ SaveSystem.Data.musicVolume=v; RefreshLabels();
+     if(AudioManager.I) AudioManager.I.ApplyVolumes(); });
+   sfxLabel=RowLabel(-222); sfxSlider=MakeSlider(-262,0f,1f,v=>{ SaveSystem.Data.sfxVolume=v; RefreshLabels();
+     if(AudioManager.I) AudioManager.I.ApplyVolumes(); });
+   sensLabel=RowLabel(-326); sensSlider=MakeSlider(-366,0.3f,2.5f,v=>{ SaveSystem.Data.sensitivity=v; RefreshLabels(); });
+   Bootstrap.Txt(panel.transform,"جودة الرسوميات",28,new Vector2(.5f,1),new Vector2(0,-428),Color.white);
+   string[] names={"منخفضة","متوسطة","عالية"};
+   for(int i=0;i<3;i++){ int q=i; // RTL: عالية on the right
+     qualityBtns[i]=Bootstrap.Btn(panel.transform,names[i],new Vector2(.5f,1),
+       new Vector2((1-i)*205f,-482),new Vector2(190,62),new Color(.25f,.3f,.45f));
+     qualityBtns[i].onClick.AddListener(()=>{ if(AudioManager.I) AudioManager.I.Click(); SetQuality(q); });
+   }
+   var resume=Bootstrap.Btn(panel.transform,"استئناف ▶",new Vector2(.5f,1),new Vector2(-160,-568),new Vector2(280,66),new Color(.15f,.65f,.3f));
+   resume.onClick.AddListener(()=>{ if(AudioManager.I) AudioManager.I.Click(); Close(); });
+   var replay=Bootstrap.Btn(panel.transform,"إعادة شرح البداية",new Vector2(.5f,1),new Vector2(165,-568),new Vector2(300,66),new Color(.35f,.3f,.55f));
+   replay.onClick.AddListener(()=>{ if(AudioManager.I) AudioManager.I.Click(); Close();
+     if(tutorial) tutorial.ShowAgain(); else if(Tutorial.I) Tutorial.I.ShowAgain(); });
+   panel.SetActive(false);
+  }
+  Text RowLabel(float y)=>Bootstrap.Txt(panel.transform,"",27,new Vector2(.5f,1),new Vector2(0,y),Color.white);
+  // RTL slider (fills right-to-left) mirroring the default Unity slider hierarchy.
+  Slider MakeSlider(float y,float min,float max,System.Action<float> onChange){
+   var go=new GameObject("Slider"); go.transform.SetParent(panel.transform,false);
+   var rt=go.AddComponent<RectTransform>(); rt.anchorMin=rt.anchorMax=new Vector2(.5f,1);
+   rt.anchoredPosition=new Vector2(0,y); rt.sizeDelta=new Vector2(440,38);
+   var bg=new GameObject("Background"); bg.transform.SetParent(go.transform,false);
+   var brt=bg.AddComponent<RectTransform>(); brt.anchorMin=Vector2.zero; brt.anchorMax=Vector2.one;
+   brt.offsetMin=brt.offsetMax=Vector2.zero;
+   bg.AddComponent<Image>().color=new Color(0,0,0,.55f);
+   var fillArea=new GameObject("Fill Area"); fillArea.transform.SetParent(go.transform,false);
+   var fart=fillArea.AddComponent<RectTransform>(); fart.anchorMin=new Vector2(0,.25f); fart.anchorMax=new Vector2(1,.75f);
+   fart.offsetMin=new Vector2(5,0); fart.offsetMax=new Vector2(-15,0);
+   var fill=new GameObject("Fill"); fill.transform.SetParent(fillArea.transform,false);
+   var frt=fill.AddComponent<RectTransform>(); frt.anchorMin=Vector2.zero; frt.anchorMax=new Vector2(0,1);
+   frt.offsetMin=Vector2.zero; frt.offsetMax=new Vector2(10,0);
+   fill.AddComponent<Image>().color=new Color(.2f,.7f,.35f);
+   var handleArea=new GameObject("Handle Slide Area"); handleArea.transform.SetParent(go.transform,false);
+   var hart=handleArea.AddComponent<RectTransform>(); hart.anchorMin=Vector2.zero; hart.anchorMax=Vector2.one;
+   hart.offsetMin=new Vector2(10,0); hart.offsetMax=new Vector2(-10,0);
+   var handle=new GameObject("Handle"); handle.transform.SetParent(handleArea.transform,false);
+   var hrt=handle.AddComponent<RectTransform>(); hrt.anchorMin=Vector2.zero; hrt.anchorMax=new Vector2(0,1);
+   hrt.sizeDelta=new Vector2(26,0); hrt.anchoredPosition=Vector2.zero;
+   var himg=handle.AddComponent<Image>(); himg.color=Color.white;
+   var s=go.AddComponent<Slider>(); s.direction=Slider.Direction.RightToLeft;
+   s.minValue=min; s.maxValue=max; s.fillRect=frt; s.handleRect=hrt; s.targetGraphic=himg;
+   s.onValueChanged.AddListener(v=>onChange(v));
+   return s;
+  }
+  void RefreshLabels(){ var d=SaveSystem.Data;
+   if(musicLabel) musicLabel.text=ArabicShaper.Shape($"الموسيقى {Mathf.RoundToInt(d.musicVolume*100)}%");
+   if(sfxLabel) sfxLabel.text=ArabicShaper.Shape($"المؤثرات الصوتية {Mathf.RoundToInt(d.sfxVolume*100)}%");
+   if(sensLabel) sensLabel.text=ArabicShaper.Shape($"حساسية الكاميرا {Mathf.RoundToInt(d.sensitivity*100)}%");
+  }
+  void RefreshQuality(){ int q=Mathf.Clamp(SaveSystem.Data.graphicsQuality,0,2);
+   for(int i=0;i<3;i++) if(qualityBtns[i]) qualityBtns[i].GetComponent<Image>().color=
+     i==q?new Color(.15f,.65f,.3f):new Color(.25f,.3f,.45f);
+  }
+  public void SetQuality(int q){
+   q=Mathf.Clamp(q,0,2);
+   if(PerformanceManager.I) PerformanceManager.I.ApplyQuality((GraphicsQuality)q);
+   else SaveSystem.Data.graphicsQuality=q;
+   RefreshQuality(); SaveSystem.Save();
+  }
+  public void Toggle(){ if(PanelActive) Close(); else Open(); }
+  public void Open(){ if(panel==null) return; SaveSystem.EnsureLoaded(); var d=SaveSystem.Data;
+   musicSlider.SetValueWithoutNotify(d.musicVolume);
+   sfxSlider.SetValueWithoutNotify(d.sfxVolume);
+   sensSlider.SetValueWithoutNotify(d.sensitivity);
+   RefreshLabels(); RefreshQuality();
+   panel.SetActive(true);
+   if(GameManager.I) GameManager.I.SetState(GameState.Paused); else Time.timeScale=0f;
+  }
+  public void Close(){ if(panel) panel.SetActive(false); SaveSystem.Save();
+   if(GameManager.I) GameManager.I.SetState(GameState.Playing); else Time.timeScale=1f;
+  }
+ }
+}
