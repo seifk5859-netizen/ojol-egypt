@@ -426,8 +426,9 @@ namespace OjolEgypt.Player {
         var t = overlap[i].transform;
         if (target && (t == target || t.IsChildOf(target))) continue;
         if (bike && (t == bike.transform || t.IsChildOf(bike.transform))) continue;
-        if (t.GetComponentInParent<TrafficAI>() ||
-            t.GetComponentInParent<PedestrianAI>()) continue;
+        // phase22: traffic IS solid here (the phase21 code skipped it,
+        // contradicting the comment above -- camera sat inside pickups)
+        if (t.GetComponentInParent<PedestrianAI>()) continue;
         if (overlap[i].bounds.max.y < pivot.y - 0.8f) continue; // street
         inside = true; break; }
       if (!inside) break;

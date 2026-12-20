@@ -966,6 +966,17 @@ namespace OjolEgypt.City {
      Box("BladeBar",c+bt*(su-dir*(sw/2f+0.4f)+sd*0.145f)+n*1.35f+Vector3.up*by,
          Mathf.Abs(n.z)>0.5f?new Vector3(0.04f,0.24f,1.05f):new Vector3(1.05f,0.24f,0.04f),
          signC,parent,false);
+    // phase22 pictogram medallion: blank blade signs read as empty
+    // green slabs in phase21-closeup; a bordered disc + inner dot
+    // reads as a shop emblem from either direction, no mirrored text
+    var med=HCyl("BladeMedallion",
+        c+bt*(su-dir*(sw/2f+0.4f)+sd*0.16f)+n*1.35f+Vector3.up*3.63f,
+        0.62f,0.025f,signC,parent);
+    med.transform.localRotation=Quaternion.FromToRotation(Vector3.up,bt*sd);
+    var dot=HCyl("BladeMedallionDot",
+        c+bt*(su-dir*(sw/2f+0.4f)+sd*0.19f)+n*1.35f+Vector3.up*3.63f,
+        0.30f,0.025f,HLit,parent);
+    dot.transform.localRotation=med.transform.localRotation;
    }
    Box("BladeArm",c+bt*(su-dir*(sw/2f+0.4f))+n*0.65f+Vector3.up*4.45f,
        Mathf.Abs(n.z)>0.5f?new Vector3(0.12f,0.12f,1.5f):new Vector3(1.5f,0.12f,0.12f),
@@ -1737,6 +1748,7 @@ namespace OjolEgypt.City {
    HSph("AlleyLamp",new Vector3(0f,4.22f,0f),Vector3.one*0.36f,HLit,parent);
    if(district<=1) foreach(float sd in new[]{-1f,1f})
     HSph("AlleyLantern",new Vector3(sd*0.55f,4.55f,0f),Vector3.one*0.27f,HLit,parent);
+   HawariWallDressing(parent,rng,district,gapX,gapZ,hero);
    // wall-hugging stations, alternating sides, seeded along both arms
    int stations=hero?14:district==0?11:district==1?10:district==2?8:6;
    var cand=new System.Collections.Generic.List<Vector3>();
@@ -1857,6 +1869,78 @@ namespace OjolEgypt.City {
     float rotY=armZ?180f:270f;
     SignText(parent,text,centre+A*0.10f,rotY,0.52f,1.35f);
     SignText(parent,text,centre-A*0.10f,rotY+180f,0.52f,1.35f);
+   }
+  }
+
+
+  // Phase 22 alley wall dressing: phase21-alley.png walls were huge flat
+  // orange slabs with a green stripe -- the stations dressed the floor
+  // but nothing dressed the wall itself. Flush (<=0.16m proud, no
+  // colliders, palette colours only) skirting + string course, panel
+  // seams, soil pipes with brackets, barred vents, house doors with
+  // frames/steps/handles, meter boxes and notice boards break both
+  // walls into believable house frontages. Deterministic per station.
+  void HawariWallDressing(Transform parent,System.Random rng,int district,
+                          float gapX,float gapZ,bool hero){
+   foreach(bool armZ in new[]{true,false}){
+    float gap=armZ?gapX:gapZ;
+    var A=armZ?Vector3.forward:Vector3.right;
+    var C=armZ?Vector3.right:Vector3.forward;
+    foreach(float side in new[]{-1f,1f}){
+     Vector3 P(float inset,float y,float t)=>
+      A*t+C*(side*gap/2f-side*inset)+Vector3.up*y;
+     void WB(float inset,float y,float t,float sAlong,float sY,float sAcross,Color col)=>
+      Box("AlleyWall",P(inset,y,t),
+          armZ?new Vector3(sAcross,sY,sAlong):new Vector3(sAlong,sY,sAcross),
+          col,parent,false);
+     // continuous skirting + string course (the wall's horizontal read)
+     WB(0.07f,0.42f,0f,57.6f,0.84f,0.14f,district==3?HStoneD:HStreak);
+     WB(0.06f,3.18f,0f,57.6f,0.22f,0.12f,HStone);
+     WB(0.05f,6.05f,0f,57.6f,0.18f,0.10f,HStoneD);
+     for(int i=0;i<9;i++){
+      float t=-24f+i*6f+(side>0f?1.5f:-1.5f);
+      if(Mathf.Abs(t)<3.4f) continue; // keep the crossing clear
+      int kind=(i+(armZ?0:2)+(side>0f?1:0)+district)%4;
+      // vertical panel seam between houses
+      WB(0.04f,3.1f,t-2.9f,0.10f,6.2f,0.08f,HStreak);
+      if(kind==0){ // house door: frame, leaf, panels, handle, step, number plate
+       WB(0.08f,1.32f,t,1.24f,2.64f,0.16f,HStone);
+       WB(0.13f,1.26f,t,1.02f,2.44f,0.10f,
+          DistrictPaint[district][i%3]);
+       foreach(float py in new[]{0.78f,1.72f})
+        WB(0.19f,py,t,0.72f,0.72f,0.04f,HWoodD);
+       WB(0.20f,1.26f,t+0.36f,0.07f,0.30f,0.05f,Gold);
+       WB(0.34f,0.10f,t,1.35f,0.20f,0.68f,HStoneD);
+       WB(0.17f,2.82f,t,0.42f,0.30f,0.05f,HWhite);
+      } else if(kind==1){ // barred vent/window with sill + lintel
+       WB(0.07f,2.05f,t,1.15f,1.35f,0.14f,HStone);
+       WB(0.12f,2.05f,t,0.92f,1.12f,0.08f,HGlass);
+       for(int b=-1;b<=1;b++)
+        WB(0.17f,2.05f,t+b*0.28f,0.05f,1.12f,0.04f,HMetal);
+       WB(0.17f,2.05f,t,0.92f,0.05f,0.04f,HMetal);
+       WB(0.16f,1.30f,t,1.30f,0.14f,0.32f,HStoneD);
+       WB(0.14f,2.82f,t,1.30f,0.16f,0.28f,HStone);
+      } else if(kind==2){ // soil pipe + brackets + meter box + cable drop
+       HBeam("AlleyPipe",P(0.16f,0.15f,t),P(0.16f,5.9f,t),0.15f,
+             district<=1?HBrickD:HMetal,parent);
+       foreach(float py in new[]{1.1f,2.9f,4.7f})
+        WB(0.10f,py,t,0.30f,0.09f,0.20f,HMetal);
+       WB(0.14f,1.55f,t+0.75f,0.55f,0.75f,0.16f,HMetalL);
+       WB(0.23f,1.68f,t+0.75f,0.38f,0.30f,0.03f,HGlassL);
+       HBeam("AlleyDrop",P(0.10f,4.35f,t+0.75f),P(0.10f,1.95f,t+0.75f),
+             0.045f,HBlack,parent);
+      } else { // notice/poster board: frame + layered paper notices
+       WB(0.08f,1.95f,t,1.45f,1.85f,0.14f,HWoodD);
+       WB(0.14f,1.95f,t,1.24f,1.64f,0.05f,HCurtain);
+       for(int n=0;n<4;n++)
+        WB(0.18f,1.55f+(n/2)*0.78f,t-0.30f+(n%2)*0.60f,
+           0.46f,0.58f,0.03f,Cloth[(n+i+district)%Cloth.Length]);
+       WB(0.16f,3.02f,t,1.55f,0.16f,0.30f,HWood);
+      }
+      // weather streak under the string course, alternating stations
+      if(i%2==0) WB(0.03f,2.45f,t+1.9f,0.55f,1.25f,0.05f,HStreak);
+     }
+    }
    }
   }
 

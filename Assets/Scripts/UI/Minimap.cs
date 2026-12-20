@@ -12,6 +12,7 @@ namespace OjolEgypt.UI {
   public float worldRadius=190f, mapPixels=84f;
   Text markerText;
   RectTransform frame;
+  RectTransform[] roadLines; // phase22 street grid under the markers
   Vector2 lastCanvas=Vector2.zero;
   void Start(){
    if(!playerArrow) return;
@@ -26,7 +27,21 @@ namespace OjolEgypt.UI {
      var north=Bootstrap.Txt(frame,"ش",13,new Vector2(.5f,1f),
                              new Vector2(0f,-10f),new Color(1f,1f,1f,.65f));
      north.rectTransform.sizeDelta=new Vector2(20f,20f);
-     north.raycastTarget=false; }
+     north.raycastTarget=false;
+     // phase22: the minimap was a blank dark square (phase21-hud) --
+     // draw the 78m street grid scrolling under the player so blocks,
+     // junctions and the job marker read against real streets
+     roadLines=new RectTransform[10];
+     for(int i=0;i<roadLines.Length;i++){
+       var line=new GameObject("MapRoad");
+       line.transform.SetParent(frame,false);
+       var lrt=line.AddComponent<RectTransform>();
+       lrt.anchorMin=lrt.anchorMax=new Vector2(.5f,.5f);
+       lrt.pivot=new Vector2(.5f,.5f);
+       var limg=line.AddComponent<Image>();
+       limg.color=new Color(1f,1f,1f,i%5==2?0.30f:0.16f);
+       limg.raycastTarget=false;
+       roadLines[i]=lrt; } }
    var arrowText=playerArrow.GetComponent<Text>();
    if(arrowText){ arrowText.fontSize=20;
      arrowText.color=new Color(1f,1f,1f,.92f); }
@@ -57,6 +72,21 @@ namespace OjolEgypt.UI {
     ApplyLayout(); // rotation / resize
     if(!player) return;
     if(playerArrow) playerArrow.localRotation=Quaternion.Euler(0,0,-player.eulerAngles.y);
+    if(roadLines!=null){ // grid lines every 78m, offset by player pos
+      float pxPerM=mapPixels/(worldRadius*2f);
+      float step=78f*pxPerM;
+      for(int i=0;i<5;i++){
+        float rx=Mathf.Repeat(-player.position.x,78f); if(rx>39f)rx-=78f;
+        float rz=Mathf.Repeat(-player.position.z,78f); if(rz>39f)rz-=78f;
+        float ox=rx*pxPerM+(i-2)*step;
+        float oz=rz*pxPerM+(i-2)*step;
+        var v=roadLines[i]; var h=roadLines[i+5];
+        if(v){ v.anchoredPosition=new Vector2(ox,0f);
+               v.sizeDelta=new Vector2(3f,mapPixels);
+               v.gameObject.SetActive(Mathf.Abs(ox)<mapPixels/2f); }
+        if(h){ h.anchoredPosition=new Vector2(0f,oz);
+               h.sizeDelta=new Vector2(mapPixels,3f);
+               h.gameObject.SetActive(Mathf.Abs(oz)<mapPixels/2f); } } }
     var job=JobSystem.I?.Active;
     if(jobMarker){
       jobMarker.gameObject.SetActive(job!=null);

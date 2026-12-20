@@ -549,9 +549,8 @@ namespace OjolEgypt.UI {
       srt.anchoredPosition=SafePos(new Vector2(.5f,1f),new Vector2(0f,sy)); }
     if(guideDist&&js&&js.Active!=null&&player){
       var a0=js.Active;
-      float dist=Vector3.Distance(
-        new Vector3(player.transform.position.x,0f,player.transform.position.z),
-        JobSystem.TargetOf(a0));
+      float dist=JobSystem.RoadDistance(player.transform.position,
+        JobSystem.TargetOf(a0)); // phase22: streets, not crow-flight
       // ETA on smoothed speed: throttle blips must not jump the estimate
       float kmh=bike?bike.SpeedKmh:0f;
       etaSpeedSm+=(kmh-etaSpeedSm)*0.25f; // ~0.4s at the 10Hz text tick

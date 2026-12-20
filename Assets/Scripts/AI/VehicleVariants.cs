@@ -538,6 +538,41 @@ namespace OjolEgypt.AI {
         new Vector3(halfW*1.9f,0.045f,0.07f)); // strap over the bed load
      break;
    }
+   // Phase 22 load/identity trim (phase21-closeup: pickup cargo was
+   // three bare toy boxes; taxi flank plain white/orange).
+   if(kind==VehicleKind.Pickup){
+    // two cross straps + side net rails + corner posts over the bed
+    foreach(float fz in new[]{-0.42f,-0.72f})
+     batch.Add(dark,PrimitiveType.Cube,
+       new Vector3(0f,top-0.18f,fz*halfL),
+       new Vector3(halfW*1.68f,0.035f,0.07f)); // dark strap, inside bed width
+    foreach(float sx in new[]{-1f,1f}){
+     batch.Add(dark,PrimitiveType.Cube,
+       new Vector3(sx*(bodyHalf-0.02f),ground+1.28f,-halfL*0.58f),
+       new Vector3(0.035f,0.04f,halfL*0.58f)); // net rail
+     foreach(float fz in new[]{-0.32f,-0.84f})
+      batch.Add(dark,PrimitiveType.Cube,
+        new Vector3(sx*(bodyHalf-0.02f),ground+1.18f,fz*halfL),
+        new Vector3(0.045f,0.42f,0.045f)); } // corner posts
+    foreach(float sx in new[]{-1f,1f}) // flush tailgate reflectors
+     batch.Add(redLens,PrimitiveType.Cube,
+       new Vector3(sx*bodyHalf*0.62f,ground+0.78f,min.z+0.015f),
+       new Vector3(0.22f,0.06f,0.02f));
+   }
+   if(kind==VehicleKind.Taxi)
+    foreach(float sx in new[]{-1f,1f}) for(int i=0;i<8;i++)
+     batch.Add(i%2==0?dark:white,PrimitiveType.Cube,
+       new Vector3(sx*(bodyHalf+0.006f),ground+0.58f,-halfL*0.62f+i*halfL*0.175f),
+       new Vector3(0.016f,0.13f,halfL*0.16f)); // checker band
+   if(kind==VehicleKind.Microbus){
+    // rear door seam + handle + high brake strip (rear was a slab)
+    batch.Add(dark,PrimitiveType.Cube,new Vector3(0f,ground+1.25f,min.z+0.02f),
+      new Vector3(0.025f,1.55f,0.03f));
+    batch.Add(chrome,PrimitiveType.Cube,new Vector3(0.16f,ground+1.15f,min.z+0.03f),
+      new Vector3(0.20f,0.04f,0.03f));
+    batch.Add(redLens,PrimitiveType.Cube,new Vector3(0f,top-0.18f,min.z+0.02f),
+      new Vector3(bodyHalf*1.1f,0.07f,0.03f));
+   }
    AddPhase20Trim(batch,kind,model,ground,top,min,max,bodyHalf,halfL,
                   wheelInfo,accent); // phase 20
    batch.Flush(root);

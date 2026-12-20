@@ -695,15 +695,24 @@ namespace OjolEgypt.Jobs {
     :IsPickupStage(j)?"◉":"★";
   public static string TargetName(Job j)=>j==null?""
     :IsPickupStage(j)?j.pickupName:j.dropoffName;
+  // Phase 22: guidance distance follows the street grid, not the crow
+  // line. Targets snap to sidewalks beside 78m-grid roads, so the ride
+  // is ~Manhattan with a small diagonal allowance on the final block;
+  // crow-flight ETA under-promised by up to 40% on diagonal targets.
+  public static float RoadDistance(Vector3 from,Vector3 to){
+    float dx=Mathf.Abs(to.x-from.x), dz=Mathf.Abs(to.z-from.z);
+    float man=dx+dz, crow=Mathf.Sqrt(dx*dx+dz*dz);
+    return Mathf.Lerp(crow,man,0.82f); }
   public static string DistanceText(float distM)=>
     distM<1000f?$"{(distM<30f?distM:Mathf.Round(distM/5f)*5f):0} م"
                :$"{distM/1000f:0.00} كم"; // 5m steps past 30m: no flicker
-  // ETA assumes roads, not crow-flight (x1.25), and a 22 km/h city
+  // ETA takes ROAD distance (RoadDistance) x1.08 traffic allowance,
+  // and a 22 km/h city
   // cruise while stopped/slow so it is useful before moving and never
   // absurdly optimistic at speed.
   public static float EtaSeconds(float distM,float speedKmh){
     float useKmh=speedKmh<8f?22f:Mathf.Clamp(speedKmh,8f,60f);
-    return distM*1.25f/(useKmh/3.6f); }
+    return distM*1.08f/(useKmh/3.6f); }
   public static string EtaText(float distM,float speedKmh){
     // 5s steps: a per-second ETA reads as flicker, not information
     int sec=Mathf.RoundToInt(EtaSeconds(distM,speedKmh)/5f)*5;
