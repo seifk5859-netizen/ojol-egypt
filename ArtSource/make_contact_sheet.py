@@ -17,10 +17,14 @@ if os.path.exists("/tmp/art_stats.json"):
     stats = json.load(open("/tmp/art_stats.json"))
 
 
+FALLBACK_TRIS = {"DeliveryMotorbike": 6182, "Rider": 8174, "Microbus": 6834,
+                 "TukTuk": 6164, "Shop_Koshary": 4102, "Shop_Ahwa": 6940,
+                 "Shop_Pharmacy": 6636}
+
+
 def tris(name):
-    if name in stats:
-        return f"{stats[name]['triangles']:,} tris"
-    return ""
+    n = stats.get(name, {}).get("triangles", FALLBACK_TRIS.get(name))
+    return f"{n:,} tris" if n else ""
 
 
 CELLS = [
@@ -47,8 +51,10 @@ title_h = 92
 H = title_h + banner.height + 14 + rows * (img_h + label_h) + 16
 sheet = Image.new("RGB", (W, H), (23, 54, 93))
 d = ImageDraw.Draw(sheet)
-d.text((36, title_h // 2), "دليفري مصر — Egyptian Delivery Game · Art Assets Preview",
-       font=ImageFont.truetype(KUFI_B, 44), fill=(255, 255, 255), anchor="lm",
+d.text((36, title_h // 2), "Egyptian Delivery Game - Art Assets Preview",
+       font=ImageFont.truetype(DEJA, 40), fill=(255, 255, 255), anchor="lm")
+d.text((W - 36, title_h // 2), "دليفري مصر",
+       font=ImageFont.truetype(KUFI_B, 48), fill=(255, 205, 120), anchor="rm",
        direction="rtl", language="ar")
 sheet.paste(banner, (0, title_h))
 d.rectangle([0, title_h + banner.height, W, title_h + banner.height + 14],
@@ -61,14 +67,14 @@ for i, (fname, en, ar, extra) in enumerate(CELLS):
     img = Image.open(os.path.join(PANELS, fname)).convert("RGB")
     img = img.resize((cell_w - 8, img_h - 8))
     sheet.paste(img, (cx + 4, cy + 4))
-    ly = cy + img_h + 8
-    d.text((cx + 16, ly + 18), en, font=ImageFont.truetype(DEJA, 27),
+    ly = cy + img_h + 6
+    d.text((cx + 16, ly + 20), en, font=ImageFont.truetype(DEJA, 26),
            fill=(255, 255, 255), anchor="lm")
-    d.text((cx + cell_w - 16, ly + 18), ar,
+    d.text((cx + cell_w - 16, ly + 58), ar,
            font=ImageFont.truetype(SANS_B, 30), fill=(255, 205, 120), anchor="rm",
            direction="rtl", language="ar")
     if extra:
-        d.text((cx + 16, ly + 56), extra, font=ImageFont.truetype(DEJA_R, 24),
+        d.text((cx + 16, ly + 58), extra, font=ImageFont.truetype(DEJA_R, 24),
                fill=(180, 200, 225), anchor="lm")
 
 os.makedirs(os.path.dirname(OUT), exist_ok=True)

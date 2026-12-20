@@ -85,7 +85,7 @@ CHROME = lambda: mat("Chrome", (0.75, 0.78, 0.82), 0.32, metal=0.85)
 STEEL = lambda: mat("Steel", (0.55, 0.58, 0.62), 0.45, metal=0.6)
 WHITE = lambda: mat("White", (0.96, 0.96, 0.94), 0.6)
 CREAM = lambda: mat("Cream", (0.96, 0.90, 0.76), 0.8)
-GLASS = lambda: mat("Glass", (0.35, 0.55, 0.68), 0.15, metal=0.1, alpha=0.38)
+GLASS = lambda: mat("Glass", (0.55, 0.72, 0.82), 0.08, metal=0.05, alpha=0.16)
 GLASS_DARK = lambda: mat("GlassDark", (0.10, 0.18, 0.26), 0.18, metal=0.15)
 RED = lambda: mat("Red", (0.78, 0.10, 0.10), 0.55)
 LENS = lambda: mat("HeadlampLens", (1.0, 0.95, 0.78), 0.3,
@@ -289,7 +289,7 @@ def make_wheel(name, center, radius, width, style='spoke', parent="root",
             box(name + f"_Spoke{i}", center, (0.022, radius * 1.18, 0.035),
                 STEEL(), rot=(i * 30, 0, 0), parent=pivot)
     else:  # disc (car/van)
-        cyl(name + "_Rim", center, radius * 0.58, width * 0.92, STEEL(),
+        cyl(name + "_Rim", center, radius * 0.58, width + 0.012, STEEL(),
             rot=(0, 90, 0), verts=18, parent=pivot)
         cyl(name + "_Hubcap", (cx + (width / 2 + 0.005) * (1 if cx >= 0 else -1), cy, cz),
             radius * 0.30, 0.03, hub_mat or GREY(), rot=(0, 90, 0), verts=14, parent=pivot)
@@ -350,7 +350,7 @@ def build_bike():
     cyl("HeadlightLens", (0, -0.615, 0.90), 0.080, 0.02, LENS(), rot=(90, 0, 0),
         verts=18, parent=bar)
     torus("HeadlightRim", (0, -0.615, 0.90), 0.082, 0.012, CHROME(), parent=bar)
-    fender_arc("FrontFender", (0, -0.68, 0.32), 0.365, 0.15, ORANGE(), -55, 45, parent=bar)
+    fender_arc("FrontFender", (0, -0.68, 0.32), 0.35, 0.14, ORANGE(), -50, 18, parent=bar)
 
     # body
     tube("FrameSpine", (0, -0.45, 0.95), (0, 0.10, 0.80), 0.035, NAVY())
@@ -359,8 +359,8 @@ def build_bike():
              ORANGE(), bevel=0.035)
     cyl("TankCap", (0, -0.18, 0.975), 0.035, 0.025, CHROME(), verts=12)
     for s in (-1, 1):
-        box(f"TankStripe{s}", (0.155 * s, -0.16, 0.83), (0.012, 0.42, 0.07),
-            NAVY(), rot=(6, 0, 0))
+        box(f"TankStripe{s}", (0.152 * s, -0.16, 0.83), (0.012, 0.36, 0.042),
+            NAVY(), rot=(4, 0, 0))
         box(f"SideCover{s}", (0.14 * s, 0.38, 0.70), (0.02, 0.52, 0.20),
             ORANGE(), rot=(4, 0, 0), bevel=0.02)
         tube(f"Shock{s}", (0.13 * s, 0.50, 0.80), (0.13 * s, 0.63, 0.36),
@@ -373,16 +373,16 @@ def build_bike():
     prism_yz("UnderSeat", [(0.02, 0.60), (0.70, 0.64), (0.74, 0.82), (0.08, 0.82)],
              0.26, NAVY(), bevel=0.03)
     box("Seat", (0, 0.36, 0.875), (0.30, 0.66, 0.11), BLACK(), rot=(3, 0, 0), bevel=0.045)
-    box("Engine", (0, 0.02, 0.42), (0.30, 0.44, 0.34), DARKGREY(), bevel=0.04)
+    box("Engine", (0, 0.02, 0.43), (0.28, 0.42, 0.32), DARKGREY(), bevel=0.06)
     for i in range(4):
         box(f"CylFin{i}", (0, -0.16 - i * 0.012, 0.52 + i * 0.055),
             (0.24, 0.20, 0.018), GREY(), rot=(-18, 0, 0))
-    cyl("Crankcase", (0, 0.10, 0.36), 0.135, 0.34, STEEL(), rot=(0, 90, 0), verts=18)
+    cyl("Crankcase", (0, 0.10, 0.36), 0.12, 0.32, STEEL(), rot=(0, 90, 0), verts=18)
     box("ChainCover", (-0.10, 0.38, 0.35), (0.035, 0.56, 0.11), BLACK(), bevel=0.02)
     tube("ExhaustPipe", (0.10, -0.20, 0.44), (0.17, 0.16, 0.31), 0.030, CHROME())
     cyl("Muffler", (0.18, 0.44, 0.34), 0.058, 0.50, CHROME(), rot=(90, 0, 0), verts=16)
     cyl("MufflerTip", (0.18, 0.70, 0.34), 0.042, 0.03, BLACK(), rot=(90, 0, 0), verts=14)
-    fender_arc("RearFender", (0, 0.62, 0.30), 0.345, 0.16, BLACK(), -70, 25)
+    fender_arc("RearFender", (0, 0.62, 0.30), 0.345, 0.16, BLACK(), -68, 18)
     box("TailLight", (0, 0.86, 0.76), (0.14, 0.05, 0.09), TAIL(), bevel=0.02)
     box("RearPlate", (0, 0.90, 0.60), (0.24, 0.02, 0.15), WHITE(), rot=(12, 0, 0))
     tube("SideStand", (-0.14, 0.10, 0.34), (-0.20, 0.34, 0.16), 0.018, DARKGREY())
@@ -414,7 +414,7 @@ def helmet_shell(center, radii, material):
         for j in range(steps_theta + 1):
             theta = 2 * math.pi * j / steps_theta  # 0=+X, pi/2=+Y(back), -pi/2=front
             frontness = -math.sin(theta)            # 1 at front (-Y)
-            phi_max = D(102 - 38 * max(0.0, frontness) + 10 * max(0.0, -frontness))
+            phi_max = D(102 - 26 * max(0.0, frontness) + 10 * max(0.0, -frontness))
             phi = phi_max * i / steps_phi
             row.append((cx + rx * math.sin(phi) * math.cos(theta),
                         cy + ry * math.sin(phi) * math.sin(theta),
@@ -424,7 +424,7 @@ def helmet_shell(center, radii, material):
     # tinted visor patch across the front
     rows = []
     for i in range(4):
-        phi = D(72 + 30 * i / 3)
+        phi = D(66 + 28 * i / 3)
         row = []
         for j in range(13):
             theta = D(-90 - 58 + 116 * j / 12)
@@ -434,11 +434,11 @@ def helmet_shell(center, radii, material):
         rows.append(row)
     grid_mesh("Visor", rows, GLASS_DARK(), solidify=0.006)
     # centre stripe over the top
-    for i in range(6):
-        a = D(-62 + i * 25)
+    for i in range(8):
+        a = D(-63 + i * 18)
         box(f"HelmetStripe{i}", (cx, cy + (ry + 0.004) * math.sin(a),
                                  cz + (rz + 0.004) * math.cos(a)),
-            (0.075, 0.085, 0.016), NAVY(), rot=(-math.degrees(a), 0, 0))
+            (0.075, 0.118, 0.016), NAVY(), rot=(-math.degrees(a), 0, 0))
 
 
 def build_rider():
@@ -480,7 +480,7 @@ def build_rider():
 
     sphere("Head", (0, -0.01, 1.60), (0.135, 0.145, 0.155), SKIN())
     sphere("Nose", (0, -0.15, 1.58), (0.028, 0.035, 0.04), SKIN(), seg=12)
-    box("Mouth", (0, -0.145, 1.51), (0.055, 0.015, 0.014),
+    box("Mouth", (0, -0.132, 1.525), (0.055, 0.015, 0.014),
         mat("MouthDark", (0.35, 0.16, 0.12), 0.8))
     for s in (-1, 1):
         sphere(f"Ear{s}", (0.135 * s, -0.01, 1.60), (0.025, 0.035, 0.045), SKIN(),
@@ -518,7 +518,7 @@ def build_microbus():
     for s in (-1, 1):
         x = 0.928 * s
         # driver window + three passenger panes with pillars between
-        box(f"DriverWindow{s}", (x, -1.78, 1.52), (0.025, 0.78, 0.62), GLASS_DARK(),
+        box(f"DriverWindow{s}", (x, -1.74, 1.52), (0.025, 0.68, 0.62), GLASS_DARK(),
             bevel=0.02)
         for i, cy in enumerate((-0.85, 0.18, 1.21)):
             box(f"SideWindow{s}_{i}", (x, cy, 1.52), (0.025, 0.88, 0.62),
@@ -535,7 +535,7 @@ def build_microbus():
         box(f"DoorHandle{s}", (0.935 * s, -1.28, 1.08), (0.02, 0.16, 0.035), DARKGREY())
         # wheel-arch shadow discs behind the wheels
         for wy in (-1.52, 1.52):
-            cyl(f"Arch{s}_{wy}", (0.90 * s, wy, 0.37), 0.45, 0.06, BLACK(),
+            cyl(f"Arch{s}_{wy}", (0.90 * s, wy, 0.40), 0.40, 0.06, BLACK(),
                 rot=(0, 90, 0), verts=20)
     # sliding door outline (right side)
     for (loc, dims) in [((0.932, 0.72, 1.06), (0.015, 1.02, 0.03)),
@@ -589,8 +589,6 @@ def build_tuktuk():
                    0.28, 0.12, 'disc')
         tube(f"Fork{s}", (0.05 * s, -0.80, 0.86), (0.05 * s, -0.98, 0.27),
              0.022, CHROME())
-        fender_arc(f"RearMudguard{s}", (0.56 * s, 0.88, 0.28), 0.34, 0.20, teal,
-                   -65, 55)
         tube(f"CanopyPostF{s}", (0.60 * s, -0.62, 0.95), (0.62 * s, -0.66, 1.72),
              0.022, BLACK())
         tube(f"CanopyPostR{s}", (0.60 * s, 1.18, 0.95), (0.62 * s, 1.22, 1.72),
@@ -603,16 +601,16 @@ def build_tuktuk():
                seg=12)
         box(f"TailLight{s}", (0.46 * s, 1.355, 0.72), (0.14, 0.03, 0.10), TAIL(),
             bevel=0.02)
-        box(f"SideStripe{s}", (0.63 * s, 0.72, 0.52), (0.02, 1.15, 0.12), yellow)
+        box(f"SideStripe{s}", (0.63 * s, 0.72, 0.82), (0.02, 1.15, 0.12), yellow)
 
     # front cowl + apron
-    sphere("FrontCowl", (0, -0.86, 0.74), (0.31, 0.27, 0.44), yellow)
-    box("Apron", (0, -0.78, 0.38), (0.52, 0.30, 0.42), yellow, bevel=0.09)
-    cyl("HeadlightBucket", (0, -1.10, 0.90), 0.095, 0.09, CHROME(), rot=(90, 0, 0),
+    sphere("FrontCowl", (0, -0.86, 0.72), (0.30, 0.24, 0.37), yellow)
+    box("Apron", (0, -0.78, 0.38), (0.46, 0.28, 0.40), yellow, bevel=0.09)
+    cyl("HeadlightBucket", (0, -1.09, 0.87), 0.105, 0.09, CHROME(), rot=(90, 0, 0),
         verts=18)
-    cyl("HeadlightLens", (0, -1.15, 0.90), 0.082, 0.025, LENS(), rot=(90, 0, 0), verts=18)
-    box("CowlStripe", (0, -1.115, 0.66), (0.34, 0.03, 0.09), teal, rot=(14, 0, 0))
-    fender_arc("FrontFender", (0, -0.98, 0.27), 0.325, 0.16, yellow, -50, 45)
+    cyl("HeadlightLens", (0, -1.145, 0.87), 0.092, 0.025, LENS(), rot=(90, 0, 0), verts=18)
+    box("CowlStripe", (0, -1.045, 0.62), (0.32, 0.03, 0.09), teal, rot=(14, 0, 0))
+    fender_arc("FrontFender", (0, -0.98, 0.27), 0.31, 0.15, yellow, -46, 16)
     box("FrontPlate", (0, -1.06, 0.42), (0.30, 0.02, 0.11), WHITE(), rot=(10, 0, 0))
 
     # cockpit
@@ -686,7 +684,7 @@ def chair(name, loc, rot_z, seat_mat):
     box(name + "Seat", (px, py, z + 0.45), (0.42, 0.40, 0.05), seat_mat,
         rot=(0, 0, rot_z), bevel=0.02)
     px, py = lp(0, 0.20)
-    box(name + "Back", (px, py, z + 0.72), (0.42, 0.05, 0.48), seat_mat,
+    box(name + "Back", (px, py, z + 0.68), (0.42, 0.05, 0.40), seat_mat,
         rot=(-8, 0, rot_z), bevel=0.02)
     for dx in (-0.18, 0.18):
         for dy in (-0.17, 0.17):
@@ -711,7 +709,7 @@ def shop_shell(name, facade_mat, accent_mat, sign_tex, awning_a, awning_b,
     for s in (-1, 1):
         box(f"Pillar{s}", (1.80 * s, 0.18, 1.80), (0.40, 0.36, 3.60), facade_mat,
             bevel=0.02)
-        box(f"PillarTrim{s}", (1.80 * s, -0.015, 1.30), (0.44, 0.05, 2.60),
+        box(f"PillarTrim{s}", (1.80 * s, -0.015, 0.38), (0.44, 0.05, 0.60),
             accent_mat)
     box("Header", (0, 0.18, 3.02), (4.0, 0.36, 1.16), facade_mat)
     box("Parapet", (0, 0.22, 3.66), (4.06, 0.48, 0.14), accent_mat, bevel=0.02)
@@ -727,7 +725,7 @@ def shop_shell(name, facade_mat, accent_mat, sign_tex, awning_a, awning_b,
     box("InteriorCeiling", (0, 0.48, 2.52), (3.6, 0.96, 0.08), CREAM())
     box("WarmGlow", (0, 0.86, 2.30), (3.2, 0.03, 0.30),
         mat("WarmLight", (1.0, 0.85, 0.55), 0.6, emission=(1.0, 0.80, 0.45),
-            e_strength=1.4))
+            e_strength=2.4))
 
     # sign band + Arabic texture
     box("SignBand", (0, -0.10, 3.05), (3.92, 0.20, 0.98), accent_mat, bevel=0.03)
@@ -766,15 +764,16 @@ def shop_shell(name, facade_mat, accent_mat, sign_tex, awning_a, awning_b,
     return root
 
 
-def ac_unit(x, y, z):
+def ac_unit(x, y, z, pipe=True):
     box("ACUnit", (x, y, z), (0.78, 0.26, 0.58),
         mat("ACWhite", (0.88, 0.88, 0.85), 0.7), bevel=0.03)
     cyl("ACFan", (x, y - 0.14, z), 0.20, 0.02, DARKGREY(), rot=(90, 0, 0), verts=20)
     for i in range(3):
         box(f"ACGrille{i}", (x, y - 0.155, z - 0.14 + i * 0.14), (0.44, 0.01, 0.03),
             GREY())
-    tube("ACPipe", (x + 0.30, y + 0.05, z - 0.29), (x + 0.30, y + 0.10, 0.4),
-         0.022, GREY())
+    if pipe:
+        tube("ACPipe", (x + 0.30, y + 0.05, z - 0.29), (x + 0.30, y + 0.10, 0.4),
+             0.022, GREY())
 
 
 def build_koshary():
@@ -807,20 +806,20 @@ def build_koshary():
                    e_strength=1.6), seg=10)
     # outside: crates, gas cylinder, A-board, stools
     crate = mat("CrateBlue", (0.10, 0.35, 0.75), 0.8)
-    for i, (x, z, r) in enumerate(((-1.72, 0.26, 4), (-1.70, 0.62, -5),
-                                   (-1.74, 0.98, 2))):
-        box(f"Crate{i}", (x, -0.55, z), (0.52, 0.40, 0.34), crate, rot=(0, 0, r),
+    for i, (x, z, r) in enumerate(((-1.72, 0.24, 4), (-1.70, 0.56, -5),
+                                   (-1.74, 0.88, 2))):
+        box(f"Crate{i}", (x, -0.55, z), (0.48, 0.38, 0.32), crate, rot=(0, 0, r),
             bevel=0.02)
     cyl("GasCylinder", (1.78, -0.48, 0.42), 0.17, 0.68,
         mat("GasOrange", (0.90, 0.45, 0.10), 0.55), verts=16)
     cyl("GasValve", (1.78, -0.48, 0.82), 0.05, 0.12, STEEL(), verts=10)
-    box("ABoard", (-0.95, -0.95, 0.42), (0.62, 0.04, 0.84), WOOD(), rot=(-14, 0, 8))
+    box("ABoard", (-0.95, -0.95, 0.42), (0.62, 0.04, 0.84), WOOD(), rot=(-14, 0, 0))
     plane_tex("ABoardMenu", (-0.985, -0.985, 0.43), (0.54, 0.72),
               "menu_koshary.png", 'ny', extra_rot_x=-14)
     for i, x in enumerate((-0.15, 0.45)):
         cyl(f"Stool{i}", (x, -0.78, 0.46), 0.19, 0.06, red, verts=14)
         cyl(f"StoolLeg{i}", (x, -0.78, 0.22), 0.035, 0.44, DARKGREY(), verts=8)
-    ac_unit(-1.78, -0.18, 2.95)
+    ac_unit(-1.45, 0.38, 4.02, pipe=False)
     return root
 
 
@@ -868,7 +867,7 @@ def build_ahwa():
             cyl(f"TeaGlass{ti}_{gi}", (tx + gx, ty + gy, 0.80), 0.035, 0.11,
                 mat("Tea", (0.55, 0.25, 0.05), 0.3), verts=10)
     # shisha beside first table
-    sx, sy = -0.42, -1.30
+    sx, sy = 1.58, -1.02
     sphere("ShishaBase", (sx, sy, 0.22), (0.11, 0.11, 0.16),
            mat("ShishaGlass", (0.15, 0.45, 0.70), 0.25, alpha=0.75))
     tube("ShishaStem", (sx, sy, 0.34), (sx, sy, 0.78), 0.018, CHROME())
@@ -877,7 +876,7 @@ def build_ahwa():
     tube("ShishaHose1", (sx, sy, 0.55), (sx + 0.30, sy - 0.18, 0.38), 0.016, RED())
     tube("ShishaHose2", (sx + 0.30, sy - 0.18, 0.38), (sx + 0.42, sy - 0.30, 0.62),
          0.016, RED())
-    ac_unit(1.78, -0.18, 2.95)
+    ac_unit(1.45, 0.38, 4.02, pipe=False)
     return root
 
 
@@ -907,24 +906,26 @@ def build_pharmacy():
     plane_tex("Poster", (-1.80, -0.045, 1.55), (0.34, 0.43),
               "poster_pharmacy.png", 'ny')
     # projecting cross sign, readable from both sides of the street
-    box("CrossSignBoard", (1.78, -0.52, 2.92), (0.07, 0.72, 0.72), WHITE(),
+    box("CrossSignBoard", (1.86, -0.52, 2.92), (0.07, 0.72, 0.72), WHITE(),
         bevel=0.03)
     for s in (-1, 1):
-        box(f"CrossV{s}", (1.78 + 0.045 * s, -0.52, 2.92), (0.02, 0.20, 0.52),
+        box(f"CrossV{s}", (1.86 + 0.045 * s, -0.52, 2.92), (0.02, 0.20, 0.52),
             mat("CrossGlow", (0.05, 0.65, 0.35), 0.4, emission=(0.05, 0.70, 0.35),
                 e_strength=0.9))
-        box(f"CrossH{s}", (1.78 + 0.045 * s, -0.52, 2.92), (0.02, 0.52, 0.20),
+        box(f"CrossH{s}", (1.86 + 0.045 * s, -0.52, 2.92), (0.02, 0.52, 0.20),
             mat("CrossGlow", (0.05, 0.65, 0.35), 0.4, emission=(0.05, 0.70, 0.35),
                 e_strength=0.9))
-    tube("CrossSignArm", (1.78, -0.05, 3.20), (1.78, -0.52, 3.20), 0.018, DARKGREY())
+    tube("CrossSignArm", (1.86, -0.05, 3.20), (1.86, -0.52, 3.20), 0.018, DARKGREY())
     # plant pots + ramp
     for i, x in enumerate((-1.70, 1.70)):
         cyl(f"PlantPot{i}", (x, -0.62, 0.24), 0.20, 0.34,
             mat("Terracotta", (0.72, 0.35, 0.20), 0.85), verts=14)
-        sphere(f"Plant{i}", (x, -0.62, 0.58), (0.24, 0.24, 0.22),
+        sphere(f"Plant{i}", (x, -0.62, 0.56), (0.23, 0.23, 0.21),
                mat("PlantGreen", (0.16, 0.48, 0.22), 0.9), seg=12)
-    box("Ramp", (1.20, -0.72, 0.045), (0.95, 0.45, 0.05), CONCRETE(), rot=(7, 0, 0))
-    ac_unit(-1.78, -0.18, 2.95)
+        sphere(f"PlantTop{i}", (x + 0.08, -0.58, 0.72), (0.15, 0.15, 0.14),
+               mat("PlantGreen2", (0.22, 0.56, 0.26), 0.9), seg=10)
+    box("Ramp", (1.20, -0.72, 0.065), (0.95, 0.45, 0.05), CONCRETE(), rot=(7, 0, 0))
+    ac_unit(-1.45, 0.38, 4.02, pipe=False)
     return root
 
 
@@ -969,7 +970,8 @@ def export_fbx(root, name):
     bpy.ops.export_scene.fbx(
         filepath=path, use_selection=True,
         axis_forward='-Z', axis_up='Y',
-        apply_unit_scale=True, bake_space_transform=True,
+        # NOTE: bake_space_transform breaks nested pivots (Handlebar>FrontWheel)
+        apply_unit_scale=True, bake_space_transform=False,
         object_types={'MESH', 'EMPTY'},
         use_mesh_modifiers=True, mesh_smooth_type='FACE',
         embed_textures=True, path_mode='COPY', add_leaf_bones=False)
@@ -989,7 +991,8 @@ def setup_world():
     scene.view_settings.view_transform = 'Standard'
 
 
-def render_panel(path, cam_loc, target, lens=45, res=(720, 540), ground=True):
+def render_panel(path, cam_loc, target, lens=45, res=(720, 540), ground=True,
+                 samples=32):
     global CUR_ROOT
     saved_root = CUR_ROOT
     CUR_ROOT = None
@@ -1013,7 +1016,7 @@ def render_panel(path, cam_loc, target, lens=45, res=(720, 540), ground=True):
     scene.camera = cam
     # Eevee needs EGL/GPU which this VM lacks; Cycles CPU instead.
     scene.render.engine = 'CYCLES'
-    scene.cycles.samples = 32
+    scene.cycles.samples = samples
     scene.cycles.use_denoising = True
     scene.cycles.use_adaptive_sampling = True
     scene.cycles.adaptive_threshold = 0.05
@@ -1039,8 +1042,13 @@ MODELS = [
 
 
 def main():
+    only = os.environ.get("ART_ONLY", "")
     stats = {}
-    for name, builder, cam_loc, target, lens in MODELS:
+    if only and os.path.exists("/tmp/art_stats.json"):
+        stats = json.load(open("/tmp/art_stats.json"))
+    street_only = bool(os.environ.get("ART_STREET"))
+    models = [] if street_only else [m for m in MODELS if not only or m[0] in only.split(",")]
+    for name, builder, cam_loc, target, lens in models:
         reset_scene()
         setup_world()
         root = builder()
@@ -1055,15 +1063,21 @@ def main():
         st["blend"] = blend_path
         render_panel(os.path.join(PANEL_DIR, name + ".png"), cam_loc, target, lens)
         stats[name] = st
-        print("MODEL", name, json.dumps(st))
+        print("MODEL", name, json.dumps(st), flush=True)
 
+    if only:
+        with open("/tmp/art_stats.json", "w") as f:
+            json.dump(stats, f, indent=2)
+        print("SUBSET DONE", only, flush=True)
+        return
     # hero panel: rider seated on the bike (proves the shared origin)
-    reset_scene()
-    setup_world()
-    build_bike()
-    build_rider()
-    render_panel(os.path.join(PANEL_DIR, "Hero_BikeRider.png"),
-                 (-3.1, -3.3, 1.85), (0, 0, 0.92), 45)
+    if not street_only:
+        reset_scene()
+        setup_world()
+        build_bike()
+        build_rider()
+        render_panel(os.path.join(PANEL_DIR, "Hero_BikeRider.png"),
+                     (-3.1, -3.3, 1.85), (0, 0, 0.92), 45)
 
     # street preview scene (preview only, not an exported asset)
     reset_scene()
@@ -1089,20 +1103,19 @@ def main():
         r.location = (-1.55, -2.75, 0)
         r.rotation_euler = (0, 0, D(42))
     bus = build_microbus()
-    bus.location = (3.9, -6.05, 0)
+    bus.location = (3.35, -6.05, 0)
     bus.rotation_euler = (0, 0, D(90))
     tuk = build_tuktuk()
-    tuk.location = (-4.9, -4.15, 0)
+    tuk.location = (-4.35, -4.15, 0)
     tuk.rotation_euler = (0, 0, D(-90))
     bpy.context.view_layer.update()
     bpy.ops.file.pack_all()
     bpy.ops.wm.save_as_mainfile(
         filepath=os.path.join(BLEND_DIR, "StreetPreview.blend"))
-    render_panel(os.path.join(PANEL_DIR, "Street.png"), (0.5, -15.5, 4.8),
-                 (0, -0.6, 1.35), 38, res=(1600, 900), ground=False)
-
     with open("/tmp/art_stats.json", "w") as f:
         json.dump(stats, f, indent=2)
+    render_panel(os.path.join(PANEL_DIR, "Street.png"), (0.5, -17.8, 5.6),
+                 (0, -0.9, 1.25), 38, res=(1440, 810), ground=False, samples=24)
     print("ALL DONE")
 
 
