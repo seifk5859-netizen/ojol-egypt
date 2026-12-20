@@ -2674,7 +2674,7 @@ namespace OjolEgypt.City {
    int items=hero?4:3;
    for(int cl=0;cl<items;cl++){
     float f=(cl+0.5f)/items;
-    Phase110Alley++; Phase115Laundry++; float w=0.44f+(float)rng.NextDouble()*0.20f, hh=0.48f+(float)rng.NextDouble()*0.26f; // p115 smaller // p110 real garment scale, p109 1.1m slabs filled alley frame top
+    CityGenerator.Phase163Alley++; Phase110Alley++; Phase115Laundry++; float w=0.36f+(float)rng.NextDouble()*0.16f, hh=0.40f+(float)rng.NextDouble()*0.20f; // p163 laundry fix: p162 overhead laundry still beige slabs filling alley frame top; smaller garments, same colours/geometry. Was p115 smaller
     var lp=Vector3.Lerp(a,b,f)
            +Vector3.down*(Mathf.Sin(f*Mathf.PI)*0.32f+hh/2f);
     // p81: p80 alley laundry read as flat grey/red slabs overhead.
