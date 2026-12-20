@@ -148,6 +148,7 @@ namespace OjolEgypt.City {
  public static int Phase185Alley,Phase185Market,Phase185Corniche;
  public static int Phase186Alley,Phase186Market,Phase186Corniche;
  public static int Phase187Alley,Phase187Market,Phase187Corniche;
+ public static int Phase188Alley,Phase188Market,Phase188Corniche;
   static readonly Dictionary<Color,Material> Mats=new Dictionary<Color,Material>();
   static Material Mat(Color c){ if(!Mats.TryGetValue(c,out var m)){
     m=new Material(Shader.Find("Universal Render Pipeline/Lit")??Shader.Find("Standard")); m.color=c;
@@ -700,6 +701,7 @@ namespace OjolEgypt.City {
   Phase185Alley=0;Phase185Market=0;Phase185Corniche=0;
   Phase186Alley=0;Phase186Market=0;Phase186Corniche=0;
   Phase187Alley=0;Phase187Market=0;Phase187Corniche=0;
+  Phase188Alley=0;Phase188Market=0;Phase188Corniche=0;
    var rng=new System.Random(seed);
    float pitch=blockSize+roadWidth, totalX=blocksX*pitch, totalZ=blocksZ*pitch;
    roadsRoot=new GameObject("Roads").transform; roadsRoot.SetParent(transform,false);
@@ -1542,11 +1544,11 @@ namespace OjolEgypt.City {
    }
    // p99 lower pennant strings between the light strings so the market
    // ceiling reads in the foreground too (p98 flags sat high/far)
-   for(int s3=0;s3<5;s3++){ float z=-24.8f+s3*12.4f;
-    Box("PennantWire",new Vector3(0,4.35f,z),new Vector3(15f,0.04f,0.04f),new Color(.12f,.12f,.12f),parent,false);
+   for(int s3=0;s3<5;s3++){ float z=-24.8f+s3*12.4f; Phase188Market++; // p188 pennant fix: p187 lower market pennants still flat slabs overhead; smaller pennants, same colours/geometry
+    Box("PennantWire",new Vector3(0,4.35f,z),new Vector3(15f,0.035f,0.035f),new Color(.12f,.12f,.12f),parent,false);
     for(int f2=0;f2<9;f2++){
      float fx2=-6.4f+f2*1.6f, sag=4.28f-Mathf.Sin((f2+0.5f)/9f*Mathf.PI)*0.28f;
-     var pf=Box("Pennant",new Vector3(fx2,sag-0.26f,z),new Vector3(0.34f,0.52f,0.04f),
+     var pf=Box("Pennant",new Vector3(fx2,sag-0.22f,z),new Vector3(0.29f,0.44f,0.035f),
         Color.Lerp(Cloth[(f2+s3)%Cloth.Length],Canvas,0.32f),parent,false);
      pf.transform.localRotation=Quaternion.Euler(0f,0f,(f2%2==0?7f:-7f)); } }
    // handcarts (عربية يد) parked in the lane, loaded with produce
@@ -2174,13 +2176,13 @@ namespace OjolEgypt.City {
      Sph("PergolaLantern",new Vector3(px2+ox,2.55f,-5.5f),Vector3.one*0.34f,LitGlass,parent); }
    // p45 foreground planters along promenade edge: near ground was
    // empty slabs between camera and benches in p44 corniche shot
-   for(int pl=0;pl<6;pl++){ Phase185Corniche++; Phase177Corniche++; float plx=-32.5f+pl*13f; // p185 planter fix: p184 foreground planter shrubs still dark broccoli discs at frame edge; lower planter, smaller shrubs/flowers, same colours/geometry. Was p177 planter fix
-    Box("CornichePlanter",new Vector3(plx,0.34f,-11.8f),new Vector3(2.85f,0.42f,0.76f),StoneD,parent,false);
-    Box("PlanterSoil",new Vector3(plx,0.57f,-11.8f),new Vector3(2.65f,0.06f,0.60f),new Color(.30f,.22f,.15f),parent,false);
-    for(int ps=0;ps<4;ps++) Sph("PlanterShrub",new Vector3(plx-1.02f+ps*0.68f,0.73f,-11.8f+(ps%2==0?-0.10f:0.10f)),
-        new Vector3(0.46f,0.29f,0.41f),ps%2==0?Field:FieldD,parent);
-    for(int pf=0;pf<5;pf++) Sph("PlanterFlower",new Vector3(plx-1.14f+pf*0.57f,0.86f,-11.60f),
-        Vector3.one*0.07f,Canvas /* p177 planter flowers on Canvas already in chunk (renderer budget) */,parent); }
+   for(int pl=0;pl<6;pl++){ Phase188Corniche++; Phase185Corniche++; Phase177Corniche++; float plx=-32.5f+pl*13f; // p188 planter fix: p187 foreground planter shrubs still dark discs at frame edge; lower planter, smaller shrubs/flowers, same colours/geometry. Was p185 planter fix
+    Box("CornichePlanter",new Vector3(plx,0.31f,-11.8f),new Vector3(2.70f,0.38f,0.70f),StoneD,parent,false);
+    Box("PlanterSoil",new Vector3(plx,0.52f,-11.8f),new Vector3(2.50f,0.05f,0.54f),new Color(.30f,.22f,.15f),parent,false);
+    for(int ps=0;ps<4;ps++) Sph("PlanterShrub",new Vector3(plx-0.96f+ps*0.64f,0.66f,-11.8f+(ps%2==0?-0.09f:0.09f)),
+        new Vector3(0.40f,0.25f,0.36f),ps%2==0?Field:FieldD,parent);
+    for(int pf=0;pf<5;pf++) Sph("PlanterFlower",new Vector3(plx-1.08f+pf*0.54f,0.78f,-11.62f),
+        Vector3.one*0.06f,Canvas /* p177 planter flowers on Canvas already in chunk (renderer budget) */,parent); }
    foreach(float bx3 in new[]{-32f,-6.5f,6.5f,32f}) // bins + bollards (p74 slatted)
     LitterBin(parent,new Vector3(bx3,0f,-2.2f),Vector3.back,new Color(.16f,.32f,.24f));
    for(int bo=0;bo<7;bo++) Cyl("Bollard",new Vector3(-36f+bo*12f,0.4f,-15.4f),

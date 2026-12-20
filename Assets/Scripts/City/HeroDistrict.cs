@@ -2930,9 +2930,10 @@ namespace OjolEgypt.City {
       WS(0.26f,0.72f,tc+2.52f,new Vector3(0.17f,0.16f,0.17f),HLeaf);
       WS(0.30f,0.57f,tc+2.38f,new Vector3(0.17f,0.15f,0.17f),HLeafL);
       float upT=tc+((seg+(armZ?1:0))%2==0?-1.15f:1.25f);
-      WB(0.09f,4.78f,upT,1.02f,1.22f,0.18f,HStone);
-      WB(0.15f,4.78f,upT,0.76f,0.96f,0.10f,seg%8==1?HLit:HGlassL);
-      WB(0.20f,4.78f,upT,0.05f,0.96f,0.05f,HWoodD);
+      CityGenerator.Phase188Alley++; // p188 upper-window fix: p187 upper window frame/glass filled alley foreground; smaller frame/glass/mullion, same colours/geometry
+      WB(0.08f,4.80f,upT,0.92f,1.10f,0.16f,HStone);
+      WB(0.14f,4.80f,upT,0.68f,0.86f,0.09f,seg%8==1?HLit:HGlassL);
+      WB(0.19f,4.80f,upT,0.045f,0.86f,0.045f,HWoodD);
       if(seg%2==0){ // planter with three leaf blocks under the upper window
        CityGenerator.Phase181Alley++; CityGenerator.Phase152Alley++; CityGenerator.Phase170Alley++; // p181 upper-planter fix: p180 planter/foliage still brown crate top-centre of alley shot; narrower flusher box, smaller lower foliage, same colours/geometry. Was p170 planter fix
        WB(0.08f,4.14f,upT,0.54f,0.10f,0.13f,HBrick);
