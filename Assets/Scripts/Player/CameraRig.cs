@@ -76,6 +76,7 @@ namespace OjolEgypt.Player {
   float fovVel, fwdKmhSm, shoulderSm, rollSm; // FOV SmoothDamp + smoothed inputs
   float alleySm, blendDur=0.45f; // alley auto-zoom amount / blend length
   public float AlleyAmount => alleySm; // phase21, for tests/HUD
+  public float SpeedAmount => Mathf.Clamp01(fwdKmhSm/115f); // phase23, for tests/HUD
   float alleyProbeTimer, alleyL=99f, alleyR=99f, alleyCentreSm;
   readonly RaycastHit[] probeHits = new RaycastHit[8];
   float yawT, pitchT = 11f; // drag targets, damped into yaw/pitch (no jitter)
@@ -239,7 +240,7 @@ namespace OjolEgypt.Player {
       distScale = Damp(distScale, distScaleT, 9f, dt); // smooth zoom glide
       float d = (dist > 0f ? dist : 3.6f) * distScale *
         (riding && Mode != CameraMode.Top
-          ? 1f + Mathf.Clamp01(speedKmh / 120f) * 0.06f : 1f); // slight pull-back only
+          ? 1f + Mathf.Clamp01(speedKmh / 115f) * 0.13f : 1f); // phase23: real speed pull-back, traffic reads earlier
       // alley camera (phase21): side probes + boom squeeze drive
       // alleySm; the camera pulls in, rises and centres between
       // the walls (FOV widens below) so the alley ahead reads
@@ -272,7 +273,7 @@ namespace OjolEgypt.Player {
       // look slightly ahead of travel so corners open up early
       Vector3 vel = riding && bike ? bike.Velocity : Vector3.zero;
       Vector3 ahead = Vector3.ClampMagnitude(
-        new Vector3(vel.x, 0f, vel.z) * 0.16f, 1.6f) *
+        new Vector3(vel.x, 0f, vel.z) * 0.20f, 2.4f) * // phase23 longer look-ahead at speed
         (manualTimer > 0f ? 0.3f : 1f); // trimmed: bike stays centred/big
       // lean into the corner: look toward the inside of the turn
       Vector3 corner = riding && bike && Mode != CameraMode.Top

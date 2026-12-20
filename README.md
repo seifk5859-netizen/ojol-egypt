@@ -4,7 +4,7 @@
 >
 > An original Egyptian delivery-life game: you are a delivery rider in a shaabi city, starting with an old motorbike, a basic phone and a rented room, building your life one order at a time.
 
-**الحالة / Status:** مرحلة 9 (Phase 9) — لعبة قابلة للعب كاملة الحلقة: شغل، مدينة، قصة، أحداث، تخصيص، حفظ. / Playable full loop: jobs, city, story, events, customization, saves.
+**الحالة / Status:** مرحلة 23 (Phase 23) — جودة بصرية/كاميرا/شغلانات فوق الحلقة الكاملة. / Quality pass over the full loop.
 **المحرك / Engine:** Unity **6000.3.31f1 LTS** · **المشهد / Scene:** `Assets/Scenes/Main.unity`
 **التصميم / Design:** [`DESIGN.md`](DESIGN.md) · **صفحة المتجر / Store listing (Arabic):** [`docs/STORE_LISTING_AR.md`](docs/STORE_LISTING_AR.md)
 

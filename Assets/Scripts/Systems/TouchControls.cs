@@ -98,7 +98,7 @@ namespace OjolEgypt.Systems {
       txt.resizeTextForBestFit=true; // long Arabic labels shrink, never spill
       txt.resizeTextMinSize=12; txt.resizeTextMaxSize=font; }
     return b; }
-  static readonly Color Slate=new Color(.10f,.14f,.22f,.48f);
+  static readonly Color Slate=new Color(.10f,.14f,.22f,.40f);
   static void Hold(Button b,System.Action<bool> set){
     var hb=b.gameObject.AddComponent<HoldButton>(); hb.onHeld=set; }
   static void Tint(Button b,Color c){
@@ -217,10 +217,10 @@ namespace OjolEgypt.Systems {
 
     // ---- right thumb: riding ---------------------------------------------
     var gas=tc.Big(tc.ridingGroup.transform,"GasBtn","بنزين ▲",27);
-    Tint(gas,new Color(.10f,.55f,.22f,.52f));
+    Tint(gas,new Color(.10f,.55f,.22f,.44f)); // phase23 see-through pedals
     Hold(gas,h=>tc.gasHeld=h); // axis ramped in Update, no step
     var brake=tc.Big(tc.ridingGroup.transform,"BrakeBtn","فرامل",26);
-    Tint(brake,new Color(.65f,.14f,.14f,.56f));
+    Tint(brake,new Color(.65f,.14f,.14f,.48f));
     Hold(brake,h=>Brake=h);
     var rev=tc.Big(tc.ridingGroup.transform,"ReverseBtn","رجوع ▼",15);
     Hold(rev,h=>tc.revHeld=h);

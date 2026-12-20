@@ -71,8 +71,8 @@ namespace OjolEgypt.UI {
   Job reviewJob; Button[] replyBtns; // phase 12 rating dialogue
   Image fuelFill, staminaFill, bikeFill, guideBg;
 
-  static readonly Color Panel=new Color(0.04f,0.07f,0.12f,0.36f);
-  static readonly Color JobPanel=new Color(0.04f,0.10f,0.07f,0.42f);
+  static readonly Color Panel=new Color(0.04f,0.07f,0.12f,0.30f); // phase23 lighter chrome
+  static readonly Color JobPanel=new Color(0.04f,0.10f,0.07f,0.36f);
   static readonly Color SurgePanel=new Color(0.16f,0.10f,0.03f,0.68f);
   static readonly Color PickupCol=new Color(1f,.75f,.2f);
   static readonly Color DropCol=new Color(.45f,1f,.55f);
@@ -325,7 +325,7 @@ namespace OjolEgypt.UI {
     var toggle=FindDeep(root,"MenuToggleBtn");
     var drawer=FindDeep(root,"MenuDrawer");
     if(toggle){ Place(toggle.GetComponent<RectTransform>(),new Vector2(0f,1f),
-        portrait?new Vector2(52f,-318f):new Vector2(138f,-139f), // beside minimap (ends x94), aligned top118
+        portrait?new Vector2(52f,-318f):new Vector2(152f,-139f), // phase23 beside 96px minimap (ends x106)
         portrait?new Vector2(88f,44f):new Vector2(72f,40f));
       var timg=toggle.GetComponent<Image>();
       if(timg){ Color c=timg.color; c.a=0.50f; timg.color=c; }

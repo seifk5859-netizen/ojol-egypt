@@ -103,8 +103,8 @@ namespace OjolEgypt.World {
   void LateUpdate(){
     if(!headlight){ var go=GameObject.Find("Headlight");
      if(go) headlight=go.GetComponent<Light>(); }
-    if(headlight&&headlight.intensity>18f){
-     headlight.intensity=18f; headlight.range=30f;
+    if(headlight&&headlight.intensity>11f){ // phase23: peds blew white at 18
+     headlight.intensity=11f; headlight.range=27f;
      headlight.spotAngle=38f; headlight.innerSpotAngle=18f; }
   }
   public bool IsNight => Hour<5.5f||Hour>19f;

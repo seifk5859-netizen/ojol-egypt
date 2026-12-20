@@ -260,8 +260,9 @@ namespace OjolEgypt.Jobs {
     for(int t=0;t<3;t++){ bool dup=false; // same shop twice reads as a bug
       foreach(var o in Offers) if(o.pickupName==j.pickupName) dup=true;
       if(!dup) break; j.pickupName=PickupName(type); }
-    j.pickupKm=Vector3.Distance(centre,pickup)/1000f;
-    j.distanceKm=Vector3.Distance(pickup,dropoff)/1000f;
+    // phase23: pay/timer on ROAD distance, not crow-flight through blocks
+    j.pickupKm=RoadDistance(centre,pickup)/1000f;
+    j.distanceKm=RoadDistance(pickup,dropoff)/1000f;
     // multi-stop route: catering 2-3 stops, errands 2, parcels/grocery/
     // food sometimes a second order on the same run. Each extra stop pays
     // +18% stop fee and adds its leg to distance/timer (below).
@@ -277,7 +278,7 @@ namespace OjolEgypt.Jobs {
       if(Vector3.Distance(legFrom,stop)<90f) // clamped short: push back out
         stop=SnapToStreet(legFrom+(stop-legFrom).normalized*160f);
       j.stops.Add(stop); j.stopNames.Add(DropoffName());
-      j.distanceKm+=Vector3.Distance(legFrom,stop)/1000f; legFrom=stop; }
+      j.distanceKm+=RoadDistance(legFrom,stop)/1000f; legFrom=stop; }
     j.stopsLeft=extraStops;
     if(extraStops>0){ j.secondDropoff=j.stops[1]; j.secondName=j.stopNames[1]; }
     WaitRange(type,out float wMin,out float wMax);

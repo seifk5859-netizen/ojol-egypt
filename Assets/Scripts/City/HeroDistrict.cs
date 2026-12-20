@@ -37,7 +37,7 @@ namespace OjolEgypt.City {
    HMetal=new Color(.30f,.32f,.34f), HMetalL=new Color(.62f,.64f,.66f),
    HGlass=new Color(.13f,.20f,.27f), HGlassL=new Color(.25f,.38f,.45f),
    HLit=new Color(.98f,.78f,.42f), HCurtain=new Color(.92f,.88f,.80f),
-   HPave=new Color(.73f,.66f,.55f), HPaveD=new Color(.59f,.52f,.43f),
+   HPave=new Color(.64f,.57f,.47f), HPaveD=new Color(.49f,.43f,.35f), // phase23: less pale/plank-like
    HAsphalt=new Color(.16f,.16f,.17f), HLine=new Color(.92f,.90f,.82f),
    HBlack=new Color(.13f,.13f,.14f), HWhite=new Color(.94f,.93f,.90f),
    // leaf greens match PalmLeaf[0]/[1] exactly: ficus + palm share materials
@@ -182,6 +182,13 @@ namespace OjolEgypt.City {
    Blob(new Vector3(-1.15f,2.25f,0.95f),new Vector3(2.3f,1.8f,2.3f),PalmLeaf[2]);
    Blob(new Vector3(1.25f,2.35f,0.8f),new Vector3(2.0f,1.6f,2.0f),PalmLeaf[2]); // sun-side tuft
    Blob(new Vector3(-0.4f,3.15f,-0.7f),new Vector3(2.2f,1.5f,2.2f),HLeafL);   // top highlight
+   // phase23 hanging tufts: small dark masses under the crown edge so
+   // the silhouette breaks up instead of reading as stacked spheres
+   for(int i=0;i<5;i++){ float a=phase+0.35f+i/5f*Mathf.PI*2f;
+    Blob(new Vector3(Mathf.Cos(a)*2.15f,0.55f+(float)rng.NextDouble()*0.5f,
+                     Mathf.Sin(a)*2.15f),
+         new Vector3(1.35f,1.05f,1.35f),i%2==0?HLeaf:PalmLeaf[2]); }
+   HCyl("RootFlare",tp+Vector3.up*0.95f,1.05f,0.30f,HWoodD,parent);
   }
   // Gas bottles (أنبوبة): rusty body, shoulder band, neck + valve, so they
   // stop reading as plain orange cylinders. Row along `along`.
@@ -1652,8 +1659,8 @@ namespace OjolEgypt.City {
    // 20A worn concrete, not pale planks: darker HPaveD body (the HPave
    // top UV stretched its tile joints into long pale strips), flush
    // transverse slab joints every 3.2m, damp strips along both walls.
-   Box("AlleyFloor",new Vector3(0f,0f,0f),new Vector3(gapX,0.16f,57.6f),HPaveD,parent,true);
-   Box("AlleyFloor",new Vector3(0f,0.006f,0f),new Vector3(57.6f,0.16f,gapZ),HPaveD,parent,true);
+   Box("AlleyFloor",new Vector3(0f,0f,0f),new Vector3(gapX,0.16f,57.6f),HStreak,parent,true); // phase23 worn dark, not pale planks
+   Box("AlleyFloor",new Vector3(0f,0.006f,0f),new Vector3(57.6f,0.16f,gapZ),HStreak,parent,true);
    foreach(bool armZ in new[]{true,false}){
     float gap=armZ?gapX:gapZ; float top=armZ?0.08f:0.086f;
     Box("AlleyDrain",new Vector3(0f,top+0.004f,0f),

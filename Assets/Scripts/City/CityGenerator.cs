@@ -115,7 +115,7 @@ namespace OjolEgypt.City {
     float v=y/(float)S; // 0 = foot of wall (plaster kinds)
     float blotch=TexNoise(x,y,32,seed)-0.5f, fine=TexNoise(x,y,8,seed+7)-0.5f;
     float grain=((float)rng.NextDouble()-0.5f)*0.05f;
-    float n=0.98f+blotch*0.10f+fine*0.055f+grain, tr=1f, tg=1f, tb=1f;
+    float n=0.98f+blotch*0.15f+fine*0.08f+grain, tr=1f, tg=1f, tb=1f;
     int row=y/16; bool mortar=y%16<2||(x+(row%2)*21)%42<2;
     switch(kind){
      case 0: case 1: // plaster / brick showing through plaster
@@ -136,16 +136,16 @@ namespace OjolEgypt.City {
       // tile values + dark joints + speckle, so slabs stop reading flat.
       // (Material-scale UVs stretch this along long pavements into slab
       // strips, which still reads as pavement joints, not noise.)
-      float tile=((x/64+y/64)%2==0)?0.022f:-0.022f;
+      float tile=((x/64+y/64)%2==0)?0.04f:-0.04f;
       n=0.97f+tile+blotch*0.09f+fine*0.06f+grain
-        -((x%64<2||y%64<2)?0.15f:0f);
+        -((x%64<2||y%64<2)?0.22f:0f);
       if(rng.NextDouble()<0.04) n-=0.10f;           // pitted aggregate
       tr=1.025f; tb=0.945f; break;                  // warm sandy concrete
      case 4: // asphalt aggregate + sandy dust settled in the blotches
       // 19A finer: tile is 3.5m now, so aggregate reads ~1-3cm, not gravel
-      n=0.97f+blotch*0.07f+fine*0.09f+grain*1.3f;
+      n=0.96f+blotch*0.13f+fine*0.13f+grain*1.6f;
       float sp=(float)rng.NextDouble();
-      if(sp<0.05f) n+=0.09f; else if(sp<0.09f) n-=0.14f;
+      if(sp<0.06f) n+=0.13f; else if(sp<0.11f) n-=0.20f;
       float dust=Mathf.Clamp01(blotch*2.2f);        // pale dust patches
       tr=1f+dust*0.10f; tg=1f+dust*0.05f; tb=1f-dust*0.06f; break;
      case 5: // leaf mottle: wider value range + yellow-green sun flecks
@@ -1267,7 +1267,7 @@ namespace OjolEgypt.City {
   static Material RoadMat(bool vertical){
    var m=vertical?roadMatV:roadMatH;
    if(!m){ m=new Material(Shader.Find("Universal Render Pipeline/Lit")??Shader.Find("Standard"));
-    var asphalt=new Color(.175f,.17f,.165f); // 19A warmer/lighter: dusk-readable
+    var asphalt=new Color(.145f,.14f,.135f); // phase23 darker: markings/vehicles pop, less washed grey
     m.color=asphalt; // set both names: grazing-angle shots washed pale in testing
     if(m.HasProperty("_BaseColor")) m.SetColor("_BaseColor",asphalt);
     if(m.HasProperty("_Color")) m.SetColor("_Color",asphalt);
@@ -1291,7 +1291,7 @@ namespace OjolEgypt.City {
      Box("WheelTrack",pos+(vertical?new Vector3(sd*3.2f+tw,0.0225f,0f)
                                     :new Vector3(0f,0.0225f,sd*3.2f+tw)),
          vertical?new Vector3(0.55f,0.005f,size.z):new Vector3(size.x,0.005f,0.55f),
-         new Color(.14f,.14f,.15f),roadsRoot,false);
+         new Color(.10f,.10f,.11f),roadsRoot,false);
     Box("KerbDust",pos+(vertical?new Vector3(sd*6.72f,0.022f,0f)
                                  :new Vector3(0f,0.022f,sd*6.72f)),
         vertical?new Vector3(0.45f,0.004f,size.z):new Vector3(size.x,0.004f,0.45f),

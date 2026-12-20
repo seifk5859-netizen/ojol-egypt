@@ -89,10 +89,10 @@ namespace OjolEgypt.AI {
     if(!byMat.TryGetValue(mat,out var list)) byMat[mat]=list=new List<CombineInstance>();
     list.Add(new CombineInstance{mesh=PrimMesh(type),
       transform=Matrix4x4.TRS(pos,Quaternion.Euler(euler),scale)}); }
-   public void Flush(Transform root){
+   public void Flush(Transform root,string name="P19Trim"){
     foreach(var kv in byMat){
-     var go=new GameObject("P19Trim"); go.transform.SetParent(root,false);
-     var mesh=new Mesh{name="P19TrimMesh"};
+     var go=new GameObject(name); go.transform.SetParent(root,false);
+     var mesh=new Mesh{name=name+"Mesh"};
      mesh.CombineMeshes(kv.Value.ToArray(),true,true);
      go.AddComponent<MeshFilter>().sharedMesh=mesh;
      var r=go.AddComponent<MeshRenderer>(); r.sharedMaterial=kv.Key;
@@ -576,6 +576,64 @@ namespace OjolEgypt.AI {
    AddPhase20Trim(batch,kind,model,ground,top,min,max,bodyHalf,halfL,
                   wheelInfo,accent); // phase 20
    batch.Flush(root);
+   // ---- phase 23 grounding + panel depth ------------------------------
+   // phase22-closeup: pickup/taxi floated on flat grey (soft dir shadow
+   // only), flanks were one slab, pickup bed a bare tray with toy cargo.
+   // A merged contact-shadow disc grounds every vehicle; a flank
+   // character crease + lower door inset give the side a panel read;
+   // pickup gets a ribbed bed floor/inner walls/tailgate panel, cars a
+   // recessed grille + lens blocks, everyone an exhaust + fuel flap.
+   var b23=new DetailBatch();
+   var shadowMat=DetailMat(new Color(.07f,.07f,.08f),0.05f);
+   var clad23=DetailMat(new Color(.18f,.18f,.20f),0.35f);
+   b23.Add(shadowMat,PrimitiveType.Cylinder,
+     new Vector3(0f,ground+0.018f,0f),
+     new Vector3(bodyHalf*2.08f,0.010f,halfL*1.94f));
+   if(kind!=VehicleKind.TukTuk) foreach(float sx in new[]{-1f,1f}){
+    float creaseY=kind==VehicleKind.Microbus?ground+1.14f
+      :kind==VehicleKind.Pickup?ground+0.82f:ground+0.74f;
+    b23.Add(chrome,PrimitiveType.Cube,
+      new Vector3(sx*(bodyHalf+0.006f),creaseY,-halfL*0.04f),
+      new Vector3(0.016f,0.028f,halfL*1.42f)); // character crease
+    b23.Add(clad23,PrimitiveType.Cube,
+      new Vector3(sx*(bodyHalf-0.010f),ground+0.42f,-halfL*0.04f),
+      new Vector3(0.035f,0.20f,halfL*1.30f)); // lower door cladding
+    b23.Add(dark,PrimitiveType.Cylinder, // fuel flap, rear flank
+      new Vector3(sx*(bodyHalf+0.004f),ground+0.88f,-halfL*0.72f),
+      new Vector3(0.15f,0.008f,0.15f),new Vector3(0f,0f,90f)); }
+   bool car23=kind==VehicleKind.Car||kind==VehicleKind.Taxi||kind==VehicleKind.Police;
+   if(car23){ // recessed grille + lens blocks
+    b23.Add(dark,PrimitiveType.Cube,
+      new Vector3(0f,ground+0.66f,max.z-0.035f),
+      new Vector3(bodyHalf*1.02f,0.20f,0.05f));
+    foreach(float sx in new[]{-1f,1f}){
+     b23.Add(white,PrimitiveType.Cube,
+       new Vector3(sx*bodyHalf*0.68f,ground+0.72f,max.z-0.025f),
+       new Vector3(bodyHalf*0.42f,0.13f,0.045f));
+     b23.Add(amber,PrimitiveType.Cube,
+       new Vector3(sx*bodyHalf*0.88f,ground+0.72f,max.z-0.025f),
+       new Vector3(bodyHalf*0.14f,0.13f,0.045f)); } }
+   if(kind==VehicleKind.Pickup){ // ribbed bed floor + inner walls
+    b23.Add(clad23,PrimitiveType.Cube,
+      new Vector3(0f,ground+0.99f,-halfL*0.58f),
+      new Vector3(bodyHalf*1.72f,0.045f,halfL*0.60f));
+    for(int i=0;i<6;i++) b23.Add(dark,PrimitiveType.Cube,
+      new Vector3(0f,ground+1.025f,-halfL*0.84f+i*halfL*0.105f),
+      new Vector3(bodyHalf*1.66f,0.02f,0.045f)); // bed ribs
+    foreach(float sx in new[]{-1f,1f}) b23.Add(clad23,PrimitiveType.Cube,
+      new Vector3(sx*(bodyHalf-0.055f),ground+1.06f,-halfL*0.58f),
+      new Vector3(0.04f,0.20f,halfL*0.60f)); // inner bed wall
+    b23.Add(clad23,PrimitiveType.Cube, // tailgate inset + handle
+      new Vector3(0f,ground+0.94f,min.z+0.018f),
+      new Vector3(bodyHalf*1.45f,0.30f,0.035f));
+    b23.Add(chrome,PrimitiveType.Cube,
+      new Vector3(0f,ground+1.06f,min.z+0.04f),
+      new Vector3(0.34f,0.045f,0.03f)); }
+   if(kind!=VehicleKind.TukTuk) // exhaust tip under the rear valance
+    b23.Add(chrome,PrimitiveType.Cylinder,
+      new Vector3(bodyHalf*0.55f,ground+0.20f,min.z+0.02f),
+      new Vector3(0.09f,0.10f,0.09f),new Vector3(90f,0f,0f));
+   b23.Flush(root,"P23Trim");
   }
   // ---- primitive fallback (phase 20) --------------------------------------
   // Only used if a hero model is missing from Resources, but rebuilt to
