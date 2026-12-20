@@ -2922,13 +2922,13 @@ namespace OjolEgypt.City {
        WS(0.68f,3.68f,sbT+0.02f,new Vector3(0.19f,0.16f,0.19f),HLeaf); } // herb bundle (p144 HLeaf already in chunk via doorstep pot; HTeal cost renderers)
       // p135 doorstep potted plant: p134 alley foreground wall base was
       // bare plaster. Terracotta pot + rim + leaf clumps, flush to wall.
-      CityGenerator.Phase135Alley++; CityGenerator.Phase136Alley++; CityGenerator.Phase147Alley++; CityGenerator.Phase151Alley++; // p151 pot fix: p150 square pot read as brown drum/block left of rider; round smaller terracotta pot + lower foliage, same colours. Was p147 pot fix: p146 doorstep foliage big green balls on mastaba/foreground; smaller offset clumps, same colours
-      HCyl("DoorPot",P(0.24f,0.22f,tc+2.38f),0.38f,0.22f,HBrick,parent);
-      HCyl("DoorPotRim",P(0.24f,0.47f,tc+2.38f),0.44f,0.04f,HBrickD,parent);
-      WS(0.24f,0.68f,tc+2.38f,new Vector3(0.34f,0.28f,0.34f),HLeaf);
-      WS(0.30f,0.84f,tc+2.25f,new Vector3(0.22f,0.20f,0.22f),HLeafL);
-      WS(0.28f,0.82f,tc+2.55f,new Vector3(0.20f,0.19f,0.20f),HLeaf);
-      WS(0.34f,0.64f,tc+2.38f,new Vector3(0.20f,0.17f,0.20f),HLeafL);
+      CityGenerator.Phase187Alley++; CityGenerator.Phase135Alley++; CityGenerator.Phase136Alley++; CityGenerator.Phase147Alley++; CityGenerator.Phase151Alley++; // p187 pot fix: p186 doorstep pots/foliage still green balls foreground; smaller pot/rim/foliage, same colours/geometry. Was p151 pot fix: p150 square pot read as brown drum/block left of rider; round smaller terracotta pot + lower foliage, same colours. Was p147 pot fix: p146 doorstep foliage big green balls on mastaba/foreground; smaller offset clumps, same colours
+      HCyl("DoorPot",P(0.22f,0.20f,tc+2.38f),0.33f,0.20f,HBrick,parent);
+      HCyl("DoorPotRim",P(0.22f,0.42f,tc+2.38f),0.38f,0.035f,HBrickD,parent);
+      WS(0.22f,0.60f,tc+2.38f,new Vector3(0.29f,0.24f,0.29f),HLeaf);
+      WS(0.27f,0.74f,tc+2.27f,new Vector3(0.19f,0.17f,0.19f),HLeafL);
+      WS(0.26f,0.72f,tc+2.52f,new Vector3(0.17f,0.16f,0.17f),HLeaf);
+      WS(0.30f,0.57f,tc+2.38f,new Vector3(0.17f,0.15f,0.17f),HLeafL);
       float upT=tc+((seg+(armZ?1:0))%2==0?-1.15f:1.25f);
       WB(0.09f,4.78f,upT,1.02f,1.22f,0.18f,HStone);
       WB(0.15f,4.78f,upT,0.76f,0.96f,0.10f,seg%8==1?HLit:HGlassL);
