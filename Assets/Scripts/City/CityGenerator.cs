@@ -64,7 +64,7 @@ namespace OjolEgypt.City {
     bool glass=c==new Color(.12f,.16f,.22f)||c==new Color(.16f,.22f,.28f)||
                c==new Color(.20f,.30f,.34f)||c==new Color(.13f,.20f,.27f)||c==new Color(.25f,.38f,.45f);
     bool lit=c==new Color(.98f,.78f,.42f)||c==ShopGlowC||c==new Color(1f,.8f,.15f);
-    bool water=c==WaterC||c==WaterL||c==new Color(.01f,.10f,.16f)||c==new Color(.02f,.16f,.22f)||c==new Color(.04f,.22f,.28f); // p36 depth bands share ripple/gloss
+    bool water=c==WaterC||c==WaterL||c==new Color(.03f,.24f,.34f)||c==new Color(.05f,.34f,.46f)||c==new Color(.08f,.42f,.52f); // p36 depth bands share ripple/gloss
     // Phase 32: built-in RP reads _Glossiness (not _Smoothness) -- set both
     // everywhere or the finish silently stays at the shader default.
     if(m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness",glass?0.92f:water?0.22f:0.16f); // p36 water: sky reflection washed the Nile pale
@@ -419,17 +419,17 @@ namespace OjolEgypt.City {
   // Phase 16: warmer + more saturated (Ojol Life reads sun-baked, not pastel
   // grey); riverside/new keep their identity but lose the cold cast.
   static readonly Color[][] DistrictFacade={
-   new[]{new Color(.80f,.58f,.38f),new Color(.75f,.52f,.36f),new Color(.83f,.63f,.43f),new Color(.71f,.49f,.34f)}, // p38 sandier shaabi // shaabi brick/sand
+   new[]{new Color(.88f,.58f,.32f),new Color(.82f,.50f,.30f),new Color(.92f,.66f,.38f),new Color(.78f,.48f,.28f)}, // p61 saturated shaabi // p38 sandier shaabi // shaabi brick/sand
    new[]{new Color(.93f,.76f,.55f),new Color(.90f,.80f,.60f),new Color(.97f,.85f,.64f),new Color(.89f,.71f,.52f)}, // market warm
-   new[]{new Color(.72f,.82f,.72f),new Color(.62f,.76f,.68f),new Color(.79f,.84f,.69f),new Color(.66f,.77f,.76f)}, // riverside pale
-   new[]{new Color(.86f,.82f,.78f),new Color(.78f,.80f,.84f),new Color(.90f,.85f,.76f),new Color(.81f,.84f,.76f)}}; // new blocks (19A warmer)
+   new[]{new Color(.62f,.84f,.66f),new Color(.48f,.78f,.62f),new Color(.78f,.86f,.58f),new Color(.52f,.80f,.78f)}, // p61 riverside mint/teal // riverside pale
+   new[]{new Color(.94f,.86f,.72f),new Color(.72f,.82f,.92f),new Color(.96f,.88f,.70f),new Color(.80f,.90f,.74f)}}; // p61 new blocks colour // new blocks (19A warmer)
   // Muted Egyptian canvas palette for awnings/signs/umbrellas (sun-faded, no
   // saturated magenta/purple/primary red): brick red, faded teal, navy,
   // mustard, olive, dusty aqua, terracotta, deep green. Slot order is load-
   // bearing: DistrictSignIdx subsets pick district character from these.
-  static readonly Color[] ShopSign={ new Color(.68f,.30f,.20f),new Color(.20f,.52f,.47f),
-   new Color(.18f,.32f,.52f),new Color(.82f,.59f,.20f),new Color(.45f,.55f,.27f),
-   new Color(.34f,.62f,.56f),new Color(.75f,.40f,.23f),new Color(.20f,.46f,.29f) };
+  static readonly Color[] ShopSign={ new Color(.85f,.28f,.16f),new Color(.08f,.62f,.55f),
+   new Color(.12f,.34f,.75f),new Color(.98f,.68f,.12f),new Color(.45f,.68f,.22f),
+   new Color(.20f,.75f,.65f),new Color(.92f,.45f,.18f),new Color(.14f,.58f,.30f) }; // p61 saturated signs/awnings
   // Palm palette (quantized): two trunk browns, three frond greens (first two
   // match HLeaf/HLeafL so they share those materials), dry skirt, two date tones.
   static readonly Color PalmTrunkC=new Color(.47f,.36f,.24f), PalmCrownC=new Color(.36f,.28f,.18f),
@@ -800,7 +800,7 @@ namespace OjolEgypt.City {
    foreach(float lx in new[]{-3.4f,3.4f}) Box("LaneJoint",new Vector3(lx,0.146f,0),
        new Vector3(0.09f,0.006f,62f),HPaveD,parent,false);
    for(int rs=0;rs<20;rs++) Box("LaneRunner",new Vector3(0,0.1505f,-29.5f+rs*3.1f),
-       new Vector3(3.9f,0.005f,3.0f),rs%2==0?new Color(.42f,.365f,.30f):new Color(.405f,.35f,.29f),parent,false); // p60 runner near slab tone
+       new Vector3(3.9f,0.005f,3.0f),rs%2==0?new Color(.66f,.38f,.24f):new Color(.62f,.36f,.23f),parent,false); // p60 runner near slab tone
    for(int d2=0;d2<14;d2++){ float dz=-28f+d2*4.3f+(float)rng.NextDouble()*2f;
     float dx=(d2%2==0?-1f:1f)*(3.8f+(float)rng.NextDouble()*1.8f); // p46 hug stall rows
     Cyl("LaneDust",new Vector3(dx,0.148f,dz),0.75f+(float)rng.NextDouble()*0.55f,0.004f,
@@ -826,7 +826,7 @@ namespace OjolEgypt.City {
     float tone=((row+col)%2==0?0f:0.018f)+((row*7+col*13)%5)*0.005f;
     Box("LaneSlab",new Vector3(-5.83f+col*1.665f,0.147f,-30.2f+row*1.55f),
         new Vector3(1.62f,0.005f,1.50f),
-        new Color(.40f+tone,.36f+tone,.30f+tone*0.8f),parent,false); }
+        new Color(.58f+tone,.47f+tone,.34f+tone*0.8f),parent,false); } // p61 warm market stone
    // drain grates along the centre channel + worn stall-front strips
    for(int gr=0;gr<10;gr++){
     Box("LaneGrate",new Vector3(0,0.153f,-27.9f+gr*6.2f),
@@ -1031,7 +1031,7 @@ namespace OjolEgypt.City {
   // Shared landmark palette (quantized like the rest: a handful of materials).
   static readonly Color Stone=new Color(.88f,.80f,.66f), StoneD=new Color(.78f,.70f,.60f),
    DomeTeal=new Color(.15f,.45f,.38f), Gold=new Color(.95f,.75f,.25f),
-   WaterC=new Color(.02f,.14f,.20f), WaterL=new Color(.17f,.50f,.54f),
+   WaterC=new Color(.04f,.30f,.42f), WaterL=new Color(.35f,.72f,.74f), // p61 Nile teal revival, was near-black
    Paving=new Color(.54f,.51f,.47f), RailGreen=new Color(.20f,.35f,.32f),
    Field=new Color(.33f,.47f,.27f), FieldD=new Color(.22f,.36f,.21f), // p49 corniche greens muted, p48 foreground shrubs lime
    Reed=new Color(.35f,.51f,.31f), DarkGlass=new Color(.16f,.22f,.28f),
@@ -1190,9 +1190,9 @@ namespace OjolEgypt.City {
    // white planks floating on flat blue in the phase-33 corniche shot)
    // p36 depth bands: dark near bank, teal mid-river, pale far shore --
    // one flat blue sheet read as a swimming pool in the p35 shot
-   Box("WaterBand",new Vector3(0,0.055f,14f),new Vector3(78f,0.02f,26f),new Color(.01f,.10f,.16f),parent,false);
-   Box("WaterBand",new Vector3(0,0.06f,46f),new Vector3(78f,0.02f,38f),new Color(.02f,.16f,.22f),parent,false);
-   Box("WaterBand",new Vector3(0,0.065f,80f),new Vector3(78f,0.02f,30f),new Color(.04f,.22f,.28f),parent,false);
+   Box("WaterBand",new Vector3(0,0.055f,14f),new Vector3(78f,0.02f,26f),new Color(.03f,.24f,.34f),parent,false);
+   Box("WaterBand",new Vector3(0,0.06f,46f),new Vector3(78f,0.02f,38f),new Color(.05f,.34f,.46f),parent,false);
+   Box("WaterBand",new Vector3(0,0.065f,80f),new Vector3(78f,0.02f,30f),new Color(.08f,.42f,.52f),parent,false);
    for(int s=0;s<40;s++) Box("Current",new Vector3((float)(rng.NextDouble()-.5)*72f,0.08f,
        5f+(float)rng.NextDouble()*82f),new Vector3(0.8f+(float)rng.NextDouble()*1.8f,0.025f,0.16f),WaterL,parent,false);
    for(int s=0;s<10;s++) Box("Foam",new Vector3(-35f+s*7.8f+(float)(rng.NextDouble()-.5)*2f,0.085f,2.6f),
@@ -1294,21 +1294,21 @@ namespace OjolEgypt.City {
    // as giant bathroom tiles filling the p36 corniche foreground
    for(int tx=0;tx<48;tx++) for(int tz=0;tz<8;tz++)
     Box("Promenade",new Vector3(-38.2f+tx*1.625f,0.09f,-15f+tz*2f),
-        new Vector3(1.625f,0.18f,2f),(tx+tz)%2==0?new Color(.365f,.325f,.262f):new Color(.358f,.319f,.258f),parent,false); // p60 checker step halved
+        new Vector3(1.625f,0.18f,2f),(tx+tz)%2==0?new Color(.62f,.52f,.38f):new Color(.58f,.48f,.35f),parent,false); // p60 checker step halved
    for(int tx=0;tx<48;tx++) Box("WalkStrip",new Vector3(-38.2f+tx*1.625f,0.20f,-8f),
-       new Vector3(1.625f,0.04f,3.2f),tx%2==0?new Color(.325f,.292f,.238f):new Color(.319f,.287f,.234f),parent,false); // p60 runner closer to tiles
+       new Vector3(1.625f,0.04f,3.2f),tx%2==0?new Color(.72f,.42f,.28f):new Color(.68f,.40f,.26f),parent,false); // p60 runner closer to tiles
    // p38 inlaid runner: teal/stone diamonds down the walk strip + edge
    // lines, so the promenade foreground has a designed pattern to ride
    // over instead of one empty slab (phase37-corniche foreground).
    foreach(float ez in new[]{-9.55f,-6.45f})
-    Box("WalkEdge",new Vector3(0,0.225f,ez),new Vector3(78f,0.025f,0.12f),new Color(.40f,.36f,.30f),parent,false); // p60 was pale StoneD line
+    Box("WalkEdge",new Vector3(0,0.225f,ez),new Vector3(78f,0.025f,0.12f),new Color(.85f,.72f,.52f),parent,false); // p61 pale edge line
    for(int d=0;d<24;d++){ var dia=Box("PromenadeInlay",new Vector3(-37.4f+d*3.25f,0.23f,-8f),
        new Vector3(0.38f,0.03f,0.38f),d%2==0?new Color(.38f,.50f,.47f):StoneD,parent,false); // p41 smaller muted inlay
     dia.transform.localRotation=Quaternion.Euler(0f,45f,0f);
     Box("PromenadeInlayDot",new Vector3(-37.4f+d*3.25f,0.245f,-8f),
         new Vector3(0.12f,0.03f,0.12f),d%2==0?Canvas:new Color(.38f,.50f,.47f),parent,false); }
    // patterned border band along the railing: alternating teal diamonds
-   Box("BorderStrip",new Vector3(0,0.205f,-1.6f),new Vector3(78f,0.025f,1.5f),new Color(.42f,.38f,.32f),parent,false); // p60 softer border
+   Box("BorderStrip",new Vector3(0,0.205f,-1.6f),new Vector3(78f,0.025f,1.5f),new Color(.66f,.56f,.42f),parent,false); // p60 softer border
    for(int d=0;d<78;d++){ var dia=Box("BorderDiamond",new Vector3(-38.5f+d*1f,0.225f,-1.6f),
        new Vector3(0.55f,0.03f,0.55f),DomeTeal,parent,false);
     dia.transform.localRotation=Quaternion.Euler(0f,45f,0f); }
@@ -1317,7 +1317,7 @@ namespace OjolEgypt.City {
    // p44 foreground grout: p43 paving read as empty brown slabs in the
    // lower half of the shot -- fine dark joints both ways + worn patches
    // + fallen leaves give the near ground scale and wear.
-   var grout=new Color(.335f,.30f,.245f); // p60 grout near tile .36: p59 grid still too hard
+   var grout=new Color(.50f,.42f,.31f); // p61 // p60 grout near tile .36: p59 grid still too hard
    for(int gz=0;gz<9;gz++) Box("PavingGrout",new Vector3(0,0.195f,-16f+gz*2f),
        new Vector3(78f,0.02f,0.05f),grout,parent,false); // p60 thinner grout
    for(int gx2=0;gx2<25;gx2++) Box("PavingGrout",new Vector3(-39f+gx2*3.25f,0.195f,-8f),
@@ -1331,11 +1331,11 @@ namespace OjolEgypt.City {
        lf%3==0?new Color(.55f,.42f,.20f):lf%3==1?new Color(.35f,.45f,.22f):new Color(.62f,.50f,.28f),parent,false);
     leaf.transform.localRotation=Quaternion.Euler(0f,(float)rng.NextDouble()*180f,0f); }
    for(int g=0;g<4;g++){ float gx=-29.25f+g*19.5f; // grass + flower beds
-    Box("GrassBed",new Vector3(gx,0.26f,-14.6f),new Vector3(15f,0.22f,2.4f),new Color(.20f,.32f,.19f),parent,false); // p49 grass bed deeper
+    Box("GrassBed",new Vector3(gx,0.26f,-14.6f),new Vector3(15f,0.22f,2.4f),new Color(.24f,.48f,.22f),parent,false); // p61 grass revival
     // p44 mow stripes + soil border both sides: flat green strip with two
     // cut-off blobs filled the p43 foreground
     for(int ms=0;ms<10;ms++) Box("GrassStripe",new Vector3(gx-6.75f+ms*1.5f,0.375f,-14.6f),
-        new Vector3(1.5f,0.015f,2.3f),ms%2==0?new Color(.23f,.36f,.21f):new Color(.19f,.30f,.17f),parent,false); // p49 mow stripes muted
+        new Vector3(1.5f,0.015f,2.3f),ms%2==0?new Color(.30f,.55f,.25f):new Color(.24f,.47f,.21f),parent,false); // p49 mow stripes muted
     Box("GrassEdge",new Vector3(gx,0.30f,-13.32f),new Vector3(15f,0.30f,0.22f),StoneD,parent,false); // p38 stone edging
     Box("GrassEdge",new Vector3(gx,0.30f,-15.88f),new Vector3(15f,0.30f,0.22f),StoneD,parent,false); // p44 road-side edging
     for(int st2=0;st2<3;st2++) Cyl("SteppingStone",new Vector3(gx-4f+st2*4f,0.40f,-14.6f),

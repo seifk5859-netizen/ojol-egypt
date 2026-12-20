@@ -8,9 +8,13 @@ namespace OjolEgypt.AI {
   // p60: no Color.black in the fleet palette -- p59 hud/night shots had
   // several pure-black flatbeds reading as cages. Charcoal replaces it
   // and the navy is lifted so dark paint still shows panel structure.
-  static readonly Color[] CarColors={ Color.white,new Color(.78f,.78f,.80f),new Color(.55f,.57f,.60f),
-   new Color(.23f,.23f,.25f),new Color(.65f,.12f,.12f),new Color(.15f,.28f,.60f),new Color(.16f,.30f,.52f),
-   new Color(.85f,.72f,.52f),new Color(.30f,.45f,.35f),new Color(.45f,.20f,.15f),new Color(.80f,.45f,.15f) };
+  // p61: charcoal/dark navy removed -- dark paint + dark trim read as
+  // see-through cages against asphalt (p60 hud). Bright Egyptian street
+  // palette: white/silver base, saturated red/blue/teal/orange/yellow.
+ static readonly Color[] CarColors={ Color.white,new Color(.82f,.84f,.87f),new Color(.62f,.68f,.75f),
+   new Color(.78f,.16f,.14f),new Color(.16f,.36f,.78f),new Color(.10f,.55f,.55f),
+   new Color(.92f,.78f,.55f),new Color(.25f,.58f,.32f),new Color(.88f,.48f,.14f),
+   new Color(.95f,.72f,.16f),new Color(.55f,.30f,.65f) };
   static readonly Color Glass=new Color(.18f,.24f,.33f), Tyre=new Color(.14f,.14f,.15f), // p60 fallback glass/tyre lifted
     Chrome=new Color(.75f,.76f,.78f), Tail=new Color(.75f,.12f,.12f), Head=new Color(1f,.95f,.75f);
   public static Vector3 ColliderSize(VehicleKind k)=>k switch{
@@ -186,7 +190,7 @@ namespace OjolEgypt.AI {
    // charcoal is ~11% of the fleet and pure black is gone entirely.
    float pick=Random.value;
    Color c=Random.value<0.42f?(pick<0.45f?Color.white
-     :pick<0.86f?new Color(.82f,.83f,.85f):new Color(.24f,.24f,.26f))
+     :pick<0.86f?new Color(.82f,.83f,.85f):new Color(.45f,.58f,.72f)) // p61 was charcoal
      :CarColors[Random.Range(0,CarColors.Length)];
    float gloss=Random.value; // one finish per vehicle, not per panel
    int glossBucket=gloss<0.3f?0:gloss<0.75f?1:2;
@@ -344,8 +348,8 @@ namespace OjolEgypt.AI {
   static void AddPhase20Trim(DetailBatch batch,VehicleKind kind,string model,
     float ground,float top,Vector3 min,Vector3 max,float bodyHalf,float halfL,
     List<(Vector3 c,float r)> wheelInfo,Color accent){
-   var dark=DetailMat(new Color(.21f,.21f,.23f)); // p60 trim lifted
-   var cladding=DetailMat(new Color(.27f,.27f,.30f)); // p60
+   var dark=DetailMat(new Color(.40f,.41f,.45f)); // p60 trim lifted
+   var cladding=DetailMat(new Color(.48f,.49f,.52f)); // p60
    var chrome=DetailMat(new Color(.62f,.64f,.68f),0.75f);
    var white=DetailMat(new Color(.93f,.94f,.95f),0.5f);
    var accentMat=DetailMat(accent,0.55f);
@@ -534,7 +538,7 @@ namespace OjolEgypt.AI {
     bool big=kind==VehicleKind.Microbus||kind==VehicleKind.Van||kind==VehicleKind.Truck;
     var up=new DetailBatch();
     var chr=DetailMat(new Color(.62f,.64f,.68f),0.75f);
-    var drk=DetailMat(new Color(.23f,.23f,.25f),0.35f); // p60
+    var drk=DetailMat(new Color(.42f,.43f,.47f),0.35f); // p60
     if(!v.transform.Find("P40Trim")){ // p41: don't duplicate p40 on pooled vehicles
     up.Add(chr,PrimitiveType.Cube,new Vector3(0f,mn.y+0.48f,mx.z+0.012f),
       new Vector3(0.58f,0.16f,0.02f));
@@ -653,7 +657,7 @@ namespace OjolEgypt.AI {
       VehicleKind.Truck=>0.98f,VehicleKind.Trailer=>0.99f,
       VehicleKind.Pickup=>0.97f,VehicleKind.Van=>0.98f,_=>0.965f}; }
    var batch=new DetailBatch();
-   var dark=DetailMat(new Color(.21f,.21f,.23f)); // p60 trim lifted
+   var dark=DetailMat(new Color(.40f,.41f,.45f)); // p60 trim lifted
    var chrome=DetailMat(new Color(.62f,.64f,.68f),0.75f);
    var redLens=DetailMat(new Color(.72f,.10f,.10f),0.65f);
    var amber=DetailMat(new Color(.92f,.52f,.10f),0.65f);
@@ -867,7 +871,7 @@ namespace OjolEgypt.AI {
    // recessed grille + lens blocks, everyone an exhaust + fuel flap.
    var b23=new DetailBatch();
    var shadowMat=DetailMat(new Color(.10f,.10f,.11f),0.05f); // p60 contact shadow softer
-   var clad23=DetailMat(new Color(.25f,.25f,.27f),0.35f); // p60
+   var clad23=DetailMat(new Color(.46f,.47f,.50f),0.35f); // p60
    b23.Add(shadowMat,PrimitiveType.Cylinder,
      new Vector3(0f,ground+0.018f,0f),
      new Vector3(bodyHalf*2.08f,0.010f,halfL*1.94f));
@@ -1031,7 +1035,7 @@ namespace OjolEgypt.AI {
    // = <=38/vehicle, merged per material like the earlier batches.
    if(!root.Find("P27Trim")){ // once per vehicle (under the P19 guard)
    var b27=new DetailBatch();
-   var trim27=DetailMat(new Color(.19f,.19f,.21f),0.30f); // p60 master trim: was near-black on every vehicle
+   var trim27=DetailMat(new Color(.38f,.39f,.43f),0.30f); // p60 master trim: was near-black on every vehicle
    var lens27=DetailMat(new Color(1f,.96f,.82f),0.80f);
    var plate27=DetailMat(new Color(.90f,.92f,.94f),0.45f);
    bool car27=car23||kind==VehicleKind.Pickup;

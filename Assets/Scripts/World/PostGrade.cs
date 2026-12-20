@@ -15,6 +15,7 @@ namespace OjolEgypt.World {
  [RequireComponent(typeof(Camera))]
  public class PostGrade : MonoBehaviour {
   Material mat; int lastQualityFrame = -999;
+  public float Saturation{get;private set;}=1f; // p61 test-visible grade state
   void Awake(){
    var cam = GetComponent<Camera>();
    cam.allowHDR = false;   // LDR temp target: cheaper, grade is tuned for it
@@ -31,9 +32,9 @@ namespace OjolEgypt.World {
    float dayF = Mathf.Clamp01(Mathf.Sin(Mathf.Clamp01((hour - 5.5f) / 14f) * Mathf.PI) * 1.6f);
    float golden = (hour > 16f && hour < 20f) ? Mathf.Sin((hour - 16f) / 4f * Mathf.PI)
                 : (hour > 5f && hour < 8f) ? Mathf.Sin((hour - 5f) / 3f * Mathf.PI) : 0f;
-   float exposure  = Mathf.Lerp(1.08f, 0.99f, dayF) + golden * 0.01f; // night lifted, stays readable
-   float contrast  = Mathf.Lerp(0.10f, 0.13f, dayF) + golden * 0.03f;
-   float satur     = Mathf.Lerp(1.05f, 1.03f, dayF) + golden * 0.05f; // p60 noon saturation down (royal-blue sky)
+   float exposure  = Mathf.Lerp(1.08f, 1.02f, dayF) + golden * 0.01f; // p61 noon lift // night lifted, stays readable
+   float contrast  = Mathf.Lerp(0.10f, 0.15f, dayF) + golden * 0.03f; // p61
+   float satur     = Mathf.Lerp(1.06f, 1.15f, dayF) + golden * 0.05f; // p61 Ojol-warm saturation revival (p49-60 muting went dull)
    float vibrance  = Mathf.Lerp(0.16f, 0.19f, dayF); // p60
    float warmth    = Mathf.Lerp(-0.012f, 0.024f, dayF) + golden * 0.035f; // p60 warmer noon
    float split     = Mathf.Lerp(0.70f, 1.00f, dayF);
@@ -48,6 +49,7 @@ namespace OjolEgypt.World {
    }
    mat.SetFloat("_Exposure", exposure);
    mat.SetFloat("_Contrast", contrast);
+   Saturation=satur;
    mat.SetFloat("_Saturation", satur);
    mat.SetFloat("_Vibrance", vibrance);
    mat.SetFloat("_Warmth", warmth);
