@@ -815,8 +815,10 @@ namespace OjolEgypt.City {
        new Vector3(13.5f,0.006f,0.09f),HPaveD,parent,false);
    foreach(float lx in new[]{-3.4f,3.4f}) Box("LaneJoint",new Vector3(lx,0.146f,0),
        new Vector3(0.09f,0.006f,62f),HPaveD,parent,false);
-   for(int rs=0;rs<20;rs++) Box("LaneRunner",new Vector3(0,0.1505f,-29.5f+rs*3.1f),
-       new Vector3(3.9f,0.005f,3.0f),rs%2==0?new Color(.46f,.38f,.31f):new Color(.44f,.36f,.30f),parent,false); // p60 runner near slab tone
+   // p91: runner was 3.9x3.0m pink slabs covering the stone field
+   // (p90 cart foreground) -- now narrow, gappy, cool stone segments
+   for(int rs=0;rs<40;rs++) Box("LaneRunner",new Vector3(0,0.1505f,-30.2f+rs*1.55f),
+       new Vector3(2.3f,0.005f,1.38f),rs%2==0?new Color(.43f,.40f,.35f):new Color(.415f,.385f,.34f),parent,false);
    for(int d2=0;d2<14;d2++){ float dz=-28f+d2*4.3f+(float)rng.NextDouble()*2f;
     float dx=(d2%2==0?-1f:1f)*(3.8f+(float)rng.NextDouble()*1.8f); // p46 hug stall rows
     Cyl("LaneDust",new Vector3(dx,0.148f,dz),0.75f+(float)rng.NextDouble()*0.55f,0.004f,
@@ -842,7 +844,7 @@ namespace OjolEgypt.City {
     float tone=((row+col)%2==0?0f:0.016f)+((row*7+col*13)%5)*0.005f;
     Box("LaneSlab",new Vector3(-6.05f+col*1.10f,0.147f,-30.5f+row*1.035f),
         new Vector3(1.06f,0.005f,0.99f),
-        new Color(.47f+tone,.42f+tone,.35f+tone*0.8f),parent,false); }
+        new Color(.445f+tone,.415f+tone,.36f+tone*0.8f),parent,false); } // p91 cooler stone
    // drain grates along the centre channel + worn stall-front strips
    for(int gr=0;gr<10;gr++){
     Box("LaneGrate",new Vector3(0,0.153f,-27.9f+gr*6.2f),
@@ -1503,6 +1505,26 @@ namespace OjolEgypt.City {
     Box("LampArm",new Vector3(lx,6.05f,-6f),new Vector3(3.4f,0.15f,0.15f),RailGreen,parent,false);
     Sph("LampGlobe",new Vector3(lx-1.6f,5.85f,-6f),Vector3.one*0.55f,LitGlass,parent);
     Sph("LampGlobe",new Vector3(lx+1.6f,5.85f,-6f),Vector3.one*0.55f,LitGlass,parent); }
+   // p91 corniche life: corn/tea cart + crates + stools on every
+   // segment (alternating side), birds over the Nile -- p90 corniche
+   // read as empty paving + flat water despite benches/pergolas.
+   { float cx=(i%2==0?24f:-24f);
+    Box("CornCart",new Vector3(cx,0.95f,-9.5f),new Vector3(2.4f,1.5f,1.5f),new Color(.72f,.48f,.22f),parent,true);
+    Box("CornCartTop",new Vector3(cx,1.78f,-9.5f),new Vector3(2.6f,0.14f,1.7f),WoodD,parent,false);
+    Cyl("CornPot",new Vector3(cx-0.55f,2.05f,-9.5f),0.85f,0.42f,HMetalL,parent);
+    for(int cn=0;cn<5;cn++){ var cob=Sph("CornCob",new Vector3(cx+0.25f+cn*0.22f,1.98f,-9.75f+(cn%2)*0.45f),
+        new Vector3(0.16f,0.34f,0.16f),new Color(.92f,.72f,.25f),parent);
+     cob.transform.localRotation=Quaternion.Euler(18f,0f,-14f); }
+    MarketUmbrella(parent,new Vector3(cx,3.15f,-9.5f),4.2f,ShopSign[(i+2)%ShopSign.Length]);
+    Box("UmbPole",new Vector3(cx,2.0f,-9.5f),new Vector3(0.12f,2.3f,0.12f),WoodD,parent,false);
+    Box("CornCrate",new Vector3(cx+1.9f,0.42f,-8.6f),Vector3.one*0.8f,new Color(.55f,.4f,.25f),parent,false);
+    Sph("CornSack",new Vector3(cx-1.9f,0.42f,-8.7f),new Vector3(0.85f,0.8f,0.85f),new Color(.78f,.68f,.50f),parent);
+    foreach(float stx in new[]{-1.2f,0f,1.2f})
+     Box("Stool",new Vector3(cx+stx,0.28f,-6.9f),new Vector3(0.55f,0.56f,0.55f),Wood,parent,false); }
+   for(int bd=0;bd<7;bd++){ float bx=-30f+bd*9f+(float)(rng.NextDouble()-.5)*5f;
+    float by=13f+(float)rng.NextDouble()*7f, bz=18f+(float)rng.NextDouble()*38f;
+    Beam("NileBird",new Vector3(bx-0.55f,by+0.22f,bz),new Vector3(bx,by,bz),0.045f,HBlack,parent);
+    Beam("NileBird",new Vector3(bx,by,bz),new Vector3(bx+0.55f,by+0.22f,bz),0.045f,HBlack,parent); }
    if(i%3==1){ // tea / corn cart on the promenade
     Box("TeaCart",new Vector3(-19f,0.95f,-9f),new Vector3(2.6f,1.5f,1.6f),Color.Lerp(ShopSign[2],HStone,0.5f),parent,true); // p73 faded
     MarketUmbrella(parent,new Vector3(-19f,3.0f,-9f),4.0f,ShopSign[0]); // p73

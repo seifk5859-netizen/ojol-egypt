@@ -91,8 +91,12 @@ namespace OjolEgypt.World {
     // asphalt/zebra receive, equator is what facades/vehicle rears
     // receive -- raise the former, cut the latter, or white paint
     // clips while the road stays black. Blended by nightW only.
-    RenderSettings.ambientSkyColor=Color.Lerp(Color.Lerp(new Color(.30f,.38f,.58f),
+    // p91 golden road lift: p90 golden foreground asphalt near-black
+    // while facades glowed -- sky/ground ambient (what up-facing road
+    // receives) warm up at golden hour only, noon/night unchanged.
+    RenderSettings.ambientSkyColor=Color.Lerp(Color.Lerp(Color.Lerp(new Color(.30f,.38f,.58f),
         new Color(.48f,.57f,.68f),dayF), // p60 noon hemisphere warmer/paler
+        new Color(.78f,.70f,.70f),golden*0.75f),
         new Color(.46f,.54f,.72f),nightW); // p83 road-facing ambient up
     RenderSettings.ambientEquatorColor=Color.Lerp(Color.Lerp(
         // night equator is warm sodium streetlight bounce, not blue
@@ -103,7 +107,7 @@ namespace OjolEgypt.World {
         new Color(.55f,.43f,.30f),dayF), // p48 warm sand bounce lifts shadows
         new Color(.13f,.12f,.15f),nightW); // p83
     RenderSettings.ambientIntensity=Mathf.Lerp(1.22f,0.95f,dayF)
-        *Mathf.Lerp(1f,0.84f,nightW); // p83 net: road ~+15%, verticals ~-35% vs p82
+        *Mathf.Lerp(1f,0.84f,nightW)*(1f+golden*0.22f); // p91 golden road lift, p83 night split kept
     Color horizon=Color.Lerp(new Color(.32f,.38f,.55f),new Color(.88f,.79f,.62f),dayF); // p32 warm sand haze
     if(hour>16.5f&&hour<19.5f) horizon=Color.Lerp(horizon,new Color(.95f,.62f,.40f),
         Mathf.Sin((hour-16.5f)/3f*Mathf.PI)*0.75f); // apricot, not yellow
