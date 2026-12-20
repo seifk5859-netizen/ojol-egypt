@@ -848,7 +848,7 @@ namespace OjolEgypt.City {
           new Vector3(0.55f,0.07f,3.1f),new Color(.55f,.4f,.25f),parent,false);
       for(int g2=0;g2<6;g2++)
        Sph("StallProduce",new Vector3(fx-Mathf.Sign(side)*0.28f,ty+0.16f,z-1.3f+g2*0.52f),
-           new Vector3(0.30f,0.24f,0.30f),Goods[(g2+tier+s)%Goods.Length],parent); } // p41 settled produce
+           new Vector3(0.44f,0.34f,0.44f),Goods[(g2+tier+s)%Goods.Length],parent); } // p42 full produce mounds, p41 dots
      for(int hs=0;hs<3;hs++){ float hz=z-1.1f+hs*1.1f;
       Box("HangString",new Vector3(fx-Mathf.Sign(side)*0.18f,2.45f,hz),
           new Vector3(0.04f,0.55f,0.04f),HBlack,parent,false);
@@ -859,9 +859,9 @@ namespace OjolEgypt.City {
      // stack + produce pile narrowing the walkway, no collider like the rest
      if(rng.NextDouble()<0.75){
       float ex=side-Mathf.Sign(side)*4.6f;
-      Box("LaneCrate",new Vector3(ex,0.62f,z+0.9f),Vector3.one*0.95f,
+      Box("LaneCrate",new Vector3(ex,0.52f,z+0.9f),Vector3.one*0.8f,
           new Color(.55f,.4f,.25f),parent,false);
-      Sph("LaneProduce",new Vector3(ex,1.28f,z+0.9f),new Vector3(0.95f,0.5f,0.95f),
+      Sph("LaneProduce",new Vector3(ex,1.08f,z+0.9f),new Vector3(0.85f,0.45f,0.85f),
           Goods[rng.Next(Goods.Length)],parent);
       if(rng.NextDouble()<0.5) Sph("LaneSack",new Vector3(ex,0.55f,z-0.6f),
           new Vector3(0.95f,0.85f,0.95f),new Color(.78f,.68f,.50f),parent);
@@ -1217,9 +1217,9 @@ namespace OjolEgypt.City {
    // as giant bathroom tiles filling the p36 corniche foreground
    for(int tx=0;tx<48;tx++) for(int tz=0;tz<8;tz++)
     Box("Promenade",new Vector3(-38.2f+tx*1.625f,0.09f,-15f+tz*2f),
-        new Vector3(1.625f,0.18f,2f),(tx+tz)%2==0?new Color(.588f,.535f,.448f):new Color(.578f,.526f,.44f),parent,false); // p41 near-uniform warm stone, checker gone
+        new Vector3(1.625f,0.18f,2f),(tx+tz)%2==0?new Color(.445f,.40f,.33f):new Color(.437f,.393f,.325f),parent,false); // p42 deeper warm stone, p41 slabs washed pale
    for(int tx=0;tx<48;tx++) Box("WalkStrip",new Vector3(-38.2f+tx*1.625f,0.20f,-8f),
-       new Vector3(1.625f,0.04f,3.2f),tx%2==0?new Color(.545f,.49f,.41f):new Color(.53f,.475f,.40f),parent,false); // p39 segmented runner
+       new Vector3(1.625f,0.04f,3.2f),tx%2==0?new Color(.405f,.362f,.298f):new Color(.398f,.356f,.293f),parent,false); // p42 runner contrast vs paving
    // p38 inlaid runner: teal/stone diamonds down the walk strip + edge
    // lines, so the promenade foreground has a designed pattern to ride
    // over instead of one empty slab (phase37-corniche foreground).
@@ -1265,6 +1265,23 @@ namespace OjolEgypt.City {
     foreach(float ox in new[]{-2.6f,2.6f}) // hanging vine strands at posts
      Sph("PergolaVineDrop",new Vector3(px2+ox,2.62f,-3.95f),new Vector3(0.30f,0.85f,0.30f),
          new Color(.24f,.42f,.22f),parent);
+    // p42 vine canopy across the front beam + slats: p41 pergola read
+    // as bare timber from the promenade (vines hid on the back beam)
+    for(int vc=0;vc<7;vc++){ float vx=px2-2.7f+vc*0.9f;
+     Sph("PergolaVineFront",new Vector3(vx,3.22f,-3.95f),new Vector3(0.95f,0.55f,0.75f),
+         vc%2==0?new Color(.22f,.38f,.20f):new Color(.27f,.44f,.23f),parent);
+     if(vc%2==0) Sph("PergolaBloomFront",new Vector3(vx+0.25f,3.42f,-3.85f),
+         Vector3.one*0.28f,new Color(.76f,.40f,.48f),parent);
+     Sph("PergolaVineTop",new Vector3(vx,3.28f,-5.5f),new Vector3(0.9f,0.45f,1.6f),
+         new Color(.25f,.42f,.22f),parent); }
+    // p42 seated couple on the pergola bench: corniche was empty of people
+    foreach(float sx2 in new[]{-0.8f,0.55f}){
+     Sph("BenchSitterHead",new Vector3(px2+sx2,1.52f,-3.88f),Vector3.one*0.36f,
+         new Color(.72f,.52f,.38f),parent);
+     Box("BenchSitterBody",new Vector3(px2+sx2,1.02f,-3.92f),new Vector3(0.48f,0.78f,0.36f),
+         sx2<0?new Color(.20f,.35f,.55f):new Color(.65f,.30f,.35f),parent,false);
+     Box("BenchSitterLegs",new Vector3(px2+sx2,0.52f,-3.58f),new Vector3(0.44f,0.16f,0.66f),
+         new Color(.25f,.25f,.30f),parent,false); }
     foreach(float ox in new[]{-1.6f,1.6f})
      Sph("PergolaLantern",new Vector3(px2+ox,2.55f,-5.5f),Vector3.one*0.34f,LitGlass,parent); }
    foreach(float bx3 in new[]{-32f,-6.5f,6.5f,32f}){ // bins + bollards
@@ -1624,11 +1641,11 @@ namespace OjolEgypt.City {
      Box("WheelTrack",pos+(vertical?new Vector3(sd*3.2f+tw,0.0225f,0f)
                                     :new Vector3(0f,0.0225f,sd*3.2f+tw)),
          vertical?new Vector3(0.30f,0.005f,size.z):new Vector3(size.x,0.005f,0.30f),
-         new Color(.372f,.354f,.322f),roadsRoot,false); // p40 polish nearer asphalt: long straight edges read as grid
+         new Color(.366f,.349f,.318f),roadsRoot,false); // p42 polish almost asphalt, grid gone: long straight edges read as grid
     Box("KerbDust",pos+(vertical?new Vector3(sd*6.72f,0.022f,0f)
                                  :new Vector3(0f,0.022f,sd*6.72f)),
         vertical?new Vector3(0.36f,0.004f,size.z):new Vector3(size.x,0.004f,0.36f),
-        new Color(.388f,.370f,.338f),roadsRoot,false); // p40 kerb dust softened
+        new Color(.372f,.355f,.324f),roadsRoot,false); // p42 kerb dust near asphalt
    }
    int n=Mathf.FloorToInt((vertical?size.z:size.x)/8f);
    // Phase 14 road wear: the 14m streets read as empty dark slabs. Deterministic
@@ -1698,13 +1715,13 @@ namespace OjolEgypt.City {
      Box("Walk",new Vector3(pos.x+hw,0.06f,along),new Vector3(3f,0.12f,blockSize),HPave,roadsRoot,false);
      foreach(float sd in new[]{-1f,1f})
       Box("Shoulder",new Vector3(pos.x+sd*5.85f,pos.y+0.0215f,along),
-          new Vector3(2.3f,0.003f,blockSize),new Color(.374f,.356f,.324f),roadsRoot,false); // p40 shoulder edge softened (grid read)
+          new Vector3(2.3f,0.003f,blockSize),new Color(.367f,.350f,.319f),roadsRoot,false); // p42 shoulder edge near asphalt
     } else {
      Box("Walk",new Vector3(along,0.06f,pos.z-hw),new Vector3(blockSize,0.12f,3f),HPave,roadsRoot,false);
      Box("Walk",new Vector3(along,0.06f,pos.z+hw),new Vector3(blockSize,0.12f,3f),HPave,roadsRoot,false);
      foreach(float sd in new[]{-1f,1f})
       Box("Shoulder",new Vector3(along,pos.y+0.0215f,pos.z+sd*5.85f),
-          new Vector3(blockSize,0.003f,2.3f),new Color(.374f,.356f,.324f),roadsRoot,false); // p40 shoulder edge softened (grid read)
+          new Vector3(blockSize,0.003f,2.3f),new Color(.367f,.350f,.319f),roadsRoot,false); // p42 shoulder edge near asphalt
     } }
   }
   // Zebra crossings + stop lines on all four arms of every intersection.

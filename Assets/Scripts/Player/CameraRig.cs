@@ -95,7 +95,7 @@ namespace OjolEgypt.Player {
       // with bike+rider; far is the old near; cinematic closer too.
       // phase 18: a touch farther/higher + stronger shoulder offset so
       // the delivery box stops filling the centre and hiding the road
-      case CameraMode.ChaseNear: dist=4.5f; defPitch=12.5f; baseFov=57f; stiff=14f; break;
+      case CameraMode.ChaseNear: dist=5.1f; defPitch=13.5f; baseFov=57f; stiff=14f; break; // p42 box no longer fills frame
       case CameraMode.Hood:      dist=0f;    defPitch=9f;  baseFov=64f; stiff=40f; break;
       case CameraMode.FirstPerson: dist=0f;  defPitch=7f;  baseFov=68f; stiff=40f; break;
       case CameraMode.Cinematic: dist=7.2f;  defPitch=13f; baseFov=48f; stiff=7f;  break;

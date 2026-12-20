@@ -199,7 +199,7 @@ namespace OjolEgypt.UI {
     // Darker + wider card, rows re-spaced, icons fully inside.
     statusCard=MakePanel(root,"HudStatusCard",new Vector2(0f,1f),
                        new Vector2(94f,-59f),new Vector2(168f,98f),
-                       new Color(0.03f,0.06f,0.10f,0.58f));
+                       new Color(0.03f,0.06f,0.10f,0.74f));
     PlaceText(clockText,statusCard.transform,new Vector2(.5f,1f),
               new Vector2(0f,-14f),new Vector2(132f,22f),15,Color.white,12);
     PlaceBar(fuelBar,statusCard.transform,-31f,new Color(.95f,.55f,.1f),out fuelFill);
