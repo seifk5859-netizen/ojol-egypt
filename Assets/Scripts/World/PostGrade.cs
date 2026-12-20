@@ -32,11 +32,11 @@ namespace OjolEgypt.World {
    float dayF = Mathf.Clamp01(Mathf.Sin(Mathf.Clamp01((hour - 5.5f) / 14f) * Mathf.PI) * 1.6f);
    float golden = (hour > 16f && hour < 20f) ? Mathf.Sin((hour - 16f) / 4f * Mathf.PI)
                 : (hour > 5f && hour < 8f) ? Mathf.Sin((hour - 5f) / 3f * Mathf.PI) : 0f;
-   float exposure  = Mathf.Lerp(1.17f, 1.02f, dayF) + golden * 0.01f; // p80 night road readable // p61 noon lift // night lifted, stays readable
+   float exposure  = Mathf.Lerp(1.04f, 1.02f, dayF) + golden * 0.01f; // p80 night road readable // p61 noon lift // night lifted, stays readable
    float contrast  = Mathf.Lerp(0.06f, 0.15f, dayF) + golden * 0.03f; // p80 lift night shadows // p61
-   float satur     = Mathf.Lerp(1.02f, 1.06f, dayF) + golden * 0.04f; // p75: p61 revival overshot, alley walls glowed orange
+   float satur     = Mathf.Lerp(0.90f, 1.06f, dayF) + golden * 0.04f; // p75: p61 revival overshot, alley walls glowed orange
    float vibrance  = Mathf.Lerp(0.08f, 0.10f, dayF); // p75
-   float warmth    = Mathf.Lerp(-0.012f, 0.010f, dayF) + golden * 0.030f; // p75
+   float warmth    = Mathf.Lerp(-0.032f, 0.010f, dayF) + golden * 0.030f; // p75
    float split     = Mathf.Lerp(0.70f, 1.00f, dayF);
    float vignette  = Mathf.Lerp(0.24f, 0.30f, dayF) + golden * 0.06f; // p80
    float sharpen   = Mathf.Lerp(0.25f, 0.32f, dayF);

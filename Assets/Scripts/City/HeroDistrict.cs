@@ -42,7 +42,7 @@ namespace OjolEgypt.City {
    HAsphalt=new Color(.215f,.205f,.19f), HLine=new Color(.92f,.90f,.82f),
    HBlack=new Color(.13f,.13f,.14f), HWhite=new Color(.94f,.93f,.90f),
    // leaf greens match PalmLeaf[0]/[1] exactly: ficus + palm share materials
-   HLeaf=new Color(.19f,.33f,.17f), HLeafL=new Color(.31f,.43f,.21f), HLeafD=new Color(.11f,.23f,.12f), // p77 dusty olive, p76 ficus neon broccoli
+   HLeaf=new Color(.17f,.29f,.16f), HLeafL=new Color(.25f,.35f,.19f), HLeafD=new Color(.10f,.20f,.11f), // p82 drier olive, p81 lime median at night
    HGas=new Color(.72f,.42f,.22f), // rusty gas-bottle orange, not toy orange
    HSoil=new Color(.36f,.27f,.18f), HStreak=new Color(.45f,.40f,.34f);
   // District trim/paint/sign subsets (quantized; body colours come from
@@ -1909,10 +1909,10 @@ namespace OjolEgypt.City {
        HSph("MedianHedgeClump",MP(ht,0.34f+hh*0.62f),
            east?new Vector3(0.94f-((hs+i)%2)*0.10f,hh,0.62f)
                :new Vector3(0.62f,hh,0.94f-((hs+i)%2)*0.10f),
-           hs%3==0?HLeaf:hs%3==1?HLeafL:HLeaf,parent); // p80 no near-black caterpillar segments
+           hs%4==1?HLeafL:HLeaf,parent); // p82 mostly mid olive, rare highlight
        if(hs%2==0) HSph("MedianHedgeClump",MP(ht+0.16f,0.42f+hh),
            east?new Vector3(0.58f,0.28f,0.48f):new Vector3(0.48f,0.28f,0.58f),
-           HLeafL,parent); }
+           HLeaf,parent); } // p82 top clump not lime
       // p29 bougainvillea dots so hedges stop reading as green blobs
       for(int fl=0;fl<4;fl++){ float ft=t-0.8f+fl*0.55f;
        HSph("MedianFlower",MP(ft,0.68f),new Vector3(0.14f,0.11f,0.14f),

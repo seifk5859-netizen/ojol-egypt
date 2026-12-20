@@ -504,7 +504,23 @@ namespace OjolEgypt.AI {
         new Vector3(0.035f,0.045f,halfL*0.95f));
      batch.Add(cladding,PrimitiveType.Cube,
        new Vector3(sx*(bodyHalf+0.03f),ground+0.34f,halfL*0.72f),
-       new Vector3(0.20f,0.045f,0.55f)); }
+       new Vector3(0.20f,0.045f,0.55f));
+     // p82 cargo flank was one beige slab (p81 hud): vertical stakes,
+     // two rub rails and a darker lower skirt break the panel up
+     foreach(float rz in new[]{-0.78f,-0.52f,-0.26f,0f,0.10f})
+      batch.Add(dark,PrimitiveType.Cube,
+        new Vector3(sx*(bodyHalf+0.035f),ground+1.78f,rz*halfL),
+        new Vector3(0.04f,1.55f,0.09f));
+     foreach(float ry in new[]{1.18f,2.38f})
+      batch.Add(dark,PrimitiveType.Cube,
+        new Vector3(sx*(bodyHalf+0.035f),ground+ry,-halfL*0.34f),
+        new Vector3(0.04f,0.06f,halfL*0.92f));
+     batch.Add(cladding,PrimitiveType.Cube,
+       new Vector3(sx*(bodyHalf+0.004f),ground+0.92f,-halfL*0.34f),
+       new Vector3(0.016f,0.34f,halfL*0.92f));
+     batch.Add(accentMat,PrimitiveType.Cube,
+       new Vector3(sx*(bodyHalf+0.038f),ground+2.02f,-halfL*0.34f),
+       new Vector3(0.045f,0.16f,halfL*0.55f)); } // painted fleet band
     for(int i=0;i<6;i++)
      batch.Add(i%2==0?accentMat:white,PrimitiveType.Cube,
        new Vector3(-bodyHalf*0.75f+i*bodyHalf*0.30f,ground+0.44f,
@@ -849,6 +865,14 @@ namespace OjolEgypt.AI {
       batch.Add(dark,PrimitiveType.Cube,
         new Vector3(sx*(bodyHalf-0.02f),ground+1.18f,fz*halfL),
         new Vector3(0.034f,0.42f,0.034f)); } // p60 thinner corner posts
+    foreach(float sx in new[]{-1f,1f}){ // p82 bed flank ribs+rail, was beige slab
+     foreach(float rz in new[]{-0.80f,-0.60f,-0.40f})
+      batch.Add(dark,PrimitiveType.Cube,
+        new Vector3(sx*(bodyHalf+0.04f),ground+1.02f,rz*halfL),
+        new Vector3(0.045f,0.52f,0.09f));
+     batch.Add(accentMat,PrimitiveType.Cube,
+       new Vector3(sx*(bodyHalf+0.045f),ground+1.16f,-halfL*0.60f),
+       new Vector3(0.05f,0.10f,halfL*0.52f)); }
     foreach(float sx in new[]{-1f,1f}) // flush tailgate reflectors
      batch.Add(redLens,PrimitiveType.Cube,
        new Vector3(sx*bodyHalf*0.62f,ground+0.78f,min.z+0.015f),
