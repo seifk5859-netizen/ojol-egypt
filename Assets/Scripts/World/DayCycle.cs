@@ -73,19 +73,19 @@ namespace OjolEgypt.World {
      sun.color=dayF<0.03f?new Color(0.62f,0.72f,0.95f) // moonlight blue
                           :Color.Lerp(warm,noon,Mathf.Clamp01(elev/45f));
      sun.intensity=(dayF<0.03f?0.62f:Mathf.Lerp(0.55f,1.16f,dayF))*weatherDim; // p32 stronger sun
-     sun.shadowStrength=Mathf.Lerp(0.25f,0.92f,dayF); // soft moon, defined noon
+     sun.shadowStrength=Mathf.Lerp(0.25f,0.68f,dayF); // p48 softer noon shadow, market band was navy slab
     }
     float golden=(hour>16f&&hour<20f)?Mathf.Sin((hour-16f)/4f*Mathf.PI)
                :(hour>5f&&hour<8f)?Mathf.Sin((hour-5f)/3f*Mathf.PI):0f;
     RenderSettings.ambientSkyColor=Color.Lerp(new Color(.30f,.38f,.58f),
-        new Color(.30f,.47f,.70f),dayF); // p32 deeper azure hemisphere
+        new Color(.44f,.54f,.68f),dayF); // p48 warmer hemisphere, shade was navy
     RenderSettings.ambientEquatorColor=Color.Lerp(
         // night equator is warm sodium streetlight bounce, not blue
-        Color.Lerp(new Color(.30f,.28f,.30f),new Color(.72f,.58f,.42f),dayF),
+        Color.Lerp(new Color(.30f,.28f,.30f),new Color(.78f,.64f,.46f),dayF), // p48 warmer equator fill in shade
         new Color(.94f,.60f,.38f),golden*0.65f); // warm golden bounce
     RenderSettings.ambientGroundColor=Color.Lerp(new Color(.16f,.14f,.16f),
-        new Color(.48f,.37f,.26f),dayF); // p32 warm sand bounce
-    RenderSettings.ambientIntensity=Mathf.Lerp(1.55f,0.72f,dayF); // p30 night lift; p32 less noon fill, sun does the work
+        new Color(.55f,.43f,.30f),dayF); // p48 warm sand bounce lifts shadows
+    RenderSettings.ambientIntensity=Mathf.Lerp(1.55f,0.95f,dayF); // p48 shade fill, market shadow band was navy // p30 night lift; p32 less noon fill, sun does the work
     Color horizon=Color.Lerp(new Color(.32f,.38f,.55f),new Color(.88f,.79f,.62f),dayF); // p32 warm sand haze
     if(hour>16.5f&&hour<19.5f) horizon=Color.Lerp(horizon,new Color(.95f,.62f,.40f),
         Mathf.Sin((hour-16.5f)/3f*Mathf.PI)*0.75f); // apricot, not yellow

@@ -695,17 +695,25 @@ namespace OjolEgypt.AI {
       new Vector3(0.018f,0.05f,0.13f));
    Color accent=new[]{new Color(.75f,.25f,.22f),new Color(.20f,.40f,.70f),
      new Color(.25f,.55f,.35f),new Color(.85f,.60f,.20f),
-     new Color(.80f,.45f,.55f)}[rng.Next(5)];
+     new Color(.52f,.34f,.38f)}[rng.Next(5)]; // p48 muted plum, was candy pink
    var accentMat=DetailMat(accent,0.55f);
    switch(kind){
     case VehicleKind.Taxi:
      // roof luggage bundle beside the sign on some cabs + door roundels
-     if(rng.NextDouble()<0.35){
-      batch.Add(accentMat,PrimitiveType.Sphere,new Vector3(0f,top-0.16f,-halfL*0.42f),
-        new Vector3(0.95f,0.34f,0.85f));
-      foreach(float dx in new[]{-0.28f,0.28f})
-       batch.Add(dark,PrimitiveType.Cube,new Vector3(dx,top-0.16f,-halfL*0.42f),
-         new Vector3(0.05f,0.37f,0.88f)); }
+     if(rng.NextDouble()<0.45){ // p48 real luggage: rack + 2 strapped suitcases (was pink sphere blob)
+      float lz=-halfL*0.42f, ry=top-0.34f;
+      foreach(float dx in new[]{-0.42f,0.42f})
+       batch.Add(dark,PrimitiveType.Cube,new Vector3(dx,ry,lz),new Vector3(0.05f,0.05f,0.92f)); // rack rails
+      foreach(float dz in new[]{-0.38f,0.38f})
+       batch.Add(dark,PrimitiveType.Cube,new Vector3(0f,ry,lz+dz),new Vector3(0.92f,0.05f,0.05f)); // rack crossbars
+      var caseB=DetailMat(new Color(.24f,.30f,.42f),0.4f);
+      foreach(var (cx,cm) in new[]{(-0.25f,accentMat),(0.25f,caseB)}){
+       batch.Add(cm,PrimitiveType.Cube,new Vector3(cx,ry+0.17f,lz),new Vector3(0.46f,0.28f,0.74f)); // suitcase
+       batch.Add(dark,PrimitiveType.Cube,new Vector3(cx,ry+0.17f,lz),new Vector3(0.48f,0.05f,0.76f)); // lid seam
+       foreach(float dz in new[]{-0.20f,0.20f})
+        batch.Add(dark,PrimitiveType.Cube,new Vector3(cx,ry+0.18f,lz+dz),new Vector3(0.48f,0.30f,0.05f)); // straps
+       batch.Add(chrome,PrimitiveType.Cube,new Vector3(cx,ry+0.34f,lz),new Vector3(0.20f,0.035f,0.05f)); } // handle
+     }
      foreach(float sx in new[]{-1f,1f})
       batch.Add(white,PrimitiveType.Cylinder,
         new Vector3(sx*(bodyHalf+0.006f),ground+0.78f,0.15f),
@@ -713,10 +721,13 @@ namespace OjolEgypt.AI {
      break;
     case VehicleKind.Car: case VehicleKind.Police:
      if(kind==VehicleKind.Car&&rng.NextDouble()<0.22){ // roof box, strapped
-      batch.Add(dark,PrimitiveType.Sphere,new Vector3(0f,top+0.10f,-0.1f),
-        new Vector3(0.78f,0.34f,1.55f));
-      batch.Add(chrome,PrimitiveType.Cube,new Vector3(0f,top+0.10f,-0.1f),
-        new Vector3(0.80f,0.05f,0.06f)); }
+      batch.Add(dark,PrimitiveType.Cube,new Vector3(0f,top+0.08f,-0.1f),
+        new Vector3(0.76f,0.30f,1.50f)); // p48 roof box slab, was sphere
+      batch.Add(chrome,PrimitiveType.Cube,new Vector3(0f,top+0.08f,-0.1f),
+        new Vector3(0.78f,0.04f,1.52f)); // lid seam
+      foreach(float dz in new[]{-0.45f,0.25f})
+       batch.Add(chrome,PrimitiveType.Cube,new Vector3(0f,top+0.09f,-0.1f+dz),
+         new Vector3(0.78f,0.32f,0.05f)); } // straps
      if(kind==VehicleKind.Car&&rng.NextDouble()<0.4) // rear-window sunshade
       batch.Add(dark,PrimitiveType.Cube,new Vector3(0f,top-0.30f,-halfL*0.50f),
         new Vector3(bodyHalf*1.45f,0.26f,0.02f),new Vector3(24f,0f,0f));
@@ -744,9 +755,17 @@ namespace OjolEgypt.AI {
       batch.Add(chrome,PrimitiveType.Cylinder,
         new Vector3(-0.42f,ground+1.02f,-halfL-0.10f),
         new Vector3(0.30f,0.03f,0.30f),new Vector3(90f,0f,0f)); }
-     if(rng.NextDouble()<0.35) // roof luggage beside the AC pod
-      batch.Add(accentMat,PrimitiveType.Sphere,new Vector3(0f,ground+2.16f,halfL*0.62f),
-        new Vector3(1.05f,0.36f,0.95f));
+     if(rng.NextDouble()<0.45){ // p48 roof suitcases beside AC pod (was sphere blob)
+      float lz2=halfL*0.62f, ry2=ground+2.02f;
+      foreach(float dx in new[]{-0.48f,0.48f})
+       batch.Add(dark,PrimitiveType.Cube,new Vector3(dx,ry2,lz2),new Vector3(0.05f,0.05f,1.0f));
+      var caseC=DetailMat(new Color(.45f,.30f,.20f),0.4f);
+      foreach(var (cx,cm) in new[]{(-0.28f,accentMat),(0.28f,caseC)}){
+       batch.Add(cm,PrimitiveType.Cube,new Vector3(cx,ry2+0.17f,lz2),new Vector3(0.52f,0.28f,0.82f));
+       batch.Add(dark,PrimitiveType.Cube,new Vector3(cx,ry2+0.17f,lz2),new Vector3(0.54f,0.05f,0.84f));
+       foreach(float dz in new[]{-0.22f,0.22f})
+        batch.Add(dark,PrimitiveType.Cube,new Vector3(cx,ry2+0.18f,lz2+dz),new Vector3(0.54f,0.30f,0.05f));
+       batch.Add(chrome,PrimitiveType.Cube,new Vector3(cx,ry2+0.34f,lz2),new Vector3(0.22f,0.035f,0.05f)); } }
      break; }
     case VehicleKind.TukTuk: {
      // canopy fringe: alternating tassels along rear + side edges, the
@@ -1321,6 +1340,23 @@ namespace OjolEgypt.AI {
     b47.Add(chrome,PrimitiveType.Cube,new Vector3(0f,ground+0.60f,min.z-0.012f),
       new Vector3(0.34f,0.045f,0.02f));
     b47.Flush(root,"P47Trim"); }
+   if(!root.Find("P48Trim")){
+    // p48: chrome window top rail, door edge guards, rear fog lamp,
+    // front tow eye -- close-up read beside the new roof luggage
+    var b48=new DetailBatch();
+    var fog48=DetailMat(new Color(.70f,.12f,.12f),0.55f);
+    foreach(float sx in new[]{ -1f,1f }){
+     b48.Add(chrome,PrimitiveType.Cube,new Vector3(sx*(bodyHalf+0.008f),ground+(big27?1.86f:1.42f),-halfL*0.05f),
+       new Vector3(0.018f,0.03f,halfL*1.02f)); // window top rail
+     foreach(float dz in new[]{halfL*0.10f,-halfL*0.34f})
+      if(kind!=VehicleKind.TukTuk)
+       b48.Add(chrome,PrimitiveType.Cube,new Vector3(sx*(bodyHalf+0.010f),ground+(big27?1.05f:0.82f),dz),
+         new Vector3(0.02f,big27?0.85f:0.62f,0.025f)); } // door edge guards
+    b48.Add(fog48,PrimitiveType.Cube,new Vector3(-bodyHalf*0.62f,ground+0.34f,min.z-0.012f),
+      new Vector3(0.20f,0.09f,0.02f)); // rear fog lamp
+    b48.Add(trim27,PrimitiveType.Cylinder,new Vector3(bodyHalf*0.45f,ground+0.24f,max.z+0.03f),
+      new Vector3(0.09f,0.05f,0.09f),new Vector3(90f,0f,0f)); // tow eye
+    b48.Flush(root,"P48Trim"); }
    }
   }
   // ---- primitive fallback (phase 20) --------------------------------------

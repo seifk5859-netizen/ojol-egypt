@@ -6,7 +6,7 @@ namespace OjolEgypt.Core {
   void Awake(){
     var city=new GameObject("City"); var cityGen=city.AddComponent<CityGenerator>();
     var sunGo=new GameObject("Sun"); var sun=sunGo.AddComponent<Light>(); sun.type=LightType.Directional; sun.shadows=LightShadows.Soft;
-    sun.color=new Color(1f,.90f,.76f); sun.intensity=1.28f; sun.shadowStrength=0.92f;
+    sun.color=new Color(1f,.90f,.76f); sun.intensity=1.28f; sun.shadowStrength=0.68f; // p48 match DayCycle
     // Phase 16: tighter bias = shadows hug walls/props (contact grounding);
     // DayCycle owns colour/intensity/shadowStrength per-frame, not the bias.
     sun.shadowBias=0.03f; sun.shadowNormalBias=0.45f;

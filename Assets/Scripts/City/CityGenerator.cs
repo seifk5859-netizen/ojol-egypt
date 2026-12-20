@@ -779,11 +779,11 @@ namespace OjolEgypt.City {
    Box("LanePaving",new Vector3(0,0.07f,0),new Vector3(13.5f,0.14f,62f),HPaveD,parent,true); // p40 darker base
    // dark contact strips under both stall rows: stalls sat on bare ground
    // with no shadow line and read pasted on (phase 16 grounding)
-   foreach(float sd in new[]{-1f,1f})
-    Box("StallShadow",new Vector3(sd*9f,0.03f,0f),new Vector3(5.6f,0.06f,62f),
-        new Color(.43f,.38f,.30f),parent,false); // p47 lighter warm contact, p46 still dark strip in cart shot
+   foreach(float sd in new[]{-1f,1f}) for(int ss=0;ss<10;ss++) // p48 segmented per stall, was 62m dark strip
+    Box("StallShadow",new Vector3(sd*9f,0.03f,-blockSize/2+4f+ss*6.2f),new Vector3(5.0f,0.06f,4.4f),
+        new Color(.52f,.46f,.37f),parent,false);
    for(int i=0;i<8;i++) Box("LaneBand",new Vector3(0,0.144f,-28f+i*8f),
-       new Vector3(13.5f,0.008f,0.30f),new Color(.60f,.53f,.43f),parent,false); // p47 narrow close-tone band, p46 read as dark painted stripe
+       new Vector3(13.5f,0.008f,0.22f),new Color(.66f,.58f,.47f),parent,false); // p48 close-tone band
    Box("LaneDrain",new Vector3(0,0.144f,0),new Vector3(0.5f,0.008f,62f),HMetal,parent,false);
    // p40: break the giant pale slab -- slab joints every 3.1m, worn
    // centre runner, dusty patches (flush skins, existing palette)
