@@ -279,7 +279,7 @@ namespace OjolEgypt.UI {
     // status card (inner rows keep their offsets; widths follow card)
     float sw=portrait?152f:168f; // p26 wider status card
     Place(statusCard.GetComponent<RectTransform>(),new Vector2(0f,1f),
-          new Vector2(14f+sw/2f,-66f),new Vector2(sw,98f)); // p43 lower, p42 clipped top
+          new Vector2(22f+sw/2f,-76f),new Vector2(sw,98f)); // p44 22px side/27px top margin, p43 still kissed edges in shot
     if(clockText) clockText.rectTransform.sizeDelta=new Vector2(sw-16f,22f);
     if(ratingText) ratingText.rectTransform.sizeDelta=new Vector2(sw-16f,20f);
     Slider[] bars={fuelBar,staminaBar,bikeBar};
@@ -293,7 +293,7 @@ namespace OjolEgypt.UI {
     // (phase17): card shrinks to one line, stack below rises with it.
     float jw=portrait?W-28f:Mathf.Clamp(W-700f,340f,460f); // p30 wider objective, still clear
     float jh=questShown?(portrait?60f:54f):38f;
-    float jobTop=portrait?120f:20f; // p43 clear of top edge // top edge stays put, card grows down
+    float jobTop=portrait?128f:30f; // p44 clear of top edge + notch // top edge stays put, card grows down
     Place(jobCard.GetComponent<RectTransform>(),new Vector2(.5f,1f),
           new Vector2(0f,-(jobTop+jh/2f)),new Vector2(jw,jh));
     if(jobText){ jobText.rectTransform.sizeDelta=new Vector2(jw-40f,26f);
@@ -319,11 +319,11 @@ namespace OjolEgypt.UI {
     // money + phone (phone button is Bootstrap's; find it incl. inactive)
     float mw=portrait?140f:148f;
     Place(moneyPill.GetComponent<RectTransform>(),new Vector2(1f,1f),
-          new Vector2(-(14f+mw/2f),-36f),new Vector2(mw,36f)); // p43 money clear of edge
+          new Vector2(-(22f+mw/2f),-44f),new Vector2(mw,36f)); // p44 money inset from corner
     if(moneyText) moneyText.rectTransform.sizeDelta=new Vector2(mw-16f,32f);
     var phoneBtn=FindDeep(root,"PhoneBtn");
     if(phoneBtn){ Place(phoneBtn.GetComponent<RectTransform>(),
-        new Vector2(1f,1f),new Vector2(-(14f+mw/2f),-80f), // p43 follows money
+        new Vector2(1f,1f),new Vector2(-(22f+mw/2f),-92f), // p44 follows money, gap below
         new Vector2(mw,40f));
       var pimg=phoneBtn.GetComponent<Image>();
       if(pimg){ Color c=pimg.color; c.a=0.80f; pimg.color=c; }
@@ -335,7 +335,7 @@ namespace OjolEgypt.UI {
     var toggle=FindDeep(root,"MenuToggleBtn");
     var drawer=FindDeep(root,"MenuDrawer");
     if(toggle){ Place(toggle.GetComponent<RectTransform>(),new Vector2(0f,1f),
-        portrait?new Vector2(62f,-358f):new Vector2(186f,-154f), // p27 clear of minimap
+        portrait?new Vector2(70f,-372f):new Vector2(196f,-168f), // p44 clear of minimap + edge
         portrait?new Vector2(88f,44f):new Vector2(72f,40f));
       var timg=toggle.GetComponent<Image>();
       if(timg){ Color c=timg.color; c.a=0.50f; timg.color=c; }
@@ -354,7 +354,7 @@ namespace OjolEgypt.UI {
     // Bootstrap 336 height and the parked rows hung below it).
     externPlaced=toggle&&drawer;
     if(drawer) Place(drawer.GetComponent<RectTransform>(),new Vector2(0f,1f),
-        portrait?new Vector2(124f,-608f):new Vector2(124f,-458f), // p27 below minimap
+        portrait?new Vector2(132f,-622f):new Vector2(132f,-472f), // p44 below minimap, inset
         new Vector2(220f,448f));
     // toast / camera pill / speed: stacked clear of the mount row and
     // the bigger touch cluster (phase20)
@@ -365,15 +365,15 @@ namespace OjolEgypt.UI {
     //  camera pill overlapped)
     if(toastPanel){ float tw=Mathf.Min(540f,W-24f);
       Place(toastPanel.GetComponent<RectTransform>(),new Vector2(.5f,0f),
-            new Vector2(0f,portrait?368f:122f),new Vector2(tw,48f));
+            new Vector2(0f,portrait?380f:136f),new Vector2(tw,48f)); // p44 above mount row
       if(toastLabel) toastLabel.rectTransform.sizeDelta=new Vector2(tw-24f,42f); }
     if(camPill) Place(camPill.GetComponent<RectTransform>(),
         new Vector2(.5f,0f),
-        new Vector2(0f,portrait?300f:76f),
+        new Vector2(0f,portrait?312f:90f), // p44 clear of mount pill
         new Vector2(200f,32f));
     if(speedPill) Place(speedPill.GetComponent<RectTransform>(),
         new Vector2(1f,0f),
-        portrait?new Vector2(-178f,182f):new Vector2(-216f,182f),
+        portrait?new Vector2(-186f,198f):new Vector2(-232f,198f), // p44 over secondary row
         portrait?new Vector2(112f,34f):new Vector2(136f,34f));
     if(speedText) speedText.rectTransform.sizeDelta=
       new Vector2((portrait?112f:136f)-16f,30f);

@@ -71,8 +71,8 @@ namespace OjolEgypt.UI {
    // portrait:  x14..110, top234..330 (12px under the guide pill
    //   ending at 222; menu pill below at top336..380)
    // 14px margin + safe insets: fully on-screen, never edge-cropped.
-   frame.anchoredPosition=new Vector2(62f+safe.x,
-     (port?-282f:-182f)-safe.w);
+   frame.anchoredPosition=new Vector2(70f+safe.x, // p44 22px margin
+     (port?-296f:-196f)-safe.w);
    frame.sizeDelta=new Vector2(mapPixels,mapPixels);
   }
   void Update(){

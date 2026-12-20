@@ -497,7 +497,7 @@ namespace OjolEgypt.AI {
        new Vector3(0.02f,0.04f,0.18f)); }
   }
   public static void AddCloseUpDetail(GameObject v,VehicleKind kind){
-   if(v.transform.Find("P43Trim")) return; // once per vehicle
+   if(v.transform.Find("P44Trim")) return; // once per vehicle
    if(v.transform.Find("P19Trim")||v.transform.Find("P27Trim")){
     // p40 upgrade path: pooled/scene vehicles already carry P19-P39;
     // add only the new trim instead of duplicating every batch
@@ -554,7 +554,17 @@ namespace OjolEgypt.AI {
        new Vector3(0.018f,0.035f,hl*1.15f)); } // window sill chrome
     up43.Add(drk,PrimitiveType.Cube,new Vector3(0f,mx.y+0.05f,-hl*0.55f),
       new Vector3(0.05f,0.12f,0.28f)); // antenna fin
-    up43.Flush(r40,"P43Trim"); return; }
+    if(!v.transform.Find("P43Trim")) up43.Flush(r40,"P43Trim");
+    // p44: chrome exhaust tip, rear wiper, side rub strip
+    var up44=new DetailBatch();
+    up44.Add(chr,PrimitiveType.Cylinder,new Vector3(bh*0.55f,mn.y+0.22f,mn.z-0.05f),
+      new Vector3(0.11f,0.07f,0.11f),new Vector3(90f,0f,0f)); // exhaust tip
+    up44.Add(drk,PrimitiveType.Cube,new Vector3(bh*0.22f,mn.y+(big?1.62f:1.18f),mn.z+0.28f),
+      new Vector3(0.46f,0.025f,0.03f),new Vector3(0f,0f,-16f)); // rear wiper
+    foreach(float sx in new[]{ -1f,1f })
+     up44.Add(drk,PrimitiveType.Cube,new Vector3(sx*(bh+0.008f),mn.y+(big?0.92f:0.72f),0f),
+       new Vector3(0.018f,0.055f,hl*1.30f)); // side rub strip
+    up44.Flush(r40,"P44Trim"); return; }
    var rng=new System.Random(v.GetInstanceID()*31+(int)kind);
    Transform root=v.transform;
    Vector3 min=new Vector3(1e9f,1e9f,1e9f),max=-min;
@@ -1233,6 +1243,17 @@ namespace OjolEgypt.AI {
     b43.Add(trim27,PrimitiveType.Cube,new Vector3(0f,top+0.05f,-halfL*0.55f),
       new Vector3(0.05f,0.12f,0.28f));
     b43.Flush(root,"P43Trim"); }
+   if(!root.Find("P44Trim")){
+    // p44: chrome exhaust tip, rear wiper, side rub strip
+    var b44=new DetailBatch();
+    b44.Add(chrome,PrimitiveType.Cylinder,new Vector3(bodyHalf*0.55f,ground+0.22f,min.z-0.05f),
+      new Vector3(0.11f,0.07f,0.11f),new Vector3(90f,0f,0f));
+    b44.Add(trim27,PrimitiveType.Cube,new Vector3(bodyHalf*0.22f,ground+(big27?1.62f:1.18f),min.z+0.28f),
+      new Vector3(0.46f,0.025f,0.03f),new Vector3(0f,0f,-16f));
+    foreach(float sx in new[]{ -1f,1f })
+     b44.Add(trim27,PrimitiveType.Cube,new Vector3(sx*(bodyHalf+0.008f),ground+(big27?0.92f:0.72f),0f),
+       new Vector3(0.018f,0.055f,halfL*1.30f));
+    b44.Flush(root,"P44Trim"); }
    }
   }
   // ---- primitive fallback (phase 20) --------------------------------------

@@ -1237,14 +1237,40 @@ namespace OjolEgypt.City {
     dia.transform.localRotation=Quaternion.Euler(0f,45f,0f); }
    for(int s=0;s<6;s++) Box("PavingBand",new Vector3(-32.5f+s*13f,0.21f,-8f),
        new Vector3(0.35f,0.03f,16f),StoneD,parent,false);
+   // p44 foreground grout: p43 paving read as empty brown slabs in the
+   // lower half of the shot -- fine dark joints both ways + worn patches
+   // + fallen leaves give the near ground scale and wear.
+   var grout=new Color(.24f,.21f,.17f);
+   for(int gz=0;gz<9;gz++) Box("PavingGrout",new Vector3(0,0.195f,-16f+gz*2f),
+       new Vector3(78f,0.02f,0.07f),grout,parent,false);
+   for(int gx2=0;gx2<25;gx2++) Box("PavingGrout",new Vector3(-39f+gx2*3.25f,0.195f,-8f),
+       new Vector3(0.07f,0.02f,16f),grout,parent,false);
+   for(int wp=0;wp<14;wp++) Box("PavingWear",new Vector3(-36f+wp*5.4f+(float)(rng.NextDouble()-.5)*2f,
+       0.19f,-13.5f+(float)rng.NextDouble()*11f),
+       new Vector3(1.1f+(float)rng.NextDouble()*1.4f,0.015f,0.8f+(float)rng.NextDouble()),
+       wp%2==0?new Color(.40f,.36f,.29f):new Color(.32f,.29f,.23f),parent,false);
+   for(int lf=0;lf<26;lf++){ var leaf=Box("FallenLeaf",new Vector3(-37f+(float)rng.NextDouble()*74f,
+       0.215f,-14.5f+(float)rng.NextDouble()*12f),new Vector3(0.22f,0.015f,0.15f),
+       lf%3==0?new Color(.55f,.42f,.20f):lf%3==1?new Color(.35f,.45f,.22f):new Color(.62f,.50f,.28f),parent,false);
+    leaf.transform.localRotation=Quaternion.Euler(0f,(float)rng.NextDouble()*180f,0f); }
    for(int g=0;g<4;g++){ float gx=-29.25f+g*19.5f; // grass + flower beds
     Box("GrassBed",new Vector3(gx,0.26f,-14.6f),new Vector3(15f,0.22f,2.4f),new Color(.23f,.36f,.21f),parent,false); // p43 muted grass, p42 neon foreground
+    // p44 mow stripes + soil border both sides: flat green strip with two
+    // cut-off blobs filled the p43 foreground
+    for(int ms=0;ms<10;ms++) Box("GrassStripe",new Vector3(gx-6.75f+ms*1.5f,0.375f,-14.6f),
+        new Vector3(1.5f,0.015f,2.3f),ms%2==0?new Color(.26f,.40f,.23f):new Color(.21f,.33f,.19f),parent,false);
     Box("GrassEdge",new Vector3(gx,0.30f,-13.32f),new Vector3(15f,0.30f,0.22f),StoneD,parent,false); // p38 stone edging
-    for(int sh=0;sh<5;sh++) Sph("GrassShrub",new Vector3(gx-6f+sh*3f,0.62f,-14.6f),
-        new Vector3(0.9f,0.5f,0.8f),sh%2==0?Field:FieldD,parent); // p39 smaller shrubs
-    for(int fl=0;fl<9;fl++) Sph("Flower",new Vector3(gx-6.5f+fl*1.6f,0.48f,
-        -14.6f+(fl%2==0?-0.6f:0.6f)),Vector3.one*0.11f,
-        fl%3==0?new Color(.80f,.34f,.38f):fl%3==1?new Color(.85f,.62f,.25f):Canvas,parent); } // p41 flower dots, not gold balls
+    Box("GrassEdge",new Vector3(gx,0.30f,-15.88f),new Vector3(15f,0.30f,0.22f),StoneD,parent,false); // p44 road-side edging
+    for(int st2=0;st2<3;st2++) Cyl("SteppingStone",new Vector3(gx-4f+st2*4f,0.40f,-14.6f),
+        0.85f,0.05f,new Color(.48f,.44f,.38f),parent); // p44 crossing stones
+    for(int sh=0;sh<5;sh++){ float shx=gx-6f+sh*3f;
+     Sph("GrassShrub",new Vector3(shx,0.60f,-14.6f),new Vector3(0.85f,0.48f,0.75f),sh%2==0?Field:FieldD,parent);
+     Sph("GrassShrub",new Vector3(shx+0.38f,0.52f,-14.35f),new Vector3(0.55f,0.36f,0.5f),sh%2==0?FieldD:Field,parent);
+     Sph("GrassShrub",new Vector3(shx-0.36f,0.50f,-14.85f),new Vector3(0.5f,0.34f,0.46f),Field,parent); } // p44 clustered shrubs
+    for(int fl=0;fl<9;fl++){ float flx=gx-6.5f+fl*1.6f, flz=-14.6f+(fl%2==0?-0.6f:0.6f);
+     Box("FlowerStem",new Vector3(flx,0.44f,flz),new Vector3(0.035f,0.16f,0.035f),FieldD,parent,false);
+     for(int fp=0;fp<3;fp++) Sph("Flower",new Vector3(flx+(fp-1)*0.09f,0.54f+(fp==1?0.04f:0f),flz+(fp%2)*0.07f),
+        Vector3.one*0.09f,fl%3==0?new Color(.80f,.34f,.38f):fl%3==1?new Color(.85f,.62f,.25f):Canvas,parent); } } // p44 flower clusters on stems, not floating balls
    foreach(float px2 in new[]{-19.5f,19.5f}){ // shade pergola over benches
     foreach(float ox in new[]{-2.6f,2.6f}) foreach(float oz in new[]{-1.6f,1.6f})
      Box("PergolaPost",new Vector3(px2+ox,1.5f,-5.5f+oz),new Vector3(0.22f,3f,0.22f),WoodD,parent,false);

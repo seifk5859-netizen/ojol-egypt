@@ -164,52 +164,52 @@ namespace OjolEgypt.Systems {
       // ONE wide secondary pair (رجوع/فرامل يد, readable 17px) above,
       // wheelie/stoppie as small circles stacked on the right edge
       // clear of the pedals; speed pill (HUD) sits above the pair.
-      Place("GasBtn",br,new Vector2(-76,58),new Vector2(132,100));
-      Place("BrakeBtn",br,new Vector2(-216,58),new Vector2(132,100));
-      Place("JumpBtn",br,new Vector2(-76,58),new Vector2(132,100));
-      Place("RunBtn",br,new Vector2(-216,58),new Vector2(132,100));
-      Place("ReverseBtn",br,new Vector2(-76,132),new Vector2(132,44));
-      Place("HandbrakeBtn",br,new Vector2(-216,132),new Vector2(132,44));
-      Place("WheelieBtn",br,new Vector2(-38,196),new Vector2(56,56));
-      Place("StoppieBtn",br,new Vector2(-102,196),new Vector2(56,56));
-      Place("InteractBtn",br,new Vector2(-146,132),new Vector2(272,44));
+      Place("GasBtn",br,new Vector2(-86,68),new Vector2(132,100)); // p44 20px corner margin, p43 pedals clipped
+      Place("BrakeBtn",br,new Vector2(-228,68),new Vector2(132,100));
+      Place("JumpBtn",br,new Vector2(-86,68),new Vector2(132,100));
+      Place("RunBtn",br,new Vector2(-228,68),new Vector2(132,100));
+      Place("ReverseBtn",br,new Vector2(-86,144),new Vector2(132,44));
+      Place("HandbrakeBtn",br,new Vector2(-228,144),new Vector2(132,44));
+      Place("WheelieBtn",br,new Vector2(-48,210),new Vector2(56,56));
+      Place("StoppieBtn",br,new Vector2(-114,210),new Vector2(56,56));
+      Place("InteractBtn",br,new Vector2(-157,144),new Vector2(272,44));
       // left thumb
       if(joyRt){ joyRt.anchorMin=joyRt.anchorMax=bl;
-        joyRt.anchoredPosition=SafePos(bl,new Vector2(76,76));
+        joyRt.anchoredPosition=SafePos(bl,new Vector2(86,86)); // p44 inset
         joyRt.sizeDelta=new Vector2(128,128); }
       if(joy) joy.radius=42f;
-      Place("SteerLeftBtn",bl,new Vector2(58,68),new Vector2(88,88));
-      Place("SteerRightBtn",bl,new Vector2(154,68),new Vector2(88,88));
+      Place("SteerLeftBtn",bl,new Vector2(66,76),new Vector2(88,88));
+      Place("SteerRightBtn",bl,new Vector2(162,76),new Vector2(88,88));
       // mount alone bottom-centre (scheme toggle lives in the menu),
       // clear of joystick (ends x140) and brake (starts ~x960)
-      Place("MountBtn",bc,new Vector2(0,32),new Vector2(136,44)); // top54
+      Place("MountBtn",bc,new Vector2(0,44),new Vector2(136,44)); // p44 bottom margin 22, was clipped
       // camera/horn under the phone button (lights is in the menu)
       // phase24: camera/horn round icon buttons under طلبات
-      Place("CameraBtn",tr,new Vector2(-40,-122),new Vector2(56,56));
-      Place("HornBtn",tr,new Vector2(-106,-122),new Vector2(56,56));
+      Place("CameraBtn",tr,new Vector2(-50,-148),new Vector2(56,56)); // p44 gap under phone pill, p43 circles tucked under it
+      Place("HornBtn",tr,new Vector2(-118,-148),new Vector2(56,56));
     } else {
       // portrait: narrower pedals, secondary row matches their span,
       // mount alone above the joystick, camera/horn right under the
       // guidance pill (HUD portrait stack)
       // pedals 10..114, secondary 120..162, HUD speed pill 173..207
-      Place("GasBtn",br,new Vector2(-62,56),new Vector2(108,96));
-      Place("BrakeBtn",br,new Vector2(-178,56),new Vector2(108,96));
-      Place("JumpBtn",br,new Vector2(-62,56),new Vector2(108,96));
-      Place("RunBtn",br,new Vector2(-178,56),new Vector2(108,96));
-      Place("ReverseBtn",br,new Vector2(-62,128),new Vector2(108,44));
-      Place("HandbrakeBtn",br,new Vector2(-178,128),new Vector2(108,44));
-      Place("WheelieBtn",br,new Vector2(-36,186),new Vector2(52,52));
-      Place("StoppieBtn",br,new Vector2(-96,186),new Vector2(52,52));
-      Place("InteractBtn",br,new Vector2(-120,128),new Vector2(224,44));
+      Place("GasBtn",br,new Vector2(-72,66),new Vector2(108,96)); // p44 inset
+      Place("BrakeBtn",br,new Vector2(-188,66),new Vector2(108,96));
+      Place("JumpBtn",br,new Vector2(-72,66),new Vector2(108,96));
+      Place("RunBtn",br,new Vector2(-188,66),new Vector2(108,96));
+      Place("ReverseBtn",br,new Vector2(-72,140),new Vector2(108,44));
+      Place("HandbrakeBtn",br,new Vector2(-188,140),new Vector2(108,44));
+      Place("WheelieBtn",br,new Vector2(-46,200),new Vector2(52,52));
+      Place("StoppieBtn",br,new Vector2(-108,200),new Vector2(52,52));
+      Place("InteractBtn",br,new Vector2(-130,140),new Vector2(224,44));
       if(joyRt){ joyRt.anchorMin=joyRt.anchorMax=bl;
-        joyRt.anchoredPosition=SafePos(bl,new Vector2(70,72));
+        joyRt.anchoredPosition=SafePos(bl,new Vector2(80,82)); // p44 inset
         joyRt.sizeDelta=new Vector2(120,120); }
       if(joy) joy.radius=40f;
       Place("SteerLeftBtn",bl,new Vector2(54,66),new Vector2(84,84));
       Place("SteerRightBtn",bl,new Vector2(146,66),new Vector2(84,84));
-      Place("MountBtn",bl,new Vector2(124,196),new Vector2(200,46));
-      Place("CameraBtn",tr,new Vector2(-40,-274),new Vector2(56,56));
-      Place("HornBtn",tr,new Vector2(-106,-274),new Vector2(56,56));
+      Place("MountBtn",bl,new Vector2(132,208),new Vector2(200,46));
+      Place("CameraBtn",tr,new Vector2(-50,-292),new Vector2(56,56));
+      Place("HornBtn",tr,new Vector2(-118,-292),new Vector2(56,56));
     }
   }
 
