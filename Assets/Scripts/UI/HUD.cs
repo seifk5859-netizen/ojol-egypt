@@ -77,9 +77,9 @@ namespace OjolEgypt.UI {
   Job reviewJob; Button[] replyBtns; // phase 12 rating dialogue
   Image fuelFill, staminaFill, bikeFill, guideBg;
 
-  static readonly Color Panel=new Color(0.04f,0.07f,0.12f,0.42f); // p27 readable over sky
-  static readonly Color JobPanel=new Color(0.03f,0.09f,0.06f,0.58f); // p27 quest line reads
-  static readonly Color SurgePanel=new Color(0.16f,0.10f,0.03f,0.68f);
+  static readonly Color Panel=new Color(0.04f,0.07f,0.12f,0.80f); // p50 opaque: p49 money pill ghosted over facade
+  static readonly Color JobPanel=new Color(0.03f,0.09f,0.06f,0.84f); // p50 objective card solid over bright street
+  static readonly Color SurgePanel=new Color(0.16f,0.10f,0.03f,0.85f); // p50
   static readonly Color PickupCol=new Color(1f,.75f,.2f);
   static readonly Color DropCol=new Color(.45f,1f,.55f);
 
@@ -501,8 +501,8 @@ namespace OjolEgypt.UI {
         bool pickup=JobSystem.IsPickupStage(js0.Active);
         guideArrow.color=pickup?PickupCol:DropCol;
         if(guideBg) guideBg.color=pickup
-          ?new Color(0.16f,0.11f,0.03f,0.62f)   // amber tint = pickup
-          :new Color(0.03f,0.14f,0.06f,0.62f);  // green tint = dropoff
+          ?new Color(0.16f,0.11f,0.03f,0.85f)   // p50 amber tint = pickup, solid
+          :new Color(0.03f,0.14f,0.06f,0.85f);  // p50 green tint = dropoff, solid
         // pulse when close so "you are here" reads without the number
         float sc=rel.magnitude<60f?1f+0.18f*Mathf.Sin(Time.time*6f):1f;
         guideArrow.rectTransform.localScale=new Vector3(sc,sc,1f); } }

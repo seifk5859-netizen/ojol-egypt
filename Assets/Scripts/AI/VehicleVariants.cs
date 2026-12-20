@@ -1374,6 +1374,24 @@ namespace OjolEgypt.AI {
     b49.Add(chrome,PrimitiveType.Cylinder,new Vector3(bodyHalf*0.62f,ground+0.20f,min.z-0.035f),
       new Vector3(0.11f,0.07f,0.11f),new Vector3(90f,0f,0f)); // exhaust tip
     b49.Flush(root,"P49Trim"); }
+   if(!root.Find("P50Trim")){
+    // p50: B/C-pillar blackout, front indicator strip, rear bumper
+    // step pad, roof-rail feet -- glasshouse reads as one band
+    var b50=new DetailBatch();
+    var amb50=DetailMat(new Color(.88f,.50f,.10f),0.55f);
+    if(kind!=VehicleKind.TukTuk) foreach(float sx in new[]{ -1f,1f }){
+     b50.Add(trim27,PrimitiveType.Cube,new Vector3(sx*(bodyHalf*0.96f),ground+(big27?1.66f:1.22f),-halfL*0.02f),
+       new Vector3(0.03f,big27?0.66f:0.52f,0.055f)); // B-pillar
+     b50.Add(trim27,PrimitiveType.Cube,new Vector3(sx*(bodyHalf*0.94f),ground+(big27?1.64f:1.20f),-halfL*0.42f),
+       new Vector3(0.03f,big27?0.62f:0.50f,0.07f),new Vector3(big27?-4f:-20f,0f,0f)); // C-pillar
+     b50.Add(amb50,PrimitiveType.Cube,new Vector3(sx*bodyHalf*0.72f,ground+(big27?0.78f:0.66f),max.z+0.012f),
+       new Vector3(0.30f,0.07f,0.02f)); // front indicator
+     foreach(float rz in new[]{halfL*0.38f,-halfL*0.38f})
+      b50.Add(trim27,PrimitiveType.Cube,new Vector3(sx*bodyHalf*0.78f,top+0.015f,rz),
+        new Vector3(0.07f,0.05f,0.16f)); } // roof-rail feet
+    b50.Add(trim27,PrimitiveType.Cube,new Vector3(0f,ground+0.50f,min.z-0.014f),
+      new Vector3(bodyHalf*1.05f,0.05f,0.025f)); // rear bumper step pad
+    b50.Flush(root,"P50Trim"); }
    }
   }
   // ---- primitive fallback (phase 20) --------------------------------------

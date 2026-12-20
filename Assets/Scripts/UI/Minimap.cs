@@ -44,12 +44,19 @@ namespace OjolEgypt.UI {
        lrt.anchorMin=lrt.anchorMax=new Vector2(.5f,.5f);
        lrt.pivot=new Vector2(.5f,.5f);
        var limg=line.AddComponent<Image>();
-       limg.color=new Color(.96f,.90f,.72f,i%5==2?0.95f:0.78f); // p30 roads actually readable
+       limg.color=new Color(.92f,.86f,.68f,i%5==2?0.82f:0.60f); // p50 roads calmer, p49 pale grid swamped map
        limg.raycastTarget=false;
        roadLines[i]=lrt; } }
    var arrowText=playerArrow.GetComponent<Text>();
-   if(arrowText){ arrowText.fontSize=20;
-     arrowText.color=new Color(1f,.72f,.18f,.98f); } // p47 amber arrow readable on pale roads
+   if(arrowText){ arrowText.fontSize=22;
+     arrowText.color=new Color(1f,.72f,.18f,.98f); // p47 amber arrow readable on pale roads
+     if(!arrowText.GetComponent<Outline>()){
+       var ao=arrowText.gameObject.AddComponent<Outline>();
+       ao.effectColor=new Color(0f,0f,0f,.9f); ao.effectDistance=new Vector2(2f,-2f); } }
+   // p50: roads are created after arrow/marker/north, so they buried
+   // the player arrow (p49 hud crop: grid with no arrow). Front them.
+   if(jobMarker) jobMarker.SetAsLastSibling();
+   if(playerArrow) playerArrow.SetAsLastSibling();
    playerArrow.sizeDelta=new Vector2(30f,30f);
    if(jobMarker){ jobMarker.sizeDelta=new Vector2(26f,26f);
      markerText=jobMarker.GetComponent<Text>();
@@ -90,10 +97,10 @@ namespace OjolEgypt.UI {
         float oz=rz*pxPerM+(i-2)*step;
         var v=roadLines[i]; var h=roadLines[i+5];
         if(v){ v.anchoredPosition=new Vector2(ox,0f);
-               v.sizeDelta=new Vector2(9f,mapPixels); // p49 roads wider, p48 hairlines
+               v.sizeDelta=new Vector2(6.5f,mapPixels); // p50 roads slimmer, arrow reads over them
                v.gameObject.SetActive(Mathf.Abs(ox)<mapPixels/2f); }
         if(h){ h.anchoredPosition=new Vector2(0f,oz);
-               h.sizeDelta=new Vector2(mapPixels,9f);
+               h.sizeDelta=new Vector2(mapPixels,6.5f); // p50
                h.gameObject.SetActive(Mathf.Abs(oz)<mapPixels/2f); } } }
     var job=JobSystem.I?.Active;
     if(jobMarker){

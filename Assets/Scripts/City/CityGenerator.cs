@@ -784,7 +784,7 @@ namespace OjolEgypt.City {
         new Color(.52f,.46f,.37f),parent,false);
    for(int i=0;i<8;i++) Box("LaneBand",new Vector3(0,0.144f,-28f+i*8f),
        new Vector3(13.5f,0.008f,0.22f),new Color(.585f,.51f,.415f),parent,false); // p49 band into lane tone, p48 pale stripe
-   Box("LaneDrain",new Vector3(0,0.144f,0),new Vector3(0.5f,0.008f,62f),HMetal,parent,false);
+   Box("LaneDrain",new Vector3(0,0.144f,0),new Vector3(0.34f,0.008f,62f),new Color(.38f,.34f,.30f),parent,false); // p50 warm drain, p49 navy stripe across market lane
    // p40: break the giant pale slab -- slab joints every 3.1m, worn
    // centre runner, dusty patches (flush skins, existing palette)
    for(int j=0;j<20;j++) Box("LaneJoint",new Vector3(0,0.146f,-29.5f+j*3.1f),
