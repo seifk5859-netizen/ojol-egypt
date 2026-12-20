@@ -2775,9 +2775,9 @@ namespace OjolEgypt.City {
       WB(0.035f,3.42f,tc,5.5f,0.11f,0.07f,HStoneD);
       WB(0.028f,3.31f,tc,5.5f,0.045f,0.055f,HStone);
       WB(0.035f,5.62f,tc,5.5f,0.10f,0.07f,HStoneD);
-      Phase96AlleyDetails++; CityGenerator.Phase157Alley++; CityGenerator.Phase118Alley++; // p157 pilaster fix: p156 stone pilaster read as huge brown board foreground right; slimmer/flusher, same colours/geometry // p118 slimmer sills/planter/sign: p117 protruding beige ledges + oversized green frame
-      WB(0.07f,3.05f,tc-2.78f,0.17f,6.10f,0.11f,HStone); // p157b slimmer/lighter: first pass still brown board at frame edge
-      WB(0.10f,3.05f,tc-2.78f,0.07f,5.72f,0.05f,HStreak);
+      Phase96AlleyDetails++; CityGenerator.Phase157Alley++; CityGenerator.Phase118Alley++; CityGenerator.Phase166Alley++; // p166 pilaster fix: p165 pilaster still brown post filling alley foreground right; slimmer/flusher, same colours/geometry // p157 pilaster fix: p156 stone pilaster read as huge brown board foreground right; slimmer/flusher, same colours/geometry // p118 slimmer sills/planter/sign: p117 protruding beige ledges + oversized green frame
+      WB(0.055f,3.05f,tc-2.78f,0.12f,6.10f,0.08f,HStone); // p157b slimmer/lighter: first pass still brown board at frame edge
+      WB(0.075f,3.05f,tc-2.78f,0.05f,5.72f,0.04f,HStreak);
       float winT=tc+((seg+(side>0f?1:0))%2==0?1.55f:-0.35f);
       WB(0.09f,2.02f,winT,1.18f,1.42f,0.18f,HStone);
       WB(0.15f,2.02f,winT,0.88f,1.14f,0.10f,seg%6==0?HLit:HGlass); // p96 fewer lit panes: daytime yellow shutters read wrong

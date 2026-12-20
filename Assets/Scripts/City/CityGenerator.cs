@@ -126,6 +126,7 @@ namespace OjolEgypt.City {
  public static int Phase163Alley,Phase163Market,Phase163Corniche;
  public static int Phase164Alley,Phase164Market,Phase164Corniche;
  public static int Phase165Alley,Phase165Market,Phase165Corniche;
+ public static int Phase166Alley,Phase166Market,Phase166Corniche;
   static readonly Dictionary<Color,Material> Mats=new Dictionary<Color,Material>();
   static Material Mat(Color c){ if(!Mats.TryGetValue(c,out var m)){
     m=new Material(Shader.Find("Universal Render Pipeline/Lit")??Shader.Find("Standard")); m.color=c;
@@ -656,6 +657,7 @@ namespace OjolEgypt.City {
   Phase163Alley=0;Phase163Market=0;Phase163Corniche=0;
   Phase164Alley=0;Phase164Market=0;Phase164Corniche=0;
   Phase165Alley=0;Phase165Market=0;Phase165Corniche=0;
+  Phase166Alley=0;Phase166Market=0;Phase166Corniche=0;
    var rng=new System.Random(seed);
    float pitch=blockSize+roadWidth, totalX=blocksX*pitch, totalZ=blocksZ*pitch;
    roadsRoot=new GameObject("Roads").transform; roadsRoot.SetParent(transform,false);
@@ -1236,11 +1238,11 @@ namespace OjolEgypt.City {
      // p141 market tea corner: p140 lane edges between handcart/mat
      // stalls were still bare paving. Two plastic chairs + round tea
      // table with pot/glasses, lane channel clear, palette colours only.
-     if(s%3==1){ Phase141Market++;
+     if(s%3==1){ Phase141Market++; Phase166Market++; // p166 tea-table fix: p165 white disc on hairline pole read as floating UFO foreground; smaller thicker top, stouter leg, smaller foot, same colours/geometry
       float txx=side-Mathf.Sign(side)*4.35f, txz=z-2.35f;
-      Cyl("TeaTableTop",new Vector3(txx,0.72f,txz),0.78f,0.05f,Canvas,parent);
-      Cyl("TeaTableLeg",new Vector3(txx,0.38f,txz),0.09f,0.36f,HMetal,parent);
-      Cyl("TeaTableFoot",new Vector3(txx,0.18f,txz),0.42f,0.04f,HMetal,parent);
+      Cyl("TeaTableTop",new Vector3(txx,0.72f,txz),0.64f,0.06f,Canvas,parent);
+      Cyl("TeaTableLeg",new Vector3(txx,0.40f,txz),0.14f,0.32f,HMetal,parent);
+      Cyl("TeaTableFoot",new Vector3(txx,0.18f,txz),0.34f,0.04f,HMetal,parent);
       Sph("TeaPot",new Vector3(txx,0.86f,txz),new Vector3(0.24f,0.20f,0.24f),HMetalL,parent);
       Beam("TeaSpout",new Vector3(txx+0.10f,0.88f,txz),new Vector3(txx+0.30f,0.98f,txz),0.035f,HMetalL,parent);
       foreach(float ga in new[]{-0.24f,0.24f})
@@ -1950,18 +1952,18 @@ namespace OjolEgypt.City {
       Sph("GrassMound",new Vector3(mdx+0.18f,0.30f,mdz+0.11f),
           new Vector3(0.30f,0.40f,0.27f),md%2==0?Field:FieldD,parent);
       foreach(float spk in new[]{-0.18f,0.02f,0.20f}){
-       var spike=Sph("GrassSpike",new Vector3(mdx+spk,0.43f,mdz+(spk>0f?0.07f:-0.05f)),
-           new Vector3(0.05f,0.13f,0.05f),FieldD,parent); // p148 shorter: p147 spikes read cactus
+       var spike=Sph("GrassSpike",new Vector3(mdx+spk,0.40f,mdz+(spk>0f?0.07f:-0.05f)),
+           new Vector3(0.04f,0.09f,0.04f),FieldD,parent); // p166 shorter: p165 spikes still cactus nubs on foreground mounds
        spike.transform.localRotation=Quaternion.Euler(spk*40f,0f,spk*-55f); }
       Sph("GrassMound",new Vector3(mdx+0.01f,0.23f,mdz-0.22f),
           new Vector3(0.30f,0.24f,0.27f),new Color(.29f,.34f,.20f),parent);
       Sph("GrassMound",new Vector3(gx-5.85f+seg82*5.1f+md*1.1f,0.24f,-13.85f+(md%2==0?0.15f:-0.15f)),
           new Vector3(0.33f,0.26f,0.28f),md%2==0?Field:FieldD,parent);
-      Phase133Corniche++; // p133 leaf caps: p132 foreground mounds read as flat green discs
-      Sph("GrassMoundCap",new Vector3(mdx-0.09f,0.39f,mdz+0.02f),
-          new Vector3(0.21f,0.16f,0.20f),md%2==0?Field:FieldD,parent);
-      Sph("GrassMoundCap",new Vector3(mdx+0.14f,0.42f,mdz+0.12f),
-          new Vector3(0.18f,0.17f,0.17f),md%2==0?FieldD:Field,parent);
+      Phase133Corniche++; Phase166Corniche++; // p166 cap fix: p165 foreground mound caps still lily-pad discs; smaller lower caps, same colours/geometry. Was p133 leaf caps
+      Sph("GrassMoundCap",new Vector3(mdx-0.09f,0.36f,mdz+0.02f),
+          new Vector3(0.17f,0.12f,0.16f),md%2==0?Field:FieldD,parent);
+      Sph("GrassMoundCap",new Vector3(mdx+0.14f,0.39f,mdz+0.12f),
+          new Vector3(0.15f,0.13f,0.14f),md%2==0?FieldD:Field,parent);
       Phase157Corniche++; Phase134Corniche++; Phase135Corniche++; // p157 bloom fix: p156 mound flower heads still candy dots foreground; smaller lower Canvas heads (renderer budget), same geometry // p135 clustered low blooms: p134 tall thin stems read as lollipops in foreground bed
       foreach(float flo in new[]{-0.14f,0.10f}){
        Box("FlowerStem",new Vector3(mdx+flo,0.41f,mdz+0.04f),new Vector3(0.025f,0.05f,0.025f),FieldD,parent,false);
