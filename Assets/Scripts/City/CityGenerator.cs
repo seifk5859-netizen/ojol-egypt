@@ -94,6 +94,7 @@ namespace OjolEgypt.City {
  public static int Phase131Alley,Phase131Market,Phase131Corniche;
  public static int Phase132Alley,Phase132Market,Phase132Corniche;
  public static int Phase133Alley,Phase133Market,Phase133Corniche;
+ public static int Phase134Alley,Phase134Market,Phase134Corniche;
   static readonly Dictionary<Color,Material> Mats=new Dictionary<Color,Material>();
   static Material Mat(Color c){ if(!Mats.TryGetValue(c,out var m)){
     m=new Material(Shader.Find("Universal Render Pipeline/Lit")??Shader.Find("Standard")); m.color=c;
@@ -592,6 +593,7 @@ namespace OjolEgypt.City {
   Phase131Alley=0;Phase131Market=0;Phase131Corniche=0;
   Phase132Alley=0;Phase132Market=0;Phase132Corniche=0;
   Phase133Alley=0;Phase133Market=0;Phase133Corniche=0;
+  Phase134Alley=0;Phase134Market=0;Phase134Corniche=0;
    var rng=new System.Random(seed);
    float pitch=blockSize+roadWidth, totalX=blocksX*pitch, totalZ=blocksZ*pitch;
    roadsRoot=new GameObject("Roads").transform; roadsRoot.SetParent(transform,false);
@@ -1131,6 +1133,10 @@ namespace OjolEgypt.City {
       foreach(float rz in new[]{-1.52f,1.52f})
        Box("StallRim",new Vector3(fx-Mathf.Sign(side)*0.28f,ty2+0.10f,z+rz),
            new Vector3(0.55f,0.20f,0.06f),new Color(.48f,.34f,.20f),parent,false); }
+     Phase134Market++; // p134 crate dividers: p133 shelf produce sat in one long trough
+     foreach(float ty3 in new[]{0.85f,1.47f}) for(int dv=0;dv<5;dv++)
+      Box("StallDivider",new Vector3(fx-Mathf.Sign(side)*0.56f,ty3+0.12f,z-1.24f+dv*0.62f),
+          new Vector3(0.07f,0.24f,0.07f),HWoodD,parent,false);
      Box("ScalePost",new Vector3(fx-Mathf.Sign(side)*0.35f,2.05f,z+1.35f),
          new Vector3(0.05f,0.85f,0.05f),HMetal,parent,false);
      Box("ScaleBeam",new Vector3(fx-Mathf.Sign(side)*0.35f,2.46f,z+1.35f),
@@ -1756,8 +1762,11 @@ namespace OjolEgypt.City {
           new Vector3(0.26f,0.20f,0.24f),md%2==0?Field:FieldD,parent);
       Sph("GrassMoundCap",new Vector3(mdx+0.16f,0.50f,mdz+0.14f),
           new Vector3(0.22f,0.22f,0.20f),md%2==0?FieldD:Field,parent);
-      Sph("GrassMoundCap",new Vector3(mdx+0.02f,0.42f,mdz-0.20f),
-          new Vector3(0.20f,0.16f,0.18f),new Color(.29f,.34f,.20f),parent); } }
+      Phase134Corniche++; // p134 flower stems: p133 bed caps read as green discs
+      foreach(float flo in new[]{-0.14f,0.10f}){
+       Box("FlowerStem",new Vector3(mdx+flo,0.58f,mdz+0.04f),new Vector3(0.025f,0.22f,0.025f),FieldD,parent,false);
+       Sph("FlowerHead",new Vector3(mdx+flo,0.71f,mdz+0.04f),Vector3.one*0.09f,
+           flo<0?new Color(.85f,.35f,.30f):new Color(.95f,.80f,.25f),parent); } } }
     for(int seg82=0;seg82<3;seg82++) for(int ms=0;ms<4;ms++){
      var stripe=Box("GrassStripe",new Vector3(gx-6.35f+seg82*5.1f+ms*0.85f,0.208f,-13.85f+(ms%2==0?-0.18f:0.18f)),
         new Vector3(0.40f,0.010f,0.55f),ms%2==0?FieldD:new Color(.29f,.34f,.20f),parent,false); // p130 smaller/lower: p129 flat mats on bed top

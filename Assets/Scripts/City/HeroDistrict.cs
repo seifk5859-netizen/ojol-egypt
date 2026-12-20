@@ -2813,6 +2813,12 @@ namespace OjolEgypt.City {
        WB(0.13f,bpy,tc-2.52f,0.22f,0.09f,0.16f,HMetalL);
       WB(0.30f,0.28f,tc-2.52f,0.10f,0.34f,0.28f,HMetal); // shoe kicking out at base
       WB(0.20f,5.95f,tc-2.52f,0.20f,0.14f,0.14f,HMetalL); // hopper head
+      // p134 exposed-brick patch: p133 wall between window and segment
+      // edge was blank plaster. Staggered brick courses, flush, palette.
+      CityGenerator.Phase134Alley++;
+      for(int br=0;br<5;br++) for(int bc=0;bc<3;bc++)
+       WB(0.03f,1.70f+br*0.15f,tc+2.08f+bc*0.26f+(br%2)*0.11f,0.23f,0.12f,0.025f,
+          (br+bc)%2==0?HBrick:HBrickD);
       float upT=tc+((seg+(armZ?1:0))%2==0?-1.15f:1.25f);
       WB(0.09f,4.78f,upT,1.02f,1.22f,0.18f,HStone);
       WB(0.15f,4.78f,upT,0.76f,0.96f,0.10f,seg%8==1?HLit:HGlassL);
