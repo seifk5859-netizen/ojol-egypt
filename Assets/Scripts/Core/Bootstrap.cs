@@ -20,13 +20,18 @@ namespace OjolEgypt.Core {
     var fw=Part(visual,"FrontWheel",PrimitiveType.Cylinder,new Vector3(0,-0.25f,0.85f),new Vector3(0.64f,0.09f,0.64f),Color.black);
     var rw=Part(visual,"RearWheel",PrimitiveType.Cylinder,new Vector3(0,-0.25f,-0.85f),new Vector3(0.64f,0.09f,0.64f),Color.black);
     fw.transform.rotation=rw.transform.rotation=Quaternion.Euler(0,0,90f);
-    Part(visual,"Rider",PrimitiveType.Capsule,new Vector3(0,0.95f,-0.15f),new Vector3(0.55f,0.75f,0.55f),new Color(.15f,.35f,.8f));
-    Part(visual,"Helmet",PrimitiveType.Sphere,new Vector3(0,1.62f,-0.05f),Vector3.one*0.42f,new Color(.95f,.8f,.1f));
+    var primRider=Part(visual,"Rider",PrimitiveType.Capsule,new Vector3(0,0.95f,-0.15f),new Vector3(0.55f,0.75f,0.55f),new Color(.15f,.35f,.8f));
+    var primHelmet=Part(visual,"Helmet",PrimitiveType.Sphere,new Vector3(0,1.62f,-0.05f),Vector3.one*0.42f,new Color(.95f,.8f,.1f));
     if(bikeModel!=null) foreach(Transform t in visual.transform) if(t.gameObject!=bikeModel&&t.gameObject!=riderModel) t.gameObject.SetActive(false);
     var bike=bikeGo.AddComponent<MotorbikeController>(); bike.visual=visual.transform; bike.frontWheel=fw.transform; bike.rearWheel=rw.transform;
     // player + camera
     var playerGo=new GameObject("Player"); var cc=playerGo.AddComponent<CharacterController>(); cc.enabled=false;
     var pc=playerGo.AddComponent<PlayerController>(); pc.bike=bike; pc.cc=cc;
+    var footBody=new GameObject("FootBody"); footBody.transform.SetParent(playerGo.transform,false);
+    Part(footBody,"Body",PrimitiveType.Capsule,new Vector3(0,0.95f,0),new Vector3(0.52f,0.8f,0.52f),new Color(.15f,.35f,.8f));
+    Part(footBody,"Head",PrimitiveType.Sphere,new Vector3(0,1.78f,0),Vector3.one*0.4f,new Color(.85f,.65f,.5f));
+    Part(footBody,"Cap",PrimitiveType.Cylinder,new Vector3(0,1.95f,0),new Vector3(0.44f,0.12f,0.44f),new Color(.95f,.8f,.1f));
+    footBody.SetActive(false);
     var rig=new GameObject("CameraRig"); pc.cameraRig=rig.transform;
     var camGo=new GameObject("Main Camera"); camGo.tag="MainCamera"; camGo.transform.SetParent(rig.transform,false);
     camGo.transform.localPosition=new Vector3(0,1.2f,-7.5f); camGo.transform.localRotation=Quaternion.Euler(12f,0,0);
@@ -38,18 +43,33 @@ namespace OjolEgypt.Core {
     for(int i=0;i<(Application.isBatchMode?10:44);i++){
       var v=new GameObject("Traffic"+i); float lane=(i%8-4)*78f;
       v.transform.position=i%2==0?new Vector3(lane+3.2f,0.7f,Random.Range(-300f,300f)):new Vector3(Random.Range(-300f,300f),0.7f,lane-3.2f);
-      bool micro=i%5==0, tuk=i%7==0;
-      var tm=LoadModel(micro?"Microbus":tuk?"TukTuk":null,v.transform,new Vector3(0,-0.7f,0),Quaternion.Euler(-90f,0,0));
-      if(tm==null) Part(v,"Body",PrimitiveType.Cube,Vector3.zero,micro?new Vector3(2f,2.1f,4.6f):tuk?new Vector3(1.4f,1.6f,2.4f):new Vector3(1.8f,1.1f,4.2f),
-        micro?Color.white:tuk?new Color(.1f,.1f,.1f):new Color(Random.value,Random.value,Random.value));
-      if(tm==null) Part(v,"Cabin",PrimitiveType.Cube,new Vector3(0,0.75f,-0.2f),new Vector3(1.6f,0.8f,2f),new Color(.15f,.2f,.28f));
-      v.AddComponent<BoxCollider>().size=new Vector3(1.9f,1.8f,4.4f);
-      var ai=v.AddComponent<TrafficAI>(); ai.kind=micro?VehicleKind.Microbus:tuk?VehicleKind.TukTuk:VehicleKind.Car;
+      var kind=i%13==6?VehicleKind.Police:i%9==3?VehicleKind.Truck:i%5==0?VehicleKind.Microbus
+        :i%7==0?VehicleKind.TukTuk:i%4==1?VehicleKind.Taxi:VehicleKind.Car;
+      var tm=LoadModel(kind==VehicleKind.Microbus?"Microbus":kind==VehicleKind.TukTuk?"TukTuk":null,
+        v.transform,new Vector3(0,-0.7f,0),Quaternion.Euler(-90f,0,0));
+      if(tm==null) VehicleVariants.Build(v,kind); // taxi/truck/police/car primitives
+      v.AddComponent<BoxCollider>().size=VehicleVariants.ColliderSize(kind);
+      var ai=v.AddComponent<TrafficAI>(); ai.kind=kind;
     }
     for(int i=0;i<(Application.isBatchMode?16:80);i++){
       var p=new GameObject("Ped"+i); p.transform.position=new Vector3(Random.Range(-300f,300f),0.9f,Random.Range(-300f,300f));
-      Part(p,"Body",PrimitiveType.Capsule,Vector3.zero,new Vector3(0.5f,0.85f,0.5f),new Color(Random.value,Random.value,Random.value));
-      Part(p,"Head",PrimitiveType.Sphere,new Vector3(0,1.05f,0),Vector3.one*0.38f,new Color(.85f,.65f,.5f));
+      float hgt=Random.Range(0.82f,1.12f); p.transform.localScale=new Vector3(Random.Range(0.9f,1.1f),hgt,1f);
+      var pv=new GameObject("Visual"); pv.transform.SetParent(p.transform,false);
+      var skin=new[]{new Color(.9f,.7f,.55f),new Color(.8f,.6f,.45f),new Color(.65f,.45f,.32f)}[Random.Range(0,3)];
+      var shirt=new Color(Random.value,Random.value,Random.value);
+      bool galabeya=Random.value<0.3f, hijab=!galabeya&&Random.value<0.35f;
+      if(galabeya) Part(pv,"Body",PrimitiveType.Cylinder,new Vector3(0,-0.1f,0),new Vector3(0.62f,1.15f,0.62f),
+        new[]{Color.white,new Color(.85f,.82f,.75f),new Color(.45f,.5f,.55f)}[Random.Range(0,3)]);
+      else{ Part(pv,"Body",PrimitiveType.Capsule,new Vector3(0,0.28f,0),new Vector3(0.5f,0.55f,0.5f),shirt);
+        Part(pv,"Legs",PrimitiveType.Capsule,new Vector3(0,-0.45f,0),new Vector3(0.44f,0.5f,0.44f),
+          new Color(Random.value*0.6f,Random.value*0.6f,Random.value*0.7f)); }
+      Part(pv,"Head",PrimitiveType.Sphere,new Vector3(0,1.05f,0),Vector3.one*0.38f,skin);
+      if(hijab) Part(pv,"Hijab",PrimitiveType.Sphere,new Vector3(0,1.1f,-0.04f),new Vector3(0.46f,0.52f,0.46f),shirt);
+      else if(Random.value<0.4f) Part(pv,"Cap",PrimitiveType.Cylinder,new Vector3(0,1.24f,0),new Vector3(0.42f,0.1f,0.42f),
+        new Color(Random.value,Random.value,Random.value));
+      foreach(float side in new[]{-1f,1f}){ var arm=Part(pv,side<0?"ArmL":"ArmR",PrimitiveType.Capsule,
+        new Vector3(side*0.36f,0.25f,0),new Vector3(0.17f,0.42f,0.17f),galabeya?Color.white:shirt);
+        arm.transform.rotation=Quaternion.Euler(0,0,side*8f); }
       p.AddComponent<CapsuleCollider>().height=1.7f;
       p.AddComponent<PedestrianAI>().playerBike=bikeGo.transform;
     }
@@ -66,13 +86,28 @@ namespace OjolEgypt.Core {
     culler.chunks=cityGen.chunks;
     foreach(var t in FindObjectsByType<TrafficAI>(FindObjectsSortMode.None)) culler.actors.Add(t.gameObject);
     foreach(var t in FindObjectsByType<PedestrianAI>(FindObjectsSortMode.None)) culler.actors.Add(t.gameObject);
+    // Phase5: weather, police, achievements, walk-in interiors, rider anim, passenger
+    var weather=new GameObject("Weather").AddComponent<WeatherSystem>(); weather.player=bikeGo.transform; weather.cam=cam;
+    var police=new GameObject("Police").AddComponent<PoliceSystem>(); police.bike=bike; police.player=pc;
+    var ach=new GameObject("Achievements").AddComponent<Achievements>(); ach.bike=bike;
+    jobs.OnCompleted+=j=>ach.Check();
+    var interiors=new GameObject("Interiors").AddComponent<Interiors>(); interiors.player=pc;
+    var riderAnim=visual.AddComponent<RiderAnimator>(); riderAnim.bike=bike; riderAnim.player=pc; riderAnim.footBody=footBody;
+    if(riderModel!=null) riderAnim.Init(riderModel.transform); else riderAnim.Init(primRider.transform,primHelmet.transform);
+    visual.AddComponent<PassengerView>();
     BuildUI(bike,jobs,bikeGo.transform,pc);
   }
 
+  static Font uiFont;
+  static Font UiFont{ get{ if(uiFont==null)
+     uiFont=Resources.Load<Font>("Fonts/OjolArabicUI-Bold")
+         ?? Resources.Load<Font>("Fonts/NotoSansArabic-Bold")
+         ?? Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+   return uiFont; } }
   static Text Txt(Transform parent,string text,int size,Vector2 anchor,Vector2 pos,Color color){
    var go=new GameObject("Text"); go.transform.SetParent(parent,false);
-   var t=go.AddComponent<Text>(); t.text=text; t.fontSize=size; t.color=color;
-   t.font=Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+   var t=go.AddComponent<Text>(); t.text=ArabicShaper.Shape(text); t.fontSize=size; t.color=color;
+   t.font=UiFont;
    t.alignment=TextAnchor.MiddleCenter; t.horizontalOverflow=HorizontalWrapMode.Overflow;
    var rt=go.GetComponent<RectTransform>(); rt.anchorMin=rt.anchorMax=anchor; rt.anchoredPosition=pos; rt.sizeDelta=new Vector2(520,60);
    var sh=go.AddComponent<Shadow>(); sh.effectColor=new Color(0,0,0,0.7f); sh.effectDistance=new Vector2(2,-2);

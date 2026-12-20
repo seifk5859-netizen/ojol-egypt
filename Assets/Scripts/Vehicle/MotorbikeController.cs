@@ -1,4 +1,4 @@
-using UnityEngine; using OjolEgypt.Core;
+using UnityEngine; using OjolEgypt.Core; using OjolEgypt.World;
 namespace OjolEgypt.Vehicle {
  [RequireComponent(typeof(Rigidbody))]
  public class MotorbikeController : MonoBehaviour {
@@ -7,6 +7,7 @@ namespace OjolEgypt.Vehicle {
   public float[] accelerations={9f,11f,13f,15f,18f};
   public float brakeForce=22f, steerRate=95f, leanMax=32f, grip=8f;
   public Transform visual; public Transform frontWheel, rearWheel, handlebar;
+  public float SteerInput=>steer; public float ThrottleInput=>throttle;
   public float SpeedKmh => rb? rb.linearVelocity.magnitude*3.6f:0f;
   Rigidbody rb; float throttle, steer; bool braking;
   void Awake(){ rb=GetComponent<Rigidbody>(); rb.centerOfMass=new Vector3(0,-0.35f,0); rb.linearDamping=0.25f; rb.angularDamping=2.5f; }
@@ -26,7 +27,7 @@ namespace OjolEgypt.Vehicle {
       if(Mathf.Abs(forwardSpeed)>0.5f) rb.MoveRotation(rb.rotation*Quaternion.Euler(0f,steer*steerAuthority*Mathf.Sign(forwardSpeed)*Time.fixedDeltaTime,0f));
       // lateral grip: kill sideways slide progressively
       Vector3 lateral=transform.right*Vector3.Dot(vel,transform.right);
-      rb.AddForce(-lateral*grip*rb.mass*0.35f);
+      rb.AddForce(-lateral*grip*(WeatherSystem.I?WeatherSystem.I.GripMultiplier:1f)*rb.mass*0.35f); // weather grip hook
       d.fuel=Mathf.Max(0f,d.fuel-Mathf.Abs(throttle)*Time.fixedDeltaTime*0.35f); // slow drain, anti-grind
     }
     if(visual){ float lean=-steer*leanMax*Mathf.Clamp01(Mathf.Abs(forwardSpeed)/12f);

@@ -1,12 +1,12 @@
 using UnityEngine;
 namespace OjolEgypt.AI {
- public enum VehicleKind { Car, Microbus, TukTuk, Truck, Taxi }
+ public enum VehicleKind { Car, Microbus, TukTuk, Truck, Taxi, Police }
  // Lane-following traffic on the city grid with obstacle braking + horn-ready events.
  public class TrafficAI : MonoBehaviour {
   public VehicleKind kind; public float cruiseSpeed=9f, accel=4f, brake=10f;
   public float laneOffset=3.2f; public float blockPitch=78f; // blockSize+roadWidth
   float speed; int dirX=1, dirZ=0; System.Random rng;
-  void Start(){ rng=new System.Random(GetInstanceID()); cruiseSpeed=kind switch{VehicleKind.TukTuk=>7f,VehicleKind.Microbus=>8f,VehicleKind.Truck=>6.5f,_=>9.5f}; }
+  void Start(){ rng=new System.Random(GetInstanceID()); cruiseSpeed=kind switch{VehicleKind.TukTuk=>7f,VehicleKind.Microbus=>8f,VehicleKind.Truck=>6.5f,VehicleKind.Taxi=>10f,VehicleKind.Police=>10.5f,_=>9.5f}; }
   void Update(){
     Vector3 fwd=new Vector3(dirX,0,dirZ);
     bool blocked=Physics.SphereCast(transform.position+Vector3.up*0.8f,1.1f,fwd,out var hit,7f)

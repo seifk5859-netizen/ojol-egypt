@@ -1,5 +1,5 @@
-using UnityEngine; using UnityEngine.UI;
+using UnityEngine; using UnityEngine.UI; using OjolEgypt.UI;
 namespace OjolEgypt.Systems {
  public class QuestTextRefresher : MonoBehaviour { public Text label;
-  void Update(){ if(label&&QuestSystem.I) label.text=QuestSystem.I.CurrentText; } }
+  void Update(){ if(label&&QuestSystem.I) label.text=ArabicShaper.Shape(QuestSystem.I.CurrentText); } }
 }

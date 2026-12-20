@@ -1,4 +1,4 @@
-using UnityEngine; using UnityEngine.InputSystem; using OjolEgypt.Systems; using OjolEgypt.Vehicle;
+using UnityEngine; using UnityEngine.InputSystem; using OjolEgypt.Core; using OjolEgypt.Systems; using OjolEgypt.Vehicle;
 namespace OjolEgypt.Player {
  // On-foot + mount/dismount bike, third-person camera rig, keyboard + touch-ready input abstraction.
  public class PlayerController : MonoBehaviour {
@@ -29,6 +29,10 @@ namespace OjolEgypt.Player {
     }
     if(mouse!=null&&mouse.rightButton.isPressed){ Vector2 d=mouse.delta.ReadValue(); camYaw+=d.x*0.25f; camPitch=Mathf.Clamp(camPitch-d.y*0.25f,-10f,55f); }
     else if(Riding&&bike) camYaw=Mathf.LerpAngle(camYaw,bike.transform.eulerAngles.y,Time.deltaTime*2.2f);
+    // gentle stamina drain (floor 10, never harsh): eat/sleep indoors to refill
+    var pd=SaveSystem.Data;
+    float drain=Riding&&bike?bike.SpeedKmh/400f:(run&&(h!=0f||v!=0f)?0.45f:0f);
+    if(drain>0f) pd.stamina=Mathf.Max(10f,pd.stamina-drain*Time.deltaTime);
     if(cameraRig){ cameraRig.position=transform.position+Vector3.up*1.6f; cameraRig.rotation=Quaternion.Euler(camPitch,camYaw,0f); }
   }
   public void ToggleRide(){
