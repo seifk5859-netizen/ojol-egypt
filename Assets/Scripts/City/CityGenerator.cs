@@ -85,6 +85,7 @@ namespace OjolEgypt.City {
  public static int Phase122Alley,Phase122Market,Phase122Corniche;
  public static int Phase123Alley,Phase123Market,Phase123Corniche;
  public static int Phase124Alley,Phase124Market,Phase124Corniche;
+ public static int Phase125Alley,Phase125Market,Phase125Corniche;
   static readonly Dictionary<Color,Material> Mats=new Dictionary<Color,Material>();
   static Material Mat(Color c){ if(!Mats.TryGetValue(c,out var m)){
     m=new Material(Shader.Find("Universal Render Pipeline/Lit")??Shader.Find("Standard")); m.color=c;
@@ -574,6 +575,7 @@ namespace OjolEgypt.City {
   Phase122Alley=0;Phase122Market=0;Phase122Corniche=0;
   Phase123Alley=0;Phase123Market=0;Phase123Corniche=0;
   Phase124Alley=0;Phase124Market=0;Phase124Corniche=0;
+  Phase125Alley=0;Phase125Market=0;Phase125Corniche=0;
    var rng=new System.Random(seed);
    float pitch=blockSize+roadWidth, totalX=blocksX*pitch, totalZ=blocksZ*pitch;
    roadsRoot=new GameObject("Roads").transform; roadsRoot.SetParent(transform,false);
@@ -1008,6 +1010,15 @@ namespace OjolEgypt.City {
         Cyl("ScalePan",new Vector3(scx,1.94f,scz+pz),0.50f,0.04f,HMetalL,parent);
         Sph("ScaleWeights",new Vector3(scx,2.02f,scz+pz),new Vector3(0.24f,0.10f,0.24f),
             pz<0?Goods[(s+2)%Goods.Length]:HBlack,parent); } }
+     // p125 hanging bag bundle on the awning pole: p124 stall fronts
+     // had goods/scale/price board but nothing a customer carries away in
+     { float bgx=side-Mathf.Sign(side)*2.45f, bgz=z+1.8f;
+       Beam("BagHook",new Vector3(bgx,2.62f,bgz),new Vector3(bgx-Mathf.Sign(side)*0.34f,2.62f,bgz),0.035f,HBlack,parent);
+       for(int bg=0;bg<4;bg++){ Phase125Market++;
+        float by=2.42f-bg*0.34f, bx2=bgx-Mathf.Sign(side)*(0.34f+(bg%2)*0.08f);
+        Beam("BagTie",new Vector3(bgx-Mathf.Sign(side)*0.34f,2.62f,bgz),new Vector3(bx2,by+0.16f,bgz+(bg-1.5f)*0.05f),0.02f,HBlack,parent);
+        Sph("ShopBag",new Vector3(bx2,by,bgz+(bg-1.5f)*0.05f),new Vector3(0.38f,0.46f,0.20f),
+            bg%2==0?Canvas:Cloth[(s+bg)%Cloth.Length],parent); } }
      foreach(float hx in new[]{-1.55f,1.55f}){
       Box("StallEndString",new Vector3(side+hx,1.95f,z-1.82f),new Vector3(0.04f,0.8f,0.04f),HBlack,parent,false);
       for(int hb2=0;hb2<3;hb2++) Sph("StallEndGarlic",new Vector3(side+hx,1.72f-hb2*0.24f,z-1.84f),
@@ -1820,8 +1831,9 @@ namespace OjolEgypt.City {
    for(int p=0;p<13;p++){ Box("RailPost",new Vector3(-36f+p*6f,0.95f,-0.3f),
        new Vector3(0.16f,1.05f,0.16f),RailGreen,parent,false);
     Sph("RailCap",new Vector3(-36f+p*6f,1.55f,-0.3f),Vector3.one*0.24f,RailGreen,parent); }
-   for(int p=0;p<52;p++) Box("Baluster",new Vector3(-38.25f+p*1.5f,0.95f,-0.3f),
-       new Vector3(0.07f,0.85f,0.07f),RailGreen,parent,false);
+   for(int p=0;p<104;p++){ Phase125Corniche++; // p125 denser balusters: p124 1.5m gaps read as bare rails
+    Box("Baluster",new Vector3(-38.625f+p*0.75f,0.95f,-0.3f),
+       new Vector3(0.055f,0.85f,0.055f),RailGreen,parent,false); }
    foreach(float px in new[]{-26f,0f,26f}){
     Box("Planter",new Vector3(px,0.35f,-12.5f),new Vector3(3.4f,0.7f,3.4f),new Color(.62f,.45f,.35f),parent,false);
     Box("PlanterRim",new Vector3(px,0.74f,-12.5f),new Vector3(3.65f,0.14f,3.65f),StoneD,parent,false);

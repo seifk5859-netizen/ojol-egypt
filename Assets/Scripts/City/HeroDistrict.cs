@@ -2968,9 +2968,19 @@ namespace OjolEgypt.City {
     Hit(0.55f,0.85f,2.35f,1.7f,0.90f);
     AB(0.5f,0.24f,0f,2.3f,0.32f,1.0f,HStone);
     AB(1.05f,0.12f,0.5f,1.2f,0.16f,0.45f,HPaveD);
-    PottedPlant(parent,rng,P(0.46f,0.4f,-0.75f),A,HBrick,0.6f); // phase27: was 0.8
+    // p125 woven mat on the stoop: p124 platform was a plain beige slab
+    // filling the alley foreground; striped حصيرة + step nosing instead
+    for(int ms=0;ms<6;ms++){ CityGenerator.Phase125Alley++;
+     AB(0.5f,0.425f,-0.95f+ms*0.38f,0.34f,0.05f,0.92f,
+        ms%2==0?Cloth[(clothOff+ms)%Cloth.Length]:HBrick); } // p125b terracotta weave, not white slabs
+    AB(1.05f,0.205f,0.5f,1.2f,0.03f,0.45f,HStoneD);                  // step nosing
+    PottedPlant(parent,rng,P(0.46f,0.45f,-0.75f),A,HBrick,0.6f); // phase27: was 0.8
     AB(0.55f,0.82f,0.55f,0.62f,0.1f,0.62f,HWood);                    // chair seat
-    AB(0.27f,1.27f,0.55f,0.62f,0.85f,0.09f,HWood);                   // chair back
+    AB(0.55f,0.90f,0.55f,0.56f,0.06f,0.56f,Cloth[(clothOff+2)%Cloth.Length]); // seat cushion
+    // p125 slatted chair back: p124 solid wood slab
+    foreach(float cp in new[]{-0.26f,0.26f})
+     AB(0.27f,1.27f,0.55f+cp,0.08f,0.85f,0.09f,HWoodD);              // back posts
+    for(int cs=0;cs<3;cs++) AB(0.27f,1.02f+cs*0.26f,0.55f,0.62f,0.15f,0.07f,HWood);
     AB(0.8f,0.57f,0.55f,0.5f,0.42f,0.09f,HWoodD);                    // chair legs slab
     HBeam("StoopLampArm",P(0.05f,1.95f,0.85f),P(0.5f,2.72f,0.85f),0.06f,HMetal,parent);
     HSph("StoopLamp",P(0.52f,2.58f,0.85f),Vector3.one*0.29f,HLit,parent); LanternCage(parent,P(0.52f,2.58f,0.85f),0.145f);
