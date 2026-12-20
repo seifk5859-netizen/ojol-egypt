@@ -300,16 +300,16 @@ namespace OjolEgypt.Vehicle {
     var go=new GameObject("Headlight");
     go.transform.SetParent(visual?visual:transform,false);
     go.transform.localPosition=new Vector3(0f,0.50f,0.90f); // on the FBX lamp, not above it
-    go.transform.localRotation=Quaternion.Euler(9f,0f,0f); // p83 steeper dip: pool lands on road, vehicle rears sit above cone centre // p67
+    go.transform.localRotation=Quaternion.Euler(7.5f,0f,0f); // p96 shallower dip: p95 pool invisible in night shot // p83
     headlight=go.AddComponent<Light>();
-    headlight.type=LightType.Spot; headlight.range=40f; // p83 shorter range = faster falloff onto traffic ahead // p77
+    headlight.type=LightType.Spot; headlight.range=46f; // p96 reach the zebra ahead, still falls off before facades // p83
     headlight.spotAngle=92f; headlight.innerSpotAngle=12f; // p82 wide soft pool, p81 hard triangle
     // p67 wide faint fill so kerbs/peds at the pool edge stay readable
     var fillGo=new GameObject("HeadlightFill");
     fillGo.transform.SetParent(go.transform,false);
-    fillGo.transform.localRotation=Quaternion.Euler(7f,0f,0f); // p83 dip with main beam
+    fillGo.transform.localRotation=Quaternion.Euler(6f,0f,0f); // p96 dip with main beam
     headFill=fillGo.AddComponent<Light>();
-    headFill.type=LightType.Spot; headFill.range=28f; // p83 kerb fill, less reach onto facades/rears
+    headFill.type=LightType.Spot; headFill.range=32f; // p96 kerb/ped fill readable at pool edge // p83
     headFill.spotAngle=102f; headFill.innerSpotAngle=22f; // p83 was 125: washed building faces
     headFill.intensity=0f; headFill.color=new Color(1f,0.90f,0.72f);
     headFill.shadows=LightShadows.None;
@@ -350,7 +350,7 @@ namespace OjolEgypt.Vehicle {
     // with ambient+moon past 2x and clipped flat (phase82-night);
     // 1.7+1.05 keeps the road pool (close, grazing) while rears and
     // zebra stripes stay below clip. DayCycle clamp mirrors 1.7.
-    if(headlight) headlight.intensity=on?1.7f:0f; if(headFill) headFill.intensity=on?1.05f:0f; // p82 fill carries edges // p80 night readability // p77 // p67 two-layer beam // p66 p65 pool barely read // p53 keep p52 feathered cone, was reset wide here // p47 wider feathered pool, p46 night triangle edge still hard // p43 soft wide pool, p42 oval still blew out
+    if(headlight) headlight.intensity=on?2.35f:0f; if(headFill) headFill.intensity=on?1.30f:0f; // p96 p95 night road near-black, pool invisible; wide cone + dip keep rears below clip // p82 fill carries edges // p80 night readability // p77 // p67 two-layer beam // p66 p65 pool barely read // p53 keep p52 feathered cone, was reset wide here // p47 wider feathered pool, p46 night triangle edge still hard // p43 soft wide pool, p42 oval still blew out
     if(lensMat){ lensMat.color=on?new Color(1f,0.95f,0.7f)
                                  :new Color(0.85f,0.85f,0.75f);
       if(lensMat.HasProperty("_EmissionColor")){

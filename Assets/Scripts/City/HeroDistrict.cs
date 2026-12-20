@@ -2669,6 +2669,38 @@ namespace OjolEgypt.City {
           DistrictPaint[district][seg%3]);
        WB(0.16f,5.55f,tc-1.35f,0.05f,0.78f,0.03f,HBlack);
       }
+      // p96: p95 alley foreground was still two huge blank peach planes;
+      // the older dressing sat too far apart to read at riding distance.
+      // Every house segment now has a stone pilaster, a shuttered lower
+      // window, an upper window with planter/AC rhythm, and a damp base
+      // patch. All flush (<=0.24m proud), existing palette materials only,
+      // so the merged renderer count stays flat.
+      Phase96AlleyDetails++;
+      WB(0.10f,3.05f,tc-2.78f,0.34f,6.10f,0.20f,seg%2==0?HStone:HStoneD);
+      WB(0.15f,3.05f,tc-2.78f,0.16f,5.72f,0.10f,HStreak);
+      float winT=tc+((seg+(side>0f?1:0))%2==0?1.55f:-0.35f);
+      WB(0.09f,2.02f,winT,1.18f,1.42f,0.18f,HStone);
+      WB(0.15f,2.02f,winT,0.88f,1.14f,0.10f,seg%6==0?HLit:HGlass); // p96 fewer lit panes: daytime yellow shutters read wrong
+      WB(0.20f,2.02f,winT,0.06f,1.14f,0.05f,HWoodD);
+      WB(0.20f,2.02f,winT,0.88f,0.06f,0.05f,HWoodD);
+      foreach(float sh in new[]{-1f,1f})
+       WB(0.14f,2.02f,winT+sh*0.76f,0.34f,1.30f,0.12f,
+          DistrictPaint[district][(seg+(sh>0f?1:0))%3]); // district paint already in chunk: no new combined renderer
+      WB(0.20f,1.24f,winT,1.42f,0.14f,0.40f,HStoneD);
+      float upT=tc+((seg+(armZ?1:0))%2==0?-1.15f:1.25f);
+      WB(0.09f,4.78f,upT,1.02f,1.22f,0.18f,HStone);
+      WB(0.15f,4.78f,upT,0.76f,0.96f,0.10f,seg%8==1?HLit:HGlassL);
+      WB(0.20f,4.78f,upT,0.05f,0.96f,0.05f,HWoodD);
+      if(seg%2==0){ // planter with three leaf blocks under the upper window
+       WB(0.24f,4.08f,upT,1.05f,0.24f,0.48f,HBrick);
+       foreach(float lf in new[]{-0.32f,0f,0.32f})
+        WB(0.27f,4.30f,upT+lf,0.30f,0.28f,0.42f,lf==0f?HLeafL:HLeaf);
+      } else { // small AC box + grille + drip streak, alternating rhythm
+       WB(0.28f,3.92f,upT,0.92f,0.62f,0.56f,HWhite);
+       WB(0.58f,3.92f,upT,0.72f,0.42f,0.05f,HMetalL);
+       WB(0.06f,3.18f,upT+0.28f,0.16f,0.92f,0.04f,HStreak);
+      }
+      WB(0.06f,0.72f,tc+1.95f,1.55f,0.72f,0.05f,seg%2==0?HStreak:HBrickD);
      }
      // continuous skirting + string course (the wall's horizontal read)
      WB(0.07f,0.32f,0f,57.6f,0.64f,0.14f,district==3?HStoneD:HStreak);

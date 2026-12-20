@@ -56,6 +56,9 @@ namespace OjolEgypt.City {
  public partial class CityGenerator : MonoBehaviour {
   public int blocksX=8, blocksZ=8; public float blockSize=64f, roadWidth=14f; public int seed=1407;
   public List<Transform> chunks=new List<Transform>();
+ // Phase 96 build counters: merged alley/market detail loses object names,
+ // so tests read these instead of pretending screenshot-only proof is enough.
+ public static int Phase96AlleyDetails, Phase96MarketDetails;
   static readonly Dictionary<Color,Material> Mats=new Dictionary<Color,Material>();
   static Material Mat(Color c){ if(!Mats.TryGetValue(c,out var m)){
     m=new Material(Shader.Find("Universal Render Pipeline/Lit")??Shader.Find("Standard")); m.color=c;
@@ -504,6 +507,7 @@ namespace OjolEgypt.City {
   void Start(){ Debug.Log("CITY start"); Generate(); Debug.Log("CITY done chunks="+chunks.Count); }
   public void Generate(){
    var genWatch=System.Diagnostics.Stopwatch.StartNew(); signTexts=0;
+  Phase96AlleyDetails=0; Phase96MarketDetails=0;
    var rng=new System.Random(seed);
    float pitch=blockSize+roadWidth, totalX=blocksX*pitch, totalZ=blocksZ*pitch;
    roadsRoot=new GameObject("Roads").transform; roadsRoot.SetParent(transform,false);
@@ -882,8 +886,19 @@ namespace OjolEgypt.City {
      }
      for(int c=0;c<3;c++) Box("Goods",new Vector3(side+(c-1)*1.4f,2.35f,z),new Vector3(1.1f,0.35f,2.6f),
        Goods[rng.Next(Goods.Length)],parent,false);
-     for(int c=0;c<2;c++) Sph("Produce",new Vector3(side+(c-0.5f)*2.2f,2.62f,z+(c==0?-0.7f:0.7f)),
-         new Vector3(1.15f,0.55f,1.15f),Goods[rng.Next(Goods.Length)],parent); // piled fruit/veg
+     // p96: one 1.15m sphere read as a pale boulder in p95 cart shot;
+     // clustered small produce in a shallow crate reads as fruit/veg.
+     for(int c=0;c<2;c++){
+      float px=side+(c-0.5f)*2.2f, pz=z+(c==0?-0.7f:0.7f);
+      Box("ProduceCrate",new Vector3(px,2.48f,pz),new Vector3(1.05f,0.22f,1.05f),
+          new Color(.55f,.4f,.25f),parent,false);
+      for(int g3=0;g3<7;g3++){
+       float ga=g3/7f*Mathf.PI*2f;
+       Sph("Produce",new Vector3(px+Mathf.Cos(ga)*0.30f,2.66f+(g3==6?0.13f:0f),
+           pz+Mathf.Sin(ga)*0.30f),Vector3.one*(g3==6?0.38f:0.34f),
+           Goods[(s+c+g3)%Goods.Length],parent); }
+      Phase96MarketDetails++;
+     }
      Sph("Lantern",new Vector3(side-Mathf.Sign(side)*2.5f,2.45f,z),Vector3.one*0.42f,
          new Color(.98f,.78f,.42f),parent); // فانوس over the counter
      Box("PriceBoard",new Vector3(side-Mathf.Sign(side)*2.32f,1.75f,z-1.1f),new Vector3(0.08f,0.7f,1.0f),
@@ -892,8 +907,12 @@ namespace OjolEgypt.City {
          new Color(.55f,.4f,.25f),parent,false);
      if(rng.NextDouble()<0.6) Box("Crate",new Vector3(side-Mathf.Sign(side)*3.1f,1.32f,z+1.2f),
          Vector3.one*0.82f,new Color(.62f,.47f,.30f),parent,false); // stacked crate
-     Sph("Sack",new Vector3(side-Mathf.Sign(side)*3.0f,0.42f,z-1.3f),new Vector3(0.85f,0.8f,0.85f),
-         new Color(.78f,.68f,.50f),parent); // grain/spice sack
+     // p96 tied sack at real scale (was 0.85m boulder): body, neck, tie band
+     Sph("Sack",new Vector3(side-Mathf.Sign(side)*3.0f,0.34f,z-1.3f),new Vector3(0.64f,0.62f,0.64f),
+         new Color(.68f,.60f,.47f),parent); // p96 darker canvas, was pale blob
+     Cyl("SackNeck",new Vector3(side-Mathf.Sign(side)*3.0f,0.72f,z-1.3f),0.30f,0.16f,
+         new Color(.68f,.60f,.47f),parent);
+     Cyl("SackTie",new Vector3(side-Mathf.Sign(side)*3.0f,0.64f,z-1.3f),0.36f,0.05f,HWoodD,parent);
      // p40 stall dressing: counter cloth, shelf tiers with produce rows,
      // corner posts, hanging garlic/onion strings -- stalls read as
      // bare brick boxes in the p39 cart shot
@@ -938,16 +957,49 @@ namespace OjolEgypt.City {
       for(int hb=0;hb<3;hb++)
        Sph("HangGoods",new Vector3(fx-Mathf.Sign(side)*0.18f,2.28f-hb*0.22f,hz),
            Vector3.one*0.15f,hs%2==0?Canvas:Goods[(s+hs)%Goods.Length],parent); } // p41 garlic bulbs
+     // p96: striped ground mat + two produce baskets in front of every
+     // stall. p95 cart foreground was a huge empty tile plaza because all
+     // dressing hugged the stall row; mats/baskets pull the souk into the
+     // lane without blocking the riding channel (inner edge |x|=4.35).
+     {
+      float mx=side-Mathf.Sign(side)*3.55f;
+      int matIdx=(s+(side>0?0:3))%Cloth.Length; if(matIdx==4)matIdx=0; // never cream: p96 first pass read as white sheet
+      for(int ms=0;ms<5;ms++)
+       Box("StallMat",new Vector3(mx,0.158f,z-1.92f+ms*0.96f),
+           new Vector3(2.35f,0.018f,0.92f),
+           ms%2==0?Cloth[matIdx]:new Color(.68f,.60f,.47f),parent,false);
+      foreach(float me in new[]{-1.22f,1.22f})
+       Box("StallMatEdge",new Vector3(mx+me,0.160f,z),
+           new Vector3(0.10f,0.020f,4.85f),HWoodD,parent,false);
+      foreach(float bz2 in new[]{-1.55f,1.55f}){
+       Cyl("Basket",new Vector3(mx-Mathf.Sign(side)*0.55f,0.34f,z+bz2),0.66f,0.20f,HWood,parent);
+       Cyl("BasketRim",new Vector3(mx-Mathf.Sign(side)*0.55f,0.55f,z+bz2),0.72f,0.045f,HWoodD,parent);
+       for(int g4=0;g4<5;g4++){
+        float ba=g4/5f*Mathf.PI*2f;
+        Sph("BasketProduce",new Vector3(mx-Mathf.Sign(side)*0.55f+Mathf.Cos(ba)*0.18f,
+            0.66f,z+bz2+Mathf.Sin(ba)*0.18f),Vector3.one*0.27f,
+            Goods[(s+g4+(bz2>0?2:0))%Goods.Length],parent); } }
+      Phase96MarketDetails++;
+     }
      // phase 16: goods spill to the lane edge (Ojol souk density) -- crate
      // stack + produce pile narrowing the walkway, no collider like the rest
      if(rng.NextDouble()<0.75){
       float ex=side-Mathf.Sign(side)*4.6f;
-      Box("LaneCrate",new Vector3(ex,0.52f,z+0.9f),Vector3.one*0.8f,
+      Box("LaneCrate",new Vector3(ex,0.42f,z+0.9f),Vector3.one*0.68f,
           new Color(.55f,.4f,.25f),parent,false);
-      Sph("LaneProduce",new Vector3(ex,1.08f,z+0.9f),new Vector3(0.85f,0.45f,0.85f),
-          Goods[rng.Next(Goods.Length)],parent);
-      if(rng.NextDouble()<0.5) Sph("LaneSack",new Vector3(ex,0.55f,z-0.6f),
-          new Vector3(0.95f,0.85f,0.95f),new Color(.78f,.68f,.50f),parent);
+      foreach(float ry in new[]{0.22f,0.48f,0.72f}) // slats on lane face
+       Box("LaneCrateSlat",new Vector3(ex-Mathf.Sign(side)*0.36f,ry,z+0.9f),
+           new Vector3(0.05f,0.10f,0.66f),HWoodD,parent,false);
+      for(int g5=0;g5<6;g5++){
+       float la=g5/6f*Mathf.PI*2f;
+       Sph("LaneProduce",new Vector3(ex+Mathf.Cos(la)*0.20f,0.86f,z+0.9f+Mathf.Sin(la)*0.20f),
+           Vector3.one*0.30f,Goods[(s+g5)%Goods.Length],parent); }
+      if(rng.NextDouble()<0.5){
+       Sph("LaneSack",new Vector3(ex,0.36f,z-0.6f),
+           new Vector3(0.66f,0.64f,0.66f),new Color(.68f,.60f,.47f),parent);
+       Cyl("LaneSackNeck",new Vector3(ex,0.76f,z-0.6f),0.30f,0.15f,
+           new Color(.68f,.60f,.47f),parent); }
+      Phase96MarketDetails++;
      }
      if((s==1||s==4||s==7||s==9)&&(side<0)==(s%2==1)){ // Arabic stall sign, 4 per block
       string[] stallNames={"عطارة","خضار طازة","فاكهة الموسم","قماش","بهارات","حلويات"};

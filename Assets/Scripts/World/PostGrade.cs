@@ -66,7 +66,7 @@ namespace OjolEgypt.World {
    // asphalt without touching highlights (tint scales with (1-luma)^2)
    mat.SetVector("_ShadowTint", Vector4.Lerp(Vector4.Lerp(new Vector4(-0.012f, 0.010f, 0.016f, 0f),
        new Vector4(0.052f, 0.032f, 0.008f, 0f), golden), // p92 warm shadow lift: golden asphalt only
-       new Vector4(0.012f, 0.014f, 0.010f, 0f), nightW)); // p95 night shadow lift warm-neutral: p94 asphalt blue slab
+       new Vector4(0.020f, 0.021f, 0.016f, 0f), nightW)); // p96 stronger warm-neutral shadow lift: p95 road near-black, highlights untouched
    mat.SetVector("_HighlightTint", new Vector4(0.020f, 0.008f, -0.016f, 0f)); // warm highlights
    Graphics.Blit(src, dst, mat);
   }
