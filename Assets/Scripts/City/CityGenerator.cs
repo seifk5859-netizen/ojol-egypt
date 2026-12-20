@@ -78,6 +78,7 @@ namespace OjolEgypt.City {
  public static int Phase115Laundry,Phase115Lane;
  public static int Phase116Balcony,Phase116Corniche;
  public static int Phase117Alley,Phase117Road;
+ public static int Phase118Alley,Phase118Market,Phase118Corniche;
   static readonly Dictionary<Color,Material> Mats=new Dictionary<Color,Material>();
   static Material Mat(Color c){ if(!Mats.TryGetValue(c,out var m)){
     m=new Material(Shader.Find("Universal Render Pipeline/Lit")??Shader.Find("Standard")); m.color=c;
@@ -560,6 +561,7 @@ namespace OjolEgypt.City {
   Phase115Laundry=0;Phase115Lane=0;
   Phase116Balcony=0;Phase116Corniche=0;
   Phase117Alley=0;Phase117Road=0;
+  Phase118Alley=0;Phase118Market=0;Phase118Corniche=0;
    var rng=new System.Random(seed);
    float pitch=blockSize+roadWidth, totalX=blocksX*pitch, totalZ=blocksZ*pitch;
    roadsRoot=new GameObject("Roads").transform; roadsRoot.SetParent(transform,false);
@@ -923,13 +925,13 @@ namespace OjolEgypt.City {
    // p112 market spill: fallen produce + leaf litter hugging both lane
    // edges so the cart foreground stops reading as bare tile (p111);
    // deterministic offsets, Goods colours already merged in this chunk.
-   for(int sp=0;sp<72;sp++){ Phase112Market++; Phase113Market++; // p113 spill bigger/closer: p112 cart foreground still bare tile
+   for(int sp=0;sp<72;sp++){ Phase112Market++; Phase113Market++; Phase118Market++; // p118 spill smaller: p117 cart foreground confetti dots
     float spx=(sp%2==0?-1f:1f)*(1.35f+((sp*37)%10)*0.17f);
     float spz=-29f+sp*0.82f+((sp*23)%10-5)*0.09f;
-    if(sp%4==3){ var lf=Box("LaneLeaf",new Vector3(spx,0.158f,spz),new Vector3(0.23f,0.012f,0.15f),
+    if(sp%4==3){ var lf=Box("LaneLeaf",new Vector3(spx,0.158f,spz),new Vector3(0.16f,0.012f,0.11f),
         sp%8==3?Goods[2]:new Color(.55f,.47f,.35f),parent,false);
      lf.transform.localRotation=Quaternion.Euler(0f,(sp*41)%160,0f); }
-    else Sph("LaneSpill",new Vector3(spx,0.19f,spz),new Vector3(0.20f,0.15f,0.20f),Goods[sp%Goods.Length],parent); }
+    else Sph("LaneSpill",new Vector3(spx,0.175f,spz),new Vector3(0.13f,0.10f,0.13f),Goods[sp%Goods.Length],parent); }
    // rows of stalls with coloured canopies/umbrellas + goods along a pedestrian lane
    for(int s=0;s<10;s++){ float z=-blockSize/2+4f+s*6.2f;
     foreach(float side in new[]{-9f,9f}){
@@ -1564,10 +1566,10 @@ namespace OjolEgypt.City {
        new Vector3(78f,0.016f,0.016f),grout,parent,false); // p98b grout flush with tile top (.18): proud strips' shaded sides drew the grid
    for(int gx2=0;gx2<49;gx2++) Box("PavingGrout",new Vector3(-39f+gx2*1.625f,0.173f,-8f),
        new Vector3(0.016f,0.016f,16f),grout,parent,false); // p98b flush grout
-   for(int wp=0;wp<24;wp++){ var wear=Cyl("PavingWear",new Vector3(-36f+wp*5.4f+(float)(rng.NextDouble()-.5)*2f,
+   for(int wp=0;wp<24;wp++){ Phase118Corniche++; var wear=Cyl("PavingWear",new Vector3(-36f+wp*5.4f+(float)(rng.NextDouble()-.5)*2f,
        0.19f,-13.5f+(float)rng.NextDouble()*11f),0.7f,0.015f,
-       wp%2==0?new Color(.472f,.437f,.385f):new Color(.460f,.425f,.372f),parent); // p100 ellipse near tile tone, was rectangles
-    wear.transform.localScale=new Vector3(0.55f+(float)rng.NextDouble()*0.75f,0.015f,0.42f+(float)rng.NextDouble()*0.55f);
+       wp%2==0?new Color(.486f,.450f,.398f):new Color(.478f,.443f,.391f),parent); // p118 wear nearer tile + half scale: p117 grey octagon slab
+    wear.transform.localScale=new Vector3(0.30f+(float)rng.NextDouble()*0.38f,0.015f,0.24f+(float)rng.NextDouble()*0.30f);
     wear.transform.localRotation=Quaternion.Euler(0f,(wp*37)%70,0f); }
    for(int lf=0;lf<40;lf++){ var leaf=Box("FallenLeaf",new Vector3(-37f+(float)rng.NextDouble()*74f,
        0.215f,-14.5f+(float)rng.NextDouble()*12f),new Vector3(0.16f,0.015f,0.11f), // p51 leaves smaller, p50 read as paper scraps

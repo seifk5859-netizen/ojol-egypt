@@ -2730,7 +2730,7 @@ namespace OjolEgypt.City {
       // window, an upper window with planter/AC rhythm, and a damp base
       // patch. All flush (<=0.24m proud), existing palette materials only,
       // so the merged renderer count stays flat.
-      Phase96AlleyDetails++;
+      Phase96AlleyDetails++; CityGenerator.Phase118Alley++; // p118 slimmer sills/planter/sign: p117 protruding beige ledges + oversized green frame
       WB(0.10f,3.05f,tc-2.78f,0.34f,6.10f,0.20f,seg%2==0?HStone:HStoneD);
       WB(0.15f,3.05f,tc-2.78f,0.16f,5.72f,0.10f,HStreak);
       float winT=tc+((seg+(side>0f?1:0))%2==0?1.55f:-0.35f);
@@ -2741,15 +2741,15 @@ namespace OjolEgypt.City {
       foreach(float sh in new[]{-1f,1f})
        WB(0.14f,2.02f,winT+sh*0.76f,0.34f,1.30f,0.12f,
           DistrictPaint[district][(seg+(sh>0f?1:0))%3]); // district paint already in chunk: no new combined renderer
-      WB(0.20f,1.24f,winT,1.42f,0.14f,0.40f,HStoneD);
+      WB(0.14f,1.24f,winT,1.24f,0.11f,0.26f,HStoneD); // p118 sill depth .40->.26
       float upT=tc+((seg+(armZ?1:0))%2==0?-1.15f:1.25f);
       WB(0.09f,4.78f,upT,1.02f,1.22f,0.18f,HStone);
       WB(0.15f,4.78f,upT,0.76f,0.96f,0.10f,seg%8==1?HLit:HGlassL);
       WB(0.20f,4.78f,upT,0.05f,0.96f,0.05f,HWoodD);
       if(seg%2==0){ // planter with three leaf blocks under the upper window
-       WB(0.24f,4.08f,upT,1.05f,0.24f,0.48f,HBrick);
+       WB(0.17f,4.08f,upT,0.95f,0.22f,0.34f,HBrick); // p118 planter depth .48->.34
        foreach(float lf in new[]{-0.32f,0f,0.32f})
-        WB(0.27f,4.30f,upT+lf,0.30f,0.28f,0.42f,lf==0f?HLeafL:HLeaf);
+        WB(0.20f,4.30f,upT+lf,0.28f,0.26f,0.30f,lf==0f?HLeafL:HLeaf);
       } else { // small AC box + grille + drip streak, alternating rhythm
        WB(0.28f,3.92f,upT,0.92f,0.62f,0.56f,HWhite);
        WB(0.58f,3.92f,upT,0.72f,0.42f,0.05f,HMetalL);
@@ -2774,26 +2774,26 @@ namespace OjolEgypt.City {
        WB(0.21f,1.74f,tc-2.25f,0.32f,0.26f,0.03f,HGlassL);
        WB(0.09f,2.85f,tc-2.25f,0.09f,1.85f,0.08f,HMetal);
       } else { // small painted shop/house sign board, flush
-       WB(0.08f,2.62f,tc+2.3f,0.60f,0.36f,0.08f,DistrictPaint[district][seg%3]); // p101 smaller board
-       WB(0.13f,2.62f,tc+2.3f,0.46f,0.23f,0.03f,HCurtain);
+       WB(0.06f,2.62f,tc+2.3f,0.52f,0.32f,0.06f,DistrictPaint[district][seg%3]); // p118 sign board smaller/flusher
+       WB(0.10f,2.62f,tc+2.3f,0.40f,0.20f,0.03f,HCurtain);
        // p107 painted pictogram: p101 fake lettering strokes still read
        // as abstract barcode in the foreground. A tea-glass / scissors /
        // loaf motif reads as a real hand-painted shop sign at any size.
        Phase100Alley++; Phase101Alley++; Phase107Alley++;
        float bx=tc+2.3f; int v101=(seg*7+district)%3;
        if(v101==0){ // tea glass on saucer
-        WB(0.155f,2.66f,bx,0.13f,0.17f,0.02f,HBrickD);
-        WB(0.16f,2.71f,bx,0.09f,0.07f,0.02f,HLit);
-        WB(0.155f,2.545f,bx,0.24f,0.03f,0.02f,HStreak);
+        WB(0.12f,2.66f,bx,0.13f,0.17f,0.02f,HBrickD);
+        WB(0.125f,2.71f,bx,0.09f,0.07f,0.02f,HLit);
+        WB(0.12f,2.545f,bx,0.24f,0.03f,0.02f,HStreak);
        } else if(v101==1){ // crossed scissors blades + finger rings
-        WB(0.155f,2.64f,bx-0.05f,0.035f,0.20f,0.02f,HStreak);
-        WB(0.155f,2.64f,bx+0.05f,0.035f,0.20f,0.02f,HBrickD);
-        WB(0.155f,2.52f,bx-0.09f,0.07f,0.07f,0.02f,HStreak);
-        WB(0.155f,2.52f,bx+0.09f,0.07f,0.07f,0.02f,HBrickD);
+        WB(0.12f,2.64f,bx-0.05f,0.035f,0.20f,0.02f,HStreak);
+        WB(0.12f,2.64f,bx+0.05f,0.035f,0.20f,0.02f,HBrickD);
+        WB(0.12f,2.52f,bx-0.09f,0.07f,0.07f,0.02f,HStreak);
+        WB(0.12f,2.52f,bx+0.09f,0.07f,0.07f,0.02f,HBrickD);
        } else { // baladi loaf with score marks
-        WB(0.155f,2.63f,bx,0.30f,0.13f,0.02f,HLit);
+        WB(0.12f,2.63f,bx,0.30f,0.13f,0.02f,HLit);
         foreach(float sc in new[]{-0.09f,0f,0.09f})
-         WB(0.16f,2.63f,bx+sc,0.03f,0.09f,0.02f,HBrickD); }
+         WB(0.125f,2.63f,bx+sc,0.03f,0.09f,0.02f,HBrickD); }
        WB(0.09f,1.55f,tc+2.3f,0.08f,1.6f,0.07f,HBrickD); // drain stub
       }
       if(seg%2==1){ // p100 second small upper shutter window: p99 upper
@@ -2806,7 +2806,7 @@ namespace OjolEgypt.City {
        foreach(float sh2 in new[]{-1f,1f})
         WB(0.13f,4.95f,uw+sh2*0.52f,0.26f,0.92f,0.10f,
            DistrictPaint[district][(seg+(sh2>0f?2:0))%3]);
-       WB(0.19f,4.38f,uw,1.05f,0.11f,0.34f,HStoneD); }
+       WB(0.13f,4.38f,uw,0.92f,0.10f,0.24f,HStoneD); } // p118 upper sill slimmer
       // sagging wall cable at first-floor height, segment to segment
       HBeam("AlleyWallCable",P(0.12f,3.62f,tc-2.8f),P(0.14f,3.42f,tc),0.035f,HBlack,parent);
       HBeam("AlleyWallCable",P(0.14f,3.42f,tc),P(0.12f,3.62f,tc+2.8f),0.035f,HBlack,parent);
