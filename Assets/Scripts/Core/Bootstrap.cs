@@ -6,6 +6,24 @@ namespace OjolEgypt.Core {
   void Awake(){
     var city=new GameObject("City"); var cityGen=city.AddComponent<CityGenerator>();
     var sunGo=new GameObject("Sun"); var sun=sunGo.AddComponent<Light>(); sun.type=LightType.Directional; sun.shadows=LightShadows.Soft;
+    sun.color=new Color(1f,.94f,.84f); sun.intensity=1.3f; sun.shadowStrength=0.85f;
+    sun.shadowBias=0.04f; sun.shadowNormalBias=0.6f;
+    // gradient sky (procedural skybox, tinted by DayCycle) + trilight ambient
+    // (sky blue / sand bounce / dusty ground) + light horizon haze.
+    var skyMat=new Material(Shader.Find("Skybox/Procedural"));
+    skyMat.SetColor("_SkyTint",new Color(.42f,.62f,.92f));
+    skyMat.SetColor("_GroundColor",new Color(.66f,.60f,.50f));
+    skyMat.SetFloat("_Exposure",1.15f); skyMat.SetFloat("_AtmosphereThickness",0.85f);
+    skyMat.SetFloat("_SunSize",0.045f); skyMat.SetFloat("_SunSizeConvergence",6f);
+    RenderSettings.skybox=skyMat;
+    RenderSettings.ambientMode=UnityEngine.Rendering.AmbientMode.Trilight;
+    RenderSettings.ambientSkyColor=new Color(.55f,.68f,.88f);
+    RenderSettings.ambientEquatorColor=new Color(.82f,.72f,.58f);
+    RenderSettings.ambientGroundColor=new Color(.52f,.44f,.34f);
+    RenderSettings.fog=true; RenderSettings.fogMode=FogMode.Linear;
+    RenderSettings.fogColor=new Color(.78f,.84f,.90f);
+    RenderSettings.fogStartDistance=170f; RenderSettings.fogEndDistance=560f;
+    BuildClouds();
     var dc=new GameObject("DayCycle").AddComponent<DayCycle>(); dc.sun=sun;
     // bike greybox
     var bikeGo=new GameObject("Bike"); bikeGo.transform.position=new Vector3(0,0.6f,0);
@@ -35,7 +53,7 @@ namespace OjolEgypt.Core {
     var rig=new GameObject("CameraRig"); pc.cameraRig=rig.transform;
     var camGo=new GameObject("Main Camera"); camGo.tag="MainCamera"; camGo.transform.SetParent(rig.transform,false);
     camGo.transform.localPosition=new Vector3(0,1.2f,-7.5f); camGo.transform.localRotation=Quaternion.Euler(12f,0,0);
-    var cam=camGo.AddComponent<Camera>(); cam.farClipPlane=600f; cam.clearFlags=CameraClearFlags.SolidColor; cam.backgroundColor=new Color(.55f,.75f,.92f); camGo.AddComponent<AudioListener>();
+    var cam=camGo.AddComponent<Camera>(); cam.farClipPlane=600f; cam.clearFlags=CameraClearFlags.Skybox; cam.backgroundColor=new Color(.55f,.75f,.92f); camGo.AddComponent<AudioListener>();
     new GameObject("PerformanceManager").AddComponent<PerformanceManager>(); // after camera: its Awake reads Camera.main
     // jobs
     var jobs=new GameObject("JobSystem").AddComponent<JobSystem>(); jobs.player=playerGo.transform; // follows bike when riding, counts on-foot arrival too
@@ -96,6 +114,44 @@ namespace OjolEgypt.Core {
     BuildUI(bike,jobs,bikeGo.transform,pc);
   }
 
+  // One combined mesh of flattened puffs = one transparent draw call,
+  // drifted slowly by DayCycle. Seeded so the sky is stable between runs.
+  static void BuildClouds(){
+   var rng=new System.Random(777);
+   var combines=new System.Collections.Generic.List<CombineInstance>();
+   var puff=GameObject.CreatePrimitive(PrimitiveType.Sphere);
+   var puffMesh=puff.GetComponent<MeshFilter>().sharedMesh;
+   Object.DestroyImmediate(puff);
+   for(int i=0;i<26;i++){
+    float cx=(float)(rng.NextDouble()-0.5)*820f, cz=(float)(rng.NextDouble()-0.5)*820f;
+    float cy=120f+(float)rng.NextDouble()*55f;
+    int n=3+rng.Next(0,4);
+    for(int j=0;j<n;j++){
+     var m=Matrix4x4.TRS(
+       new Vector3(cx+(float)(rng.NextDouble()-0.5)*46f,cy+(float)(rng.NextDouble()-0.5)*7f,
+                   cz+(float)(rng.NextDouble()-0.5)*26f),
+       Quaternion.Euler(0f,(float)rng.NextDouble()*180f,0f),
+       new Vector3(34f+(float)rng.NextDouble()*38f,6.5f+(float)rng.NextDouble()*4f,
+                   17f+(float)rng.NextDouble()*16f));
+     combines.Add(new CombineInstance{mesh=puffMesh,transform=m});
+    }
+   }
+   var go=new GameObject("Clouds");
+   var mesh=new Mesh(); mesh.indexFormat=UnityEngine.Rendering.IndexFormat.UInt32;
+   mesh.CombineMeshes(combines.ToArray(),true,true);
+   go.AddComponent<MeshFilter>().sharedMesh=mesh;
+   var r=go.AddComponent<MeshRenderer>();
+   var mat=new Material(Shader.Find("Standard"));
+   mat.SetFloat("_Mode",3f); // transparent
+   mat.SetInt("_SrcBlend",(int)UnityEngine.Rendering.BlendMode.SrcAlpha);
+   mat.SetInt("_DstBlend",(int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+   mat.SetInt("_ZWrite",0); mat.DisableKeyword("_ALPHATEST_ON");
+   mat.EnableKeyword("_ALPHABLEND_ON"); mat.renderQueue=3000;
+   mat.color=new Color(1f,1f,1f,0.62f);
+   r.sharedMaterial=mat;
+   r.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
+   r.receiveShadows=false;
+  }
   static Font uiFont;
   internal static Font UiFont{ get{ if(uiFont==null)
      uiFont=Resources.Load<Font>("Fonts/OjolArabicUI-Bold")
@@ -107,6 +163,7 @@ namespace OjolEgypt.Core {
    var t=go.AddComponent<Text>(); t.text=ArabicShaper.Shape(text); t.fontSize=size; t.color=color;
    t.font=UiFont;
    t.alignment=TextAnchor.MiddleCenter; t.horizontalOverflow=HorizontalWrapMode.Overflow;
+   t.verticalOverflow=VerticalWrapMode.Overflow; // Arabic font line-height > label rect at font>=28: Truncate hid whole labels
    var rt=go.GetComponent<RectTransform>(); rt.anchorMin=rt.anchorMax=anchor; rt.anchoredPosition=pos; rt.sizeDelta=new Vector2(520,60);
    var sh=go.AddComponent<Shadow>(); sh.effectColor=new Color(0,0,0,0.7f); sh.effectDistance=new Vector2(2,-2);
    return t; }
@@ -134,11 +191,14 @@ namespace OjolEgypt.Core {
    canvasGo.GetComponent<CanvasScaler>().referenceResolution=new Vector2(1280,720);
    canvasGo.AddComponent<GraphicRaycaster>();
    var root=canvasGo.transform;
-   var hud=new GameObject("HUD").AddComponent<HUD>(); hud.bike=bike; hud.jobs=jobs;
+   var hud=new GameObject("HUD").AddComponent<HUD>(); hud.bike=bike; hud.jobs=jobs; hud.player=pc;
    hud.moneyText=Txt(root,"",34,new Vector2(1,1),new Vector2(-180,-40),new Color(1f,.85f,.2f));
    hud.ratingText=Txt(root,"",26,new Vector2(1,1),new Vector2(-180,-85),Color.white);
    hud.clockText=Txt(root,"",26,new Vector2(0,1),new Vector2(180,-40),Color.white);
-   hud.speedText=Txt(root,"",40,new Vector2(1,0),new Vector2(-150,190),Color.white);
+   hud.speedText=Txt(root,"",40,new Vector2(1,0),new Vector2(-345,530),Color.white);
+   hud.camText=Txt(root,"",24,new Vector2(1,1),new Vector2(-170,-222),new Color(.8f,.9f,1f));
+   hud.surgeText=Txt(root,"",27,new Vector2(.5f,1),new Vector2(0,-138),new Color(1f,.75f,.2f));
+   hud.surgeText.gameObject.SetActive(false);
    hud.jobText=Txt(root,"",28,new Vector2(.5f,1),new Vector2(0,-45),new Color(.6f,1f,.7f));
    hud.fuelBar=Bar(root,new Vector2(0,1),new Vector2(150,-90),new Color(.95f,.55f,.1f));
    hud.staminaBar=Bar(root,new Vector2(0,1),new Vector2(150,-118),new Color(.3f,.85f,.4f));
@@ -149,7 +209,7 @@ namespace OjolEgypt.Core {
    // minimap frame + markers
    var mapGo=new GameObject("Minimap"); mapGo.transform.SetParent(root,false);
    var mrt=mapGo.AddComponent<RectTransform>();
-   mrt.anchorMin=mrt.anchorMax=new Vector2(0,0); mrt.anchoredPosition=new Vector2(150,150); mrt.sizeDelta=new Vector2(220,220);
+   mrt.anchorMin=mrt.anchorMax=new Vector2(0,0); mrt.anchoredPosition=new Vector2(115,105); mrt.sizeDelta=new Vector2(180,180);
    var mimg=mapGo.AddComponent<Image>(); mimg.color=new Color(.08f,.12f,.1f,.75f);
    var arrow=Txt(mapGo.transform,"▲",30,new Vector2(.5f,.5f),Vector2.zero,Color.white).rectTransform;
    var marker=Txt(mapGo.transform,"●",30,new Vector2(.5f,.5f),Vector2.zero,new Color(1f,.75f,.1f)).rectTransform;
@@ -176,25 +236,14 @@ namespace OjolEgypt.Core {
    var phone=new GameObject("PhoneUI").AddComponent<PhoneUI>();
    phone.panel=phonePanel; phone.listRoot=list.transform; phone.offerPrefab=offer;
    phonePanel.SetActive(false);
-   var phoneBtn=Btn(root,"📱 طلبات",new Vector2(1,0),new Vector2(-130,80),new Vector2(210,70),new Color(.1f,.45f,.85f));
+   var phoneBtn=Btn(root,"📱 طلبات",new Vector2(1,0),new Vector2(-140,608),new Vector2(210,70),new Color(.1f,.45f,.85f)); // above touch cluster
    phoneBtn.onClick.AddListener(()=>{ phone.Toggle(); if(AudioManager.I) AudioManager.I.Click(); });
    var closeBtn=Btn(phonePanel.transform,"اقفل ✕",new Vector2(.5f,0),new Vector2(0,35),new Vector2(200,52),new Color(.4f,.4f,.45f));
    closeBtn.onClick.AddListener(()=>{ phone.Toggle(); if(AudioManager.I) AudioManager.I.Click(); });
-   // touch driving controls
-   var gas=Btn(root,"بنزين ▲",new Vector2(1,0),new Vector2(-110,300),new Vector2(170,110),new Color(.15f,.6f,.25f,.85f));
-   var rev=Btn(root,"رجوع ▼",new Vector2(1,0),new Vector2(-110,430),new Vector2(170,90),new Color(.5f,.35f,.15f,.85f));
-   var left=Btn(root,"◀",new Vector2(0,0),new Vector2(90,330),new Vector2(130,110),new Color(.2f,.25f,.4f,.85f));
-   var right=Btn(root,"▶",new Vector2(0,0),new Vector2(250,330),new Vector2(130,110),new Color(.2f,.25f,.4f,.85f));
-   var brake=Btn(root,"فرامل",new Vector2(0,0),new Vector2(170,460),new Vector2(200,80),new Color(.7f,.15f,.15f,.85f));
-   var horn=Btn(root,"📣",new Vector2(1,1),new Vector2(-70,-150),new Vector2(90,70),new Color(.9f,.7f,.1f,.9f));
-   var mount=Btn(root,"انزل/اركب",new Vector2(0,0),new Vector2(170,560),new Vector2(200,70),new Color(.35f,.3f,.55f,.85f));
-   TouchControls.Bind(gas,()=>TouchControls.Throttle=1f,()=>{if(TouchControls.Throttle>0)TouchControls.Throttle=0f;});
-   TouchControls.Bind(rev,()=>TouchControls.Throttle=-1f,()=>{if(TouchControls.Throttle<0)TouchControls.Throttle=0f;});
-   TouchControls.Bind(left,()=>TouchControls.Steer=-1f,()=>{if(TouchControls.Steer<0)TouchControls.Steer=0f;});
-   TouchControls.Bind(right,()=>TouchControls.Steer=1f,()=>{if(TouchControls.Steer>0)TouchControls.Steer=0f;});
-   TouchControls.Bind(brake,()=>TouchControls.Brake=true,()=>TouchControls.Brake=false);
-   horn.onClick.AddListener(()=>{ if(AudioManager.I) AudioManager.I.Horn(); });
-   mount.onClick.AddListener(()=>{ pc.ToggleRide(); if(AudioManager.I) AudioManager.I.Click(); });
+   // phase 11 touch layout: big thumb buttons + joystick option,
+   // riding/on-foot context groups, camera/horn/lights cluster
+   TouchControls.BuildLayout(root,pc,bike);
+   hud.BuildReview(root); // customer review card after each delivery
    // quest text refresher
    var qr=new GameObject("QuestRefresher").AddComponent<QuestTextRefresher>(); qr.label=questText;
    // Phase7: pause/settings menu + first-run tutorial (panels last = on top)

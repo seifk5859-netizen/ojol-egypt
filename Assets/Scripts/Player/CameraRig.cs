@@ -1,0 +1,202 @@
+using System; using UnityEngine;
+using OjolEgypt.AI; using OjolEgypt.Vehicle;
+namespace OjolEgypt.Player {
+ public enum CameraMode { ChaseNear, ChaseFar, Hood, Cinematic, Top }
+ // Phase 11 camera: 5 modes (chase near/far, hood/first-person, cinematic
+ // auto-orbit, top-down), critically-damped follow (exp smoothing, no
+ // overshoot), speed-widened FOV, look-ahead into velocity, and the sphere-
+ // cast collision pull-in the old fixed chase cam had, generalised to every
+ // orbit mode. Manual drag (mouse right / touch on empty screen, fed by
+ // PlayerController via AddOrbit) temporarily overrides the auto-centre
+ // behind the bike; it eases back after a couple of seconds so the player
+ // never fights the camera. PhotoMode still wins by running after us
+ // (PlayerController skips the rig while the photo panel is open).
+ public class CameraRig : MonoBehaviour {
+  public static CameraRig Current { get; private set; }
+  public Transform target;              // player root (follows bike / on foot)
+  public MotorbikeController bike;
+  public PlayerController player;
+  public CameraMode Mode { get; private set; } = CameraMode.ChaseFar;
+  public event Action<CameraMode> OnModeChanged;
+  public float Fov => cam ? cam.fieldOfView : 0f;
+  public float Yaw => yaw;
+  public string ModeLabel => Mode switch {
+    CameraMode.ChaseNear => "كاميرا قريبة 🎥",
+    CameraMode.ChaseFar  => "كاميرا بعيدة 🎥",
+    CameraMode.Hood      => "منظور السواق 🪖",
+    CameraMode.Cinematic => "كاميرا سينمائية 🎬",
+    _                    => "من فوق 🗺️" };
+
+  Camera cam; Transform camT;
+  float yaw, pitch = 17f, manualTimer, shake, distScale = 1f;
+  float hoodYaw, hoodPitch;             // look-around offsets, decay to centre
+  Vector3 pivotSm; bool pivotInit;
+  readonly RaycastHit[] hits = new RaycastHit[16];
+
+  // per-mode framing: distance, default pitch, base FOV, follow stiffness
+  static void Frame(CameraMode m, out float dist, out float defPitch,
+                    out float baseFov, out float stiff) {
+    switch (m) {
+      case CameraMode.ChaseNear: dist=5.4f;  defPitch=14f; baseFov=60f; stiff=16f; break;
+      case CameraMode.Hood:      dist=0f;    defPitch=7f;  baseFov=68f; stiff=40f; break;
+      case CameraMode.Cinematic: dist=9.0f;  defPitch=15f; baseFov=50f; stiff=7f;  break;
+      case CameraMode.Top:       dist=30f;   defPitch=72f; baseFov=55f; stiff=9f;  break;
+      default:                   dist=8.4f;  defPitch=17f; baseFov=62f; stiff=13f; break;
+    }
+  }
+  void Awake() { Current = this; }
+  void OnDestroy() { if (Current == this) Current = null; }
+  bool EnsureCam() {
+    if (camT) return true;
+    cam = GetComponentInChildren<Camera>();
+    if (!cam) return false;
+    camT = cam.transform; cam.nearClipPlane = 0.08f;
+    if (target) { pivotSm = target.position; pivotInit = true;
+      yaw = target.eulerAngles.y; }
+    return true;
+  }
+  public void SetMode(CameraMode m) {
+    if (m == Mode) return;
+    Mode = m; hoodYaw = hoodPitch = 0f;
+    Frame(m, out _, out float dp, out _, out _);
+    if (m != CameraMode.Cinematic) pitch = dp; // cinematic keeps its sway
+    OnModeChanged?.Invoke(m);
+  }
+  public void Cycle() => SetMode((CameraMode)(((int)Mode + 1) % 5));
+  // Drag orbit. Sensitivity is applied by the caller (settings slider).
+  public void AddOrbit(float dYaw, float dPitch) {
+    manualTimer = 2.5f;
+    if (Mode == CameraMode.Hood) {
+      hoodYaw = Mathf.Clamp(hoodYaw + dYaw, -65f, 65f);
+      hoodPitch = Mathf.Clamp(hoodPitch + dPitch, -28f, 32f);
+    } else {
+      yaw += dYaw;
+      pitch = Mathf.Clamp(pitch + dPitch, Mode == CameraMode.Top ? 45f : -8f,
+                          Mode == CameraMode.Top ? 85f : 58f);
+    }
+  }
+  public void Zoom(float steps) => // scroll wheel, chase/cinematic only
+    distScale = Mathf.Clamp(distScale - steps * 0.12f, 0.65f, 1.45f);
+  public void AddShake(float amount) =>
+    shake = Mathf.Min(0.6f, shake + amount);
+  public void Snap() { if (target) { pivotSm = target.position;
+    pivotInit = true; yaw = target.eulerAngles.y; } }
+
+  static float Damp(float cur, float target, float rate, float dt) =>
+    Mathf.Lerp(cur, target, 1f - Mathf.Exp(-rate * dt));
+  static float DampAngle(float cur, float target, float rate, float dt) =>
+    cur + Mathf.DeltaAngle(cur, target) * (1f - Mathf.Exp(-rate * dt));
+
+  // Called from PlayerController.LateUpdate (after movement, before render).
+  public void Tick(float dt) {
+    if (!target || !EnsureCam() || dt <= 0f) return;
+    dt = Mathf.Min(dt, 0.05f);
+    manualTimer -= dt;
+    bool riding = !player || player.Riding;
+    float speedKmh = riding && bike ? bike.SpeedKmh : 0f;
+    Frame(Mode, out float dist, out float defPitch, out float baseFov,
+          out float stiff);
+    if (!riding && Mode != CameraMode.Top) dist *= 0.72f; // tighter on foot
+
+    // ---- heading follow ---------------------------------------------------
+    if (Mode == CameraMode.Cinematic) {
+      if (manualTimer <= 0f) yaw += dt * 7f;              // slow auto-orbit
+      pitch = 15f + Mathf.Sin(Time.time * 0.16f) * 7f;    // gentle sway
+      dist *= 1f + Mathf.Sin(Time.time * 0.09f) * 0.16f;
+    } else if (manualTimer <= 0f && Mode != CameraMode.Hood) {
+      // ease back behind the direction of travel; stiffer at speed so fast
+      // corners don't leave the camera staring at a wall, looser at a crawl
+      // so low-speed manoeuvring doesn't swing the view around.
+      float heading = riding && bike ? bike.transform.eulerAngles.y
+                                     : target.eulerAngles.y;
+      float rate = riding ? Mathf.Lerp(1.1f, 3.4f, Mathf.Clamp01(speedKmh / 70f))
+                          : 0.9f;
+      if (riding || (player && player.FootSpeed > 0.6f))
+        yaw = DampAngle(yaw, heading, rate, dt);
+      pitch = Damp(pitch, defPitch, 2.2f, dt);
+    }
+    hoodYaw = Damp(hoodYaw, 0f, manualTimer > 0f ? 0.4f : 3.5f, dt);
+    hoodPitch = Damp(hoodPitch, 0f, manualTimer > 0f ? 0.4f : 3.5f, dt);
+
+    // ---- smoothed pivot ---------------------------------------------------
+    Vector3 pivotTarget = target.position + Vector3.up * 1.55f;
+    if (!pivotInit) { pivotSm = pivotTarget; pivotInit = true; }
+    pivotSm = Vector3.Lerp(pivotSm, pivotTarget, 1f - Mathf.Exp(-stiff * dt));
+    // never let damping lag put the pivot metres behind at full speed
+    pivotSm = Vector3.MoveTowards(pivotSm, pivotTarget,
+                                  Mathf.Max(0f, Vector3.Distance(pivotSm, pivotTarget) - 1.6f));
+
+    Vector3 lookTarget;
+    if (Mode == CameraMode.Hood && bike) {
+      // first person from the rider's eyes, just ahead of the helmet so the
+      // bars/front wheel frame the bottom of the shot; roll follows lean.
+      Vector3 eye = bike.transform.TransformPoint(new Vector3(0.14f, 1.60f, 0.08f));
+      camT.position = Vector3.Lerp(camT.position, eye,
+                                    1f - Mathf.Exp(-34f * dt));
+      float roll = bike.LeanDegrees * 0.45f;
+      camT.rotation = bike.transform.rotation *
+        Quaternion.Euler(defPitch + hoodPitch, hoodYaw, roll);
+      lookTarget = camT.position + camT.forward * 10f;
+    } else {
+      float d = dist * distScale;
+      Vector3 offset = Mode == CameraMode.Top
+        ? Quaternion.Euler(0f, yaw, 0f) * new Vector3(0f, d, -d * 0.32f)
+        : Quaternion.Euler(pitch, yaw, 0f) * new Vector3(0f, 0f, -d);
+      Vector3 desired = pivotSm + offset;
+      Vector3 pos = desired;
+      if (Mode != CameraMode.Top) pos = Collide(pivotSm, desired, dt);
+      pos.y = Mathf.Max(pos.y, 0.35f); // never under the street
+      camT.position = pos;
+      // look slightly ahead of travel so corners open up early
+      Vector3 vel = riding && bike ? bike.Velocity : Vector3.zero;
+      Vector3 ahead = Vector3.ClampMagnitude(
+        new Vector3(vel.x, 0f, vel.z) * 0.32f, 3.2f);
+      lookTarget = pivotSm + Vector3.up * 0.25f +
+                   (Mode == CameraMode.Top
+                     ? Quaternion.Euler(0f, yaw, 0f) * Vector3.forward * 5f
+                     : ahead);
+      camT.LookAt(lookTarget);
+    }
+
+    // ---- speed FOV + impact shake ----------------------------------------
+    float fovTarget = baseFov + Mathf.Clamp01(speedKmh / 115f) *
+                      (Mode == CameraMode.Hood ? 11f : 14f);
+    cam.fieldOfView = Damp(cam.fieldOfView, fovTarget, 3.2f, dt);
+    if (shake > 0.001f) {
+      shake = Damp(shake, 0f, 7f, dt);
+      float t = Time.time * 55f;
+      camT.position += new Vector3(Mathf.Sin(t) , Mathf.Cos(t * 1.3f),
+                                   Mathf.Sin(t * 0.7f)) * shake * 0.14f;
+    }
+    transform.position = pivotSm;
+    transform.rotation = Quaternion.Euler(pitch, yaw, 0f);
+  }
+
+  // Sphere-cast pivot->desired and pull in before walls/ceilings so alleys
+  // and interiors never clip. Pull-in is fast, push-out eased (no popping).
+  // Player, bike, traffic and pedestrians never block the camera.
+  float frac = 1f;
+  Vector3 Collide(Vector3 pivot, Vector3 desired, float dt) {
+    Vector3 delta = desired - pivot;
+    float dist = delta.magnitude;
+    float targetFrac = 1f;
+    if (dist > 0.01f) {
+      int n = Physics.SphereCastNonAlloc(pivot, 0.35f, delta / dist, hits,
+                                         dist, ~0, QueryTriggerInteraction.Ignore);
+      for (int i = 0; i < n; i++) {
+        var t = hits[i].transform;
+        if (target && (t == target || t.IsChildOf(target))) continue;
+        if (bike && (t == bike.transform || t.IsChildOf(bike.transform))) continue;
+        if (t.GetComponentInParent<TrafficAI>() ||
+            t.GetComponentInParent<PedestrianAI>()) continue;
+        targetFrac = Mathf.Min(targetFrac,
+                               Mathf.Clamp01(hits[i].distance / dist));
+      }
+    }
+    targetFrac = Mathf.Max(targetFrac, 0.10f); // never collapse into the head
+    float rate = targetFrac < frac ? 22f : 3.5f;
+    frac = Mathf.MoveTowards(frac, targetFrac, rate * dt);
+    return pivot + delta * frac;
+  }
+ }
+}

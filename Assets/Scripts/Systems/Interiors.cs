@@ -50,7 +50,7 @@ namespace OjolEgypt.Systems {
    if(!prompted){ prompted=true; if(UI.Toast.I) UI.Toast.I.Show(prompt+"  [E]"); }
    dwell+=Time.deltaTime;
    var kb=Keyboard.current;
-   if((kb!=null&&kb.eKey.wasPressedThisFrame)||(armed&&dwell>1.5f)){ cooldown=2.5f; dwell=0f; prompted=false; armed=false; onUse?.Invoke(); }
+   if((kb!=null&&kb.eKey.wasPressedThisFrame)||TouchControls.ConsumeInteract()||(armed&&dwell>1.5f)){ cooldown=2.5f; dwell=0f; prompted=false; armed=false; onUse?.Invoke(); }
   }
  }
  // Walk-in interiors: home + koshary shop rooms built from primitives far east of

@@ -304,7 +304,7 @@ namespace OjolEgypt.Systems {
      :$"{Chapters[near].npc}: الفصل بيفتح بعد {Chapters[near].jobs} طلب 🔒");
    }
    if(speed<2.5f) dwell+=Time.deltaTime; else dwell=0f; // dwell only standing still
-   if((kb!=null&&kb.eKey.wasPressedThisFrame)||(armed&&dwell>DwellTime)){
+   if((kb!=null&&kb.eKey.wasPressedThisFrame)||TouchControls.ConsumeInteract()||(armed&&dwell>DwellTime)){
     dwell=0f; prompted=false; OpenChapter(near);
    }
   }

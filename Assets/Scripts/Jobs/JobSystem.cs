@@ -24,6 +24,16 @@ namespace OjolEgypt.Jobs {
   public float careScore=1f;      // fragile goods / passenger comfort, 0..1
   public int stopsLeft; public Vector3 secondDropoff; public string secondName;
   public int promisedTip; public JobEventKind eventKind; public float offerAge;
+  // phase 11: generalised multi-stop route, fragile integrity timer,
+  // surge pricing baked at offer time, customer review after delivery.
+  public List<Vector3> stops=new List<Vector3>();   // dropoff route, in order
+  public List<string> stopNames=new List<string>();
+  public int stopIndex;                             // current stop (0-based)
+  public float fragileTimeLeft, fragileTimeLimit;  // integrity window
+  public bool fragileDamaged;
+  public float surgeMul=1f;
+  public int reviewStars; public string reviewText;
+  public int StopsTotal=>stops!=null&&stops.Count>0?stops.Count:1;
  }
  public class JobSystem : MonoBehaviour {
   public static JobSystem I; public List<Job> Offers=new List<Job>(); public Job Active;
@@ -31,6 +41,16 @@ namespace OjolEgypt.Jobs {
   public int Streak { get; private set; } // on-time completions in a row; every 3rd pays +30
   public event Action<Job> OnOffer, OnStageChanged, OnCompleted;
   public event Action<string> OnEvent;    // mid-job events (also toasted directly)
+  public event Action<Job,int,string> OnCustomerReview; // stars + their words
+  public event Action OnSurgeChanged;
+  // phase 11 surge: a district with demand pricing for a few minutes.
+  public bool SurgeActive{get;private set;}
+  public float SurgeMul{get;private set;}=1f;
+  public string SurgeName{get;private set;}="";
+  public Vector3 SurgeCenter{get;private set;}
+  public float SurgeRadius{get;private set;}=210f;
+  public float SurgeTimeLeft{get;private set;}
+  float surgeCooldown=45f; bool halfwaySaid;
   static readonly string[] People={"أستاذ محمود","الحاجة فاطمة","كريم","نورهان","عم سيد","أم أحمد","يوسف","مريم","الحاج حسن","سارة","أستاذة هبة","عم رمضان"};
   static readonly string[] Areas={"شارع السوق","عند الجامع الكبير","جنب المدرسة","ميدان المحطة","حارة النجارين","عند الكوبري","السوق القديم","شارع البحر","جنب القهوة","موقف الميكروباص"};
   readonly List<string> regulars=new List<string>(); // recent customers who may re-order
@@ -50,6 +70,7 @@ namespace OjolEgypt.Jobs {
 
   void Update(){
     float dt=Time.deltaTime, hour=SaveSystem.Data.dayTime;
+    UpdateSurge(dt,hour);
     // offers rotate: stale ones expire so the board never dead-ends
     for(int i=Offers.Count-1;i>=0;i--){ Offers[i].offerAge+=dt;
       if(Offers[i].offerAge>80f) Offers.RemoveAt(i); }
@@ -69,6 +90,11 @@ namespace OjolEgypt.Jobs {
       Active.late=true; Active.pay=Mathf.Max(25,EconomySystem.RoundCash(Active.pay*0.55f));
       Say("⏰ اتأخرت شوية… الأجر قل بس كمّل، الزبون مستنيك"); }
     TrackCare(dt);
+    TrackFragile(dt);
+    if(Active.stage==JobStage.ToDropoff&&!halfwaySaid&&player
+       &&Vector3.Distance(player.position,Active.dropoff)<130f){
+      halfwaySaid=true;
+      Say($"💬 {Active.customerName}: أنا مستنيك عند الباب يا كابتن، قرّبت توصل؟"); }
     Vector3 targetPos=Active.stage==JobStage.ToPickup?Active.pickup:Active.dropoff;
     if(player&&Vector3.Distance(player.position,targetPos)<arriveRadius){
       bool mustSlow=Active.stage==JobStage.ToPickup
@@ -87,6 +113,57 @@ namespace OjolEgypt.Jobs {
     if(d.fuel>0.5f||emergencyFuelDay==d.day) return;
     emergencyFuelDay=d.day; d.fuel=18f; SaveSystem.Save();
     Say("⛽ البنزين خلص! عدّى عليك زميلك وادّاك جركن صغير، كمّل يا كابتن");
+  }
+
+  // Surge zones: demand pricing rotates around districts near the player
+  // so it's always reachable; rush hour makes surges stronger/more often.
+  // Offers whose pickup sits inside the zone bake the multiplier in.
+  void UpdateSurge(float dt,float hour){
+    if(SurgeActive){
+      SurgeTimeLeft-=dt;
+      if(SurgeTimeLeft<=0f){ SurgeActive=false; SurgeMul=1f;
+        surgeCooldown=EconomySystem.IsRushHour(hour)
+          ?UnityEngine.Random.Range(35f,70f)
+          :UnityEngine.Random.Range(70f,130f);
+        OnSurgeChanged?.Invoke();
+        Say($"⚡ الطلب العالي في {SurgeName} خلص، الأسعار رجعت طبيعية"); }
+      return;
+    }
+    surgeCooldown-=dt;
+    if(surgeCooldown<=0f) TriggerSurge();
+  }
+  public void TriggerSurge(){
+    Vector3 centre=player?player.position:Vector3.zero;
+    float a=UnityEngine.Random.Range(0f,Mathf.PI*2f);
+    float r=UnityEngine.Random.Range(60f,240f);
+    StartSurgeAt(ClampWorld(centre+new Vector3(Mathf.Cos(a)*r,0f,
+                                               Mathf.Sin(a)*r)));
+  }
+  public void StartSurgeAt(Vector3 centre){
+    float hour=SaveSystem.Data.dayTime;
+    SurgeCenter=centre; SurgeActive=true;
+    SurgeName=Areas[UnityEngine.Random.Range(0,Areas.Length)];
+    SurgeMul=UnityEngine.Random.Range(1.4f,1.9f)
+             +(EconomySystem.IsRushHour(hour)?0.25f:0f);
+    SurgeTimeLeft=UnityEngine.Random.Range(180f,300f);
+    OnSurgeChanged?.Invoke();
+    Say($"⚡ طلب عالي في {SurgeName}! الأجرة ×{SurgeMul:0.0} لفترة قصيرة، الحق!");
+  }
+  // Fragile integrity: after pickup the goods have a freshness/safety
+  // window. It drains in real time, faster when speeding or after bumps
+  // (careScore already hurt); expiring caps care and cuts the payout.
+  void TrackFragile(float dt){
+    if(!Active.fragile||Active.fragileDamaged
+       ||Active.stage!=JobStage.ToDropoff) return;
+    float drain=dt;
+    if(SpeedMs*3.6f>60f) drain*=2.2f;
+    else if(SpeedMs*3.6f>45f) drain*=1.4f;
+    if(Active.careScore<0.7f) drain*=1.5f;
+    Active.fragileTimeLeft-=drain;
+    if(Active.fragileTimeLeft<=0f){
+      Active.fragileDamaged=true;
+      Active.careScore=Mathf.Min(Active.careScore,0.45f);
+      Say("📦 الحاجة اتبهدلت من الطريق! الزبون هيزعل والأجر هيقل"); }
   }
 
   // Fragile goods / passenger comfort: hard impacts and sustained speeding
@@ -128,18 +205,29 @@ namespace OjolEgypt.Jobs {
       heavy=type==JobType.GasCylinder||type==JobType.Water||type==JobType.FurnitureHelp };
     j.pickupKm=Vector3.Distance(centre,pickup)/1000f;
     j.distanceKm=Vector3.Distance(pickup,dropoff)/1000f;
-    // extra stop: catering always, errands often, parcels sometimes
-    float multiChance=type==JobType.Catering?1f:type==JobType.Errand?0.5f:type==JobType.Parcel?0.15f:0f;
-    if(UnityEngine.Random.value<multiChance){
+    // multi-stop route: catering 2-3 stops, errands 2, parcels/grocery/
+    // food sometimes a second order on the same run. Each extra stop pays
+    // +35% and adds its leg to distance/timer (below).
+    int extraStops=type==JobType.Catering?(UnityEngine.Random.value<0.4f?2:1)
+      :type==JobType.Errand?1
+      :UnityEngine.Random.value<(type==JobType.Parcel?0.25f
+        :type==JobType.Grocery?0.2f:type==JobType.Food?0.12f:0f)?1:0;
+    j.stops.Add(dropoff); j.stopNames.Add(j.dropoffName);
+    Vector3 legFrom=dropoff;
+    for(int i=0;i<extraStops;i++){
       float sa=UnityEngine.Random.Range(0f,Mathf.PI*2f), sd=UnityEngine.Random.Range(100f,300f);
-      j.secondDropoff=ClampWorld(dropoff+new Vector3(Mathf.Cos(sa)*sd,0f,Mathf.Sin(sa)*sd));
-      j.secondName=DropoffName(); j.stopsLeft=1;
-      j.distanceKm+=Vector3.Distance(dropoff,j.secondDropoff)/1000f; }
+      Vector3 stop=ClampWorld(legFrom+new Vector3(Mathf.Cos(sa)*sd,0f,Mathf.Sin(sa)*sd));
+      j.stops.Add(stop); j.stopNames.Add(DropoffName());
+      j.distanceKm+=Vector3.Distance(legFrom,stop)/1000f; legFrom=stop; }
+    j.stopsLeft=extraStops;
+    if(extraStops>0){ j.secondDropoff=j.stops[1]; j.secondName=j.stopNames[1]; }
     WaitRange(type,out float wMin,out float wMax);
     j.waitSeconds=UnityEngine.Random.Range(wMin,wMax);
     float urgency=type==JobType.Pharmacy||type==JobType.Food
       ? UnityEngine.Random.Range(0.5f,1f) : UnityEngine.Random.value;
-    float mul=PayMul(type)*(j.stopsLeft>0?1.35f:1f);
+    float mul=PayMul(type)*(1f+0.35f*j.stopsLeft);
+    if(SurgeActive&&Vector3.Distance(pickup,SurgeCenter)<=SurgeRadius){
+      j.surgeMul=SurgeMul; mul*=SurgeMul; }
     string tag="";
     var weather=WeatherSystem.I?WeatherSystem.I.Current:WeatherKind.Clear;
     if(weather==WeatherKind.Rain||weather==WeatherKind.Dust){
@@ -150,7 +238,8 @@ namespace OjolEgypt.Jobs {
       mul*=1.1f; j.eventKind=JobEventKind.RegularCustomer; tag+="❤️ زبونك الدائم — "; }
     if(j.vip) tag+="⭐ VIP — "; else if(j.heavy) tag+="🏋️ تقيل — ";
     else if(j.fragile) tag+="📦 قابل للكسر — ";
-    if(j.stopsLeft>0) tag+="🛑 محطتين — ";
+    if(j.surgeMul>1f) tag+=$"⚡ طلب عالي ×{j.surgeMul:0.0} — ";
+    if(j.stopsLeft>0) tag+=$"🛑 {j.StopsTotal} محطات — ";
     if(j.night) tag+="🌙 وردية ليل — "; else if(j.rush) tag+="🔥 وقت ذروة — ";
     j.pay=Mathf.Max(45,EconomySystem.RoundCash(EconomySystem.JobPay(j.distanceKm,urgency,0)*mul));
     // timer: both legs at a traffic-realistic 9 m/s + 35% buffer + 70s slack,
@@ -259,8 +348,12 @@ namespace OjolEgypt.Jobs {
   public void Accept(Job j){
     if(Active!=null||j==null||!Offers.Contains(j)) return;
     Offers.Remove(j); Active=j; j.stage=JobStage.ToPickup; j.careScore=1f;
+    j.stopIndex=0; j.fragileDamaged=false; halfwaySaid=false;
+    if(j.stops==null||j.stops.Count==0){ j.stops=new List<Vector3>{j.dropoff};
+      j.stopNames=new List<string>{j.dropoffName}; }
     prevSpeed=SpeedMs; OnStageChanged?.Invoke(j);
-    Say($"✅ قبلت الطلب: استلم من {j.pickupName}"); }
+    Say($"✅ قبلت الطلب: استلم من {j.pickupName}");
+    Say($"💬 {j.customerName}: {AcceptLine(j.type)}"); }
   public void Decline(Job j)=>Offers.Remove(j); // no penalty for declining, ever
   public void AbandonActive(){ // for a future cancel button; tiny rating cost only
     if(Active==null) return; Active.stage=JobStage.Failed; Active=null; Streak=0;
@@ -274,14 +367,21 @@ namespace OjolEgypt.Jobs {
         ?"الراكب بيجهز ويركب… 🧍":$"بيجهزولك الطلب في {Active.pickupName}… ⏳");
       if(waitTimer<=0.1f) FinishPickup(); }
     else if(Active.stage==JobStage.ToDropoff){
-      if(Active.stopsLeft>0){ // multi-stop: marker/HUD read dropoff, so they follow
-        Active.stopsLeft--; Active.dropoff=Active.secondDropoff;
-        Active.dropoffName=Active.secondName; OnStageChanged?.Invoke(Active);
-        Say("🛑 خلصت محطة، لسه محطة تانية على الخريطة"); }
+      if(Active.stopIndex<Active.StopsTotal-1){ // next stop on the route;
+        // marker/HUD/minimap read dropoff, so they follow automatically
+        Active.stopIndex++; Active.stopsLeft=Active.StopsTotal-1-Active.stopIndex;
+        Active.dropoff=Active.stops[Active.stopIndex];
+        Active.dropoffName=Active.stopNames[Active.stopIndex];
+        Active.timeLeft+=20f; Active.timeLimit+=20f; halfwaySaid=false;
+        OnStageChanged?.Invoke(Active);
+        Say($"🛑 خلصت محطة {Active.stopIndex}، اللي جاية: {Active.dropoffName}"); }
       else Complete(); }
   }
   void FinishPickup(){
     Active.stage=JobStage.ToDropoff; OnStageChanged?.Invoke(Active);
+    if(Active.fragile){ // integrity window: generous, but speeding eats it
+      Active.fragileTimeLimit=Active.fragileTimeLeft=
+        Mathf.Clamp(Active.timeLeft*0.9f,60f,600f); }
     Say(Active.type==JobType.Passenger||Active.type==JobType.VipPassenger
       ?"الراكب ركب، يلا بينا 🏍️":"استلمت الطلب، يلا على الزبون 🏍️");
     // one mid-job surprise on ~35% of jobs that have no event yet
@@ -290,6 +390,8 @@ namespace OjolEgypt.Jobs {
       float a=UnityEngine.Random.Range(0f,Mathf.PI*2f), shift=UnityEngine.Random.Range(90f,220f);
       Vector3 old=Active.dropoff;
       Active.dropoff=ClampWorld(old+new Vector3(Mathf.Cos(a)*shift,0f,Mathf.Sin(a)*shift));
+      if(Active.stopIndex<Active.stops.Count)
+        Active.stops[Active.stopIndex]=Active.dropoff;
       Active.distanceKm+=Vector3.Distance(old,Active.dropoff)/1000f;
       Active.pay=EconomySystem.RoundCash(Active.pay*1.25f)+10;
       Active.timeLeft+=50f; Active.timeLimit+=50f;
@@ -318,16 +420,45 @@ namespace OjolEgypt.Jobs {
     EconomySystem.AddXp(18+Mathf.RoundToInt(j.distanceKm*22f)+XpBonus(j.type)
       +(j.late?0:6)+((j.fragile||passenger)&&j.careScore>=0.9f?4:0));
     var d=SaveSystem.Data; d.jobsDone++;
-    float ratingDelta=(j.late?-0.03f:0.02f)+(j.careScore<0.5f?-0.04f:0f);
+    // customer review: stars from punctuality + care, in their own words
+    int stars=5;
+    if(j.late) stars-=2;
+    if((j.fragile||passenger)&&j.careScore<0.5f) stars-=2;
+    else if((j.fragile||passenger)&&j.careScore<0.8f) stars-=1;
+    if(j.fragileDamaged) stars-=1;
+    j.reviewStars=Mathf.Clamp(stars,1,5);
+    j.reviewText=ReviewLine(j);
+    float ratingDelta=(j.reviewStars-3)*0.02f;
     d.rating=Mathf.Clamp(d.rating+(j.vip?ratingDelta*2f:ratingDelta),3.5f,5f);
     SaveSystem.Save();
     if(!regulars.Contains(j.customerName)){ regulars.Add(j.customerName);
       if(regulars.Count>6) regulars.RemoveAt(0); }
-    OnCompleted?.Invoke(j); Active=null;
+    OnCompleted?.Invoke(j);
+    OnCustomerReview?.Invoke(j,j.reviewStars,j.reviewText);
+    Active=null;
     // after OnCompleted so it isn't overwritten by the completion toast
     if(streakBonus>0) Say($"🔥 {Streak} طلبات ورا بعض في المعاد! بونص سلسلة +{streakBonus} ج.م");
     offerTimer=Mathf.Min(offerTimer,1.5f); // keep the loop tight
   }
+
+  // ---- customer dialogue ----------------------------------------------------
+  static string AcceptLine(JobType t)=>t switch{
+    JobType.Food=>"الأكل سخن يا كابتن، متتأخرش عليّا",
+    JobType.Pharmacy=>"الدواء مهم، ربنا يخليك بسرعة",
+    JobType.Passenger=>"أنا عند الموقف، لابس أزرق",
+    JobType.VipPassenger=>"مستنيك عند المدخل، بهدوء لو سمحت",
+    JobType.Catering=>"العزومة النهاردة، خلي بالك من العناوين",
+    JobType.GasCylinder=>"الغاز خلص، العيال جعانة يا كابتن",
+    JobType.Iftar=>"قبل المغرب يا كابتن، الصايمين مستنيين",
+    _=>"تمام يا كابتن، أنا مستنيك" };
+  static string ReviewLine(Job j){
+    string[] lines=j.reviewStars switch{
+      5=>new[]{"أسرع كابتن في المنطقة، تسلم إيدك!","وصل قبل المعاد، والحاجة سليمة. خمس نجوم!","سواقة محترمة وذوق، هطلبك تاني"},
+      4=>new[]{"كويس جدًا، تأخير بسيط بس","وصل تمام، شكرًا يا كابتن","خدمة حلوة، على مهلك شوية بس"},
+      3=>new[]{"وصل، بس اتأخرت عليّا","مقبول، بس خلي بالك المرة الجاية","الحاجة وصلت، الطريق كان طويل"},
+      2=>new[]{"اتأخرت كتير والحاجة اتبهدلت","مش مبسوط، السواقة كانت صعبة"},
+      _=>new[]{"تجربة وحشة، مش هطلب تاني","الحاجة وصلت متبهدلة ومتأخرة"} };
+    return lines[UnityEngine.Random.Range(0,lines.Length)]; }
 
   // ---- UI helpers (phone/HUD can adopt these; not required) ------------------
   public static string TypeLabel(JobType t)=>t switch{

@@ -20,12 +20,22 @@ namespace OjolEgypt.City {
  // cloth, entrance arches). Landmarks are ordinary chunks in `chunks`, built
  // from the same shared palette and mesh-combined like every block; only the
  // feluccas stay dynamic (excluded in CombineChunk, bobbed by FeluccaRig).
- public class CityGenerator : MonoBehaviour {
+ public partial class CityGenerator : MonoBehaviour {
   public int blocksX=8, blocksZ=8; public float blockSize=64f, roadWidth=14f; public int seed=1407;
   public List<Transform> chunks=new List<Transform>();
   static readonly Dictionary<Color,Material> Mats=new Dictionary<Color,Material>();
   static Material Mat(Color c){ if(!Mats.TryGetValue(c,out var m)){
-    m=new Material(Shader.Find("Universal Render Pipeline/Lit")??Shader.Find("Standard")); m.color=c; Mats[c]=m; } return m; }
+    m=new Material(Shader.Find("Universal Render Pipeline/Lit")??Shader.Find("Standard")); m.color=c;
+    // Egyptian matte plaster/brick by default; glass colours get a reflective
+    // finish and lit windows a warm emission so dusk streets glow.
+    bool glass=c==new Color(.12f,.16f,.22f)||c==new Color(.16f,.22f,.28f)||
+               c==new Color(.20f,.30f,.34f)||c==new Color(.13f,.20f,.27f)||c==new Color(.25f,.38f,.45f);
+    bool lit=c==new Color(.98f,.78f,.42f);
+    if(m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness",glass?0.85f:0.12f);
+    if(m.HasProperty("_Glossiness")) m.SetFloat("_Glossiness",glass?0.85f:0.12f);
+    if(m.HasProperty("_Metallic")) m.SetFloat("_Metallic",glass?0.35f:0f);
+    if(lit){ m.EnableKeyword("_EMISSION"); m.SetColor("_EmissionColor",c*0.85f); }
+    Mats[c]=m; } return m; }
   static readonly Color[][] DistrictFacade={
    new[]{new Color(.85f,.72f,.55f),new Color(.78f,.62f,.45f),new Color(.72f,.55f,.42f),new Color(.80f,.66f,.50f)}, // shaabi brick/sand
    new[]{new Color(.90f,.76f,.60f),new Color(.88f,.80f,.66f),new Color(.95f,.85f,.70f),new Color(.86f,.72f,.58f)}, // market warm
@@ -65,7 +75,8 @@ namespace OjolEgypt.City {
     int district=(bx>=blocksX/2?1:0)+(bz>=blocksZ/2?2:0); if(bx==blocksX/2) district=1; // market column
     var chunk=new GameObject($"Chunk_{bx}_{bz}"); chunk.transform.SetParent(transform,false);
     chunk.transform.position=new Vector3(cx,0,cz); chunks.Add(chunk.transform);
-    if(bx==3&&bz==5) Mosque(chunk.transform,rng); // landmark block, west of the market
+    if(bx==3&&bz==3) HeroBlock(chunk.transform,rng); // hero district, SW of spawn
+    else if(bx==3&&bz==5) Mosque(chunk.transform,rng); // landmark block, west of the market
     else if(bx==blocksX/2) MarketStreet(chunk.transform,rng,bz);
     else Block(chunk.transform,district,rng);
    }

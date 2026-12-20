@@ -1,79 +1,205 @@
-using UnityEngine; using UnityEngine.InputSystem; using OjolEgypt.Core; using OjolEgypt.Systems; using OjolEgypt.Vehicle; using OjolEgypt.AI;
+using UnityEngine; using UnityEngine.InputSystem; using UnityEngine.EventSystems;
+using OjolEgypt.Core; using OjolEgypt.Systems; using OjolEgypt.Vehicle;
 namespace OjolEgypt.Player {
- // On-foot + mount/dismount bike, third-person camera rig, keyboard + touch-ready input abstraction.
+ // Phase 11 player: one input abstraction for keyboard (analog-ramped),
+ // touch (joystick/buttons via TouchControls) and gamepad (sticks/triggers/
+ // bumpers), feeding the bike or the on-foot character. Camera lives in
+ // CameraRig (5 modes); this class owns mode keys, drag-orbit and zoom.
+ // Keys: WASD/arrows drive/move, Space brake (riding) / jump (foot),
+ // Shift handbrake (riding) / run (foot), Q/E lean (riding), R wheelie,
+ // T stoppie, F mount/dismount, E interact (foot), C camera, 1-5 camera
+ // direct, H horn, L lights, right-drag orbit, scroll zoom.
  public class PlayerController : MonoBehaviour {
-  public MotorbikeController bike; public Transform cameraRig; public CharacterController cc;
+  public MotorbikeController bike; public Transform cameraRig;
+  public CharacterController cc;
   public float walkSpeed=4.2f, runSpeed=6.5f, turnSpeed=540f;
-  public bool Riding { get; private set; } = true;
-  public Vector3 Velocity => Riding&&bike? bike.GetComponent<Rigidbody>().linearVelocity : cc?cc.velocity:Vector3.zero;
-  float camYaw, camPitch=18f;
-  // camera collision state (see UpdateCamera): desired offset is captured from
-  // the rig child Bootstrap builds; camT is the unobstructed fraction of it.
-  Transform camT; Vector3 camOffset=new Vector3(0f,1.2f,-7.5f); float camFrac=1f;
-  readonly RaycastHit[] camHits=new RaycastHit[16];
-  void Update(){
-    var kb=Keyboard.current; var mouse=Mouse.current;
-    float h=0f, v=0f; bool brake=false, run=false;
-    if(kb!=null){
-      if(kb.dKey.isPressed||kb.rightArrowKey.isPressed) h+=1f;
-      if(kb.aKey.isPressed||kb.leftArrowKey.isPressed) h-=1f;
-      if(kb.wKey.isPressed||kb.upArrowKey.isPressed) v+=1f;
-      if(kb.sKey.isPressed||kb.downArrowKey.isPressed) v-=1f;
-      brake=kb.spaceKey.isPressed;
-      run=kb.leftShiftKey.isPressed||kb.rightShiftKey.isPressed;
-      if(kb.fKey.wasPressedThisFrame) ToggleRide();
+  public bool Riding{get;private set;}=true;
+  public float FootSpeed{get;private set;}
+  public CameraRig Rig{get;private set;}
+  public CameraMode CamMode=>Rig?Rig.Mode:CameraMode.ChaseFar;
+  public Vector3 Velocity=>Riding&&bike?bike.Velocity
+                            :cc?cc.velocity:Vector3.zero;
+
+  float kbSteer, kbThrottle;          // ramped digital axes
+  float vy, coyote, jumpBuffer;
+  int orbitTouchId=-1; Vector2 orbitLast;
+
+  void Start(){
+    if(cameraRig){
+      Rig=cameraRig.GetComponent<CameraRig>()
+          ??cameraRig.gameObject.AddComponent<CameraRig>();
+      Rig.target=transform; Rig.bike=bike; Rig.player=this; Rig.Snap();
     }
-    h+=TouchControls.Steer; v+=TouchControls.Throttle; brake|=TouchControls.Brake;
-    if(Riding&&bike){ bike.SetInput(v,h,brake); transform.position=bike.transform.position; transform.rotation=bike.transform.rotation; }
-    else if(cc){
-      Vector3 move=(Quaternion.Euler(0,camYaw,0)*new Vector3(h,0,v));
-      if(move.sqrMagnitude>0.01f){ transform.rotation=Quaternion.RotateTowards(transform.rotation,Quaternion.LookRotation(move),turnSpeed*Time.deltaTime);
-        cc.Move(move.normalized*(run?runSpeed:walkSpeed)*Time.deltaTime); }
-      cc.Move(Vector3.down*9.8f*Time.deltaTime);
-    }
-    if(mouse!=null&&mouse.rightButton.isPressed){ Vector2 d=mouse.delta.ReadValue(); float sens=0.25f*SaveSystem.Data.sensitivity; // settings slider, live
-      camYaw+=d.x*sens; camPitch=Mathf.Clamp(camPitch-d.y*sens,-10f,55f); }
-    else if(Riding&&bike) camYaw=Mathf.LerpAngle(camYaw,bike.transform.eulerAngles.y,Time.deltaTime*2.2f);
-    // gentle stamina drain (floor 10, never harsh): eat/sleep indoors to refill
-    var pd=SaveSystem.Data;
-    float drain=Riding&&bike?OjolEgypt.Economy.EconomySystem.RideStaminaDrain(bike.SpeedKmh):(run&&(h!=0f||v!=0f)?OjolEgypt.Economy.EconomySystem.RunStaminaDrain:0f);
-    if(drain>0f) pd.stamina=Mathf.Max(10f,pd.stamina-drain*Time.deltaTime);
-    if(cameraRig) UpdateCamera();
+    if(bike) bike.OnImpact+=impact=>{ if(Rig)
+      Rig.AddShake(Mathf.Clamp01((impact-3f)/9f)); };
   }
-  // Third-person camera with collision: sphere-cast from the head pivot to the
-  // desired camera spot and pull in before walls/ceilings/ground (so interiors
-  // and alleys no longer clip). Pull-in is near-instant, push-out is eased to
-  // avoid popping. The player, bike, traffic and pedestrians never block it.
-  void UpdateCamera(){
-    cameraRig.position=transform.position+Vector3.up*1.6f;
-    cameraRig.rotation=Quaternion.Euler(camPitch,camYaw,0f);
-    if(!camT){ var cam=cameraRig.GetComponentInChildren<Camera>(); if(!cam) return;
-      camT=cam.transform; camOffset=camT.localPosition; cam.nearClipPlane=0.08f; }
-    Vector3 pivot=cameraRig.position;
-    Vector3 desired=cameraRig.TransformPoint(camOffset);
-    Vector3 delta=desired-pivot; float dist=delta.magnitude;
-    float targetFrac=1f;
-    if(dist>0.01f){
-      int n=Physics.SphereCastNonAlloc(pivot,0.35f,delta/dist,camHits,dist,~0,QueryTriggerInteraction.Ignore);
-      for(int i=0;i<n;i++){
-        var hit=camHits[i]; var t=hit.transform;
-        if(t==transform||t.IsChildOf(transform)) continue;
-        if(bike&&(t==bike.transform||t.IsChildOf(bike.transform))) continue;
-        if(t.GetComponentInParent<TrafficAI>()||t.GetComponentInParent<PedestrianAI>()) continue;
-        targetFrac=Mathf.Min(targetFrac,Mathf.Clamp01(hit.distance/dist));
+  public void CycleCamera(){ if(Rig){ Rig.Cycle(); AnnounceCamera(); } }
+  public void SetCameraMode(CameraMode m){ if(Rig){ Rig.SetMode(m);
+    AnnounceCamera(); } }
+  void AnnounceCamera(){ if(UI.Toast.I&&Rig) UI.Toast.I.Show(Rig.ModeLabel); }
+
+  public void Jump(){ if(!Riding) jumpBuffer=0.14f; }
+
+  void Update(){
+    float dt=Mathf.Min(Time.deltaTime,0.05f);
+    var kb=Keyboard.current; var mouse=Mouse.current; var pad=Gamepad.current;
+
+    // ---- gather axes -------------------------------------------------------
+    float hT=0f, vT=0f, lean=0f;
+    bool brake=false, handbrake=false, run=false, wheelie=false,
+         stoppie=false;
+    if(kb!=null){
+      if(kb.dKey.isPressed||kb.rightArrowKey.isPressed) hT+=1f;
+      if(kb.aKey.isPressed||kb.leftArrowKey.isPressed) hT-=1f;
+      if(kb.wKey.isPressed||kb.upArrowKey.isPressed) vT+=1f;
+      if(kb.sKey.isPressed||kb.downArrowKey.isPressed) vT-=1f;
+      if(kb.qKey.isPressed) lean-=1f;
+      if(kb.eKey.isPressed&&Riding) lean+=1f;
+      brake=kb.spaceKey.isPressed&&Riding;
+      handbrake=(kb.leftShiftKey.isPressed||kb.rightShiftKey.isPressed)&&Riding;
+      run=(kb.leftShiftKey.isPressed||kb.rightShiftKey.isPressed)&&!Riding;
+      wheelie=kb.rKey.isPressed; stoppie=kb.tKey.isPressed;
+      if(kb.fKey.wasPressedThisFrame) ToggleRide();
+      if(kb.spaceKey.wasPressedThisFrame&&!Riding) Jump();
+      if(kb.eKey.wasPressedThisFrame&&!Riding) TouchControls.QueueInteract();
+      if(kb.hKey.wasPressedThisFrame&&bike) bike.Honk();
+      if(kb.lKey.wasPressedThisFrame&&bike) bike.ToggleLights();
+      bool photo=PhotoMode.I&&PhotoMode.I.PanelActive;
+      if(!photo){
+        if(kb.cKey.wasPressedThisFrame) CycleCamera();
+        if(kb.digit1Key.wasPressedThisFrame) SetCameraMode(CameraMode.ChaseNear);
+        if(kb.digit2Key.wasPressedThisFrame) SetCameraMode(CameraMode.ChaseFar);
+        if(kb.digit3Key.wasPressedThisFrame) SetCameraMode(CameraMode.Hood);
+        if(kb.digit4Key.wasPressedThisFrame) SetCameraMode(CameraMode.Cinematic);
+        if(kb.digit5Key.wasPressedThisFrame) SetCameraMode(CameraMode.Top);
       }
     }
-    targetFrac=Mathf.Max(targetFrac,0.10f); // never collapse into the head
-    float rate=targetFrac<camFrac?22f:3.5f; // fast in, gentle out
-    camFrac=Mathf.MoveTowards(camFrac,targetFrac,rate*Time.deltaTime);
-    Vector3 pos=pivot+delta*camFrac;
-    pos.y=Mathf.Max(pos.y,0.35f);
-    camT.position=pos;
-    camT.LookAt(pivot+Vector3.up*0.25f);
+    // digital keys ramp to analog so keyboard steering isn't twitchy
+    kbSteer=Mathf.MoveTowards(kbSteer,hT,
+      (hT==0f?7f:4.5f)*dt);
+    kbThrottle=Mathf.MoveTowards(kbThrottle,vT,
+      (vT==0f?6f:3.5f)*dt);
+    float h=kbSteer, v=kbThrottle;
+    if(pad!=null){
+      Vector2 stick=pad.leftStick.ReadValue();
+      if(Mathf.Abs(stick.x)>0.12f) h=stick.x;
+      if(!Riding&&Mathf.Abs(stick.y)>0.12f) v=stick.y;
+      float trig=pad.rightTrigger.ReadValue()-pad.leftTrigger.ReadValue();
+      if(Riding&&Mathf.Abs(trig)>0.05f) v=trig;
+      brake|=pad.buttonWest.isPressed&&Riding;          // X / square
+      handbrake|=pad.buttonEast.isPressed&&Riding;      // B / circle
+      wheelie|=pad.buttonNorth.isPressed&&Riding;       // Y / triangle
+      if(pad.leftShoulder.isPressed) lean-=1f;
+      if(pad.rightShoulder.isPressed) lean+=1f;
+      run|=!Riding&&stick.magnitude>0.85f;
+      if(pad.buttonSouth.wasPressedThisFrame){ if(Riding) ToggleRide();
+        else Jump(); }
+      if(pad.buttonNorth.wasPressedThisFrame&&!Riding)
+        TouchControls.QueueInteract();
+      if(pad.dpad.up.wasPressedThisFrame) CycleCamera();
+      Vector2 rs=pad.rightStick.ReadValue();
+      if(Rig&&rs.magnitude>0.15f)
+        Rig.AddOrbit(rs.x*140f*dt,-rs.y*90f*dt);
+    }
+    // touch axes: joystick is already analog, buttons ramp via the bike
+    if(TouchControls.JoystickActive||TouchControls.Steer!=0f)
+      h=Mathf.Clamp(h+TouchControls.Steer,-1f,1f);
+    if(TouchControls.JoystickActive||TouchControls.Throttle!=0f)
+      v=Mathf.Clamp(v+TouchControls.Throttle,-1f,1f);
+    brake|=TouchControls.Brake; handbrake|=TouchControls.Handbrake;
+    wheelie|=TouchControls.Wheelie; stoppie|=TouchControls.Stoppie;
+    run|=TouchControls.Run;
+
+    // ---- apply -------------------------------------------------------------
+    if(Riding&&bike){
+      bike.SetInput(v,h,brake,handbrake,lean,wheelie,stoppie);
+      transform.position=bike.transform.position;
+      transform.rotation=bike.transform.rotation;
+      FootSpeed=0f;
+    } else if(cc){
+      if(bike) bike.SetInput(0f,0f,true); // parked bike stays parked
+      float yaw=Rig?Rig.Yaw:transform.eulerAngles.y;
+      Vector3 move=Quaternion.Euler(0f,yaw,0f)*new Vector3(h,0f,v);
+      float mag=Mathf.Clamp01(move.magnitude);
+      FootSpeed=mag*(run?runSpeed:walkSpeed);
+      if(mag>0.08f){
+        transform.rotation=Quaternion.RotateTowards(transform.rotation,
+          Quaternion.LookRotation(move.normalized),turnSpeed*dt);
+        cc.Move(move.normalized*FootSpeed*dt);
+      }
+      // jump with coyote time + input buffer; gravity always applied
+      if(cc.isGrounded){ coyote=0.12f; if(vy<0f) vy=-2f; }
+      else coyote-=dt;
+      jumpBuffer-=dt;
+      if(jumpBuffer>0f&&coyote>0f){ vy=6.4f; jumpBuffer=0f; coyote=0f; }
+      vy-=18f*dt;
+      cc.Move(Vector3.up*vy*dt);
+    }
+
+    // ---- camera drag / zoom ------------------------------------------------
+    if(Rig){
+      float sens=0.25f*SaveSystem.Data.sensitivity; // settings slider, live
+      if(mouse!=null&&mouse.rightButton.isPressed){
+        Vector2 d=mouse.delta.ReadValue();
+        Rig.AddOrbit(d.x*sens,-d.y*sens);
+      }
+      if(mouse!=null){
+        float scroll=mouse.scroll.ReadValue().y;
+        if(scroll!=0f) Rig.Zoom(Mathf.Sign(scroll));
+      }
+      ReadTouchOrbit(sens);
+    }
+
+    // gentle stamina drain (floor 10, never harsh): eat/sleep to refill
+    var pd=SaveSystem.Data;
+    float drain=Riding&&bike
+      ?OjolEgypt.Economy.EconomySystem.RideStaminaDrain(bike.SpeedKmh)
+      :(run&&FootSpeed>0.5f
+        ?OjolEgypt.Economy.EconomySystem.RunStaminaDrain:0f);
+    if(drain>0f) pd.stamina=Mathf.Max(10f,pd.stamina-drain*dt);
   }
+
+  // Drag on empty screen (not on a button) orbits the camera on touch.
+  void ReadTouchOrbit(float sens){
+    var touch=Touchscreen.current;
+    if(touch==null) return;
+    foreach(var t in touch.touches){
+      if(t.press.wasPressedThisFrame){
+        bool overUi=EventSystem.current&&
+          EventSystem.current.IsPointerOverGameObject(t.touchId.ReadValue());
+        if(!overUi&&orbitTouchId<0){ orbitTouchId=t.touchId.ReadValue();
+          orbitLast=t.position.ReadValue(); }
+      } else if(t.press.isPressed&&t.touchId.ReadValue()==orbitTouchId){
+        Vector2 pos=t.position.ReadValue();
+        Vector2 d=pos-orbitLast; orbitLast=pos;
+        Rig.AddOrbit(d.x*sens*0.9f,-d.y*sens*0.9f);
+      } else if(!t.press.isPressed&&t.touchId.ReadValue()==orbitTouchId){
+        orbitTouchId=-1;
+      }
+    }
+  }
+
+  void LateUpdate(){
+    // PhotoMode's orbit runs in its own LateUpdate and must win while open.
+    if(Rig&&!(PhotoMode.I&&PhotoMode.I.PanelActive))
+      Rig.Tick(Time.deltaTime);
+  }
+
   public void ToggleRide(){
-    if(Riding){ Riding=false; if(bike) bike.SetInput(0,0,true); transform.position+=transform.right*1.1f; if(cc) cc.enabled=true; }
-    else if(bike && Vector3.Distance(transform.position,bike.transform.position)<2.5f){ Riding=true; if(cc) cc.enabled=false; }
+    if(Riding){
+      if(bike&&bike.SpeedKmh>22f){ // no jumping off at speed
+        if(UI.Toast.I) UI.Toast.I.Show("هدّي الأول قبل ما تنزل! 🛑");
+        return; }
+      Riding=false;
+      if(bike) bike.SetInput(0f,0f,true,false,0f,false,false);
+      transform.position+=transform.right*1.1f+Vector3.up*0.1f;
+      vy=0f; if(cc) cc.enabled=true;
+    } else if(bike&&Vector3.Distance(transform.position,
+                                     bike.transform.position)<2.8f){
+      Riding=true; if(cc) cc.enabled=false;
+      transform.position=bike.transform.position;
+      transform.rotation=bike.transform.rotation;
+    } else if(UI.Toast.I) UI.Toast.I.Show("قرّب من الموتوسيكل عشان تركب 🏍️");
   }
  }
 }
