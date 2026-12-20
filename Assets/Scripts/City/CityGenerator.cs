@@ -120,6 +120,7 @@ namespace OjolEgypt.City {
  public static int Phase157Alley,Phase157Market,Phase157Corniche;
  public static int Phase158Alley,Phase158Market,Phase158Corniche;
  public static int Phase159Alley,Phase159Market,Phase159Corniche;
+ public static int Phase160Alley,Phase160Market,Phase160Corniche;
   static readonly Dictionary<Color,Material> Mats=new Dictionary<Color,Material>();
   static Material Mat(Color c){ if(!Mats.TryGetValue(c,out var m)){
     m=new Material(Shader.Find("Universal Render Pipeline/Lit")??Shader.Find("Standard")); m.color=c;
@@ -644,6 +645,7 @@ namespace OjolEgypt.City {
   Phase157Alley=0;Phase157Market=0;Phase157Corniche=0;
   Phase158Alley=0;Phase158Market=0;Phase158Corniche=0;
   Phase159Alley=0;Phase159Market=0;Phase159Corniche=0;
+  Phase160Alley=0;Phase160Market=0;Phase160Corniche=0;
    var rng=new System.Random(seed);
    float pitch=blockSize+roadWidth, totalX=blocksX*pitch, totalZ=blocksZ*pitch;
    roadsRoot=new GameObject("Roads").transform; roadsRoot.SetParent(transform,false);
@@ -973,17 +975,17 @@ namespace OjolEgypt.City {
    // still one plain beige strip between the new edge lines. Worn
    // transverse stone bands (3 segments, existing terracotta/HPaveD
    // tones) break it into a laid market runner at riding distance.
-   for(int rb=0;rb<20;rb++){ Phase131Market++; Phase159Market++; // p159 runner fix: p158 foreground bands/diamonds read as scattered cardboard sheets; smaller inlays, same colours/geometry
+   for(int rb=0;rb<20;rb++){ Phase131Market++; Phase159Market++; Phase160Market++; // p160 runner fix: p159 foreground bands/diamonds still cardboard strips; smaller inlays, same colours/geometry. Was p159 runner fix: p158 foreground bands/diamonds read as scattered cardboard sheets; smaller inlays, same colours/geometry
     for(int rbs=0;rbs<3;rbs++)
      Box("LaneRunnerBand",new Vector3(-0.62f+rbs*0.62f,0.156f,-29.5f+rb*3.1f),
-         new Vector3(0.50f,0.007f,0.24f),
+         new Vector3(0.42f,0.007f,0.18f),
          (rb+rbs)%3==0?HPaveD:new Color(.47f,.35f,.27f),parent,false); }
    // p132 runner diamond inlays: p131 cart foreground centre runner was
    // still a plain beige strip between cross-bands. Flush rotated stone
    // diamonds (existing terracotta/HPaveD) mark each bay centre.
    for(int rd=0;rd<19;rd++){ Phase132Market++;
     var rdi=Box("LaneRunnerDiamond",new Vector3(0,0.158f,-27.95f+rd*3.1f),
-        new Vector3(0.40f,0.007f,0.40f), // p159 smaller diamond inlay
+        new Vector3(0.32f,0.007f,0.32f), // p160 smaller diamond inlay, was p159
         rd%2==0?new Color(.47f,.35f,.27f):HPaveD,parent,false);
     rdi.transform.localRotation=Quaternion.Euler(0f,45f,0f); }
    // p135 market pigeons: p134 cart foreground lane was empty tile
@@ -1997,18 +1999,18 @@ namespace OjolEgypt.City {
      Sph("GrassShrub",new Vector3(shx+(sh%2==0?0.34f:-0.36f),0.33f,-14.10f),new Vector3(0.24f,0.13f,0.22f),Field,parent); }
     // p126 clipped hedge row on the bed front edge: p125 foreground bed
     // read as flat green slab with grey stones from the chase camera
-    for(int hg=0;hg<18;hg++){ Phase159Corniche++; Phase156Corniche++; Phase154Corniche++; Phase126Corniche++; Phase127Corniche++; Phase145Corniche++; Phase146Corniche++; Phase147Corniche++; Phase149Corniche++; Phase151Corniche++; Phase152Corniche++; // p159 hedge fix: p158 foreground hedge still flat leaf discs; narrower/taller clumps, same Field/FieldD
+    for(int hg=0;hg<18;hg++){ Phase160Corniche++; Phase159Corniche++; Phase156Corniche++; Phase154Corniche++; Phase126Corniche++; Phase127Corniche++; Phase145Corniche++; Phase146Corniche++; Phase147Corniche++; Phase149Corniche++; Phase151Corniche++; Phase152Corniche++; // p160 hedge fix: p159 foreground hedge still lily-pad discs + white bloom dots; narrower/taller clumps, tinier blooms, same Field/FieldD/Canvas. Was p159 hedge fix
      float hgx=gx-6.8f+hg*0.80f;
      for(int hb=0;hb<3;hb++){ float hx=hgx+(hb%3-1)*0.26f;
-      float hz=-13.28f+(hb%2)*0.10f; float hy=0.33f+((hg+hb)%3)*0.025f;
+      float hz=-13.28f+(hb%2)*0.10f; float hy=0.35f+((hg+hb)%3)*0.025f;
       Sph("BedHedge",new Vector3(hx,hy,hz),
-          new Vector3(0.50f,0.17f+((hg+hb)%2)*0.03f,0.24f),(hg+hb)%2==0?FieldD:Field,parent); }
+          new Vector3(0.42f,0.21f+((hg+hb)%2)*0.03f,0.20f),(hg+hb)%2==0?FieldD:Field,parent); }
      if(hg%3==0) Sph("BedHedgeBloom",new Vector3(hgx,0.42f,-13.16f),Vector3.one*0.012f,
          Canvas,parent); } // p156 blooms on Canvas (renderer budget, candy colours gone)
     for(int fl=0;fl<10;fl++){ float flx=gx-6.4f+fl*1.42f, flz=-13.85f+(fl%3-1)*0.42f; // p95 denser flower clusters, smaller heads (p94 toy lollipops)
      Box("FlowerStem",new Vector3(flx,0.27f,flz),new Vector3(0.03f,0.10f,0.03f),FieldD,parent,false);
      for(int fp=0;fp<4;fp++) Sph("Flower",new Vector3(flx+(fp%2-0.5f)*0.11f,0.335f+(fp==1?0.02f:0f),flz+(fp/2-0.5f)*0.09f),
-        Vector3.one*0.027f,Canvas,parent); } } // p156 flowers on Canvas (renderer budget)
+        Vector3.one*0.019f,Canvas,parent); } } // p160 tinier flower heads, was p156 flowers on Canvas (renderer budget)
    foreach(float px2 in new[]{-19.5f,19.5f}){ // shade pergola over benches
     foreach(float ox in new[]{-2.6f,2.6f}) foreach(float oz in new[]{-1.6f,1.6f}){
      Phase158Corniche++; // p158 pergola fix: p157 posts read as thick brown pillars; slimmer post/base/collar/brace, same colours/geometry
