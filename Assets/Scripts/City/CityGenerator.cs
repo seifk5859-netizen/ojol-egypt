@@ -2109,10 +2109,13 @@ namespace OjolEgypt.City {
     // 20A: rotated centre diamond + diagonal corner hatches deleted --
     // they were the angled light polygons floating over the junction.
     // Turn guides stay as small flush tangent dashes on the turning arc.
+    // p88 guides dimmed/shrunk: at full worn-paint brightness they
+    // completed the p87 scuff ring and read as one painted circle
+    var guideC=new Color(.50f,.47f,.38f);
     for(int q=0;q<4;q++) for(int dsh=0;dsh<2;dsh++){
      float a=(q*90f+24f+dsh*42f)*Mathf.Deg2Rad;
      var guide=Box("TurnGuide",new Vector3(cx+Mathf.Cos(a)*5.6f,0.036f,cz+Mathf.Sin(a)*5.6f),
-         new Vector3(1.1f,0.008f,0.24f),worn,roadsRoot,false);
+         new Vector3(0.85f,0.008f,0.18f),guideC,roadsRoot,false);
      guide.transform.localRotation=Quaternion.Euler(0f,-a*Mathf.Rad2Deg-90f,0f); }
     Box("GutterDrain",new Vector3(cx+6.55f,0.036f,cz+9.8f),new Vector3(0.85f,0.008f,1.7f),drainC,roadsRoot,false);
     Box("GutterDrain",new Vector3(cx-6.55f,0.036f,cz-9.8f),new Vector3(0.85f,0.008f,1.7f),drainC,roadsRoot,false);
@@ -2181,26 +2184,42 @@ namespace OjolEgypt.City {
     // carry polished turning arcs, a patched utility trench, oil stains
     // where traffic idles and slotted corner grates. All flush skins in
     // roadsRoot (batch-merged, no colliders, traffic paths untouched).
-    var scuff=new Color(.222f,.227f,.240f); var oil=new Color(.178f,.183f,.196f);
-    for(int q=0;q<4;q++) for(int dsh=0;dsh<5;dsh++){
-     float a=(q*90f+18f+dsh*13f)*Mathf.Deg2Rad;
-     foreach(float rr in new[]{4.35f,5.05f}){
-      var arc=Box("TurnScuff",new Vector3(cx+Mathf.Cos(a)*rr,0.034f,cz+Mathf.Sin(a)*rr),
-          new Vector3(0.92f,0.006f,0.22f),scuff,roadsRoot,false);
-      arc.transform.localRotation=Quaternion.Euler(0f,-a*Mathf.Rad2Deg-90f,0f); } }
-    // patched utility trench crossing the box, orientation alternates
+    // p88: p87 arcs (.222, lighter than the .155 asphalt, paired radii,
+    // uniform 13-degree spacing) read as dashed painted rings in the
+    // closeup/night shots. Polished tyre rubber is DARKER than asphalt:
+    // two dark tones, one hashed track per dash, irregular angle/radius/
+    // length/width, some dashes missing entirely per quadrant.
+    var scuffA=new Color(.115f,.118f,.127f); var scuffB=new Color(.135f,.138f,.147f); // p88b .102 vanished entirely
+    for(int q=0;q<4;q++) for(int dsh=0;dsh<3;dsh++){
+     uint hh=(uint)(ix*73856093)^(uint)(iz*19349663)^(uint)(q*83492791)^(uint)(dsh*297121507);
+     hh^=hh>>13; hh*=0x5bd1e995u; hh^=hh>>15;
+     float h1=(hh&1023)/1023f, h2=((hh>>10)&1023)/1023f, h3=((hh>>20)&1023)/1023f;
+     if(h1<0.22f) continue; // missing dash breaks the ring
+     float a=(q*90f+16f+dsh*24f+(h2-0.5f)*14f)*Mathf.Deg2Rad;
+     float rr=4.15f+h3*1.15f;
+     var arc=Box("TurnScuff",new Vector3(cx+Mathf.Cos(a)*rr,0.034f,cz+Mathf.Sin(a)*rr),
+         new Vector3(0.45f+h1*0.55f,0.006f,0.10f+h2*0.07f),
+         h3<0.5f?scuffA:scuffB,roadsRoot,false);
+     arc.transform.localRotation=Quaternion.Euler(0f,-a*Mathf.Rad2Deg-90f+(h1-0.5f)*10f,0f); }
+    // p88 trench: was 0.85m wide at .228 = grey runway stripe down the
+    // junction centre. Now 0.44m, near-asphalt tone, broken into three
+    // patched segments with gaps, hairline seams, small dark valves.
     bool trenchNS=((ix+iz)%2==0);
     float tOff=((ix*3+iz)%3-1)*1.35f;
-    Box("UtilityTrench",new Vector3(cx+(trenchNS?tOff:0f),0.035f,cz+(trenchNS?0f:tOff)),
-        trenchNS?new Vector3(0.85f,0.007f,13.6f):new Vector3(13.6f,0.007f,0.85f),
-        new Color(.228f,.234f,.248f),roadsRoot,false);
-    foreach(float sd in new[]{-1f,1f})
-     Box("TrenchSeam",new Vector3(cx+(trenchNS?tOff+sd*0.47f:0f),0.036f,cz+(trenchNS?0f:tOff+sd*0.47f)),
-         trenchNS?new Vector3(0.09f,0.008f,13.6f):new Vector3(13.6f,0.008f,0.09f),
-         new Color(.198f,.203f,.216f),roadsRoot,false);
+    var trenchC=new Color(.202f,.206f,.216f); var seamC=new Color(.168f,.171f,.180f); // p88b .174 rendered as dark slabs vs textured asphalt
+    foreach(float segC in new[]{-4.35f,0f,4.35f}){
+     float segL=segC==0f?3.9f:4.1f;
+     Box("UtilityTrench",new Vector3(cx+(trenchNS?tOff:segC),0.035f,cz+(trenchNS?segC:tOff)),
+         trenchNS?new Vector3(0.44f,0.007f,segL):new Vector3(segL,0.007f,0.44f),
+         trenchC,roadsRoot,false);
+     foreach(float sd in new[]{-1f,1f})
+      Box("TrenchSeam",new Vector3(cx+(trenchNS?tOff+sd*0.25f:segC),0.036f,cz+(trenchNS?segC:tOff+sd*0.25f)),
+          trenchNS?new Vector3(0.05f,0.008f,segL):new Vector3(segL,0.008f,0.05f),
+          seamC,roadsRoot,false); }
     for(int v=0;v<3;v++){ float vo=-4.4f+v*4.4f; // square valve covers on the trench
      Box("ValveCover",new Vector3(cx+(trenchNS?tOff:vo),0.038f,cz+(trenchNS?vo:tOff)),
-         new Vector3(0.52f,0.008f,0.52f),new Color(.320f,.330f,.345f),roadsRoot,false); }
+         new Vector3(0.36f,0.008f,0.36f),new Color(.240f,.245f,.255f),roadsRoot,false); }
+    var oil=new Color(.128f,.131f,.140f); // p88 darker than asphalt too
     // idle oil stains just inside each stop line, flattened discs
     foreach(int s in new[]{-1,1}){
      Cyl("OilStain",new Vector3(cx-s*3.2f,0.034f,cz+s*10.4f),1.15f,0.004f,oil,roadsRoot);

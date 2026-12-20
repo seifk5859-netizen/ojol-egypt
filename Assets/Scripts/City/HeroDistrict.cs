@@ -472,13 +472,13 @@ namespace OjolEgypt.City {
        new Vector3(0.24f,0.09f,0.02f),new Color(.85f,.42f,.12f),parent,false);
    stripe.transform.localRotation=Quaternion.LookRotation(fwd);
   }
-  // Phase 74 manhole: was a 0.92m pale disc + dark ring reading as a
-  // dinner plate on the asphalt. Real cover scale (0.70m), cast-iron
-  // tones close to the road, inner ring + two lifting slots.
+  // Phase 74 manhole (p88 tones darkened again: p87 closeup/night
+  // discs still read as pale plates against the .155 asphalt).
+  // Real cover scale (0.70m), cast-iron close to the road.
   void ManholeCover(Transform parent,Vector3 p,float y){
-   CylHi("ManholeRing",p+Vector3.up*y,0.70f,0.004f,new Color(.165f,.168f,.175f),parent);
-   CylHi("Manhole",p+Vector3.up*(y+0.003f),0.58f,0.005f,new Color(.215f,.218f,.228f),parent);
-   CylHi("ManholeInner",p+Vector3.up*(y+0.006f),0.40f,0.004f,new Color(.190f,.193f,.202f),parent);
+   CylHi("ManholeRing",p+Vector3.up*y,0.70f,0.004f,new Color(.128f,.131f,.139f),parent);
+   CylHi("Manhole",p+Vector3.up*(y+0.003f),0.58f,0.005f,new Color(.175f,.178f,.188f),parent);
+   CylHi("ManholeInner",p+Vector3.up*(y+0.006f),0.40f,0.004f,new Color(.152f,.155f,.164f),parent);
    foreach(float sd in new[]{-1f,1f})
     Box("ManholeSlot",p+new Vector3(sd*0.17f,y+0.009f,0f),
         new Vector3(0.16f,0.004f,0.055f),new Color(.120f,.122f,.128f),parent,false);
