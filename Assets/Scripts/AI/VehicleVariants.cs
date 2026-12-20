@@ -1592,6 +1592,53 @@ namespace OjolEgypt.AI {
       new Vector3(0f,ground+0.80f,min.z-0.055f),
       new Vector3(0.48f,0.15f,0.02f)); // rear plate
     b62.Flush(root,"P62Trim"); }
+   if(!root.Find("P63Trim")&&(kind==VehicleKind.Van||kind==VehicleKind.Microbus)){
+    // p63 van/microbus rear: p62 shots green van read as plain box
+    // from behind -- rear door split, window band, vertical tail
+    // clusters, plate, step bumper, side accent stripe.
+    var b63=new DetailBatch();
+    var glass63=DetailMat(new Color(.16f,.22f,.28f),0.55f);
+    var red63=DetailMat(new Color(.78f,.12f,.12f),0.35f);
+    var amb63=DetailMat(new Color(.95f,.55f,.12f),0.35f);
+    var rev63=DetailMat(new Color(.95f,.93f,.85f),0.35f);
+    var stripe63=DetailMat(accent,0.5f);
+    float rearY=ground+(kind==VehicleKind.Microbus?1.55f:1.45f);
+    foreach(float sx in new[]{-1f,1f}){
+     b63.Add(glass63,PrimitiveType.Cube, // rear door window
+       new Vector3(sx*bodyHalf*0.46f,rearY,min.z-0.015f),
+       new Vector3(bodyHalf*0.78f,0.52f,0.03f));
+     b63.Add(trim27,PrimitiveType.Cube, // door handle
+       new Vector3(sx*0.10f,ground+1.02f,min.z-0.03f),
+       new Vector3(0.16f,0.045f,0.03f));
+     // vertical tail cluster at rear corners
+     b63.Add(trim27,PrimitiveType.Cube,
+       new Vector3(sx*bodyHalf*0.90f,ground+0.92f,min.z-0.02f),
+       new Vector3(0.16f,0.72f,0.04f));
+     b63.Add(red63,PrimitiveType.Cube,
+       new Vector3(sx*bodyHalf*0.90f,ground+1.10f,min.z-0.045f),
+       new Vector3(0.12f,0.30f,0.02f));
+     b63.Add(amb63,PrimitiveType.Cube,
+       new Vector3(sx*bodyHalf*0.90f,ground+0.88f,min.z-0.045f),
+       new Vector3(0.12f,0.13f,0.02f));
+     b63.Add(rev63,PrimitiveType.Cube,
+       new Vector3(sx*bodyHalf*0.90f,ground+0.72f,min.z-0.045f),
+       new Vector3(0.12f,0.12f,0.02f));
+     b63.Add(stripe63,PrimitiveType.Cube, // side accent stripe
+       new Vector3(sx*(bodyHalf+0.012f),ground+0.86f,-halfL*0.05f),
+       new Vector3(0.02f,0.11f,halfL*1.55f));
+     b63.Add(trim27,PrimitiveType.Cube, // mudflap
+       new Vector3(sx*bodyHalf*0.80f,ground+0.24f,-halfL*0.82f),
+       new Vector3(0.34f,0.44f,0.035f)); }
+    b63.Add(trim27,PrimitiveType.Cube, // centre door split
+      new Vector3(0f,ground+1.15f,min.z-0.02f),
+      new Vector3(0.035f,1.55f,0.03f));
+    b63.Add(rev63,PrimitiveType.Cube, // rear plate
+      new Vector3(0f,ground+0.62f,min.z-0.035f),
+      new Vector3(0.52f,0.16f,0.02f));
+    b63.Add(trim27,PrimitiveType.Cube, // step bumper
+      new Vector3(0f,ground+0.38f,min.z-0.07f),
+      new Vector3(bodyHalf*1.84f,0.15f,0.16f));
+    b63.Flush(root,"P63Trim"); }
    }
   }
   // ---- primitive fallback (phase 20) --------------------------------------
