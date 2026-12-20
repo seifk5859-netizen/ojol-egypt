@@ -270,6 +270,18 @@ namespace OjolEgypt.City {
    holder.transform.localPosition=centre;
    holder.transform.localRotation=Quaternion.LookRotation(fwd,Vector3.up);
    var go=Object.Instantiate(prefab,holder.transform); go.name=model;
+   if(model.Contains("Dumpster")){ // p74: KayKit green was toy-bright in shots
+    var seen=new System.Collections.Generic.Dictionary<int,Material>();
+    foreach(var r in go.GetComponentsInChildren<Renderer>(true)){
+     var ms=r.sharedMaterials; bool ch=false;
+     for(int i=0;i<ms.Length;i++){ if(!ms[i])continue;
+      int id=ms[i].GetInstanceID();
+      if(!seen.TryGetValue(id,out var cl)){ cl=new Material(ms[i]);
+       float lum=cl.color.grayscale;
+       cl.color=Color.Lerp(cl.color,new Color(lum,lum,lum),0.65f)*0.72f; // p74 second pass, still toy-bright
+       seen[id]=cl; }
+      ms[i]=cl; ch=true; }
+     if(ch)r.sharedMaterials=ms; } }
    go.transform.localPosition=Vector3.zero;
    go.transform.localRotation=Quaternion.Euler(-90f,0,0);
    go.transform.localScale=Vector3.one*100f;
@@ -400,22 +412,51 @@ namespace OjolEgypt.City {
                  DistrictPaint[0][1],parent);
    tarp.transform.localRotation=Quaternion.FromToRotation(Vector3.up,side);
   }
-  void DumpsterDetails(Transform parent,Vector3 dp){
-   // p25: split lid panels + vertical side ribs + rusty base band so the
-   // bin reads as pressed steel, not a bright green toy cube.
+  // Phase 74 bins: the old litter bin was a 7-seg grey cylinder with a
+  // black sphere bag on top (blob in every close shot). Slatted steel
+  // bin instead: hi-seg body, 10 vertical ribs, rolled rim, dark
+  // opening, base ring, white sign plate facing the street, and the
+  // bag tucked inside the rim instead of balanced on top.
+  void LitterBin(Transform parent,Vector3 p,Vector3 fwd,Color body){
+   Vector3 side=new Vector3(fwd.z,0f,-fwd.x);
+   CylHi("BinBase",p+Vector3.up*0.07f,0.62f,0.07f,HMetal,parent);
+   CylHi("Bin",p+Vector3.up*0.58f,0.66f,0.46f,body,parent);
+   for(int i=0;i<10;i++){ float a=i/10f*Mathf.PI*2f;
+    Vector3 rp=p+new Vector3(Mathf.Cos(a)*0.345f,0.58f,Mathf.Sin(a)*0.345f);
+    var rib=Box("BinRib",rp,new Vector3(0.055f,0.86f,0.055f),
+        Color.Lerp(body,HBlack,0.35f),parent,false);
+    rib.transform.localRotation=Quaternion.Euler(0f,-a*Mathf.Rad2Deg,0f); }
+   CylHi("BinBand",p+Vector3.up*0.30f,0.70f,0.045f,Color.Lerp(body,HWhite,0.25f),parent);
+   CylHi("BinRim",p+Vector3.up*1.06f,0.74f,0.055f,HMetal,parent);
+   CylHi("BinOpening",p+Vector3.up*1.10f,0.58f,0.02f,new Color(.07f,.07f,.08f),parent);
+   HSph("BinBag",p+Vector3.up*1.08f,new Vector3(0.46f,0.22f,0.46f),HBlack,parent);
+   var plate=Box("BinPlate",p+fwd*0.36f+Vector3.up*0.72f,
+       new Vector3(0.34f,0.26f,0.04f),HWhite,parent,false);
+   plate.transform.localRotation=Quaternion.LookRotation(fwd);
+   var stripe=Box("BinStripe",p+fwd*0.385f+Vector3.up*0.72f,
+       new Vector3(0.24f,0.09f,0.02f),new Color(.85f,.42f,.12f),parent,false);
+   stripe.transform.localRotation=Quaternion.LookRotation(fwd);
+  }
+  // Phase 74 manhole: was a 0.92m pale disc + dark ring reading as a
+  // dinner plate on the asphalt. Real cover scale (0.70m), cast-iron
+  // tones close to the road, inner ring + two lifting slots.
+  void ManholeCover(Transform parent,Vector3 p,float y){
+   CylHi("ManholeRing",p+Vector3.up*y,0.70f,0.004f,new Color(.165f,.168f,.175f),parent);
+   CylHi("Manhole",p+Vector3.up*(y+0.003f),0.58f,0.005f,new Color(.215f,.218f,.228f),parent);
+   CylHi("ManholeInner",p+Vector3.up*(y+0.006f),0.40f,0.004f,new Color(.190f,.193f,.202f),parent);
    foreach(float sd in new[]{-1f,1f})
-    Box("DumpsterLidPanel",dp+new Vector3(sd*0.43f,1.78f,0f),
-        new Vector3(0.8f,0.07f,2.94f),HDumpD,parent,false);
-   for(int i=0;i<3;i++) Box("DumpsterRib",dp+new Vector3(0f,1.83f,-0.95f+i*0.95f),
-       new Vector3(1.74f,0.06f,0.18f),HDump,parent,false);
-   Box("DumpsterBase",dp+Vector3.up*0.22f,new Vector3(1.66f,0.34f,2.96f),HGas,parent,false);
-   foreach(float sd in new[]{-1f,1f}){
-    for(int i=0;i<5;i++) Box("DumpsterSideRib",
-        dp+new Vector3(sd*0.82f,0.95f,-1.2f+i*0.6f),
-        new Vector3(0.05f,1.05f,0.14f),HDumpD,parent,false);
-    Box("DumpsterStripe",dp+new Vector3(sd*0.83f,1.42f,0f),new Vector3(0.05f,0.16f,2.5f),HCurtain,parent,false);
-    var wheel=HCyl("DumpsterWheel",dp+new Vector3(0f,0.24f,sd*1.15f),0.48f,0.12f,HBlack,parent);
-    wheel.transform.localRotation=Quaternion.Euler(0f,0f,90f); }
+    Box("ManholeSlot",p+new Vector3(sd*0.17f,y+0.009f,0f),
+        new Vector3(0.16f,0.004f,0.055f),new Color(.120f,.122f,.128f),parent,false);
+  }
+  // Phase 74 trash bag: knotted top + tie so bags stop reading as
+  // black bowling balls beside the dumpsters.
+  void TrashBag(Transform parent,Vector3 p,float s=1f){
+   HSph("TrashBag",p+Vector3.up*0.40f*s,new Vector3(0.82f,0.78f,0.82f)*s,
+       new Color(.13f,.13f,.15f),parent);
+   HSph("TrashBagKnot",p+Vector3.up*0.82f*s,new Vector3(0.30f,0.34f,0.30f)*s,
+       new Color(.16f,.16f,.18f),parent);
+   CylHi("TrashBagTie",p+Vector3.up*0.68f*s,0.34f*s,0.05f*s,
+       new Color(.55f,.48f,.38f),parent);
   }
   struct HeroSpec { public float x,z,w,d,floorH; public int floors;
    public Color body,trim,paint; public string shopZ,shopX; public Color signZ,signX;
@@ -559,6 +600,18 @@ namespace OjolEgypt.City {
    float yaw=faceX?(nx>0?-90f:90f):(nz>0?180f:0f); // p72 front was inward
    holder.transform.localRotation=Quaternion.Euler(0f,yaw,0f);
    var go=Object.Instantiate(prefab,holder.transform); go.name=model;
+   if(model.Contains("Dumpster")){ // p74: KayKit green was toy-bright in shots
+    var seen=new System.Collections.Generic.Dictionary<int,Material>();
+    foreach(var r in go.GetComponentsInChildren<Renderer>(true)){
+     var ms=r.sharedMaterials; bool ch=false;
+     for(int i=0;i<ms.Length;i++){ if(!ms[i])continue;
+      int id=ms[i].GetInstanceID();
+      if(!seen.TryGetValue(id,out var cl)){ cl=new Material(ms[i]);
+       float lum=cl.color.grayscale;
+       cl.color=Color.Lerp(cl.color,new Color(lum,lum,lum),0.65f)*0.72f; // p74 second pass, still toy-bright
+       seen[id]=cl; }
+      ms[i]=cl; ch=true; }
+     if(ch)r.sharedMaterials=ms; } }
    go.transform.localPosition=Vector3.zero;
    go.transform.localRotation=Quaternion.Euler(-90f,0,0);
    go.transform.localScale=Vector3.one*100f;
@@ -711,6 +764,18 @@ namespace OjolEgypt.City {
    holder.transform.localPosition=pos;
    holder.transform.localRotation=Quaternion.Euler(0f,yaw,0f);
    var go=Object.Instantiate(prefab,holder.transform); go.name=model;
+   if(model.Contains("Dumpster")){ // p74: KayKit green was toy-bright in shots
+    var seen=new System.Collections.Generic.Dictionary<int,Material>();
+    foreach(var r in go.GetComponentsInChildren<Renderer>(true)){
+     var ms=r.sharedMaterials; bool ch=false;
+     for(int i=0;i<ms.Length;i++){ if(!ms[i])continue;
+      int id=ms[i].GetInstanceID();
+      if(!seen.TryGetValue(id,out var cl)){ cl=new Material(ms[i]);
+       float lum=cl.color.grayscale;
+       cl.color=Color.Lerp(cl.color,new Color(lum,lum,lum),0.65f)*0.72f; // p74 second pass, still toy-bright
+       seen[id]=cl; }
+      ms[i]=cl; ch=true; }
+     if(ch)r.sharedMaterials=ms; } }
    go.transform.localPosition=Vector3.zero;
    go.transform.localRotation=Quaternion.Euler(-90f,0,0);
    go.transform.localScale=Vector3.one*100f;
@@ -1696,8 +1761,7 @@ namespace OjolEgypt.City {
    Box("Drain",new Vector3(-18f,0.036f,33.9f),new Vector3(1.8f,0.008f,0.9f),HMetal,parent,false);
    for(int i=0;i<3;i++) Box("DrainSlot",new Vector3(-18.65f+i*0.65f,0.041f,33.9f),
        new Vector3(0.3f,0.004f,0.7f),HBlack,parent,false);
-   HCyl("ManholeRing",new Vector3(36.8f,0.033f,14f),1.02f,0.004f,new Color(.20f,.20f,.21f),parent); // p73 ring softened/shrunk
-   HCyl("Manhole",new Vector3(36.8f,0.036f,14f),0.82f,0.005f,new Color(.27f,.27f,.29f),parent);
+   ManholeCover(parent,new Vector3(36.8f,0f,14f),0.033f); // p74 detailed cover
    // bollards guarding the corner pavement
    if(pavement) foreach(float t in (hero?new[]{24f,28f,32f}:new[]{27f,31f})){
     HCyl("Bollard",new Vector3(31.9f,0.55f,t),0.34f,0.55f,HMetal,parent);
@@ -1838,10 +1902,9 @@ namespace OjolEgypt.City {
     Vector3 side=new Vector3(fwd.z,0f,-fwd.x);
     ContactShadow(parent,p,2.1f,0.286f); // phase 16 grounding for clutter
     double kind=rng.NextDouble();
-    if(kind<0.22){ // litter bin
-     HCyl("Bin",p+Vector3.up*0.55f,0.72f,0.55f,district==3?HMetalL:HMetal,parent);
-     HCyl("BinRim",p+Vector3.up*1.12f,0.78f,0.07f,HMetal,parent);
-     HSph("BinBag",p+Vector3.up*1.22f,new Vector3(0.62f,0.4f,0.62f),HBlack,parent);
+    if(kind<0.22){ // litter bin (p74 slatted steel)
+     LitterBin(parent,p,fwd,district==3?new Color(.34f,.38f,.40f)
+                                        :new Color(.16f,.32f,.24f));
     } else if(kind<0.42){ // potted plant by the shopfront
      PottedPlant(parent,rng,p,side,district==3?HStoneD:HBrick);
     } else if(kind<0.60){ // stacked crates / gas bottles
@@ -1967,8 +2030,7 @@ namespace OjolEgypt.City {
    for(int i=0;i<4;i++) Crate(parent,new Vector3(30.4f,0.5f+(i>1?0.95f:0f),-24f+(i%2)*1.15f),
        0.95f,i%2==0?HWood:new Color(.62f,.47f,.30f));
    CityProp(parent,"PropKayKit_Dumpster",new Vector3(-30.2f,0f,26f),90f,1.35f); // p72 ready-made, was green procedural cube
-   for(int i=0;i<3;i++) HSph("TrashBag",new Vector3(-29.2f,0.42f,23.9f+i*0.95f),
-       new Vector3(0.85f,0.8f,0.85f),HBlack,parent);
+   for(int i=0;i<3;i++) TrashBag(parent,new Vector3(-29.2f,0f,23.9f+i*0.95f));
    Box("PosterBoard",new Vector3(18f,1.7f,31.9f),new Vector3(4.6f,2.5f,0.16f),HWoodD,parent,false);
    for(int i=0;i<6;i++) Box("Poster",new Vector3(16.3f+(i%3)*1.7f,2.15f-(i/3)*1.05f,32.02f),
        new Vector3(1.35f,0.9f,0.05f),Cloth[i%Cloth.Length],parent,false);
@@ -2175,8 +2237,7 @@ namespace OjolEgypt.City {
    var dp=P(-30.2f,26f);
    ContactShadow(parent,dp,3.6f);
    CityProp(parent,"PropKayKit_Dumpster",dp,sx>0?90f:-90f,1.35f); // p72 ready-made dumpster
-   for(int i=0;i<3;i++){ var bp2=P(-29.2f,23.9f+i*0.95f);
-    HSph("TrashBag",bp2+Vector3.up*0.42f,new Vector3(0.85f,0.8f,0.85f),HBlack,parent); }
+   for(int i=0;i<3;i++) TrashBag(parent,P(-29.2f,23.9f+i*0.95f));
    if(rng.NextDouble()<0.35){
     float bx=(float)(rng.NextDouble()-.5)*30f; var bs=new Vector3(bx,0f,sz*30.2f);
     foreach(float sd in new[]{-2.2f,2.2f})

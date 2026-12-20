@@ -1396,9 +1396,8 @@ namespace OjolEgypt.City {
         new Vector3(0.62f,0.42f,0.55f),ps%2==0?Field:FieldD,parent);
     for(int pf=0;pf<5;pf++) Sph("PlanterFlower",new Vector3(plx-1.3f+pf*0.65f,1.12f,-11.55f),
         Vector3.one*0.10f,pf%2==0?new Color(.82f,.36f,.40f):new Color(.88f,.66f,.28f),parent); }
-   foreach(float bx3 in new[]{-32f,-6.5f,6.5f,32f}){ // bins + bollards
-    Cyl("CornicheBin",new Vector3(bx3,0.45f,-2.2f),0.62f,0.45f,RailGreen,parent);
-    Cyl("BinRim",new Vector3(bx3,0.92f,-2.2f),0.7f,0.07f,StoneD,parent); }
+   foreach(float bx3 in new[]{-32f,-6.5f,6.5f,32f}) // bins + bollards (p74 slatted)
+    LitterBin(parent,new Vector3(bx3,0f,-2.2f),Vector3.back,new Color(.16f,.32f,.24f));
    for(int bo=0;bo<7;bo++) Cyl("Bollard",new Vector3(-36f+bo*12f,0.4f,-15.4f),
        0.34f,0.4f,StoneD,parent);
    // p40 fishermen at the railing: rods angled over the water, buckets,
@@ -1932,8 +1931,7 @@ namespace OjolEgypt.City {
     // 80mm disc standing 45mm proud of the road (blob in the shots).
     if(i%4==1){ var mp=p+(vertical?new Vector3(h2<0.5f?-3.4f:3.4f,0f,2f)
                                    :new Vector3(2f,0f,h2<0.5f?-3.4f:3.4f));
-     CylHi("ManholeRing",mp+Vector3.up*0.023f,0.92f,0.004f,new Color(.24f,.24f,.25f),roadsRoot); // p60b not black disc
-     CylHi("Manhole",mp+Vector3.up*0.026f,0.74f,0.005f,new Color(.28f,.28f,.30f),roadsRoot); }
+     ManholeCover(roadsRoot,mp,0.023f); } // p74 detailed cover
     if(i%3==0){ // gutter drain grate against alternate kerbs
      float side=(i/3)%2==0?-6.35f:6.35f;
      var dp=p+(vertical?new Vector3(side,0f,-2f):new Vector3(-2f,0f,side));
@@ -1991,8 +1989,7 @@ namespace OjolEgypt.City {
      Box("StopLine",new Vector3(cx+s*11.6f,0.036f,cz+s*3.2f),new Vector3(0.35f,0.008f,5.6f),
          new Color(.80f,.78f,.68f),roadsRoot,false); // p60 stop line brighter
     }
-    CylHi("ManholeRing",new Vector3(cx+2.5f,0.033f,cz-2.5f),0.92f,0.004f,new Color(.21f,.21f,.22f),roadsRoot); // p73 ring softened
-    CylHi("Manhole",new Vector3(cx+2.5f,0.036f,cz-2.5f),0.74f,0.005f,new Color(.28f,.28f,.30f),roadsRoot);
+    ManholeCover(roadsRoot,new Vector3(cx+2.5f,0f,cz-2.5f),0.033f); // p74
     // Phase 15A intersection dressing (paint/drains only, no colliders, so
     // traffic paths are untouched): worn centre diamond, turning-guide
     // dashes, corner hatching, gutter drains, a second manhole and a street
@@ -2010,8 +2007,7 @@ namespace OjolEgypt.City {
     Box("GutterDrain",new Vector3(cx-6.55f,0.036f,cz-9.8f),new Vector3(0.85f,0.008f,1.7f),drainC,roadsRoot,false);
     Box("GutterDrain",new Vector3(cx+9.8f,0.036f,cz-6.55f),new Vector3(1.7f,0.008f,0.85f),drainC,roadsRoot,false);
     Box("GutterDrain",new Vector3(cx-9.8f,0.036f,cz+6.55f),new Vector3(1.7f,0.008f,0.85f),drainC,roadsRoot,false);
-    CylHi("ManholeRing",new Vector3(cx-3f,0.033f,cz+3f),0.92f,0.004f,new Color(.21f,.21f,.22f),roadsRoot); // p73 ring softened
-    CylHi("Manhole",new Vector3(cx-3f,0.036f,cz+3f),0.74f,0.005f,new Color(.28f,.28f,.30f),roadsRoot);
+    ManholeCover(roadsRoot,new Vector3(cx-3f,0f,cz+3f),0.033f); // p74
     // street-name sign pole, SW corner (NE has the police lamp, NW/SE lights)
     var sp=new Vector3(cx-8.6f,0f,cz-8.6f);
     Box("SignPole",sp+Vector3.up*1.7f,new Vector3(0.18f,3.4f,0.18f),HMetal,roadsRoot,false);
