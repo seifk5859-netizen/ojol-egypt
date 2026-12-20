@@ -93,6 +93,7 @@ namespace OjolEgypt.UI {
    sfxSlider.SetValueWithoutNotify(d.sfxVolume);
    sensSlider.SetValueWithoutNotify(d.sensitivity);
    RefreshLabels(); RefreshQuality();
+   HUD.FitPanel(panel); // portrait phones: shrink to fit
    panel.SetActive(true);
    if(GameManager.I) GameManager.I.SetState(GameState.Paused); else Time.timeScale=0f;
   }

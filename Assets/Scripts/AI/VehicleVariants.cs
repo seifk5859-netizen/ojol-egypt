@@ -38,7 +38,13 @@ namespace OjolEgypt.AI {
     for(int i=0;i<ms.Length;i++){
      if(ms[i]==null) continue;
      foreach(var pn in PaintMats) if(ms[i].name.StartsWith(pn)){
-      ms[i]=new Material(ms[i]); ms[i].color=c; changed=true; break; } }
+      ms[i]=new Material(ms[i]); ms[i].color=c;
+      // phase 16 finish variety: glossy new vs matte sun-faded paint
+      float gloss=Random.value;
+      if(ms[i].HasProperty("_Smoothness"))
+        ms[i].SetFloat("_Smoothness",gloss<0.3f?0.25f:gloss<0.75f?0.55f:0.85f);
+      if(gloss<0.3f) ms[i].color=Color.Lerp(c,Color.white,0.18f); // faded
+      changed=true; break; } }
     if(changed) r.sharedMaterials=ms; } }
   public static void Build(GameObject v,VehicleKind kind){
    switch(kind){

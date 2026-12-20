@@ -19,6 +19,21 @@ namespace OjolEgypt.AI {
  // materials are only written when their quantized state actually changes.
  public class TrafficAI : MonoBehaviour {
   public VehicleKind kind; public float cruiseSpeed=9f, accel=4f, brake=10f;
+  // Phase 16 density: Bootstrap spreads 48 vehicles over the whole
+  // 624m city and ChunkCuller deactivates actors past 180m, so most
+  // of the fleet sat frozen/invisible and streets near the player
+  // felt empty. Far vehicles now recycle into a ring around the
+  // player (biased ahead of the camera, fog-hidden pop-in, safe
+  // gaps from the player and each other), capped so the active
+  // near fleet -- and its draw/physics cost -- stays bounded.
+  static readonly List<TrafficAI> All=new List<TrafficAI>();
+  const int NearCap=32;            // max vehicles kept within 135m
+  float recycleTimer; bool started;
+  void OnEnable(){ if(!All.Contains(this)) All.Add(this);
+    // culler reactivating a far vehicle: pull it into the ring
+    // instead of letting it cruise empty streets at 160-180m
+    if(started&&rng!=null) MaybeRecycle(force:false); }
+  void OnDisable(){ All.Remove(this); }
   public float laneOffset=3.2f; public float blockPitch=78f; // blockSize+roadWidth
   public float Speed=>speed; // m/s, for audio/camera consumers
   float speed; int dirX=1, dirZ=0; System.Random rng;
@@ -54,7 +69,61 @@ namespace OjolEgypt.AI {
      float s=0.98f+(float)rng.NextDouble()*0.05f;
      transform.localScale*=s; }
    baseY=transform.position.y;
-   CollectWheels(); CollectLampsAndTints(); }
+   CollectWheels(); CollectLampsAndTints();
+   started=true; recycleTimer=1f+(float)rng.NextDouble()*3f;
+   MaybeRecycle(force:true); } // start near the player, not across the city
+  // Move this vehicle to a lane point in the 55-125m ring around
+  // the camera (ahead-biased) when it is far away and the near
+  // fleet is below cap. Returns false (retry later) if no safe
+  // spot was found. Never places within 48m of the player (65m
+  // for police, outside their 48m sight range) or 16m of traffic.
+  bool MaybeRecycle(bool force){
+   var cam=Camera.main; if(!cam||kind==VehicleKind.Trailer&&!force&&
+      (transform.position-cam.transform.position).sqrMagnitude<150f*150f)
+     return false;
+   Vector3 cp=cam.transform.position;
+   float d2=(transform.position-cp).sqrMagnitude;
+   if(!force&&d2<150f*150f) return false;
+   if(force&&d2<135f*135f) return false; // already near: stay put
+   int near=0;
+   foreach(var o in All) if(o!=this&&o.isActiveAndEnabled&&
+     (o.transform.position-cp).sqrMagnitude<135f*135f) near++;
+   if(near>=NearCap) return false;
+   Vector3 fwd=cam.transform.forward; fwd.y=0f;
+   if(fwd.sqrMagnitude<0.01f) fwd=Vector3.forward; fwd.Normalize();
+   float minPlayer=kind==VehicleKind.Police?65f:48f;
+   for(int tries=0;tries<8;tries++){
+     // aim point ahead of the player, then snap onto a real lane
+     float ahead=55f+(float)rng.NextDouble()*65f;
+     float side=((float)rng.NextDouble()*2f-1f)*55f;
+     Vector3 aim=cp+fwd*ahead+new Vector3(fwd.z,0f,-fwd.x)*side;
+     bool ns=rng.NextDouble()<0.5;
+     int sign=rng.NextDouble()<0.5?-1:1;
+     Vector3 pos;
+     if(ns){ float road=Mathf.Round(aim.x/blockPitch)*blockPitch;
+       pos=new Vector3(road+laneOffset*sign,baseY,aim.z); }
+     else { float road=Mathf.Round(aim.z/blockPitch)*blockPitch;
+       pos=new Vector3(aim.x,baseY,road-laneOffset*sign); }
+     if(Mathf.Abs(pos.x)>330f||Mathf.Abs(pos.z)>330f) continue;
+     Vector3 rel=pos-cp; rel.y=0f;
+     if(rel.sqrMagnitude<minPlayer*minPlayer||
+        rel.sqrMagnitude>140f*140f) continue;
+     bool clash=false;
+     foreach(var o in All){ if(o==this||!o.isActiveAndEnabled) continue;
+       Vector3 r=o.transform.position-pos; r.y=0f;
+       float gap=(kind==VehicleKind.Trailer||o.kind==VehicleKind.Trailer)
+         ?26f:16f;
+       if(r.sqrMagnitude<gap*gap){ clash=true; break; } }
+     if(clash) continue;
+     dirX=ns?0:sign; dirZ=ns?sign:0;
+     transform.position=pos;
+     transform.rotation=Quaternion.LookRotation(new Vector3(dirX,0,dirZ));
+     speed=cruiseSpeed*0.85f; prevSpeed=speed; blockedFor=0f;
+     blockedCache=false; plannedCell=long.MinValue; plannedSide=0;
+     lastTurnCell=long.MinValue; yawValid=false; pendingDt=0f;
+     return true;
+   }
+   return false; }
   // Topmost wheel-ish nodes only: FBX wheels carry disc/hub/tyre children
   // that follow the parent, while the primitive fallback has flat Wheel +
   // Hubcap siblings (each spins about its own centre, on the axle line).
@@ -151,6 +220,11 @@ namespace OjolEgypt.AI {
 
   void Update(){
     float dt=Time.deltaTime; if(dt<=0f) return;
+    // staggered density check (before the 180m culler kills us):
+    // a vehicle left >150m behind re-rings around the player
+    recycleTimer-=dt;
+    if(recycleTimer<=0f){ recycleTimer=2f+(float)rng.NextDouble()*3f;
+      if(MaybeRecycle(force:false)) return; }
     // far LOD: beyond 115m the motion detail is invisible; run at 1/3 rate
     // with accumulated dt (ChunkCuller deactivates actors past ~180m).
     var cam=Camera.main;

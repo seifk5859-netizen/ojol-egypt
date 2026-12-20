@@ -1,23 +1,22 @@
 using UnityEngine; using UnityEngine.UI; using OjolEgypt.Core; using OjolEgypt.Jobs;
 namespace OjolEgypt.UI {
- // Phase 15C minimap: was a 138px near-opaque block eating the top-left.
- // Now 104px, mostly translucent (street shows through), tucked under
- // the status card, wider world radius so the marker is useful earlier,
- // north tick, and a pulsing stage-coloured job marker (amber = pickup,
- // green = dropoff, matching the HUD guidance arrow and the 3D beam).
+ // Phase 16C minimap: 96px translucent square tucked under the status
+ // card (landscape, menu pill beside it) or under the objective card
+ // on the left (portrait, menu pill below it) — positions match the
+ // HUD stacks in both orientations and follow rotation. North tick,
+ // pulsing stage-coloured job marker (amber = pickup, green =
+ // dropoff, matching the HUD guidance arrow and the 3D beam).
  // Bootstrap still creates it at the old size/place; Start() relayouts.
  public class Minimap : MonoBehaviour {
   public Transform player; public RectTransform playerArrow, jobMarker;
-  public float worldRadius=190f, mapPixels=104f;
+  public float worldRadius=190f, mapPixels=96f;
   Text markerText;
+  RectTransform frame;
+  Vector2 lastCanvas=Vector2.zero;
   void Start(){
    if(!playerArrow) return;
-   var frame=playerArrow.parent as RectTransform;
+   frame=playerArrow.parent as RectTransform;
    if(frame){
-     frame.anchorMin=frame.anchorMax=new Vector2(0f,1f);
-     Vector4 safe=HUD.SafeInsets();
-     frame.anchoredPosition=new Vector2(64f+safe.x,-182f-safe.w);
-     frame.sizeDelta=new Vector2(mapPixels,mapPixels);
      var img=frame.GetComponent<Image>();
      if(img) img.color=new Color(.05f,.09f,.08f,.38f); // translucent
      if(!frame.GetComponent<Outline>()){
@@ -35,8 +34,27 @@ namespace OjolEgypt.UI {
    if(jobMarker){ jobMarker.sizeDelta=new Vector2(26f,26f);
      markerText=jobMarker.GetComponent<Text>();
      if(markerText) markerText.fontSize=18; }
+   ApplyLayout(true);
+  }
+  void ApplyLayout(bool force=false){
+   if(!frame) return;
+   Vector2 s=HUD.CanvasSize(frame);
+   if(!force&&(s-lastCanvas).sqrMagnitude<4f) return;
+   lastCanvas=s;
+   bool port=s.x<920f;
+   mapPixels=port?88f:96f;
+   Vector4 safe=HUD.SafeInsets();
+   frame.anchorMin=frame.anchorMax=new Vector2(0f,1f);
+   frame.pivot=new Vector2(.5f,.5f);
+   // landscape: x10..106, top122..218 (under status, beside menu pill)
+   // portrait:  x8..96,   top210..298 (under objective, beside guide)
+   frame.anchoredPosition=port
+     ?new Vector2(52f+safe.x,-254f-safe.w)
+     :new Vector2(58f+safe.x,-170f-safe.w);
+   frame.sizeDelta=new Vector2(mapPixels,mapPixels);
   }
   void Update(){
+    ApplyLayout(); // rotation / resize
     if(!player) return;
     if(playerArrow) playerArrow.localRotation=Quaternion.Euler(0,0,-player.eulerAngles.y);
     var job=JobSystem.I?.Active;

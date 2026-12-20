@@ -81,6 +81,7 @@ namespace OjolEgypt.UI {
   public void Open(){
    if(panel==null) return;
    SaveSystem.EnsureLoaded(); Refresh();
+   HUD.FitPanel(panel); // 1120px panel must fit portrait too
    panel.SetActive(true);
    if(GameManager.I) GameManager.I.SetState(GameState.Paused); else Time.timeScale=0f;
   }

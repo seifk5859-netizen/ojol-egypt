@@ -19,6 +19,8 @@ namespace OjolEgypt.AI {
   float idleTimer, phase, decideCooldown, speedSm, neighbourK=1f, checkTimer;
   int idleStyle;          // 0 chat, 1 phone, 2 weight-shift / window-shop
   float gestureSeed, headYawSm, headPitchSm;
+  float recycleTimer, gaitK=1f; // phase 16 density + personal stride
+  const int NearCap=56;         // max peds kept within 95m
   Animator anim; Transform visual, head, armL, armR, legL, legR;
   Transform elbowL, elbowR, shinL, shinR;
   Quaternion visualBase=Quaternion.identity; // elderly hunch baked at build
@@ -44,9 +46,56 @@ namespace OjolEgypt.AI {
    dir=Random.value<0.5f?-1:1;
    if(vertical) p.x=lane; else p.z=lane;
    p.y=0.9f; transform.position=p;
+   gaitK=Random.Range(0.85f,1.15f); // no two strides alike
+   recycleTimer=Random.Range(1f,4f);
+   MaybeRecycle(force:true); // start near the player (see TrafficAI)
   }
+  // Phase 16 density: 80 peds spread over the whole city left the
+  // player's street empty. Far peds recycle onto a sidewalk lane
+  // in the 26-85m ring around the bike, ahead-biased, never within
+  // 22m of the player or 2.5m of another ped, capped near count.
+  bool MaybeRecycle(bool force){
+   if(!playerBike) return false;
+   Vector3 cp=playerBike.position;
+   float d2=(transform.position-cp).sqrMagnitude;
+   if(force?d2<95f*95f:d2<110f*110f) return false;
+   int near=0;
+   foreach(var o in All) if(o!=this&&o.isActiveAndEnabled&&
+     (o.transform.position-cp).sqrMagnitude<95f*95f) near++;
+   if(near>=NearCap) return false;
+   Vector3 fwd=playerBike.forward; fwd.y=0f;
+   if(fwd.sqrMagnitude<0.01f) fwd=Vector3.forward; fwd.Normalize();
+   for(int tries=0;tries<8;tries++){
+     float ahead=26f+Random.value*59f;
+     float side=(Random.value*2f-1f)*48f;
+     Vector3 aim=cp+fwd*ahead+new Vector3(fwd.z,0f,-fwd.x)*side;
+     bool vert=Random.value<0.5f;
+     float road=Mathf.Round((vert?aim.x:aim.z)/Pitch)*Pitch;
+     float ln=road+(Random.value<0.5f?-Sidewalk:Sidewalk);
+     Vector3 pos=vert?new Vector3(ln,0.9f,aim.z)
+                     :new Vector3(aim.x,0.9f,ln);
+     if(Mathf.Abs(pos.x)>CityHalf-8f||Mathf.Abs(pos.z)>CityHalf-8f)
+       continue;
+     Vector3 rel=pos-cp; rel.y=0f;
+     if(rel.sqrMagnitude<22f*22f||rel.sqrMagnitude>95f*95f) continue;
+     bool clash=false;
+     foreach(var o in All){ if(o==this||!o.isActiveAndEnabled) continue;
+       Vector3 r=o.transform.position-pos; r.y=0f;
+       if(r.sqrMagnitude<2.5f*2.5f){ clash=true; break; } }
+     if(clash) continue;
+     vertical=vert; lane=ln; dir=Random.value<0.5f?-1:1;
+     idleTimer=0f; speedSm=walkSpeed; decideCooldown=2f;
+     transform.position=pos;
+     transform.rotation=Quaternion.LookRotation(
+       vertical?new Vector3(0,0,dir):new Vector3(dir,0,0));
+     return true;
+   }
+   return false; }
   void Update(){
    float dt=Time.deltaTime;
+   recycleTimer-=dt; // staggered: left-behind peds re-ring (fog-hidden)
+   if(recycleTimer<=0f){ recycleTimer=Random.Range(2f,5f);
+     if(MaybeRecycle(force:false)) return; }
    if(playerBike){
      Vector3 toPed=transform.position-playerBike.position; toPed.y=0f;
      float d=toPed.magnitude;
@@ -104,11 +153,11 @@ namespace OjolEgypt.AI {
    float stride=Mathf.Lerp(0.55f,0.95f,Mathf.Clamp01(speed/2.2f));
    if(walking) phase+=speed*dt/stride*Mathf.PI;
    else phase+=dt*1.6f;
-   float amp=walking?Mathf.Lerp(16f,34f,Mathf.Clamp01(speed/2.4f)):0f;
+   float amp=(walking?Mathf.Lerp(16f,34f,Mathf.Clamp01(speed/2.4f)):0f)*gaitK;
    if(fleeing) amp=42f;
    float s=Mathf.Sin(phase), c=Mathf.Cos(phase);
    if(visual){
-     float bob=walking?Mathf.Abs(c)*0.055f*Mathf.Clamp01(speed/1.4f)
+     float bob=walking?Mathf.Abs(c)*0.055f*gaitK*Mathf.Clamp01(speed/1.4f)
                       :Mathf.Sin(t*1.7f)*0.012f;             // breathing
      float sway=walking?s*2.6f:Mathf.Sin(t*0.45f)*1.8f;     // hip sway / weight shift
      float counter=walking?s*5f:0f;                          // shoulders vs hips

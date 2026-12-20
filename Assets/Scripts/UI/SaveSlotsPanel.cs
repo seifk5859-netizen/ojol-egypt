@@ -55,7 +55,8 @@ namespace OjolEgypt.UI {
   void SetStatus(string s){ if(status) status.text=ArabicShaper.Shape(s); }
   static void Click(){ if(AudioManager.I) AudioManager.I.Click(); }
   public void Toggle(){ if(PanelActive) Close(); else Open(); }
-  public void Open(){ if(!panel) return; Refresh(); panel.SetActive(true);
+  public void Open(){ if(!panel) return; Refresh(); HUD.FitPanel(panel);
+   panel.SetActive(true);
    if(GameManager.I) GameManager.I.SetState(GameState.Paused); else Time.timeScale=0f; }
   public void Close(){ if(panel) panel.SetActive(false); SaveSystem.Save();
    if(GameManager.I) GameManager.I.SetState(GameState.Playing); else Time.timeScale=1f; }

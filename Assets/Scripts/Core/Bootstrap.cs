@@ -7,7 +7,9 @@ namespace OjolEgypt.Core {
     var city=new GameObject("City"); var cityGen=city.AddComponent<CityGenerator>();
     var sunGo=new GameObject("Sun"); var sun=sunGo.AddComponent<Light>(); sun.type=LightType.Directional; sun.shadows=LightShadows.Soft;
     sun.color=new Color(1f,.94f,.84f); sun.intensity=0.98f; sun.shadowStrength=0.72f;
-    sun.shadowBias=0.04f; sun.shadowNormalBias=0.6f;
+    // Phase 16: tighter bias = shadows hug walls/props (contact grounding);
+    // DayCycle owns colour/intensity/shadowStrength per-frame, not the bias.
+    sun.shadowBias=0.03f; sun.shadowNormalBias=0.45f;
     // Gradient sky (procedural skybox, tinted by DayCycle) + trilight ambient
     // (pale dusty blue / sand bounce / dusty ground) + warm horizon haze.
     // Initial values match DayCycle's noon so the first frame is already the
@@ -358,12 +360,12 @@ namespace OjolEgypt.Core {
    drawerTitle.rectTransform.sizeDelta=new Vector2(196,32);
    drawerTitle.raycastTarget=false;
    var menuBtns=new System.Collections.Generic.List<Button>();
-   var menuToggle=Btn(root,"☰\nالقائمة",new Vector2(0,1),
-     new Vector2(194+safe.x,-225-safe.w),new Vector2(72,138),
+   var menuToggle=Btn(root,"☰ القائمة",new Vector2(0,1),
+     new Vector2(154+safe.x,-145-safe.w),new Vector2(80,46),
      new Color(.10f,.14f,.22f,.58f));
    menuToggle.gameObject.name="MenuToggleBtn";
    var mtLbl=menuToggle.GetComponentInChildren<Text>();
-   if(mtLbl) mtLbl.fontSize=20;
+   if(mtLbl) mtLbl.fontSize=15;
    menuToggle.onClick.AddListener(()=>{ drawer.SetActive(!drawer.activeSelf);
      if(drawer.activeSelf) drawer.transform.SetAsLastSibling();
      if(AudioManager.I) AudioManager.I.Click(); });

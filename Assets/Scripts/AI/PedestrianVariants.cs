@@ -277,6 +277,25 @@ namespace OjolEgypt.AI {
     Part(pv,"BackpackPocket",PrimitiveType.Cube,new Vector3(0,0.18f,-0.48f),
          new Vector3(0.28f,0.24f,0.06f),Shade(pack,1.15f));
    }
+   if(!female&&!kid&&!galabeya&&!worker&&Random.value<0.14f){
+    // off-duty delivery rider: helmet carried in the right hand
+    Part(pv,"CarriedHelmet",PrimitiveType.Sphere,
+      new Vector3(0.52f,-0.34f,0.04f),new Vector3(0.34f,0.30f,0.34f),
+      Pick(new[]{new Color(.95f,.75f,.15f),new Color(.85f,.25f,.20f),
+                 new Color(.20f,.35f,.70f),Color.white}));
+    Part(pv,"CarriedVisor",PrimitiveType.Sphere,
+      new Vector3(0.52f,-0.30f,0.16f),new Vector3(0.26f,0.14f,0.14f),Dark);
+    Part(pv,"HelmetStrap",PrimitiveType.Cube,
+      new Vector3(0.52f,-0.10f,0.04f),new Vector3(0.05f,0.22f,0.02f),Dark);
+   }
+   if(galabeya&&Random.value<0.30f){ // keffiyeh / shawl over shoulders
+    Color shawl=Pick(new[]{new Color(.85f,.82f,.75f),new Color(.55f,.30f,.25f),
+                           new Color(.35f,.40f,.50f)});
+    Part(pv,"Shawl",PrimitiveType.Cylinder,new Vector3(0,0.58f,-0.02f),
+         new Vector3(0.60f,0.16f,0.56f),shawl);
+    Part(pv,"ShawlTail",PrimitiveType.Cube,new Vector3(0.18f,0.28f,-0.27f),
+         new Vector3(0.24f,0.42f,0.04f),Shade(shawl,0.88f));
+   }
    if(woman&&Random.value<0.35f) // handbag on the shoulder
     Part(pv,"Handbag",PrimitiveType.Cube,new Vector3(-0.42f,0.02f,0),
          new Vector3(0.16f,0.34f,0.36f),Pick(Hijab));

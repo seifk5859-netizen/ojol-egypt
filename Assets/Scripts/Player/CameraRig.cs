@@ -40,7 +40,7 @@ namespace OjolEgypt.Player {
   Camera cam; Transform camT;
   float yaw, pitch = 11f, manualTimer, shake;
   float distScale = 1f, distScaleT = 1f; // zoom target, damped (no step)
-  float fovVel, fwdKmhSm, shoulderSm;    // FOV SmoothDamp + smoothed inputs
+  float fovVel, fwdKmhSm, shoulderSm, rollSm; // FOV SmoothDamp + smoothed inputs
   float yawT, pitchT = 11f; // drag targets, damped into yaw/pitch (no jitter)
   float hoodYaw, hoodPitch;             // look-around offsets, decay to centre
   Vector3 pivotSm; bool pivotInit;
@@ -106,6 +106,7 @@ namespace OjolEgypt.Player {
     shake = Mathf.Min(0.6f, shake + amount);
   public void Snap() { frac = 1f; blendT = 1f; manualTimer = 0f;
     distScale = distScaleT = 1f; fovVel = 0f; fwdKmhSm = 0f; shoulderSm = 0f;
+    rollSm = 0f;
     if (target) { pivotSm = target.position;
       pivotInit = true; yaw = yawT = target.eulerAngles.y; } }
 
@@ -129,8 +130,8 @@ namespace OjolEgypt.Player {
     if (manualTimer > 0f && !(riding && (Mode == CameraMode.Hood
         || Mode == CameraMode.FirstPerson))) { // on foot hood/FP orbit too
       // damped drag: raw touch/mouse deltas never reach the camera raw
-      yaw = DampAngle(yaw, yawT, 18f, dt);
-      pitch = Damp(pitch, pitchT, 18f, dt);
+      yaw = DampAngle(yaw, yawT, 16f, dt); // phase16: 18 felt twitchy on touch
+      pitch = Damp(pitch, pitchT, 16f, dt);
     } else if (Mode == CameraMode.Cinematic) {
       if (manualTimer <= 0f) { yaw += dt * 7f;            // slow auto-orbit
         pitch = 15f + Mathf.Sin(Time.time * 0.16f) * 7f; } // gentle sway
@@ -143,7 +144,7 @@ namespace OjolEgypt.Player {
       // so low-speed manoeuvring doesn't swing the view around.
       float heading = riding && bike ? bike.transform.eulerAngles.y
                                      : target.eulerAngles.y;
-      float rate = riding ? Mathf.Lerp(1.5f, 4.4f, Mathf.Clamp01(speedKmh / 70f))
+      float rate = riding ? Mathf.Lerp(1.5f, 3.8f, Mathf.Clamp01(speedKmh / 70f))
                           : 0.9f;
       if (riding || (player && player.FootSpeed > 0.6f))
         yaw = DampAngle(yaw, heading, rate, dt);
@@ -193,7 +194,7 @@ namespace OjolEgypt.Player {
       // the delivery box doesn't hide the road ahead
       bool chase = Mode == CameraMode.ChaseNear || Mode == CameraMode.ChaseFar;
       shoulderSm = Damp(shoulderSm,
-        chase && manualTimer <= 0f ? 0.30f : 0f, 3.5f, dt);
+        chase && manualTimer <= 0f ? 0.26f : 0f, 3.5f, dt);
       Vector3 offset = Quaternion.Euler(usePitch, yaw, 0f) *
                        new Vector3(shoulderSm, 0f,
                                    Mode == CameraMode.Top ? -d * 1.05f : -d);
@@ -210,27 +211,38 @@ namespace OjolEgypt.Player {
       // lean into the corner: look toward the inside of the turn
       Vector3 corner = riding && bike && Mode != CameraMode.Top
         ? bike.transform.right *
-          Mathf.Clamp(-bike.LeanDegrees / 32f, -1f, 1f) * 0.8f
+          Mathf.Clamp(-bike.LeanDegrees / 32f, -1f, 1f) * 0.65f
         : Vector3.zero;
       lookTarget = pivotSm - Vector3.up * 0.05f + // frame the bike, not the sky
                    (Mode == CameraMode.Top
                      ? Quaternion.Euler(0f, yaw, 0f) * Vector3.forward * 5f
                      : ahead + corner);
       camT.LookAt(lookTarget);
+      // phase 16: a whisper of camera roll into the lean (chase/
+      // cinematic only, damped, capped ~2deg) so corners feel
+      // banked instead of the horizon staying dead level
+      float rollTarget = riding && bike && Mode != CameraMode.Top
+        ? Mathf.Clamp(bike.LeanDegrees * 0.065f, -2.2f, 2.2f) : 0f;
+      rollSm = Damp(rollSm, rollTarget, 5f, dt);
+      if (Mathf.Abs(rollSm) > 0.01f)
+        camT.rotation = camT.rotation *
+          Quaternion.AngleAxis(rollSm, Vector3.forward);
     }
 
     // ---- speed FOV + impact shake ----------------------------------------
     float fwdKmh = riding && bike ? Mathf.Max(0f, bike.ForwardSpeedKmh) : 0f;
     // smooth the speed feeding the kick first: throttle blips and bumps
     // must not pump the FOV frame to frame
-    fwdKmhSm = Damp(fwdKmhSm, fwdKmh, fwdKmh > fwdKmhSm ? 2.6f : 1.4f, dt);
+    // phase 16: kick is now a subtle speed cue, not a zoom pump
+    // (+9deg chase / +8 FP at full speed, slower in and out)
+    fwdKmhSm = Damp(fwdKmhSm, fwdKmh, fwdKmh > fwdKmhSm ? 2.0f : 1.1f, dt);
     bool fp = Mode == CameraMode.Hood || Mode == CameraMode.FirstPerson;
     float fovTarget = Mathf.Min(baseFov + Mathf.Clamp01(fwdKmhSm / 115f) *
-                      (fp ? 11f : 13f), fp ? 80f : 74f);
+                      (fp ? 8f : 9f), fp ? 77f : 71f);
     // critically-damped glide: widens with a rush, narrows slowly (no
     // pumping when the rider lifts off for a corner), never overshoots
     cam.fieldOfView = Mathf.SmoothDamp(cam.fieldOfView, fovTarget,
-      ref fovVel, fovTarget > cam.fieldOfView ? 0.38f : 0.95f,
+      ref fovVel, fovTarget > cam.fieldOfView ? 0.55f : 1.15f,
       26f, dt);
     if (blendT < 1f) { // ease from the previous pose into the new mode
       blendT = Mathf.Min(1f, blendT + dt / 0.45f);

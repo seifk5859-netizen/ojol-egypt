@@ -81,62 +81,97 @@ namespace OjolEgypt.City {
    tex.filterMode=FilterMode.Bilinear; tex.anisoLevel=4;
    var rng=new System.Random(seed); var px=new Color[S*S];
    var streak=new float[S];
-   for(int x=0;x<S;x++) streak[x]=rng.NextDouble()<0.05?0.10f:0f;
+   for(int x=0;x<S;x++) streak[x]=rng.NextDouble()<0.08?0.13f:0f;
    for(int i=1;i<S;i++) streak[i]=Mathf.Max(streak[i],streak[i-1]*0.82f);
    for(int y=0;y<S;y++) for(int x=0;x<S;x++){
     float v=y/(float)S; // 0 = foot of wall (plaster kinds)
     float blotch=TexNoise(x,y,32,seed)-0.5f, fine=TexNoise(x,y,8,seed+7)-0.5f;
     float grain=((float)rng.NextDouble()-0.5f)*0.05f;
-    float n=0.98f+blotch*0.07f+fine*0.04f+grain, tr=1f, tg=1f, tb=1f;
+    float n=0.98f+blotch*0.10f+fine*0.055f+grain, tr=1f, tg=1f, tb=1f;
     int row=y/16; bool mortar=y%16<2||(x+(row%2)*21)%42<2;
     switch(kind){
      case 0: case 1: // plaster / brick showing through plaster
-      if(kind==1){ float brickVar=(TexHash((x+(row%2)*21)/42,row,seed+3)-0.5f)*0.09f;
-       float show=Mathf.Clamp01((TexNoise(x,y,64,seed+11)-0.38f)*2.2f);
-       n+=show*(brickVar-(mortar?0.11f:0f)); tr=1f+show*0.02f; tb=1f-show*0.05f; }
+      if(kind==1){ float brickVar=(TexHash((x+(row%2)*21)/42,row,seed+3)-0.5f)*0.13f;
+       float show=Mathf.Clamp01((TexNoise(x,y,64,seed+11)-0.34f)*2.4f);
+       n+=show*(brickVar-(mortar?0.17f:0f)); tr=1f+show*0.035f; tb=1f-show*0.08f; }
+      // warm dust wash: sun-bleached top, sandy foot (phase 16 saturation)
+      tr+=0.015f; tb-=0.035f+v*0.02f;
       n-=streak[x]*(0.35f+0.65f*(1f-v));            // rain streaks
-      n-=Mathf.Max(0f,0.14f-v)*1.4f;                // foot grime
-      n-=Mathf.Max(0f,v-0.93f)*0.7f;                // parapet shadow line
-      if(y%43<1) n-=0.035f;                         // faint floor shadow lines
+      n-=Mathf.Max(0f,0.17f-v)*1.7f;                // foot grime, deeper/wider
+      n-=Mathf.Max(0f,v-0.93f)*0.8f;                // parapet shadow line
+      if(y%43<1) n-=0.05f;                          // faint floor shadow lines
       break;
      case 2: // exposed brick (planters, patches, bands)
-      n=0.97f+(TexHash((x+(row%2)*21)/42,row,seed+3)-0.5f)*0.16f+fine*0.05f+grain
-        -(mortar?0.24f:0f); tr=1.02f; tg=0.97f; tb=0.92f; break;
-     case 3: // concrete / pavement / painted white-black curb
-      n=0.97f+blotch*0.08f+fine*0.05f+grain-((x%64<2||y%64<2)?0.07f:0f); break;
-     case 4: // asphalt aggregate
-      n=0.96f+blotch*0.06f+fine*0.10f+grain*1.7f;
+      n=0.97f+(TexHash((x+(row%2)*21)/42,row,seed+3)-0.5f)*0.20f+fine*0.06f+grain
+        -(mortar?0.30f:0f); tr=1.04f; tg=0.96f; tb=0.89f; break;
+     case 3: // concrete / pavement tiles / painted curb: alternating warm
+      // tile values + dark joints + speckle, so slabs stop reading flat.
+      // (Material-scale UVs stretch this along long pavements into slab
+      // strips, which still reads as pavement joints, not noise.)
+      float tile=((x/64+y/64)%2==0)?0.022f:-0.022f;
+      n=0.97f+tile+blotch*0.09f+fine*0.06f+grain
+        -((x%64<2||y%64<2)?0.15f:0f);
+      if(rng.NextDouble()<0.04) n-=0.10f;           // pitted aggregate
+      tr=1.025f; tb=0.945f; break;                  // warm sandy concrete
+     case 4: // asphalt aggregate + sandy dust settled in the blotches
+      n=0.96f+blotch*0.09f+fine*0.13f+grain*1.9f;
       float sp=(float)rng.NextDouble();
-      if(sp<0.06f) n+=0.10f; else if(sp<0.11f) n-=0.17f; break;
-     case 5: // leaf mottle: canopy spheres stop reading as green blobs
-      n=0.72f+TexNoise(x,y,8,seed+5)*0.34f+TexNoise(x,y,32,seed+9)*0.10f;
+      if(sp<0.07f) n+=0.12f; else if(sp<0.13f) n-=0.20f;
+      float dust=Mathf.Clamp01(blotch*2.2f);        // pale dust patches
+      tr=1f+dust*0.10f; tg=1f+dust*0.05f; tb=1f-dust*0.06f; break;
+     case 5: // leaf mottle: wider value range + yellow-green sun flecks
+      n=0.66f+TexNoise(x,y,8,seed+5)*0.42f+TexNoise(x,y,32,seed+9)*0.14f;
       float lf=(float)rng.NextDouble();
-      if(lf<0.08f) n-=0.15f; else if(lf>0.94f) n+=0.08f;
-      tr=0.94f; tb=0.92f; break;
+      if(lf<0.10f) n-=0.18f; else if(lf>0.92f) n+=0.10f;
+      tr=0.96f+Mathf.Clamp01(n-0.85f)*0.35f; tb=0.90f; break;
      case 6: // wood planks (crates, stalls, shutters, benches)
-      n=0.96f+fine*0.07f+grain*0.7f+Mathf.Sin(y*1.7f+TexNoise(x,y,64,seed+13)*9f)*0.025f
-        -(y%32<2?0.20f:0f); break;
+      int prow=y/32;
+      n=0.96f+fine*0.08f+grain*0.8f+Mathf.Sin(y*1.7f+TexNoise(x,y,64,seed+13)*9f)*0.03f
+        -(y%32<2?0.24f:0f)-((x+(prow%2)*42)%85<2?0.13f:0f); // plank ends
+      tr=1.02f; tb=0.94f; break;
      case 7: // canvas weave (awnings, signs, laundry, goods, posters)
-      n=0.98f+blotch*0.05f+fine*0.04f+((x+y)%2)*0.018f; break;
+      n=0.98f+blotch*0.07f+fine*0.05f+((x+y)%2)*0.028f-((x%4<1)?0.02f:0f);
+      tr=1.01f; tb=0.97f; break;
      case 8: // stone block (plinths, mosque, corniche)
       int srow=y/32; bool joint=y%32<2||(x+(srow%2)*42)%85<2;
-      n=0.97f+(TexHash((x+(srow%2)*42)/85,srow,seed+3)-0.5f)*0.08f+fine*0.04f+grain
-        -(joint?0.12f:0f); break;
+      n=0.97f+(TexHash((x+(srow%2)*42)/85,srow,seed+3)-0.5f)*0.11f+fine*0.05f+grain
+        -(joint?0.17f:0f); tr=1.02f; tb=0.95f; break;
      default: // dirt / soil
-      n=0.95f+blotch*0.12f+fine*0.08f+grain;
-      if(rng.NextDouble()<0.03) n+=0.12f; break;
+      n=0.95f+blotch*0.15f+fine*0.10f+grain;
+      if(rng.NextDouble()<0.04) n+=0.13f;
+      tr=1.03f; tb=0.92f; break;
     }
     n=Mathf.Clamp(n,0.5f,1f);
     px[y*S+x]=new Color(Mathf.Clamp01(n*tr),Mathf.Clamp01(n*tg),Mathf.Clamp01(n*tb));
    }
-   if(kind<=1) for(int p=0;p<14;p++){ // repaired-plaster patches, soft value steps
-    int pw=10+rng.Next(26),ph=8+rng.Next(18),px0=rng.Next(S-pw),py0=rng.Next(S-ph);
-    float f=0.94f+(float)rng.NextDouble()*0.10f;
-    bool brick=rng.NextDouble()<0.3f;
+   if(kind<=1) for(int p=0;p<22;p++){ // repaired-plaster patches, soft value steps
+    int pw=10+rng.Next(30),ph=8+rng.Next(20),px0=rng.Next(S-pw),
+        py0=p<6?rng.Next(S/4):rng.Next(S-ph); // first few: damp patches at the foot
+    float f=(p<6?0.86f:0.92f)+(float)rng.NextDouble()*0.12f;
+    bool brick=rng.NextDouble()<0.35f;
     for(int y=py0;y<py0+ph;y++) for(int x=px0;x<px0+pw;x++){
      var c0=px[y*S+x];
-     px[y*S+x]=brick?new Color(c0.r*f,c0.g*f*0.93f,c0.b*f*0.88f)
+     px[y*S+x]=brick?new Color(c0.r*f,c0.g*f*0.92f,c0.b*f*0.86f)
                     :new Color(c0.r*f,c0.g*f,c0.b*f); } }
+   if(kind==4){ // asphalt repair patches + tar cracks, wrapped so the
+    // ~7m road tile stays seamless (phase 16: streets read patched, not slab)
+    for(int p=0;p<9;p++){
+     int pw=26+rng.Next(60),ph=18+rng.Next(44),px0=rng.Next(S),py0=rng.Next(S);
+     float f=0.94f+(float)rng.NextDouble()*0.10f;
+     for(int y=0;y<ph;y++) for(int x=0;x<pw;x++){
+      int i=((py0+y)%S)*S+(px0+x)%S; var c0=px[i];
+      bool edge=x<2||y<2||x>=pw-2||y>=ph-2; // tarred seam round the patch
+      float ff=edge?f*0.90f:f;
+      px[i]=new Color(c0.r*ff,c0.g*ff,c0.b*ff); } }
+    for(int p=0;p<7;p++){ // wandering crack, 2px, dark
+     float cx=rng.Next(S),cy=rng.Next(S),ang=(float)rng.NextDouble()*6.28f;
+     for(int s2=0;s2<70;s2++){
+      ang+=(float)(rng.NextDouble()-0.5)*0.55f;
+      cx+=Mathf.Cos(ang)*1.6f; cy+=Mathf.Sin(ang)*1.6f;
+      for(int o=0;o<2;o++){
+       int i=((Mathf.RoundToInt(cy)+o)%S+S)%S*S+((Mathf.RoundToInt(cx)%S)+S)%S;
+       var c0=px[i]; px[i]=new Color(c0.r*0.78f,c0.g*0.78f,c0.b*0.78f); } } }
+   }
    tex.SetPixels(px); tex.Apply(true,true); TexCache[kind]=tex; return tex; }
   static void SetTex(Material m,int kind,float rx,float ry){
    var t=SurfaceTex(kind);
@@ -150,7 +185,7 @@ namespace OjolEgypt.City {
   // setbacks) get plaster too. Unknown colours stay flat by design.
   static void ApplySurfaceTex(Material m,Color c){
    if(c==HLeaf||c==HLeafL||InPal(c,PalmLeaf)||c==Reed||c==Field||c==FieldD||
-      c==new Color(.28f,.55f,.28f)){ SetTex(m,5,3f,2f); return; }
+      c==new Color(.28f,.55f,.28f)){ SetTex(m,5,4f,3f); return; }
    if(c==HBrick||c==HBrickD){ SetTex(m,2,2f,2f); return; }
    if(c==HWood||c==HWoodD||c==Wood||c==WoodD||InPal(c,Shutter)||
       c==new Color(.62f,.47f,.30f)||c==new Color(.4f,.3f,.2f)||
@@ -175,32 +210,34 @@ namespace OjolEgypt.City {
   }
   static Material FacadeMat(Color c){ var m=Mat(c); // shared material, textured in place
    SetTex(m,c.r-c.b>0.34f?1:0,1f,1f); return m; }
+  // Phase 16: warmer + more saturated (Ojol Life reads sun-baked, not pastel
+  // grey); riverside/new keep their identity but lose the cold cast.
   static readonly Color[][] DistrictFacade={
-   new[]{new Color(.78f,.56f,.36f),new Color(.72f,.50f,.34f),new Color(.80f,.62f,.42f),new Color(.68f,.46f,.32f)}, // shaabi brick/sand
-   new[]{new Color(.90f,.76f,.60f),new Color(.88f,.80f,.66f),new Color(.95f,.85f,.70f),new Color(.86f,.72f,.58f)}, // market warm
-   new[]{new Color(.72f,.80f,.76f),new Color(.64f,.74f,.72f),new Color(.78f,.82f,.74f),new Color(.68f,.76f,.80f)}, // riverside pale
-   new[]{new Color(.82f,.82f,.85f),new Color(.75f,.78f,.85f),new Color(.88f,.85f,.80f),new Color(.79f,.83f,.80f)}}; // new blocks
+   new[]{new Color(.82f,.56f,.32f),new Color(.76f,.48f,.30f),new Color(.85f,.62f,.38f),new Color(.72f,.44f,.28f)}, // shaabi brick/sand
+   new[]{new Color(.93f,.76f,.55f),new Color(.90f,.80f,.60f),new Color(.97f,.85f,.64f),new Color(.89f,.71f,.52f)}, // market warm
+   new[]{new Color(.72f,.82f,.72f),new Color(.62f,.76f,.68f),new Color(.79f,.84f,.69f),new Color(.66f,.77f,.76f)}, // riverside pale
+   new[]{new Color(.85f,.83f,.84f),new Color(.76f,.79f,.86f),new Color(.90f,.86f,.78f),new Color(.80f,.84f,.78f)}}; // new blocks
   // Muted Egyptian canvas palette for awnings/signs/umbrellas (sun-faded, no
   // saturated magenta/purple/primary red): brick red, faded teal, navy,
   // mustard, olive, dusty aqua, terracotta, deep green. Slot order is load-
   // bearing: DistrictSignIdx subsets pick district character from these.
-  static readonly Color[] ShopSign={ new Color(.62f,.29f,.21f),new Color(.23f,.47f,.45f),
-   new Color(.21f,.31f,.47f),new Color(.76f,.57f,.23f),new Color(.44f,.51f,.29f),
-   new Color(.38f,.58f,.54f),new Color(.69f,.39f,.25f),new Color(.23f,.41f,.29f) };
+  static readonly Color[] ShopSign={ new Color(.68f,.30f,.20f),new Color(.20f,.52f,.47f),
+   new Color(.18f,.32f,.52f),new Color(.82f,.59f,.20f),new Color(.45f,.55f,.27f),
+   new Color(.34f,.62f,.56f),new Color(.75f,.40f,.23f),new Color(.20f,.46f,.29f) };
   // Palm palette (quantized): two trunk browns, three frond greens (first two
   // match HLeaf/HLeafL so they share those materials), dry skirt, two date tones.
   static readonly Color PalmTrunkC=new Color(.47f,.36f,.24f), PalmCrownC=new Color(.36f,.28f,.18f),
    PalmDry=new Color(.52f,.48f,.26f), PalmDate=new Color(.82f,.52f,.16f),
    PalmDateD=new Color(.60f,.33f,.13f);
-  static readonly Color[] PalmLeaf={ new Color(.21f,.40f,.22f),new Color(.29f,.48f,.26f),
-   new Color(.37f,.52f,.28f) };
+  static readonly Color[] PalmLeaf={ new Color(.17f,.42f,.20f),new Color(.26f,.52f,.23f),
+   new Color(.38f,.57f,.26f) };
   // Quantized palettes: shared materials keep CombineChunk groups (draw calls) low.
   // Phase 14: laundry/goods desaturated to sun-faded Egyptian tones; the old
   // primary-colour squares read as toy blocks against the plaster facades.
-  static readonly Color[] Cloth={ new Color(.72f,.38f,.34f),new Color(.42f,.55f,.72f),new Color(.85f,.74f,.42f),
-   new Color(.48f,.66f,.46f),new Color(.92f,.90f,.84f),new Color(.78f,.58f,.66f),new Color(.55f,.50f,.68f),new Color(.82f,.58f,.36f) };
-  static readonly Color[] Goods={ new Color(.76f,.34f,.22f),new Color(.85f,.58f,.24f),new Color(.45f,.62f,.34f),
-   new Color(.86f,.74f,.40f),new Color(.58f,.40f,.26f),new Color(.82f,.72f,.54f) };
+  static readonly Color[] Cloth={ new Color(.78f,.36f,.32f),new Color(.38f,.55f,.78f),new Color(.89f,.75f,.38f),
+   new Color(.44f,.69f,.43f),new Color(.94f,.91f,.84f),new Color(.82f,.56f,.66f),new Color(.54f,.48f,.72f),new Color(.86f,.58f,.32f) };
+  static readonly Color[] Goods={ new Color(.82f,.33f,.20f),new Color(.89f,.58f,.20f),new Color(.42f,.66f,.31f),
+   new Color(.89f,.75f,.36f),new Color(.60f,.40f,.24f),new Color(.85f,.72f,.50f) };
   static readonly Color[] Glass={ new Color(.12f,.16f,.22f),new Color(.16f,.22f,.28f),
    new Color(.98f,.78f,.42f),new Color(.20f,.30f,.34f) }; // 3rd = lit window
   static readonly Color[] Shutter={ new Color(.25f,.45f,.35f),new Color(.45f,.32f,.20f),new Color(.35f,.45f,.55f) };
@@ -251,7 +288,9 @@ namespace OjolEgypt.City {
    BeginBatch(roadsRoot);
    Box("Ground",new Vector3(0,-0.55f,0),new Vector3(totalX+120,1,totalZ+120),new Color(.45f,.42f,.38f),roadsRoot,true);
    for(int x=0;x<=blocksX;x++) Road(new Vector3(-totalX/2+x*pitch,0.01f,0),new Vector3(roadWidth,0.04f,totalZ));
-   for(int z=0;z<=blocksZ;z++) Road(new Vector3(0,0.02f,-totalZ/2+z*pitch),new Vector3(totalX,0.04f,roadWidth));
+   // EW roads only 2mm over NS at crossings (was y=0.02, top 0.06, which
+   // buried EW dashes/edge lines/bay lines painted at y~0.05)
+   for(int z=0;z<=blocksZ;z++) Road(new Vector3(0,0.012f,-totalZ/2+z*pitch),new Vector3(totalX,0.04f,roadWidth));
    Crosswalks(pitch,totalX,totalZ); EndBatch();
    for(int bx=0;bx<blocksX;bx++) for(int bz=0;bz<blocksZ;bz++){
     float cx=-totalX/2+bx*pitch+blockSize/2+roadWidth/2;
@@ -524,6 +563,11 @@ namespace OjolEgypt.City {
   void MarketStreet(Transform parent,System.Random rng,int bz){
    // paved pedestrian lane with cross bands and a centre drain channel
    Box("LanePaving",new Vector3(0,0.07f,0),new Vector3(13.5f,0.14f,62f),HPave,parent,true);
+   // dark contact strips under both stall rows: stalls sat on bare ground
+   // with no shadow line and read pasted on (phase 16 grounding)
+   foreach(float sd in new[]{-1f,1f})
+    Box("StallShadow",new Vector3(sd*9f,0.03f,0f),new Vector3(5.6f,0.06f,62f),
+        new Color(.10f,.10f,.11f),parent,false);
    for(int i=0;i<8;i++) Box("LaneBand",new Vector3(0,0.15f,-28f+i*8f),
        new Vector3(13.5f,0.03f,0.55f),HBrick,parent,false);
    Box("LaneDrain",new Vector3(0,0.15f,0),new Vector3(0.5f,0.03f,62f),HMetal,parent,false);
@@ -558,6 +602,17 @@ namespace OjolEgypt.City {
          Vector3.one*0.82f,new Color(.62f,.47f,.30f),parent,false); // stacked crate
      Sph("Sack",new Vector3(side-Mathf.Sign(side)*3.0f,0.42f,z-1.3f),new Vector3(0.85f,0.8f,0.85f),
          new Color(.78f,.68f,.50f),parent); // grain/spice sack
+     // phase 16: goods spill to the lane edge (Ojol souk density) -- crate
+     // stack + produce pile narrowing the walkway, no collider like the rest
+     if(rng.NextDouble()<0.75){
+      float ex=side-Mathf.Sign(side)*4.6f;
+      Box("LaneCrate",new Vector3(ex,0.62f,z+0.9f),Vector3.one*0.95f,
+          new Color(.55f,.4f,.25f),parent,false);
+      Sph("LaneProduce",new Vector3(ex,1.28f,z+0.9f),new Vector3(0.95f,0.5f,0.95f),
+          Goods[rng.Next(Goods.Length)],parent);
+      if(rng.NextDouble()<0.5) Sph("LaneSack",new Vector3(ex,0.55f,z-0.6f),
+          new Vector3(0.95f,0.85f,0.95f),new Color(.78f,.68f,.50f),parent);
+     }
      if((s==1||s==4||s==7||s==9)&&(side<0)==(s%2==1)){ // Arabic stall sign, 4 per block
       string[] stallNames={"عطارة","خضار طازة","فاكهة الموسم","قماش","بهارات","حلويات"};
       float sgn=Mathf.Sign(side);
@@ -1108,7 +1163,10 @@ namespace OjolEgypt.City {
     SignText(go.transform,d.name,new Vector3(0,3.95f,-2.32f),0f,0.62f,5.0f);
     for(int s=0;s<5;s++) Box("Awning",new Vector3(-2f+s*1f,2.85f,-2.7f),new Vector3(1f,0.12f,1.3f),
         s%2==0?d.c:Canvas,go.transform,false);
+    Box("KioskShadow",new Vector3(0,0.03f,0),new Vector3(6.1f,0.06f,5.1f),
+        new Color(.10f,.10f,.11f),go.transform,false); // contact grounding
     Box("Crate",new Vector3(3.1f,0.45f,-1.4f),Vector3.one*0.9f,new Color(.55f,.4f,.25f),go.transform,false);
+    Box("Crate",new Vector3(3.15f,1.32f,-1.35f),Vector3.one*0.8f,new Color(.62f,.47f,.30f),go.transform,false);
     Cyl("Barrel",new Vector3(-3.1f,0.55f,-1.2f),0.75f,1.1f,new Color(.25f,.4f,.65f),go.transform);
     Cyl("Marker",new Vector3(0,0.06f,-4.5f),4f,0.06f,new Color(1f,.8f,.15f),go.transform);
     Cyl("MarkerCore",new Vector3(0,0.09f,-4.5f),2.6f,0.05f,HWhite,go.transform);
@@ -1135,6 +1193,21 @@ namespace OjolEgypt.City {
   void Road(Vector3 pos,Vector3 size){
    bool vertical=size.z>size.x;
    Box("Road",pos,size,new Color(.16f,.16f,.17f),roadsRoot,false,RoadMat(vertical));
+   // Phase 16 street narrowing by eye: polished dark wheel tracks on both
+   // lanes + sandy dust drifts against both kerbs (existing road materials,
+   // 4 long boxes per street, under the dashes/zebras). The 14m carriageway
+   // stops reading as one empty slab; tracks run through junctions like
+   // real tyre polish. Lane centres match TrafficAI's +-3.2 offset.
+   foreach(float sd in new[]{-1f,1f}){
+    Box("WheelTrack",pos+(vertical?new Vector3(sd*3.2f,0.022f,0f)
+                                   :new Vector3(0f,0.022f,sd*3.2f)),
+        vertical?new Vector3(1.7f,0.012f,size.z):new Vector3(size.x,0.012f,1.7f),
+        new Color(.10f,.10f,.11f),roadsRoot,false);
+    Box("KerbDust",pos+(vertical?new Vector3(sd*6.45f,0.020f,0f)
+                                 :new Vector3(0f,0.020f,sd*6.45f)),
+        vertical?new Vector3(1.1f,0.010f,size.z):new Vector3(size.x,0.010f,1.1f),
+        new Color(.45f,.42f,.38f),roadsRoot,false);
+   }
    int n=Mathf.FloorToInt((vertical?size.z:size.x)/8f);
    // Phase 14 road wear: the 14m streets read as empty dark slabs. Deterministic
    // hash (no rng plumbing) places asphalt patches, tar-snakes, cracks,

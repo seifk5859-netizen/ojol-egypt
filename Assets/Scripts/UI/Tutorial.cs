@@ -12,7 +12,7 @@ namespace OjolEgypt.UI {
   public int StepCount=>Steps.Length;
   static readonly (string title,string body)[] Steps={
    ("أهلاً بيك يا كابتن! 🛵","إنت سواق توصيل في مدينة مصرية. وصّل الطلبات، اكسب فلوس، وطوّر الموتوسيكل بتاعك لحد ما تبقى أحسن كابتن في المنطقة."),
-   ("افتح الموبايل 📱","دوس زرار «طلبات» تحت على اليمين، هتلاقي طلبات قريبة. شوف الأجر والصافي التقريبي قبل ما تقبل، واختار اللي يناسبك."),
+   ("افتح الموبايل 📱","دوس زرار «طلبات» فوق على اليمين، هتلاقي طلبات قريبة. شوف الأجر والصافي التقريبي قبل ما تقبل، واختار اللي يناسبك."),
    ("استلم الطلب 📦","امشِ ورا العلامة الصفرا على الخريطة المصغرة لحد ما توصل لمحل الاستلام، واستنى ثواني لحد ما الطلب يجهز معاك."),
    ("وصّل للزبون 🏠","بعد الاستلام العلامة هتوديك لبيت الزبون. وصّل قبل ما الوقت يخلص عشان تقييمك يفضل عالي وتاخد الأجر كامل."),
    ("السواقة والتحكم 🎮","بنزين وفرامل ورجوع وفرامل يد وحصان على الشاشة، أو WASD والمسافة للفرامل وShift لفرامل اليد وR للحصان. زرار 🕹️ بيبدّل بين العصاية وأزرار التوجيه، و🎥 بيغيّر الكاميرا (قريبة/بعيدة/منظور السواق/سينمائية/من فوق). دوس «انزل/اركب» أو F عشان تنزل تمشي وتدخل المحلات، ومسافة للنط وE للتفاعل."),
@@ -40,7 +40,7 @@ namespace OjolEgypt.UI {
   }
   public void BeginIfFirstRun(){ if(!SaveSystem.Data.tutorialDone) Show(0); }
   public void ShowAgain()=>Show(0); // from Settings; finishing again just re-saves the flag
-  void Show(int s){ if(panel==null) return; step=Mathf.Clamp(s,0,Steps.Length-1); panel.SetActive(true); Refresh(); }
+  void Show(int s){ if(panel==null) return; step=Mathf.Clamp(s,0,Steps.Length-1); HUD.FitPanel(panel); panel.SetActive(true); Refresh(); }
   void Refresh(){
    titleText.text=ArabicShaper.Shape(Steps[step].title);
    bodyText.text=ArabicShaper.Shape(Steps[step].body);

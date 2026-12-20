@@ -24,6 +24,7 @@ namespace OjolEgypt.Player {
 
   float kbSteer, kbThrottle;          // exp-damped digital axes (phase 15B)
   float leanSm; Vector2 footMoveSm;   // smoothed lean / on-foot velocity
+  Vector2 orbitSm;                    // low-passed drag delta (phase 16)
   float vy, coyote, jumpBuffer;
   int orbitTouchId=-1; Vector2 orbitLast;
   float pinchDist=-1f; // two-finger zoom baseline, -1 = not pinching
@@ -97,8 +98,8 @@ namespace OjolEgypt.Player {
     // whose constant rate + hard stop felt steppy at the ends). Fast
     // attack, faster release, fastest through centre on a reversal
     // (W->S braking, A->D) so responsiveness is kept, ends are soft.
-    kbSteer=DampAxis(kbSteer,hT,9f,13f,16f,dt);
-    kbThrottle=DampAxis(kbThrottle,vT,7.5f,12f,16f,dt);
+    kbSteer=DampAxis(kbSteer,hT,8f,13f,16f,dt);   // phase16: softer attack
+    kbThrottle=DampAxis(kbThrottle,vT,6.5f,12f,16f,dt);
     float h=kbSteer, v=kbThrottle;
     if(pad!=null){
       Vector2 stick=pad.leftStick.ReadValue();
@@ -139,7 +140,7 @@ namespace OjolEgypt.Player {
       brake=Riding; handbrake=wheelie=stoppie=false; }
 
     // lean was binary (Q/E, bumpers): damp it so roll eases in/out
-    leanSm=Mathf.Lerp(leanSm,lean,1f-Mathf.Exp(-8f*dt));
+    leanSm=Mathf.Lerp(leanSm,lean,1f-Mathf.Exp(-6.5f*dt));
     if(Mathf.Abs(leanSm-lean)<0.002f) leanSm=lean;
 
     // ---- apply -------------------------------------------------------------
@@ -155,7 +156,7 @@ namespace OjolEgypt.Player {
       // smooth the move vector itself: instant start/stop (and the
       // instant direction flip) read as sliding; ~0.12s ease instead
       footMoveSm=Vector2.Lerp(footMoveSm,new Vector2(move.x,move.z),
-                              1f-Mathf.Exp(-11f*dt));
+                              1f-Mathf.Exp(-9.5f*dt));
       Vector3 smMove=new Vector3(footMoveSm.x,0f,footMoveSm.y);
       float mag=Mathf.Clamp01(smMove.magnitude);
       FootSpeed=mag*(run?runSpeed:walkSpeed);
@@ -181,9 +182,11 @@ namespace OjolEgypt.Player {
       float sens=0.25f*SaveSystem.Data.sensitivity*
                  1280f/Mathf.Max(320f,Screen.width);
       if(mouse!=null&&mouse.rightButton.isPressed){
-        Vector2 d=mouse.delta.ReadValue();
-        Rig.AddOrbit(d.x*sens,-d.y*sens);
-      }
+        // low-pass the raw delta: mouse/touch reports arrive in
+        // uneven steps that read as orbit jitter at close chase
+        orbitSm=Vector2.Lerp(orbitSm,mouse.delta.ReadValue(),0.55f);
+        Rig.AddOrbit(orbitSm.x*sens,-orbitSm.y*sens);
+      } else if(orbitTouchId<0) orbitSm=Vector2.zero; // not mid touch-drag
       if(mouse!=null){
         float scroll=mouse.scroll.ReadValue().y;
         if(scroll!=0f) Rig.Zoom(Mathf.Sign(scroll));
@@ -234,7 +237,8 @@ namespace OjolEgypt.Player {
       if(t.press.isPressed&&t.touchId.ReadValue()==orbitTouchId){
         Vector2 pos=t.position.ReadValue();
         Vector2 d=pos-orbitLast; orbitLast=pos;
-        Rig.AddOrbit(d.x*sens*0.9f,-d.y*sens*0.9f);
+        orbitSm=Vector2.Lerp(orbitSm,d,0.55f); // same jitter low-pass
+        Rig.AddOrbit(orbitSm.x*sens*0.9f,-orbitSm.y*sens*0.9f);
       } else if(!t.press.isPressed&&t.touchId.ReadValue()==orbitTouchId){
         orbitTouchId=-1;
       }

@@ -55,7 +55,7 @@ namespace OjolEgypt.Vehicle {
     rb.linearDamping=0.04f; rb.angularDamping=2.5f;
     BuildHeadlight(); BuildTailAndPlate(); BuildPuffPool();
   }
-  void Start(){ WireModelParts(); BuildCloseUpDetail(); }
+  void Start(){ WireModelParts(); BuildCloseUpDetail(); BuildDeliveryBoxDetail(); }
   // Bootstrap wires the primitive greybox wheels/handlebar, then hides them
   // when the hero FBX loads -- so the model's wheels never spun and its
   // bars never turned. Rewire to the FBX parts by name when present.
@@ -237,21 +237,27 @@ namespace OjolEgypt.Vehicle {
     var chrome=new Color(.62f,.64f,.68f); var dark=new Color(.13f,.13f,.15f);
     var orange=new Color(.95f,.52f,.10f);
     foreach(float sx in new[]{-1f,1f}){
-      Detail(v,"MirrorStalk",PrimitiveType.Cube,new Vector3(sx*.36f,.82f,.52f),
-             new Vector3(.035f,.30f,.035f),dark,new Vector3(0,0,-sx*18f));
-      Detail(v,"MirrorHousing",PrimitiveType.Cube,new Vector3(sx*.45f,.98f,.50f),
-             new Vector3(.20f,.13f,.045f),dark);
-      Detail(v,"MirrorGlass",PrimitiveType.Cube,new Vector3(sx*.45f,.98f,.472f),
-             new Vector3(.17f,.10f,.012f),new Color(.65f,.78f,.88f),default,0.9f);
-      Detail(v,"Grip",PrimitiveType.Cube,new Vector3(sx*.37f,.70f,.48f),
-             new Vector3(.16f,.07f,.07f),dark);
-      Detail(v,"ForkTube",PrimitiveType.Cube,new Vector3(sx*.10f,.12f,.80f),
-             new Vector3(.055f,.78f,.055f),chrome,new Vector3(16f,0,0),0.7f);
-      Detail(v,"RearShock",PrimitiveType.Cube,new Vector3(sx*.17f,.08f,-.66f),
-             new Vector3(.06f,.52f,.06f),new Color(.65f,.16f,.16f),
+      // phase 16: rounded forms where the part is round in life
+      // (stalks/forks/shocks = cylinders, grips/pegs = capsules,
+      // mirror shell = flattened sphere) so close-ups lose the
+      // sharp-cube read; flat panels/stripes stay cubes.
+      Detail(v,"MirrorStalk",PrimitiveType.Cylinder,new Vector3(sx*.36f,.82f,.52f),
+             new Vector3(.035f,.15f,.035f),dark,new Vector3(0,0,-sx*18f));
+      Detail(v,"MirrorHousing",PrimitiveType.Sphere,new Vector3(sx*.45f,.98f,.50f),
+             new Vector3(.21f,.14f,.055f),dark);
+      Detail(v,"MirrorGlass",PrimitiveType.Sphere,new Vector3(sx*.45f,.98f,.472f),
+             new Vector3(.175f,.105f,.02f),new Color(.65f,.78f,.88f),default,0.9f);
+      Detail(v,"Grip",PrimitiveType.Capsule,new Vector3(sx*.37f,.70f,.48f),
+             new Vector3(.075f,.055f,.075f),dark,new Vector3(0,0,90f));
+      Detail(v,"BarEnd",PrimitiveType.Sphere,new Vector3(sx*.465f,.70f,.48f),
+             Vector3.one*.055f,chrome,default,0.7f);
+      Detail(v,"ForkTube",PrimitiveType.Cylinder,new Vector3(sx*.10f,.12f,.80f),
+             new Vector3(.055f,.39f,.055f),chrome,new Vector3(16f,0,0),0.7f);
+      Detail(v,"RearShock",PrimitiveType.Cylinder,new Vector3(sx*.17f,.08f,-.66f),
+             new Vector3(.065f,.26f,.065f),new Color(.65f,.16f,.16f),
              new Vector3(-24f,0,0));
-      Detail(v,"FootPeg",PrimitiveType.Cube,new Vector3(sx*.30f,-.34f,-.02f),
-             new Vector3(.20f,.04f,.09f),dark);
+      Detail(v,"FootPeg",PrimitiveType.Capsule,new Vector3(sx*.30f,-.34f,-.02f),
+             new Vector3(.05f,.075f,.05f),dark,new Vector3(0,0,90f));
       Detail(v,"SideStripe",PrimitiveType.Cube,new Vector3(sx*.215f,.18f,-.30f),
              new Vector3(.02f,.09f,.55f),orange);
       Detail(v,"RearReflector",PrimitiveType.Cube,new Vector3(sx*.18f,.28f,-1.03f),
@@ -276,8 +282,8 @@ namespace OjolEgypt.Vehicle {
            new Vector3(.02f,.10f,.44f),new Color(.45f,.47f,.50f),default,0.6f);
     Detail(v,"Chain",PrimitiveType.Cube,new Vector3(-.13f,-.32f,-.48f),
            new Vector3(.025f,.07f,.78f),new Color(.15f,.15f,.16f));
-    Detail(v,"Kickstand",PrimitiveType.Cube,new Vector3(-.24f,-.38f,-.18f),
-           new Vector3(.035f,.55f,.035f),dark,new Vector3(0,0,28f));
+    Detail(v,"Kickstand",PrimitiveType.Cylinder,new Vector3(-.24f,-.38f,-.18f),
+           new Vector3(.035f,.275f,.035f),dark,new Vector3(0,0,28f));
     spokeF=BuildSpokes(v,frontWheel,new Vector3(0,-.25f,.85f));
     spokeR=BuildSpokes(v,rearWheel,new Vector3(0,-.25f,-.85f));
   }
@@ -297,9 +303,103 @@ namespace OjolEgypt.Vehicle {
         Detail(pivot.transform,"Spoke",PrimitiveType.Cube,new Vector3(fx,0,0),
                new Vector3(.018f,radius*1.82f,.032f),spoke,
                new Vector3(a,0,0),0.6f);
-    Detail(pivot.transform,"Hub",PrimitiveType.Cube,Vector3.zero,
-           new Vector3(.16f,.11f,.11f),new Color(.30f,.30f,.33f),default,0.6f);
+    Detail(pivot.transform,"Hub",PrimitiveType.Cylinder,Vector3.zero,
+           new Vector3(.11f,.08f,.11f),new Color(.30f,.30f,.33f),
+           new Vector3(0,0,90f),0.6f);
     return pivot.transform; }
+  // Phase 16 delivery-box branding: the plain slab dominated the
+  // chase view. Parts are placed from the box renderer's real
+  // bounds (FBX or greybox, no guessed size) and parented TO the
+  // box node with import-scale compensation, so PassengerView
+  // hiding the box hides the branding too and lean follows free.
+  // Lid rim + top handle + rear latch/chevrons/reflectors + side
+  // logo disc/stripes + dark corner bumpers (rounded corners)
+  // break the faces up without shrinking the box itself.
+  void BuildDeliveryBoxDetail(){
+    Transform v=visual?visual:transform; Transform box=null;
+    foreach(var t in v.GetComponentsInChildren<Transform>(true))
+      if(t.name=="DeliveryBox"&&t.gameObject.activeInHierarchy){ box=t; break; }
+    if(!box) return;
+    var rend=box.GetComponentInChildren<Renderer>(); if(!rend) return;
+    Bounds b=rend.bounds;
+    Vector3 c=v.InverseTransformPoint(b.center);
+    // size in visual axes (visual is unscaled; bounds are world AABB,
+    // exact enough at rest pose before any lean is applied)
+    Vector3 sz=new Vector3(b.size.x,b.size.y,b.size.z);
+    if(sz.x<0.25f||sz.x>1.1f||sz.y<0.25f||sz.y>1.1f||sz.z<0.25f||sz.z>1.2f)
+      return; // unexpected node: leave the model alone
+    var orange=new Color(.95f,.52f,.10f); var white=new Color(.93f,.94f,.95f);
+    var dark=new Color(.13f,.13f,.15f); var red=new Color(.85f,.12f,.10f);
+    void BoxPart(string n,PrimitiveType type,Vector3 off,Vector3 scale,
+                 Color col,Vector3 euler=default,float smooth=0.4f){
+      var go=GameObject.CreatePrimitive(type); go.name=n;
+      Destroy(go.GetComponent<Collider>());
+      go.transform.SetParent(box,false);
+      go.transform.localPosition=box.InverseTransformPoint(
+        v.TransformPoint(c+off));
+      go.transform.localRotation=Quaternion.Inverse(box.rotation)*
+        v.rotation*Quaternion.Euler(euler);
+      Vector3 ls=box.lossyScale;
+      go.transform.localScale=new Vector3(
+        scale.x/Mathf.Max(0.001f,Mathf.Abs(ls.x)),
+        scale.y/Mathf.Max(0.001f,Mathf.Abs(ls.y)),
+        scale.z/Mathf.Max(0.001f,Mathf.Abs(ls.z)));
+      go.GetComponent<Renderer>().sharedMaterial=DetailMat(col,smooth); }
+    float hx=sz.x/2f, hy=sz.y/2f, hz=sz.z/2f;
+    // lid rim: four slim bars framing the top face
+    foreach(float sx in new[]{-1f,1f}){
+      BoxPart("BoxLidRim",PrimitiveType.Cube,new Vector3(sx*(hx-.015f),hy-.02f,0),
+              new Vector3(.035f,.045f,sz.z*.98f),dark);
+      BoxPart("BoxLidRim",PrimitiveType.Cube,new Vector3(0,hy-.02f,sx*(hz-.015f)),
+              new Vector3(sz.x*.98f,.045f,.035f),dark);
+      // side branding: logo disc + two text-like stripes + amber reflector
+      BoxPart("BoxLogo",PrimitiveType.Cylinder,new Vector3(sx*(hx+.006f),.06f,.02f),
+              new Vector3(.20f,.006f,.20f),orange,new Vector3(0,0,90f),0.55f);
+      BoxPart("BoxLogoCore",PrimitiveType.Cylinder,new Vector3(sx*(hx+.011f),.06f,.02f),
+              new Vector3(.10f,.006f,.10f),white,new Vector3(0,0,90f),0.55f);
+      BoxPart("BoxStripe",PrimitiveType.Cube,new Vector3(sx*(hx+.004f),-.10f,0),
+              new Vector3(.012f,.055f,sz.z*.72f),orange);
+      BoxPart("BoxStripe",PrimitiveType.Cube,new Vector3(sx*(hx+.004f),-.175f,0),
+              new Vector3(.012f,.030f,sz.z*.55f),white);
+      BoxPart("BoxSideReflector",PrimitiveType.Cube,
+              new Vector3(sx*(hx+.004f),-.02f,-hz+.07f),
+              new Vector3(.012f,.05f,.09f),new Color(.95f,.60f,.10f),default,0.7f);
+      // rear chevrons + reflectors (the face the camera lives on)
+      BoxPart("BoxChevron",PrimitiveType.Cube,
+              new Vector3(sx*hx*.48f,-.06f,-hz-.004f),
+              new Vector3(sz.x*.42f,.07f,.012f),orange,new Vector3(0,0,sx*32f));
+      BoxPart("BoxChevron",PrimitiveType.Cube,
+              new Vector3(sx*hx*.48f,-.17f,-hz-.004f),
+              new Vector3(sz.x*.42f,.045f,.012f),white,new Vector3(0,0,sx*32f));
+      BoxPart("BoxRearReflector",PrimitiveType.Cube,
+              new Vector3(sx*(hx-.07f),hy-.10f,-hz-.004f),
+              new Vector3(.09f,.05f,.012f),red,default,0.7f);
+    }
+    // top carry handle: two posts + rounded grip bar
+    foreach(float sx in new[]{-1f,1f})
+      BoxPart("BoxHandlePost",PrimitiveType.Cylinder,
+              new Vector3(sx*.11f,hy+.025f,0),new Vector3(.035f,.03f,.035f),dark);
+    BoxPart("BoxHandle",PrimitiveType.Capsule,new Vector3(0,hy+.065f,0),
+            new Vector3(.045f,.09f,.045f),dark,new Vector3(0,0,90f));
+    // rear latch + hinge knuckles + bottom skid rails
+    BoxPart("BoxLatch",PrimitiveType.Cube,new Vector3(0,hy-.09f,-hz-.008f),
+            new Vector3(.09f,.13f,.02f),dark,default,0.6f);
+    BoxPart("BoxLatchPlate",PrimitiveType.Cube,new Vector3(0,hy-.09f,-hz-.016f),
+            new Vector3(.05f,.07f,.012f),new Color(.62f,.64f,.68f),default,0.7f);
+    foreach(float sx in new[]{-1f,1f}){
+      BoxPart("BoxHinge",PrimitiveType.Cylinder,
+              new Vector3(sx*hx*.55f,hy-.03f,hz+.002f),
+              new Vector3(.05f,.05f,.05f),dark,new Vector3(0,0,90f));
+      BoxPart("BoxSkidRail",PrimitiveType.Cube,
+              new Vector3(sx*hx*.55f,-hy-.008f,0),
+              new Vector3(.06f,.025f,sz.z*.85f),dark);
+      // corner bumpers: dark spheres round off all 8 vertical corners
+      foreach(float sy in new[]{-1f,1f}) foreach(float szz in new[]{-1f,1f})
+        BoxPart("BoxCorner",PrimitiveType.Sphere,
+                new Vector3(sx*hx,sy*(hy-.03f),szz*hz),
+                Vector3.one*.075f,dark);
+    }
+  }
   public void Honk(){ OnHorn?.Invoke();
     if(Systems.AudioManager.I) Systems.AudioManager.I.Horn(); }
 
@@ -311,8 +411,6 @@ namespace OjolEgypt.Vehicle {
     braking=b; this.handbrake=handbrake;
     leanT=Mathf.Clamp(lean,-1f,1f); wheelieIn=wheelie; stoppieIn=stoppie;
   }
-  static float Approach(float cur,float target,float rate,float dt)=>
-    Mathf.MoveTowards(cur,target,rate*dt);
   // exp-damped axis (phase 15B): soft ends, no linear-ramp step at full
   // lock; snapped within a hair of the target so extremes are reached
   static float DampF(float cur,float target,float rate,float dt){
@@ -374,10 +472,12 @@ namespace OjolEgypt.Vehicle {
     float wheelieTarget=wheelieIn&&throttle>0.25f&&fs>3f
       ?Mathf.Clamp01(throttle):0f;
     float stoppieTarget=(stoppieIn||hardBrake)&&fs>6f&&throttle<=0.1f?1f:0f;
-    WheelieAmount=Approach(WheelieAmount,wheelieTarget,
-      wheelieTarget>WheelieAmount?1.8f:3.2f,dt);
-    StoppieAmount=Approach(StoppieAmount,stoppieTarget,
-      stoppieTarget>StoppieAmount?2.6f:3.5f,dt);
+    // exp-damped (phase 16): pitch eases into/out of wheelie and
+    // stoppie instead of the linear ramp's hard stop at the cap
+    WheelieAmount=DampF(WheelieAmount,wheelieTarget,
+      wheelieTarget>WheelieAmount?2.4f:3.8f,dt);
+    StoppieAmount=DampF(StoppieAmount,stoppieTarget,
+      stoppieTarget>StoppieAmount?3.2f:4.2f,dt);
 
     if(Grounded){
       float mass=rb.mass;
@@ -440,7 +540,11 @@ namespace OjolEgypt.Vehicle {
     // lean/pitch exp-damped in degrees (the old dt*6 slerp was frame-rate
     // dependent and still let steer steps through): roll builds and
     // recovers progressively, fork dive/squat ease instead of stepping
-    leanDegSm=DampF(leanDegSm,-steer*leanMax*speedK-lean*15f,7f,dt);
+    float leanTarget=-steer*leanMax*speedK-lean*15f;
+    // roll builds a touch faster than it recovers: the settle back
+    // to upright is where steppiness showed in close chase
+    leanDegSm=DampF(leanDegSm,leanTarget,
+      Mathf.Abs(leanTarget)>Mathf.Abs(leanDegSm)?7f:5.2f,dt);
     LeanDegrees=leanDegSm;
     pitchSm=DampF(pitchSm,-WheelieAmount*26f+StoppieAmount*15f
       +(braking||handbrake?2.5f*speedK:0f)      // fork dive
@@ -457,7 +561,7 @@ namespace OjolEgypt.Vehicle {
     if(spokeR) spokeR.Rotate(spin,0f,0f,Space.Self);
     if(handlebar){ // bar angle tapers with speed (counter-steer range);
       // applied as a yaw delta in visual axes over the model's base pose
-      barSm=DampF(barSm,(steer*30f+lean*6f)/(1f+Mathf.Abs(fs)*0.055f),14f,dt);
+      barSm=DampF(barSm,(steer*30f+lean*6f)/(1f+Mathf.Abs(fs)*0.055f),11f,dt); // 14 twitched
       float barAngle=barSm;
       if(handlebarWired&&visual)
         handlebar.rotation=visual.rotation*Quaternion.Euler(0f,barAngle,0f)
