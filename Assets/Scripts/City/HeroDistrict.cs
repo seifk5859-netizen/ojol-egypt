@@ -2463,7 +2463,7 @@ namespace OjolEgypt.City {
     Box("AlleyDrain",new Vector3(0f,top+0.004f,0f),
         armZ?new Vector3(0.45f,0.008f,57.6f):new Vector3(57.6f,0.008f,0.45f),
         HBlack,parent,false); // p95 dark drain channel: p94 pale blue-grey stripe down the حارة
-    for(int gr=0;gr<18;gr++){ float gt=-27.2f+gr*3.2f; Phase137Alley++; // p137 drain grate bars: p136 alley drain was one bare dark stripe in foreground
+    for(int gr=0;gr<9;gr++){ float gt=-27.2f+gr*6.4f; Phase137Alley++; // p137 drain grate bars: p136 alley drain was one bare dark stripe in foreground
      foreach(float gb in new[]{-0.16f,0f,0.16f})
       Box("AlleyDrainBar",armZ?new Vector3(gb,top+0.010f,gt):new Vector3(gt,top+0.010f,gb),
           armZ?new Vector3(0.06f,0.012f,0.42f):new Vector3(0.42f,0.012f,0.06f),
@@ -2473,11 +2473,11 @@ namespace OjolEgypt.City {
                          :new Vector3(0f,top+0.003f,sd*(gap/2f-0.28f)),
          armZ?new Vector3(0.56f,0.006f,57.6f):new Vector3(57.6f,0.006f,0.56f),
          HStreak,parent,false);
-    for(int i=0;i<33;i++){ float t=-25.6f+i*1.6f; Phase102Alley++; Phase105Alley++; // p102 sett joints: p101 3.2m pale slabs
+    for(int i=0;i<17;i++){ float t=-25.6f+i*3.2f; Phase102Alley++; Phase105Alley++; // p102 sett joints: p101 3.2m pale slabs
      Box("AlleyJoint",armZ?new Vector3(0f,top+0.009f,t):new Vector3(t,top+0.009f,0f),
          armZ?new Vector3(gap,0.010f,0.045f):new Vector3(0.045f,0.010f,gap),
          new Color(.385f,.355f,.31f),parent,false); } // p105 narrower/nearer floor tone
-    foreach(float lo in new[]{-0.30f,-0.10f,0.10f,0.30f}){ Phase102Alley++;
+    foreach(float lo in new[]{-0.30f,0.30f}){ Phase102Alley++; // p195 fewer sett lines
      Box("AlleySettLine",armZ?new Vector3(lo*gap,top+0.009f,0f):new Vector3(0f,top+0.009f,lo*gap),
          armZ?new Vector3(0.04f,0.010f,57.6f):new Vector3(57.6f,0.010f,0.04f),
          new Color(.390f,.360f,.315f),parent,false); }
@@ -2493,11 +2493,11 @@ namespace OjolEgypt.City {
           0.72f,0.004f,new Color(.355f,.325f,.275f),parent); } // p101b warm-dark: r1 still pale grey heptagon in foreground
     // p40 worn centre runner + damp puddles: alley floor read as one
     // flat pale slab in p39 shot
-    for(int rs=0;rs<36;rs++){ float rt=-28f+rs*1.6f; Phase102Alley++;
+    for(int rs=0;rs<18;rs++){ float rt=-28f+rs*3.2f; Phase102Alley++;
      Box("AlleyRunner",armZ?new Vector3(0f,top+0.0035f,rt):new Vector3(rt,top+0.0035f,0f),
-        armZ?new Vector3(gap*0.52f,0.005f,1.52f):new Vector3(1.52f,0.005f,gap*0.52f),
+        armZ?new Vector3(gap*0.52f,0.005f,3.12f):new Vector3(3.12f,0.005f,gap*0.52f),
         rs%2==0?new Color(.405f,.375f,.328f):new Color(.393f,.363f,.318f),parent,false); } // p105 runner checker halved
-    for(int pd=0;pd<4;pd++){ float pt=-21f+pd*14f+(float)rng.NextDouble()*5f;
+    for(int pd=0;pd<2;pd++){ float pt=-21f+pd*28f+(float)rng.NextDouble()*5f;
      float po=(rng.NextDouble()<0.5?-1f:1f)*gap*0.22f;
      Phase101Alley++;
      float pdia=0.34f+(float)rng.NextDouble()*0.22f;
@@ -2528,11 +2528,11 @@ namespace OjolEgypt.City {
     HawariArch(parent,rng,archZ,sgn,archZ?gapX:gapZ,trim,clothOff,true);
    // laundry across both arms (+ diagonal over the crossing, shaabi/market)
    float[] lineT={-19f,-9.5f,9.5f,19f};
-   int linesZ=hero?4:district==0?3:district==1?2:district==2?1:0;
-   int linesX=hero?2:district==0?2:district==1?2:district==2?1:0;
+   int linesZ=hero?2:district==0?2:district==1?1:district==2?1:0; // p195 declutter: spaced laundry
+   int linesX=hero?1:district==0?1:district==1?1:district==2?0:0;
    for(int i=0;i<linesZ;i++) HawariLaundry(parent,rng,true,lineT[i],gapX,clothOff,hero);
    for(int i=0;i<linesX;i++) HawariLaundry(parent,rng,false,lineT[(i*2+1)%4],gapZ,clothOff,hero);
-   if(district<=1){
+   if(false){ // p195 diagonal laundry removed
     var da=new Vector3(-gapX/2f,6.9f,-gapZ/2f); var db=new Vector3(gapX/2f,6.5f,gapZ/2f);
     var dm=(da+db)/2f+Vector3.down*0.35f;
     HBeam("AlleyLine",da,dm,0.045f,HBlack,parent);
@@ -2548,8 +2548,7 @@ namespace OjolEgypt.City {
     }
    }
    // sagging service cables across the arms (underground in new blocks)
-   if(district!=3) foreach(var cab in new[]{new Vector3(1f,-14f,4.5f),
-                                             new Vector3(0f,14f,5.1f)}){
+   if(district!=3) foreach(var cab in new[]{new Vector3(1f,-14f,4.5f)}){ // p195 one cable
     bool az=cab.x>0.5f; float gap=az?gapX:gapZ;
     var A=az?Vector3.forward:Vector3.right; var C=az?Vector3.right:Vector3.forward;
     Vector3 prev=C*(-gap/2f)+A*cab.y+Vector3.up*cab.z;
@@ -2563,10 +2562,10 @@ namespace OjolEgypt.City {
         az?new Vector3(0.3f,0.7f,0.55f):new Vector3(0.55f,0.7f,0.3f),HMetal,parent,false);
    }
    // bracket wall lamps alternating sides along the arms
-   int lamps=hero?4:3;
+   int lamps=hero?2:2; // p195 fewer lanterns
    for(int i=0;i<lamps;i++){
     bool az=i%2==0; float gap=az?gapX:gapZ, side=i%4<2?1f:-1f;
-    float t=-16.5f+i*11f;
+    float t=-16.5f+i*22f;
     var A=az?Vector3.forward:Vector3.right; var C=az?Vector3.right:Vector3.forward;
     var wall=C*(side*gap/2f)+A*t;
     HBeam("AlleyLampArm",wall+Vector3.up*3.55f,
@@ -2587,13 +2586,13 @@ namespace OjolEgypt.City {
    HSph("AlleyLamp",new Vector3(0f,4.22f,0f),Vector3.one*0.36f,HLit,parent);
    HCyl("AlleyLampCap",new Vector3(0f,4.44f,0f),0.50f,0.07f,HBlack,parent);
    HCyl("AlleyLampBase",new Vector3(0f,4.02f,0f),0.38f,0.05f,HBlack,parent);
-   if(district<=1) foreach(float sd in new[]{-1f,1f}){
+   if(false) foreach(float sd in new[]{-1f,1f}){ // p195 crossing cluster removed, central lamp stays
     HSph("AlleyLantern",new Vector3(sd*0.55f,4.55f,0f),Vector3.one*0.27f,HLit,parent);
     HCyl("AlleyLanternCap",new Vector3(sd*0.55f,4.71f,0f),0.38f,0.05f,HBlack,parent);
     HCyl("AlleyLanternBase",new Vector3(sd*0.55f,4.40f,0f),0.30f,0.04f,HBlack,parent); }
    HawariWallDressing(parent,rng,district,gapX,gapZ,hero);
    // wall-hugging stations, alternating sides, seeded along both arms
-   int stations=hero?14:district==0?11:district==1?10:district==2?8:6;
+   int stations=hero?7:district==0?6:district==1?5:district==2?4:3; // p195 ~50% fewer ground stations, wider channel
    var cand=new System.Collections.Generic.List<Vector3>();
    foreach(bool az in new[]{true,false})
     foreach(float t in new[]{-22f,-16.5f,-11f,-6.5f,6.5f,11f,16.5f,22f})
@@ -2767,13 +2766,13 @@ namespace OjolEgypt.City {
       if(Mathf.Abs(tc)<3.2f) continue;
       WB(0.025f,1.72f,tc,5.66f,2.55f,0.05f,housePaint[(seg+district+(side>0f?1:0))%4]);
       WB(0.025f,4.72f,tc,5.66f,2.95f,0.05f,housePaint[(seg+2+district+(armZ?0:1))%4]);
-      for(int course=0;course<3;course++) // exposed brick courses, ground storey
+      for(int course=0;course<1;course++) // p195 // exposed brick courses, ground storey
        WB(0.055f,0.95f+course*0.62f,tc-1.55f,2.5f,0.07f,0.02f,
           course%2==0?HBrick:HBrickD);
       WB(0.055f,5.15f,tc+1.45f,1.7f,0.95f,0.02f, // patched plaster, upper
          seg%2==0?HStoneD:HBrick);
       // small shuttered vent high on every other house (upper wall life)
-      if(seg%2==0){ CityGenerator.Phase184Alley++; // p184 vent fix: p183 upper vent large beige/green board foreground; smaller flusher vent/shutter/bar, same colours/geometry
+      if(seg%4==0){ CityGenerator.Phase184Alley++; // p195 rarer vent // p184 vent fix: p183 upper vent large beige/green board foreground; smaller flusher vent/shutter/bar, same colours/geometry
        WB(0.06f,5.58f,tc-1.35f,0.72f,0.80f,0.08f,HStoneD);
        WB(0.10f,5.58f,tc-1.35f,0.55f,0.64f,0.05f,
           DistrictPaint[district][seg%3]);
@@ -2798,7 +2797,7 @@ namespace OjolEgypt.City {
       WB(0.14f,2.02f,winT,0.78f,1.02f,0.09f,seg%6==0?HLit:HGlass); // p96 fewer lit panes: daytime yellow shutters read wrong
       WB(0.19f,2.02f,winT,0.055f,1.02f,0.045f,HWoodD);
       WB(0.19f,2.02f,winT,0.78f,0.055f,0.045f,HWoodD);
-      if(seg%3!=0){ CityGenerator.Phase121Alley++; CityGenerator.Phase159Alley++; // p159 curtain fix: p158 cream half-curtain read as huge board foreground left (not the p158 shutter); narrower/shorter/flusher, tucked to window side, same colours/geometry. Was p121 half-curtain
+      if(seg%3==0){ CityGenerator.Phase121Alley++; CityGenerator.Phase159Alley++; // p159 curtain fix: p158 cream half-curtain read as huge board foreground left (not the p158 shutter); narrower/shorter/flusher, tucked to window side, same colours/geometry. Was p121 half-curtain
        WB(0.155f,2.06f,winT-0.27f,0.24f,0.84f,0.03f,HCurtain);
        foreach(float cf in new[]{-0.34f,-0.27f,-0.20f}) WB(0.175f,2.06f,winT+cf,0.022f,0.84f,0.02f,HStreak); }
       foreach(float sh in new[]{-1f,1f}){
@@ -2813,39 +2812,39 @@ namespace OjolEgypt.City {
       // p130 alley walls still read as plain plaster between windows.
       // Teal plaque + cream inset + two numeral strokes, flush, all
       // palette colours already merged in this chunk.
-      CityGenerator.Phase131Alley++;
+      if(seg%3==0){ CityGenerator.Phase131Alley++; // p195 fewer plaques
       float plaqueT=winT-1.22f;
       WB(0.10f,2.35f,plaqueT,0.44f,0.56f,0.07f,HTeal); // p131b bigger: first pass plaque too small to read
       WB(0.145f,2.35f,plaqueT,0.32f,0.44f,0.03f,HCurtain);
       WB(0.165f,2.42f,plaqueT-0.06f,0.055f,0.26f,0.02f,HTeal);
-      WB(0.165f,2.28f,plaqueT+0.06f,0.13f,0.055f,0.02f,HTeal);
+      WB(0.165f,2.28f,plaqueT+0.06f,0.13f,0.055f,0.02f,HTeal); }
       // p132 tiled wainscot: p131 alley foreground walls were blank plaster
       // below the windows. Alternating teal/cream ceramic tiles (palette
       // colours already in chunk) run under each house frontage.
       CityGenerator.Phase132Alley++;
-      for(int tw=0;tw<8;tw++)
-       WB(0.075f,0.92f,tc-2.45f+tw*0.70f,0.62f,0.34f,0.035f,
+      for(int tw=0;tw<4;tw++) // p195 sparser wainscot
+       WB(0.075f,0.92f,tc-2.45f+tw*1.40f,0.62f,0.34f,0.035f,
           (tw+seg)%2==0?HTeal:HCurtain);
       WB(0.08f,1.13f,tc,5.66f,0.07f,0.045f,HStoneD);
       // p133 rain downpipe: p132 house frontages had no vertical service
       // line between pilaster and window. Pipe + brackets + shoe, flush
       // palette metal already merged in this chunk.
-      CityGenerator.Phase182Alley++; CityGenerator.Phase174Alley++; CityGenerator.Phase133Alley++; // p182 downpipe fix: p181 downpipes still thick dark posts foreground; slimmer flusher pipe/brackets/shoe/hopper, same colours/geometry. Was p174 downpipe fix: p173 alley downpipes thick dark posts foreground; slimmer flusher pipe/brackets/shoe/hopper, same colours/geometry
+      if(seg%2==0){ CityGenerator.Phase182Alley++; CityGenerator.Phase174Alley++; CityGenerator.Phase133Alley++; // p195 fewer downpipes // p182 downpipe fix: p181 downpipes still thick dark posts foreground; slimmer flusher pipe/brackets/shoe/hopper, same colours/geometry. Was p174 downpipe fix: p173 alley downpipes thick dark posts foreground; slimmer flusher pipe/brackets/shoe/hopper, same colours/geometry
       WB(0.13f,3.05f,tc-2.52f,0.065f,5.70f,0.065f,HMetal);
       foreach(float bpy in new[]{1.15f,2.95f,4.75f})
        WB(0.09f,bpy,tc-2.52f,0.15f,0.07f,0.11f,HMetalL);
       WB(0.19f,0.28f,tc-2.52f,0.065f,0.30f,0.19f,HMetal); // shoe kicking out at base
-      WB(0.13f,5.95f,tc-2.52f,0.14f,0.12f,0.10f,HMetalL); // hopper head
+      WB(0.13f,5.95f,tc-2.52f,0.14f,0.12f,0.10f,HMetalL); } // hopper head
       // p134 exposed-brick patch: p133 wall between window and segment
       // edge was blank plaster. Staggered brick courses, flush, palette.
-      CityGenerator.Phase134Alley++;
-      for(int br=0;br<5;br++) for(int bc=0;bc<3;bc++)
+      if(seg%3==1){ CityGenerator.Phase134Alley++; // p195 rarer brick patch
+      for(int br=0;br<3;br++) for(int bc=0;bc<2;bc++)
        WB(0.03f,1.70f+br*0.15f,tc+2.08f+bc*0.26f+(br%2)*0.11f,0.23f,0.12f,0.025f,
-          (br+bc)%2==0?HBrick:HBrickD);
+          (br+bc)%2==0?HBrick:HBrickD); }
       // p138 wall posters: p137 alley foreground walls still had blank
       // plaster/grey slabs between window and brick patch. Two overlapping
       // faded posters with headline bars, flush, palette colours only.
-      if(winT<0f){ CityGenerator.Phase156Alley++; CityGenerator.Phase138Alley++; // p156 poster fix: p155 cream poster + scribble lines filled alley foreground; smaller posters, same colours
+      if(winT<0f&&seg%3==0){ CityGenerator.Phase156Alley++; CityGenerator.Phase138Alley++; // p156 poster fix: p155 cream poster + scribble lines filled alley foreground; smaller posters, same colours
        WB(0.06f,1.95f,tc+1.28f,0.60f,0.82f,0.04f,HCurtain);
        WB(0.09f,2.22f,tc+1.28f,0.44f,0.14f,0.03f,DistrictPaint[district][seg%3]);
        foreach(float pl3 in new[]{0f,1f,2f})
@@ -2855,7 +2854,7 @@ namespace OjolEgypt.City {
       // p139 hanging birdcage: p138 alley walls between poster and window
       // were still blank plaster slabs in the foreground. Bracket + domed
       // barred cage + perch + songbird, proud of the wall, palette only.
-      if(seg%2==0){ CityGenerator.Phase179Alley++; CityGenerator.Phase139Alley++; // p179 birdcage fix: p178 cage/bracket oversized proud of alley wall; smaller cage/bird, bracket pulled in, same colours/geometry
+      if(seg%4==2){ CityGenerator.Phase179Alley++; CityGenerator.Phase139Alley++; // p179 birdcage fix: p178 cage/bracket oversized proud of alley wall; smaller cage/bird, bracket pulled in, same colours/geometry
        float cgT=tc-1.95f;
        HBeam("CageBracket",P(0.05f,3.08f,cgT),P(0.58f,3.08f,cgT),0.05f,HBlack,parent);
        HBeam("CageBrace",P(0.05f,2.76f,cgT),P(0.52f,3.06f,cgT),0.04f,HBlack,parent);
@@ -2871,7 +2870,7 @@ namespace OjolEgypt.City {
       // p140 wall tap + bucket + hose coil: p139 alley wall base between
       // pots was bare plaster, birdcage cropped at frame edge. Existing
       // palette colours only (renderer budget), flush to wall.
-      if(seg%2==1){ CityGenerator.Phase190Alley++; CityGenerator.Phase140Alley++; // p190 tap-bucket fix: p189 teal bucket green block foreground right; smaller bucket/rim/handle closer to wall, same colours/geometry CityGenerator.Phase150Alley++; CityGenerator.Phase153Alley++; // p153 bucket fix: p152 bucket still green bin foreground; smaller closer to wall, same colours // p150 tap fix: p149 teal bucket read as green fridge block foreground + red wheel cross oversized; smaller bucket/handle, same colours
+      if(seg%4==1){ CityGenerator.Phase190Alley++; CityGenerator.Phase140Alley++; // p190 tap-bucket fix: p189 teal bucket green block foreground right; smaller bucket/rim/handle closer to wall, same colours/geometry CityGenerator.Phase150Alley++; CityGenerator.Phase153Alley++; // p153 bucket fix: p152 bucket still green bin foreground; smaller closer to wall, same colours // p150 tap fix: p149 teal bucket read as green fridge block foreground + red wheel cross oversized; smaller bucket/handle, same colours
        float tpT=tc-0.55f;
        WB(0.10f,1.05f,tpT,0.07f,1.10f,0.07f,HMetal); // riser pipe
        HBeam("TapArm",P(0.10f,1.58f,tpT),P(0.42f,1.58f,tpT),0.055f,HMetal,parent);
@@ -2889,7 +2888,7 @@ namespace OjolEgypt.City {
       // between pot and window. Two-shelf rack with slipper pairs, flush
       // to wall, palette colours already in chunk. p141b every segment:
       // even-only racks were cropped/hidden in the alley shot.
-      { CityGenerator.Phase191Alley++; CityGenerator.Phase172Alley++; // p191 shoe-rack fix: p190 rack slatted board foreground right; smaller flush shelves/sides/slippers, same colours/geometry CityGenerator.Phase154Alley++; CityGenerator.Phase141Alley++; CityGenerator.Phase145Alley++; CityGenerator.Phase146Alley++; // p172 shoe-rack fix: p171 rack slatted board foreground right; smaller flush shelves/sides/slippers, same colours/geometry. // p154 shoe-rack fix: p153 rack huge slatted bench foreground; smaller flush rack, same colours // p146 slipper fix: p145 same-colour sole+toe still read as teal/black bricks; HWoodD sole + thin strap + heel, colours already in chunk
+      if(seg%3==0){ CityGenerator.Phase191Alley++; // p195 shoe racks 1/3 CityGenerator.Phase172Alley++; // p191 shoe-rack fix: p190 rack slatted board foreground right; smaller flush shelves/sides/slippers, same colours/geometry CityGenerator.Phase154Alley++; CityGenerator.Phase141Alley++; CityGenerator.Phase145Alley++; CityGenerator.Phase146Alley++; // p172 shoe-rack fix: p171 rack slatted board foreground right; smaller flush shelves/sides/slippers, same colours/geometry. // p154 shoe-rack fix: p153 rack huge slatted bench foreground; smaller flush rack, same colours // p146 slipper fix: p145 same-colour sole+toe still read as teal/black bricks; HWoodD sole + thin strap + heel, colours already in chunk
        float srT=tc+0.85f;
        foreach(float sy2 in new[]{0.14f,0.38f})
         WB(0.13f,sy2,srT,0.72f,0.04f,0.24f,HWoodD); // shelves
@@ -2905,7 +2904,7 @@ namespace OjolEgypt.City {
       // p142 hanging sabat basket: p141 upper alley wall between poster
       // and planter was blank plaster. Rope from above + woven basket with
       // groceries, proud of wall, palette colours already in chunk.
-      if(seg%4==0){ CityGenerator.Phase183Alley++; CityGenerator.Phase164Alley++; CityGenerator.Phase142Alley++; CityGenerator.Phase143Alley++; CityGenerator.Phase144Alley++; // p183 sabat fix: p182 hanging basket still brown crate top-centre alley; smaller basket/groceries tucked to wall, same colours/geometry // p164 sabat fix: p163 hanging basket still brown crate filling alley frame top; smaller basket/groceries, same colours/geometry. Was p144 sabat fix
+      if(seg%8==0){ CityGenerator.Phase183Alley++; CityGenerator.Phase164Alley++; CityGenerator.Phase142Alley++; CityGenerator.Phase143Alley++; CityGenerator.Phase144Alley++; // p183 sabat fix: p182 hanging basket still brown crate top-centre alley; smaller basket/groceries tucked to wall, same colours/geometry // p164 sabat fix: p163 hanging basket still brown crate filling alley frame top; smaller basket/groceries, same colours/geometry. Was p144 sabat fix
        float sbT=tc+1.95f;
        HBeam("SabatRope",P(0.58f,6.30f,sbT),P(0.58f,3.82f,sbT),0.06f,HBlack,parent);
        foreach(float so3 in new[]{-0.18f,0.18f})
@@ -2922,24 +2921,24 @@ namespace OjolEgypt.City {
        WS(0.68f,3.68f,sbT+0.02f,new Vector3(0.19f,0.16f,0.19f),HLeaf); } // herb bundle (p144 HLeaf already in chunk via doorstep pot; HTeal cost renderers)
       // p135 doorstep potted plant: p134 alley foreground wall base was
       // bare plaster. Terracotta pot + rim + leaf clumps, flush to wall.
-      CityGenerator.Phase187Alley++; CityGenerator.Phase135Alley++; CityGenerator.Phase136Alley++; CityGenerator.Phase147Alley++; CityGenerator.Phase151Alley++; // p187 pot fix: p186 doorstep pots/foliage still green balls foreground; smaller pot/rim/foliage, same colours/geometry. Was p151 pot fix: p150 square pot read as brown drum/block left of rider; round smaller terracotta pot + lower foliage, same colours. Was p147 pot fix: p146 doorstep foliage big green balls on mastaba/foreground; smaller offset clumps, same colours
+      if(seg%2==0){ CityGenerator.Phase187Alley++; CityGenerator.Phase135Alley++; CityGenerator.Phase136Alley++; CityGenerator.Phase147Alley++; CityGenerator.Phase151Alley++; // p187 pot fix: p186 doorstep pots/foliage still green balls foreground; smaller pot/rim/foliage, same colours/geometry. Was p151 pot fix: p150 square pot read as brown drum/block left of rider; round smaller terracotta pot + lower foliage, same colours. Was p147 pot fix: p146 doorstep foliage big green balls on mastaba/foreground; smaller offset clumps, same colours
       HCyl("DoorPot",P(0.22f,0.20f,tc+2.38f),0.33f,0.20f,HBrick,parent);
       HCyl("DoorPotRim",P(0.22f,0.42f,tc+2.38f),0.38f,0.035f,HBrickD,parent);
       WS(0.22f,0.60f,tc+2.38f,new Vector3(0.29f,0.24f,0.29f),HLeaf);
       WS(0.27f,0.74f,tc+2.27f,new Vector3(0.19f,0.17f,0.19f),HLeafL);
       WS(0.26f,0.72f,tc+2.52f,new Vector3(0.17f,0.16f,0.17f),HLeaf);
-      WS(0.30f,0.57f,tc+2.38f,new Vector3(0.17f,0.15f,0.17f),HLeafL);
+      WS(0.30f,0.57f,tc+2.38f,new Vector3(0.17f,0.15f,0.17f),HLeafL); }
       float upT=tc+((seg+(armZ?1:0))%2==0?-1.15f:1.25f);
       CityGenerator.Phase188Alley++; // p188 upper-window fix: p187 upper window frame/glass filled alley foreground; smaller frame/glass/mullion, same colours/geometry
       WB(0.08f,4.80f,upT,0.92f,1.10f,0.16f,HStone);
       WB(0.14f,4.80f,upT,0.68f,0.86f,0.09f,seg%8==1?HLit:HGlassL);
       WB(0.19f,4.80f,upT,0.045f,0.86f,0.045f,HWoodD);
-      if(seg%2==0){ // planter with three leaf blocks under the upper window
+      if(seg%4==0){ // p195 planter spaced under the upper window
        CityGenerator.Phase181Alley++; CityGenerator.Phase152Alley++; CityGenerator.Phase170Alley++; // p181 upper-planter fix: p180 planter/foliage still brown crate top-centre of alley shot; narrower flusher box, smaller lower foliage, same colours/geometry. Was p170 planter fix
        WB(0.08f,4.14f,upT,0.54f,0.10f,0.13f,HBrick);
        foreach(float lf in new[]{-0.17f,0f,0.17f})
         WS(0.10f,4.23f,upT+lf,new Vector3(0.14f,0.12f,0.14f),lf==0f?HLeafL:HLeaf);
-      } else { // small AC box + grille + drip streak, alternating rhythm
+      } else if(seg%4==2){ // p195 AC spaced + grille + drip streak, alternating rhythm
        CityGenerator.Phase162Alley++; CityGenerator.Phase171Alley++; // p171 AC fix: p170 AC white block protruding top-right alley shot; slimmer flush unit/grille/streak, same colours/geometry. Was p162 AC fix
        WB(0.13f,3.94f,upT,0.68f,0.46f,0.26f,HWhite);
        WB(0.27f,3.94f,upT,0.52f,0.30f,0.05f,HMetal); // p162 grille on existing metal tone (renderer budget)
@@ -2955,15 +2954,15 @@ namespace OjolEgypt.City {
          housePaint[(seg+1+district)%4]); // repainted plaster patch
       WB(0.04f,1.15f,tc+0.6f-((seg*41)%3)*0.7f,0.72f,0.50f,0.025f,
          seg%3==0?HStoneD:seg%2==0?HStone:housePaint[(seg+3)%4]); // patched lower plaster
-      for(int db=0;db<3;db++) // segmented damp band over the skirting
+      for(int db=0;db<1;db++) // p195 calmer damp over the skirting
        if((seg+db)%4!=0)
         WB(0.07f,0.54f,tc-1.85f+db*1.85f,1.5f,0.44f,0.035f,
            db%2==0?HStreak:HBrickD);
-      if(seg%2==0){ // electricity meter + conduit, flush
+      if(seg%4==0){ // p195 meter spaced + conduit, flush
        WB(0.13f,1.62f,tc-2.25f,0.48f,0.66f,0.14f,HMetalL);
        WB(0.21f,1.74f,tc-2.25f,0.32f,0.26f,0.03f,HGlassL);
        WB(0.09f,2.85f,tc-2.25f,0.09f,1.85f,0.08f,HMetal);
-      } else { // small painted shop/house sign board, flush
+      } else if(seg%4==2){ // p195 sign spaced, flush
        CityGenerator.Phase119Alley++; // p119 sign smaller+higher: p118 foreground board filled frame at head height
        CityGenerator.Phase127Alley++; // p127 sign smaller+higher+screws: p126 teal plaque filled right foreground
        WB(0.06f,3.04f,tc+2.3f,0.38f,0.24f,0.06f,DistrictPaint[district][seg%3]);
@@ -2991,7 +2990,7 @@ namespace OjolEgypt.City {
        CityGenerator.Phase167Alley++; // p167 IDENTIFIED alley right-edge brown post by material bisect (HBrickD): this drain stub under the small sign, beside the alley camera, read as a free-standing wood post. Slimmer/flush/HStreak so it reads as a wall conduit
        WB(0.05f,1.72f,tc+2.3f,0.05f,2.0f,0.04f,HStreak); // drain stub to raised sign
       }
-      if(seg%2==1){ // p100 second small upper shutter window: p99 upper
+      if(seg%4==1){ // p195 second window spaced shutter window: p99 upper
        // wall between main windows was a blank peach plane in foreground
        Phase100Alley++;
        float uw=tc-1.85f;
@@ -3006,8 +3005,8 @@ namespace OjolEgypt.City {
         WB(0.20f,4.95f,uw+sh2*0.52f,0.045f,0.92f,0.04f,HWoodD); }
        WB(0.13f,4.38f,uw,0.92f,0.10f,0.24f,HStoneD); } // p118 upper sill slimmer
       // sagging wall cable at first-floor height, segment to segment
-      HBeam("AlleyWallCable",P(0.12f,3.62f,tc-2.8f),P(0.14f,3.42f,tc),0.035f,HBlack,parent);
-      HBeam("AlleyWallCable",P(0.14f,3.42f,tc),P(0.12f,3.62f,tc+2.8f),0.035f,HBlack,parent);
+      if(seg%2==0){ HBeam("AlleyWallCable",P(0.12f,3.62f,tc-2.8f),P(0.14f,3.42f,tc),0.035f,HBlack,parent); // p195 cables half
+      HBeam("AlleyWallCable",P(0.14f,3.42f,tc),P(0.12f,3.62f,tc+2.8f),0.035f,HBlack,parent); }
      }
      // continuous skirting + string course (the wall's horizontal read)
      WB(0.07f,0.32f,0f,57.6f,0.64f,0.14f,district==3?HStoneD:HStreak);
@@ -3051,7 +3050,7 @@ namespace OjolEgypt.City {
        WB(0.19f,1.68f,t+0.75f,0.32f,0.26f,0.03f,HGlassL);
        HBeam("AlleyDrop",P(0.10f,4.35f,t+0.75f),P(0.10f,1.95f,t+0.75f),
              0.045f,HBlack,parent);
-      } else { // notice/poster board: frame + layered paper notices
+      } else if(i%2==0){ // p195 notice boards half: frame + layered paper notices
        CityGenerator.Phase178Alley++; // p178 notice-board fix: p177 board huge cream slab at alley frame edge; smaller frame/notices/header, same colours/geometry
        WB(0.08f,1.95f,t,1.22f,1.56f,0.12f,HWoodD);
        WB(0.14f,1.95f,t,1.04f,1.38f,0.05f,HCurtain);
@@ -3064,7 +3063,7 @@ namespace OjolEgypt.City {
       // HStreak slab under the string course) was the plain grey
       // vertical board on the p148 alley right wall. Now a narrow
       // flush damp runnel hanging from the course, same colour/count.
-      if(i%2==0){ CityGenerator.Phase149Alley++;
+      if(i%4==0){ CityGenerator.Phase149Alley++; // p195 streaks rarer
        WB(0.015f,2.66f,t+1.9f,0.24f,0.88f,0.03f,HStreak); }
      }
     }
