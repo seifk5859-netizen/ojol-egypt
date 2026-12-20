@@ -158,10 +158,10 @@ namespace OjolEgypt.City {
      case 0: case 1: // plaster / brick showing through plaster
       if(kind==1){ float brickVar=(TexHash((int)((u+(row%2)*21f)/42f),row,seed+3)-0.5f)*0.16f;
        float show=Mathf.Clamp01((TexNoise(u,w,64,seed+11)-0.32f)*2.6f);
-       n+=show*(brickVar-(mortar?0.22f:0f)); tr=1f+show*0.04f; tb=1f-show*0.09f;
+       n+=show*(brickVar-(mortar?0.22f:0f)); tr=1f+show*0.015f; tb=1f-show*0.04f; // p95 brick-through warmth halved
        hh+=show*(mortar?-0.55f:0.18f+brickVar); }
       // warm dust wash: sun-bleached top, sandy foot (phase 16 saturation)
-      tr+=0.015f; tb-=0.035f+v*0.02f;
+      tr+=0.005f; tb-=0.015f+v*0.01f; // p95 plaster dust wash calmed: p94 alley glowed orange
       n-=streak[(int)u%256]*(0.35f+0.65f*(1f-v)); // rain streaks
       hh-=streak[(int)u%256]*0.5f;
       n-=Mathf.Max(0f,0.17f-v)*1.7f;                // foot grime, deeper/wider
@@ -405,7 +405,7 @@ namespace OjolEgypt.City {
    if(c==new Color(.58f,.49f,.37f)||c==new Color(.565f,.475f,.355f)||
       c==new Color(.50f,.46f,.41f)||c==new Color(.485f,.445f,.395f)){ // p78 tiles concrete tex; runner/border/grout flat vertex (budget)
     SetTex(m,3,1f,1f); return; }
-   if(c==new Color(.29f,.34f,.20f)){ SetTex(m,5,10f,3f); return; } // p82 grass bed leaf tex (segmented bed colour)
+   if(c==new Color(.29f,.34f,.20f)){ SetTex(m,5,3f,2f); return; } // p95 leaf clusters at readable scale: p94 bed flat pale slab (10x3 grain invisible)
    if(c==new Color(1.12f,1.08f,.98f)){ SetTex(m,7,3f,3f); return; } // p78 sail cloth weave, >1 albedo vs shade
    float warm=c.r-c.b;
    // p75 U-only repeat: alley house panels are 5.66m wide, brick courses
@@ -435,7 +435,7 @@ namespace OjolEgypt.City {
   // Phase 16: warmer + more saturated (Ojol Life reads sun-baked, not pastel
   // grey); riverside/new keep their identity but lose the cold cast.
   static readonly Color[][] DistrictFacade={
-   new[]{new Color(.82f,.65f,.49f),new Color(.78f,.60f,.45f),new Color(.86f,.70f,.53f),new Color(.74f,.58f,.44f)}, // p93 desaturated shaabi: p92 alley orange cardboard
+   new[]{new Color(.76f,.63f,.51f),new Color(.72f,.58f,.47f),new Color(.80f,.67f,.55f),new Color(.69f,.56f,.46f)}, // p95 shaabi cooled/desaturated again: p94 alley still orange cardboard
    new[]{new Color(.93f,.76f,.55f),new Color(.90f,.80f,.60f),new Color(.97f,.85f,.64f),new Color(.89f,.71f,.52f)}, // market warm
    new[]{new Color(.62f,.84f,.66f),new Color(.48f,.78f,.62f),new Color(.78f,.86f,.58f),new Color(.52f,.80f,.78f)}, // p61 riverside mint/teal // riverside pale
    new[]{new Color(.94f,.86f,.72f),new Color(.72f,.82f,.92f),new Color(.96f,.88f,.70f),new Color(.80f,.90f,.74f)}}; // p61 new blocks colour // new blocks (19A warmer)
@@ -1369,24 +1369,36 @@ namespace OjolEgypt.City {
        lf%3==0?new Color(.55f,.42f,.20f):lf%3==1?new Color(.35f,.45f,.22f):new Color(.62f,.50f,.28f),parent,false);
     leaf.transform.localRotation=Quaternion.Euler(0f,(float)rng.NextDouble()*180f,0f); }
    for(int g=0;g<4;g++){ float gx=-29.25f+g*19.5f; // grass + flower beds
-    for(int seg82=0;seg82<3;seg82++) Box("GrassBed",new Vector3(gx-5.1f+seg82*5.1f,0.20f,-13.85f),new Vector3(3.5f,0.14f,1.55f),new Color(.29f,.34f,.20f),parent,false); // p90 deeper olive bed, p89 pale sage slab low bed, p81 giant foreground slab blocked view
-    // p44 mow stripes + soil border both sides: flat green strip with two
-    // cut-off blobs filled the p43 foreground
-    for(int ms=0;ms<10;ms++) Box("GrassStripe",new Vector3(gx-6.75f+ms*1.5f,0.28f,-13.85f),
-        new Vector3(1.35f,0.015f,1.45f),ms%2==0?new Color(.33f,.38f,.22f):new Color(.26f,.31f,.18f),parent,false); // p78 mow stripes olive
-    for(int seg82=0;seg82<3;seg82++){ // p82 edging follows segments, gaps stay paved
-     Box("GrassEdge",new Vector3(gx-5.1f+seg82*5.1f,0.24f,-13.00f),new Vector3(3.5f,0.20f,0.18f),StoneD,parent,false);
-     Box("GrassEdge",new Vector3(gx-5.1f+seg82*5.1f,0.24f,-14.70f),new Vector3(3.5f,0.20f,0.18f),StoneD,parent,false); }
-    for(int st2=0;st2<3;st2++) Cyl("SteppingStone",new Vector3(gx-4f+st2*4f,0.30f,-13.85f),
+    // p95 foreground bed rework (p94 shot: huge flat pale-green slabs,
+    // bright white curb beams crossing the frame, sparse toy flowers):
+    // bed sits lower, mow stripes are broken per-segment patches in the
+    // registered Field/FieldD foliage (was a continuous flat overlay
+    // bridging the paved gaps into one 15m slab), dry soil patches and
+    // denser tufts break the top, and the edging is low segmented kerb
+    // blocks in promenade tones instead of one cream StoneD beam.
+    for(int seg82=0;seg82<3;seg82++) Box("GrassBed",new Vector3(gx-5.1f+seg82*5.1f,0.16f,-13.85f),new Vector3(3.5f,0.10f,1.55f),new Color(.29f,.34f,.20f),parent,false);
+    for(int seg82=0;seg82<3;seg82++) for(int ms=0;ms<4;ms++){
+     var stripe=Box("GrassStripe",new Vector3(gx-6.35f+seg82*5.1f+ms*0.85f,0.215f,-13.85f+(ms%2==0?-0.18f:0.18f)),
+        new Vector3(0.62f,0.015f,0.92f),ms%2==0?FieldD:new Color(.29f,.34f,.20f),parent,false); // p95b bed-tone patch, Field read as pale mats
+     stripe.transform.localRotation=Quaternion.Euler(0f,(ms%2==0?-4f:5f),0f); }
+    for(int dp=0;dp<9;dp++){ float dpx=gx-6.6f+dp*1.65f+(float)(rng.NextDouble()-.5)*0.7f;
+     var dry=Cyl("GrassDryPatch",new Vector3(dpx,0.212f,-13.85f+(float)(rng.NextDouble()-.5)*0.95f),
+        0.7f,0.012f,new Color(.30f,.22f,.15f),parent); // planter-soil tone, already in chunk
+     dry.transform.localScale=new Vector3(0.65f+(float)rng.NextDouble()*0.55f,0.012f,0.36f+(float)rng.NextDouble()*0.3f); // p95b ellipse, box read as brown mats
+     dry.transform.localRotation=Quaternion.Euler(0f,(float)rng.NextDouble()*50f-25f,0f); }
+    for(int seg82=0;seg82<3;seg82++) foreach(float ez2 in new[]{-13.02f,-14.68f})
+     for(int kb=0;kb<4;kb++) Box("GrassEdge",new Vector3(gx-6.42f+seg82*5.1f+kb*0.88f,0.17f,ez2),
+        new Vector3(0.78f,0.12f,0.14f),kb%2==0?new Color(.476f,.440f,.392f):new Color(.505f,.467f,.414f),parent,false); // promenade kerb tones
+    for(int st2=0;st2<3;st2++) Cyl("SteppingStone",new Vector3(gx-4f+st2*4f,0.24f,-13.85f),
         0.52f,0.05f,new Color(.42f,.39f,.34f),parent); // p44 crossing stones
     // p78 grass tufts: crossed thin clumps so the foreground bed stops
     // reading as a flat green carpet in the corniche shot
-    for(int tf=0;tf<14;tf++){ float tfx=gx-6.8f+tf*1.05f+(float)(rng.NextDouble()-.5)*0.5f;
+    for(int tf=0;tf<30;tf++){ float tfx=gx-6.8f+tf*0.47f+(float)(rng.NextDouble()-.5)*0.4f; // p95 denser tufts: p94 bed bare between shrubs
      float tfz=-13.85f+(float)(rng.NextDouble()-.5)*1.15f;
-     var tuft=Box("GrassTuft",new Vector3(tfx,0.36f,tfz),new Vector3(0.20f,0.12f,0.045f),
+     var tuft=Box("GrassTuft",new Vector3(tfx,0.30f,tfz),new Vector3(0.22f,0.16f,0.045f),
          tf%2==0?Field:FieldD,parent,false);
      tuft.transform.localRotation=Quaternion.Euler(0f,(float)rng.NextDouble()*90f,0f);
-     var tuft2=Box("GrassTuft",new Vector3(tfx,0.35f,tfz),new Vector3(0.045f,0.11f,0.18f),
+     var tuft2=Box("GrassTuft",new Vector3(tfx,0.29f,tfz),new Vector3(0.045f,0.14f,0.20f),
          tf%2==0?FieldD:Field,parent,false);
      tuft2.transform.localRotation=tuft.transform.localRotation; }
     // p83 small clustered shrubs: p82 three smooth mounds (tops ~0.54)
@@ -1400,10 +1412,10 @@ namespace OjolEgypt.City {
      Sph("GrassShrub",new Vector3(shx+0.16f,0.38f,-13.72f),new Vector3(0.36f,0.19f,0.30f),sh%2==0?FieldD:Field,parent);
      Sph("GrassShrub",new Vector3(shx+0.02f,0.34f,-13.88f),new Vector3(0.30f,0.15f,0.26f),new Color(.29f,.34f,.20f),parent); // dry bed tone
      Sph("GrassShrub",new Vector3(shx+(sh%2==0?0.34f:-0.36f),0.33f,-14.10f),new Vector3(0.24f,0.13f,0.22f),Field,parent); }
-    for(int fl=0;fl<9;fl++){ float flx=gx-6.5f+fl*1.6f, flz=-13.85f+(fl%2==0?-0.42f:0.42f);
-     Box("FlowerStem",new Vector3(flx,0.35f,flz),new Vector3(0.035f,0.16f,0.035f),FieldD,parent,false);
-     for(int fp=0;fp<3;fp++) Sph("Flower",new Vector3(flx+(fp-1)*0.08f,0.45f+(fp==1?0.03f:0f),flz+(fp%2)*0.06f),
-        Vector3.one*0.075f,fl%3==0?new Color(.80f,.34f,.38f):fl%3==1?new Color(.85f,.62f,.25f):Canvas,parent); } } // p44 flower clusters on stems, not floating balls
+    for(int fl=0;fl<15;fl++){ float flx=gx-6.7f+fl*0.96f, flz=-13.85f+(fl%3-1)*0.42f; // p95 denser flower clusters, smaller heads (p94 toy lollipops)
+     Box("FlowerStem",new Vector3(flx,0.29f,flz),new Vector3(0.03f,0.14f,0.03f),FieldD,parent,false);
+     for(int fp=0;fp<4;fp++) Sph("Flower",new Vector3(flx+(fp%2-0.5f)*0.11f,0.38f+(fp==1?0.03f:0f),flz+(fp/2-0.5f)*0.09f),
+        Vector3.one*0.06f,fl%3==0?new Color(.80f,.34f,.38f):fl%3==1?new Color(.85f,.62f,.25f):Canvas,parent); } } // p44 flower clusters on stems, not floating balls
    foreach(float px2 in new[]{-19.5f,19.5f}){ // shade pergola over benches
     foreach(float ox in new[]{-2.6f,2.6f}) foreach(float oz in new[]{-1.6f,1.6f})
      Box("PergolaPost",new Vector3(px2+ox,1.5f,-5.5f+oz),new Vector3(0.22f,3f,0.22f),WoodD,parent,false);
@@ -1939,7 +1951,7 @@ namespace OjolEgypt.City {
   static Material RoadMat(bool vertical){
    var m=vertical?roadMatV:roadMatH;
    if(!m){ m=new Material(Shader.Find("Universal Render Pipeline/Lit")??Shader.Find("Standard"));
-    var asphalt=new Color(.155f,.158f,.172f); // p76 darker, p75 road washed mid-grey vs pavement // p63 cool dark asphalt: p62 warm grey read beige slab in noon sun, no contrast vs pavement
+    var asphalt=new Color(.175f,.172f,.168f); // p95 neutral warm-grey, a shade up: p94 night road one flat dark-blue slab
     m.color=asphalt; // set both names: grazing-angle shots washed pale in testing
     if(m.HasProperty("_BaseColor")) m.SetColor("_BaseColor",asphalt);
     if(m.HasProperty("_Color")) m.SetColor("_Color",asphalt);
@@ -1979,8 +1991,8 @@ namespace OjolEgypt.City {
       Box("WheelTrack",pos+(vertical?new Vector3(lat,0.0225f,along+(h2-0.5f)*1.5f)
                                      :new Vector3(along+(h2-0.5f)*1.5f,0.0225f,lat)),
           vertical?new Vector3(0.30f,0.005f,segLen):new Vector3(segLen,0.005f,0.30f),
-          (i+(tw>0?1:0))%2==0?new Color(.240f,.246f,.260f)
-                              :new Color(.250f,.256f,.270f),roadsRoot,false);
+          (i+(tw>0?1:0))%2==0?new Color(.238f,.234f,.228f)
+                              :new Color(.248f,.244f,.238f),roadsRoot,false); // p95 tracks neutral, was blue
      }
     for(int i=0;i<Mathf.FloorToInt(roadLen/16f);i++){
      float along=-roadLen/2f+i*16f+8f;
@@ -2003,7 +2015,7 @@ namespace OjolEgypt.City {
      float along=-roadLen/2f+i*13f+6.5f+(sd>0?6.5f:0f);
      if(Mathf.Abs(along/78f-Mathf.Round(along/78f))*78f<14f) continue;
      float h1=SegHash(along*0.7f,sd*11f+(vertical?pos.x:pos.z));
-     Color tone=h1<0.5f?new Color(.205f,.198f,.190f):new Color(.198f,.205f,.222f);
+     Color tone=h1<0.5f?new Color(.208f,.200f,.190f):new Color(.200f,.202f,.200f); // p95 cool field neutralised: night slab read blue
      float tlen=9.5f+h1*2.5f;
      Box("RoadTone",pos+(vertical?new Vector3(sd*3.15f,0.021f,along)
                                   :new Vector3(along,0.021f,sd*3.15f)),
@@ -2017,7 +2029,7 @@ namespace OjolEgypt.City {
      Box("EdgeLine",pos+(vertical?new Vector3(sd*4.92f,0.023f,along)
                                   :new Vector3(along,0.023f,sd*4.92f)),
          vertical?new Vector3(0.14f,0.005f,3.4f):new Vector3(3.4f,0.005f,0.14f),
-         new Color(.52f,.51f,.45f),roadsRoot,false);
+         new Color(.63f,.62f,.55f),roadsRoot,false); // p95 edge line readable at night
     }
    }
    int n=Mathf.FloorToInt((vertical?size.z:size.x)/8f);
@@ -2035,7 +2047,7 @@ namespace OjolEgypt.City {
     // Two shorter segments with a chipped gap, alternating faded tones;
     // same merged roads root, no new renderer.
     for(int ds=0;ds<2;ds++){
-     Color dash=(i+ds)%3==0?new Color(.62f,.60f,.50f):new Color(.74f,.71f,.58f);
+     Color dash=(i+ds)%3==0?new Color(.70f,.68f,.58f):new Color(.83f,.81f,.71f); // p95 dashes up: p94 night markings dim
      float doff=ds==0?-0.82f:0.82f;
      Vector3 dp=p+Vector3.up*0.024f+(vertical?new Vector3(0f,0f,doff):new Vector3(doff,0f,0f));
      Box("Dash",dp,vertical?new Vector3(0.22f,0.008f,1.42f):new Vector3(1.42f,0.008f,0.22f),dash,roadsRoot,false); }
@@ -2103,7 +2115,7 @@ namespace OjolEgypt.City {
   // Zebra crossings + stop lines on all four arms of every intersection.
   // Combined into the roads root: ~20 boxes each, a handful of draw calls total.
   void Crosswalks(float pitch,float totalX,float totalZ){
-   var white=new Color(.76f,.74f,.66f); // p84 sun-faded paint, p83 slabs clipped white
+   var white=new Color(.85f,.83f,.75f); // p95 zebra up for night read, still sun-faded vs HLine
    for(int ix=0;ix<=blocksX;ix++) for(int iz=0;iz<=blocksZ;iz++){
     float cx=-totalX/2+ix*pitch, cz=-totalZ/2+iz*pitch;
     // 20A flush paint (top 0.040, ~10mm over the EW asphalt): six
@@ -2115,8 +2127,8 @@ namespace OjolEgypt.City {
       for(int seg=0;seg<3;seg++){
        float off=-0.76f+seg*0.76f;
        // middle segment sits in the tyre path: darker, shorter
-       Color zc=seg==1?new Color(.55f,.54f,.48f)
-         :(i%2==0?white:new Color(.66f,.64f,.56f));
+       Color zc=seg==1?new Color(.62f,.61f,.55f)
+         :(i%2==0?white:new Color(.74f,.72f,.65f)); // p95
        float slen=seg==1?0.58f:0.66f;
        Box("Zebra",new Vector3(cx-5.95f+i*1.7f,0.036f,cz+s*9.6f+off),
            new Vector3(0.50f,0.008f,slen),zc,roadsRoot,false);
@@ -2125,7 +2137,7 @@ namespace OjolEgypt.City {
      }
      // p84 stop lines chipped into four segments (approach lane only)
      for(int seg=0;seg<4;seg++){ float off=-2.1f+seg*1.4f;
-      Color sc=seg%2==0?new Color(.70f,.68f,.58f):new Color(.60f,.59f,.51f);
+      Color sc=seg%2==0?new Color(.78f,.76f,.67f):new Color(.68f,.66f,.58f); // p95 stop line up
       Box("StopLine",new Vector3(cx-s*3.2f+off,0.036f,cz+s*11.6f),
           new Vector3(1.22f,0.008f,0.32f),sc,roadsRoot,false);
       Box("StopLine",new Vector3(cx+s*11.6f,0.036f,cz+s*3.2f+off),

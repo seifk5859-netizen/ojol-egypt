@@ -31,7 +31,7 @@ namespace OjolEgypt.City {
  public partial class CityGenerator {
   // Egyptian hero palette (quantized; a handful of extra shared materials).
   static readonly Color HStone=new Color(.80f,.72f,.58f), HStoneD=new Color(.62f,.54f,.43f),
-   HBrick=new Color(.62f,.38f,.28f), HBrickD=new Color(.52f,.32f,.24f), // p75 faded brick, p74 alley glowed orange
+   HBrick=new Color(.55f,.38f,.30f), HBrickD=new Color(.47f,.34f,.28f), // p95 brick desaturated: p94 alley courses orange
    HTeal=new Color(.17f,.42f,.40f), HGreen=new Color(.23f,.43f,.30f), // p25 sun-faded, not neon
    HDump=new Color(.20f,.36f,.27f), HDumpD=new Color(.15f,.27f,.20f),
    HWood=new Color(.45f,.31f,.19f), HWoodD=new Color(.44f,.32f,.20f), // p53 door panels read black
@@ -2388,7 +2388,7 @@ namespace OjolEgypt.City {
     float gap=armZ?gapX:gapZ; float top=armZ?0.08f:0.086f;
     Box("AlleyDrain",new Vector3(0f,top+0.004f,0f),
         armZ?new Vector3(0.45f,0.008f,57.6f):new Vector3(57.6f,0.008f,0.45f),
-        HMetal,parent,false);
+        HBlack,parent,false); // p95 dark drain channel: p94 pale blue-grey stripe down the حارة
     foreach(float sd in new[]{-1f,1f}) // damp/worn strip at each wall foot
      Box("AlleyEdge",armZ?new Vector3(sd*(gap/2f-0.28f),top+0.003f,0f)
                          :new Vector3(0f,top+0.003f,sd*(gap/2f-0.28f)),
@@ -2401,7 +2401,7 @@ namespace OjolEgypt.City {
     for(int i=0;i<6;i++){ float t=-24f+i*9.6f; // cross bands, flush
      Box("AlleyBand",armZ?new Vector3(0f,top+0.005f,t):new Vector3(t,top+0.005f,0f),
          armZ?new Vector3(gap,0.01f,0.55f):new Vector3(0.55f,0.01f,gap),
-         district<=1?new Color(.56f,.45f,.36f):HStoneD,parent,false); } // p46 muted band, was orange runner
+         district<=1?new Color(.48f,.42f,.35f):HStoneD,parent,false); } // p95 band cooled: p94 floor flat peach
     for(int i=0;i<3;i++){ // worn dark patches, flush skins
      float t=-18f+i*17f+(float)rng.NextDouble()*4f;
      float off=(rng.NextDouble()<0.5?-1f:1f)*gap*0.26f;
@@ -2412,7 +2412,7 @@ namespace OjolEgypt.City {
     for(int rs=0;rs<18;rs++){ float rt=-27.2f+rs*3.2f;
      Box("AlleyRunner",armZ?new Vector3(0f,top+0.0035f,rt):new Vector3(rt,top+0.0035f,0f),
         armZ?new Vector3(gap*0.52f,0.005f,3.1f):new Vector3(3.1f,0.005f,gap*0.52f),
-        rs%2==0?new Color(.50f,.43f,.35f):new Color(.47f,.405f,.33f),parent,false); } // p49 runner warm stone, p48 blue-grey stripe
+        rs%2==0?new Color(.43f,.40f,.35f):new Color(.40f,.37f,.33f),parent,false); } // p95 runner grey-brown: p94 alley floor peach slab
     for(int pd=0;pd<4;pd++){ float pt=-21f+pd*14f+(float)rng.NextDouble()*5f;
      float po=(rng.NextDouble()<0.5?-1f:1f)*gap*0.22f;
      HCyl("AlleyPuddle",armZ?new Vector3(po,top+0.006f,pt):new Vector3(pt,top+0.006f,po),
@@ -2420,7 +2420,7 @@ namespace OjolEgypt.City {
     foreach(float sgn in new[]{-1f,1f}){ // entrance steps up to the pavement
      Box("AlleyStep",armZ?new Vector3(0f,0.10f,sgn*28.35f):new Vector3(sgn*28.35f,0.10f,0f),
          armZ?new Vector3(gap-0.3f,0.20f,0.95f):new Vector3(0.95f,0.20f,gap-0.3f),
-         HStone,parent,false);
+         HStoneD,parent,false); // p95 step stone down: p94 foreground peach slab
      Box("AlleyStep",armZ?new Vector3(0f,0.065f,sgn*27.5f):new Vector3(sgn*27.5f,0.065f,0f),
          armZ?new Vector3(gap-0.3f,0.13f,0.8f):new Vector3(0.8f,0.13f,gap-0.3f),
          HPaveD,parent,false);

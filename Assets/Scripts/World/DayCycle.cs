@@ -97,18 +97,18 @@ namespace OjolEgypt.World {
     RenderSettings.ambientSkyColor=Color.Lerp(Color.Lerp(Color.Lerp(new Color(.30f,.38f,.58f),
         new Color(.48f,.57f,.68f),dayF), // p60 noon hemisphere warmer/paler
         new Color(.95f,.84f,.78f),golden*0.85f), // p92 stronger: p91 road still near-black
-        new Color(.46f,.54f,.72f),nightW); // p83 road-facing ambient up
+        new Color(.44f,.48f,.58f),nightW); // p95 night sky ambient desaturated: p94 road flat dark-blue
     RenderSettings.ambientEquatorColor=Color.Lerp(Color.Lerp(
         // night equator is warm sodium streetlight bounce, not blue
-        Color.Lerp(new Color(.29f,.27f,.30f),new Color(.78f,.64f,.46f),dayF), // p48 warmer equator fill in shade
+        Color.Lerp(new Color(.29f,.27f,.30f),new Color(.74f,.63f,.48f),dayF), // p95 noon equator cooled a touch: alley orange
         new Color(.94f,.60f,.38f),golden*0.65f), // warm golden bounce
-        new Color(.23f,.20f,.21f),nightW); // p83 verticals down: facades/rears stop clipping
+        new Color(.27f,.23f,.20f),nightW); // p95 warm sodium bounce up a touch, p83 anti-clip kept
     RenderSettings.ambientGroundColor=Color.Lerp(Color.Lerp(Color.Lerp(new Color(.18f,.16f,.18f),
-        new Color(.55f,.43f,.30f),dayF), // p48 warm sand bounce lifts shadows
+        new Color(.52f,.43f,.33f),dayF), // p95 noon ground bounce cooled a touch
         new Color(.74f,.54f,.40f),golden*0.6f), // p92 warm ground bounce at golden
-        new Color(.13f,.12f,.15f),nightW); // p83
+        new Color(.15f,.13f,.12f),nightW); // p95 ground bounce warm-neutral
     RenderSettings.ambientIntensity=Mathf.Lerp(1.22f,0.95f,dayF)
-        *Mathf.Lerp(1f,0.84f,nightW)*(1f+golden*0.42f); // p92 golden road lift stronger, p91 insufficient, p83 night split kept
+        *Mathf.Lerp(1f,0.90f,nightW)*(1f+golden*0.42f); // p95 night ambient up: markings/road read, p83 split kept
     Color horizon=Color.Lerp(new Color(.32f,.38f,.55f),new Color(.88f,.79f,.62f),dayF); // p32 warm sand haze
     if(hour>16.5f&&hour<19.5f) horizon=Color.Lerp(horizon,new Color(.95f,.62f,.40f),
         Mathf.Sin((hour-16.5f)/3f*Mathf.PI)*0.75f); // apricot, not yellow

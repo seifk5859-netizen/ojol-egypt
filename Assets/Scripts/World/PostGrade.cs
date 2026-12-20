@@ -36,11 +36,11 @@ namespace OjolEgypt.World {
    // p83: LDR frame clips before this pass, so night must not gain
    // exposure (that re-blows white paint/zebra); instead negative
    // contrast lifts the asphalt shadows and compresses highlights.
-   float exposure  = Mathf.Lerp(1.04f, 1.02f, dayF) + golden * 0.07f + nightW * 0.02f; // p92 golden road lift
-   float contrast  = Mathf.Lerp(0.06f, 0.15f, dayF) - golden * 0.03f - nightW * 0.16f; // p92 lift golden shadows; p83 night
-   float satur     = Mathf.Lerp(0.90f, 1.06f, dayF) + golden * 0.04f; // p75: p61 revival overshot, alley walls glowed orange
+   float exposure  = Mathf.Lerp(1.04f, 1.02f, dayF) + golden * 0.07f + nightW * 0.035f; // p95 night lift, p92 golden
+   float contrast  = Mathf.Lerp(0.06f, 0.15f, dayF) - golden * 0.03f - nightW * 0.12f; // p95 night contrast back: markings pop, p83 shadow lift kept
+   float satur     = Mathf.Lerp(0.90f, 1.04f, dayF) + golden * 0.04f; // p95 noon saturation down: p94 alley still orange
    float vibrance  = Mathf.Lerp(0.08f, 0.10f, dayF); // p75
-   float warmth    = Mathf.Lerp(-0.032f, 0.010f, dayF) + golden * 0.030f; // p75
+   float warmth    = Mathf.Lerp(-0.012f, 0.002f, dayF) + golden * 0.030f; // p95 less blue night / less warm noon
    float split     = Mathf.Lerp(0.70f, 1.00f, dayF);
    float vignette  = Mathf.Lerp(0.24f, 0.30f, dayF) - golden * 0.04f - nightW * 0.04f; // p92 golden corners; p83 night
    float sharpen   = Mathf.Lerp(0.25f, 0.32f, dayF);
@@ -66,7 +66,7 @@ namespace OjolEgypt.World {
    // asphalt without touching highlights (tint scales with (1-luma)^2)
    mat.SetVector("_ShadowTint", Vector4.Lerp(Vector4.Lerp(new Vector4(-0.012f, 0.010f, 0.016f, 0f),
        new Vector4(0.052f, 0.032f, 0.008f, 0f), golden), // p92 warm shadow lift: golden asphalt only
-       new Vector4(-0.004f, 0.022f, 0.038f, 0f), nightW));
+       new Vector4(0.012f, 0.014f, 0.010f, 0f), nightW)); // p95 night shadow lift warm-neutral: p94 asphalt blue slab
    mat.SetVector("_HighlightTint", new Vector4(0.020f, 0.008f, -0.016f, 0f)); // warm highlights
    Graphics.Blit(src, dst, mat);
   }
