@@ -130,6 +130,7 @@ namespace OjolEgypt.City {
  public static int Phase167Alley,Phase167Market,Phase167Corniche;
  public static int Phase168Alley,Phase168Market,Phase168Corniche;
  public static int Phase169Alley,Phase169Market,Phase169Corniche;
+ public static int Phase170Alley,Phase170Market,Phase170Corniche;
   static readonly Dictionary<Color,Material> Mats=new Dictionary<Color,Material>();
   static Material Mat(Color c){ if(!Mats.TryGetValue(c,out var m)){
     m=new Material(Shader.Find("Universal Render Pipeline/Lit")??Shader.Find("Standard")); m.color=c;
@@ -664,6 +665,7 @@ namespace OjolEgypt.City {
   Phase167Alley=0;Phase167Market=0;Phase167Corniche=0;
   Phase168Alley=0;Phase168Market=0;Phase168Corniche=0;
   Phase169Alley=0;Phase169Market=0;Phase169Corniche=0;
+  Phase170Alley=0;Phase170Market=0;Phase170Corniche=0;
    var rng=new System.Random(seed);
    float pitch=blockSize+roadWidth, totalX=blocksX*pitch, totalZ=blocksZ*pitch;
    roadsRoot=new GameObject("Roads").transform; roadsRoot.SetParent(transform,false);
@@ -1267,18 +1269,18 @@ namespace OjolEgypt.City {
      // p142 watermelon pile: p141 lane edges on s%3==2 stalls were bare
      // paving between mats/crates. Straw mat + striped melons + cut half,
      // lane channel clear, Goods/Canvas/HBlack already in this chunk.
-     if(s%3==2){ Phase142Market++;
+     if(s%3==2){ Phase170Market++; Phase142Market++; // p170 melon fix: p169 melon pile green domes foreground right; smaller mat/melons/stripes/half, same colours/geometry
       float wmx=side-Mathf.Sign(side)*4.35f, wmz=z-2.55f; // p142b prouder: first pass hidden behind stalls
-      Box("MelonMat",new Vector3(wmx,0.17f,wmz),new Vector3(1.90f,0.04f,1.70f),Canvas,parent,false);
+      Box("MelonMat",new Vector3(wmx,0.17f,wmz),new Vector3(1.66f,0.04f,1.48f),Canvas,parent,false);
       foreach(float mz2 in new[]{-0.62f,0f,0.62f})
-       Box("MelonMatStripe",new Vector3(wmx,0.195f,wmz+mz2),new Vector3(1.90f,0.02f,0.16f),HWoodD,parent,false);
-      for(int wm=0;wm<6;wm++){ float mx2=wmx+(wm%3-1)*0.58f, mz3=wmz+(wm/3-0.5f)*0.72f;
-       Sph("Watermelon",new Vector3(mx2,0.42f,mz3),new Vector3(0.62f,0.50f,0.78f),Goods[2],parent);
+       Box("MelonMatStripe",new Vector3(wmx,0.195f,wmz+mz2*0.87f),new Vector3(1.66f,0.02f,0.13f),HWoodD,parent,false);
+      for(int wm=0;wm<6;wm++){ float mx2=wmx+(wm%3-1)*0.50f, mz3=wmz+(wm/3-0.5f)*0.62f;
+       Sph("Watermelon",new Vector3(mx2,0.37f,mz3),new Vector3(0.52f,0.42f,0.66f),Goods[2],parent);
        foreach(float st2 in new[]{-0.18f,0f,0.18f})
-        Beam("MelonStripe",new Vector3(mx2+st2,0.62f,mz3-0.34f),new Vector3(mx2+st2,0.62f,mz3+0.34f),0.045f,HBlack,parent); }
-      Sph("WatermelonTop",new Vector3(wmx,0.86f,wmz),new Vector3(0.62f,0.50f,0.78f),Goods[2],parent);
-      Sph("MelonHalf",new Vector3(wmx-Mathf.Sign(side)*0.85f,0.34f,wmz+0.55f),
-          new Vector3(0.50f,0.34f,0.62f),Goods[0],parent); }
+        Beam("MelonStripe",new Vector3(mx2+st2*0.85f,0.54f,mz3-0.28f),new Vector3(mx2+st2*0.85f,0.54f,mz3+0.28f),0.038f,HBlack,parent); }
+      Sph("WatermelonTop",new Vector3(wmx,0.74f,wmz),new Vector3(0.52f,0.42f,0.66f),Goods[2],parent);
+      Sph("MelonHalf",new Vector3(wmx-Mathf.Sign(side)*0.74f,0.30f,wmz+0.48f),
+          new Vector3(0.42f,0.28f,0.52f),Goods[0],parent); }
      // p143 sugarcane bundle: p142 s%3==1 lane edges were bare paving
      // between tea corners and crates. Leaning cane stalks tied at the
      // waist + cut pieces in a crate, Goods[2]/HWood already in chunk.
@@ -1999,11 +2001,11 @@ namespace OjolEgypt.City {
      float tfz=-13.85f+(float)(rng.NextDouble()-.5)*1.15f;
      // p100 low clustered domes: p99 crossed thin boxes read as green
      // X/+ marks from the chase camera. Same palette, merged chunk.
-     Phase100Tufts++; Phase148Corniche++; // p148 tuft fix: p147 foreground bed still dotted lily discs + cactus spikes; smaller lower tufts, same colours
-     float ts2=0.155f+((tf*37)%10)*0.010f;
-     Sph("GrassTuft",new Vector3(tfx,0.24f,tfz),new Vector3(ts2,0.07f,ts2*0.82f), // p110 low tufts, p109 domes dotted the bed
+     Phase100Tufts++; Phase148Corniche++; Phase170Corniche++; // p170 tuft fix: p169 foreground bed still dotted lily discs; smaller lower tufts, same colours // p148 tuft fix: p147 foreground bed still dotted lily discs + cactus spikes; smaller lower tufts, same colours
+     float ts2=0.132f+((tf*37)%10)*0.008f;
+     Sph("GrassTuft",new Vector3(tfx,0.23f,tfz),new Vector3(ts2,0.058f,ts2*0.80f), // p110 low tufts, p109 domes dotted the bed
          tf%3==0?Field:tf%3==1?FieldD:new Color(.29f,.34f,.20f),parent);
-     Sph("GrassTuft",new Vector3(tfx+0.09f,0.26f,tfz+0.05f),new Vector3(ts2*0.62f,0.06f,ts2*0.55f),
+     Sph("GrassTuft",new Vector3(tfx+0.07f,0.245f,tfz+0.04f),new Vector3(ts2*0.58f,0.05f,ts2*0.50f),
          tf%3==0?FieldD:Field,parent);
      float spin=(float)rng.NextDouble()*90f; // keep RNG stream position of old tuft rotation
      if(spin<-1f) Debug.Log(spin); }

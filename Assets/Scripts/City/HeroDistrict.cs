@@ -2930,10 +2930,10 @@ namespace OjolEgypt.City {
       WB(0.15f,4.78f,upT,0.76f,0.96f,0.10f,seg%8==1?HLit:HGlassL);
       WB(0.20f,4.78f,upT,0.05f,0.96f,0.05f,HWoodD);
       if(seg%2==0){ // planter with three leaf blocks under the upper window
-       CityGenerator.Phase152Alley++; // p152 planter fix: p151 upper planters big brown crates + leaf balls top of alley shot; slimmer box, smaller lower foliage, same colours
-       WB(0.12f,4.10f,upT,0.78f,0.14f,0.20f,HBrick);
-       foreach(float lf in new[]{-0.26f,0f,0.26f})
-        WS(0.15f,4.26f,upT+lf,new Vector3(0.20f,0.18f,0.20f),lf==0f?HLeafL:HLeaf);
+       CityGenerator.Phase152Alley++; CityGenerator.Phase170Alley++; // p170 planter fix: p169 upper planters still brown crates top of alley shot; slimmer flush box, smaller lower foliage, same colours. Was p152 planter fix: p151 upper planters big brown crates + leaf balls top of alley shot; slimmer box, smaller lower foliage, same colours
+       WB(0.10f,4.12f,upT,0.66f,0.12f,0.16f,HBrick);
+       foreach(float lf in new[]{-0.21f,0f,0.21f})
+        WS(0.12f,4.24f,upT+lf,new Vector3(0.17f,0.15f,0.17f),lf==0f?HLeafL:HLeaf);
       } else { // small AC box + grille + drip streak, alternating rhythm
        CityGenerator.Phase162Alley++; // p162 AC fix: p161 alley AC 0.56m-deep white block jutting into lane; real-depth unit flush to wall, same colours/geometry
        WB(0.15f,3.92f,upT,0.80f,0.54f,0.30f,HWhite);
