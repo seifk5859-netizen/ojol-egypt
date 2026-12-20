@@ -118,6 +118,7 @@ namespace OjolEgypt.City {
  public static int Phase155Alley,Phase155Market,Phase155Corniche;
  public static int Phase156Alley,Phase156Market,Phase156Corniche;
  public static int Phase157Alley,Phase157Market,Phase157Corniche;
+ public static int Phase158Alley,Phase158Market,Phase158Corniche;
   static readonly Dictionary<Color,Material> Mats=new Dictionary<Color,Material>();
   static Material Mat(Color c){ if(!Mats.TryGetValue(c,out var m)){
     m=new Material(Shader.Find("Universal Render Pipeline/Lit")??Shader.Find("Standard")); m.color=c;
@@ -640,6 +641,7 @@ namespace OjolEgypt.City {
   Phase155Alley=0;Phase155Market=0;Phase155Corniche=0;
   Phase156Alley=0;Phase156Market=0;Phase156Corniche=0;
   Phase157Alley=0;Phase157Market=0;Phase157Corniche=0;
+  Phase158Alley=0;Phase158Market=0;Phase158Corniche=0;
    var rng=new System.Random(seed);
    float pitch=blockSize+roadWidth, totalX=blocksX*pitch, totalZ=blocksZ*pitch;
    roadsRoot=new GameObject("Roads").transform; roadsRoot.SetParent(transform,false);
@@ -1452,13 +1454,14 @@ namespace OjolEgypt.City {
      if((s==1||s==4||s==7||s==9)&&(side<0)==(s%2==1)){ // Arabic stall sign, 4 per block
       string[] stallNames={"عطارة","خضار طازة","فاكهة الموسم","قماش","بهارات","حلويات"};
       float sgn=Mathf.Sign(side);
-      Box("StallSign",new Vector3(side-sgn*2.35f,2.78f,z),new Vector3(0.12f,0.8f,2.7f),
+      Phase158Market++; // p158 sign fix: p157 stall sign board read as huge blue slab and text clipped by awning; slimmer board/text raised clear, same colours/geometry
+      Box("StallSign",new Vector3(side-sgn*2.35f,2.92f,z),new Vector3(0.12f,0.64f,2.55f),
           ShopSign[(s+bz)%ShopSign.Length],parent,false);
       SignText(parent,stallNames[(s+bz)%stallNames.Length],
-          new Vector3(side-sgn*2.48f,2.78f,z),sgn>0?90f:-90f,0.52f,2.5f);
-      Box("StallSignGlow",new Vector3(side-sgn*2.44f,2.32f,z),new Vector3(0.07f,0.09f,2.7f),
+          new Vector3(side-sgn*2.48f,2.92f,z),sgn>0?90f:-90f,0.44f,2.35f);
+      Box("StallSignGlow",new Vector3(side-sgn*2.44f,2.56f,z),new Vector3(0.07f,0.09f,2.55f),
           HLit,parent,false);
-      Box("StallSignBack",new Vector3(side-sgn*2.27f,2.78f,z),new Vector3(0.05f,0.55f,2.3f),
+      Box("StallSignBack",new Vector3(side-sgn*2.27f,2.92f,z),new Vector3(0.05f,0.46f,2.2f),
           HWhite,parent,false); // 20A finished back face, text stays lane-side
      }
     } }
@@ -2006,12 +2009,13 @@ namespace OjolEgypt.City {
         Vector3.one*0.027f,Canvas,parent); } } // p156 flowers on Canvas (renderer budget)
    foreach(float px2 in new[]{-19.5f,19.5f}){ // shade pergola over benches
     foreach(float ox in new[]{-2.6f,2.6f}) foreach(float oz in new[]{-1.6f,1.6f}){
-     Box("PergolaPost",new Vector3(px2+ox,1.5f,-5.5f+oz),new Vector3(0.22f,3f,0.22f),WoodD,parent,false);
+     Phase158Corniche++; // p158 pergola fix: p157 posts read as thick brown pillars; slimmer post/base/collar/brace, same colours/geometry
+     Box("PergolaPost",new Vector3(px2+ox,1.5f,-5.5f+oz),new Vector3(0.17f,3f,0.17f),WoodD,parent,false);
      Phase123Corniche++; // p123 post joinery: p122 posts plain sticks meeting beams with no structure
-     Box("PergolaPostBase",new Vector3(px2+ox,0.16f,-5.5f+oz),new Vector3(0.42f,0.32f,0.42f),StoneD,parent,false);
-     Box("PergolaPostCollar",new Vector3(px2+ox,2.62f,-5.5f+oz),new Vector3(0.34f,0.14f,0.34f),Wood,parent,false);
+     Box("PergolaPostBase",new Vector3(px2+ox,0.14f,-5.5f+oz),new Vector3(0.34f,0.28f,0.34f),StoneD,parent,false);
+     Box("PergolaPostCollar",new Vector3(px2+ox,2.62f,-5.5f+oz),new Vector3(0.27f,0.12f,0.27f),Wood,parent,false);
      Beam("PergolaBrace",new Vector3(px2+ox,2.18f,-5.5f+oz),
-         new Vector3(px2+ox+(ox<0?0.62f:-0.62f),2.88f,-5.5f+oz),0.11f,WoodD,parent); }
+         new Vector3(px2+ox+(ox<0?0.62f:-0.62f),2.88f,-5.5f+oz),0.09f,WoodD,parent); }
     for(int sl=0;sl<6;sl++) Box("PergolaSlat",new Vector3(px2-2.75f+sl*1.1f,3.1f,-5.5f),
         new Vector3(0.5f,0.12f,4.2f),Wood,parent,false);
     Phase102Corniche++;

@@ -2787,11 +2787,12 @@ namespace OjolEgypt.City {
        WB(0.19f,2.04f,winT-0.23f,0.38f,1.06f,0.04f,HCurtain);
        foreach(float cf in new[]{-0.34f,-0.23f,-0.12f}) WB(0.21f,2.04f,winT+cf,0.035f,1.06f,0.03f,HStreak); }
       foreach(float sh in new[]{-1f,1f}){
-       WB(0.14f,2.02f,winT+sh*0.76f,0.34f,1.30f,0.12f,
+       CityGenerator.Phase158Alley++; // p158 shutter fix: p157 cream shutter read as huge board foreground left; narrower/shorter, same colours/geometry
+       WB(0.14f,2.02f,winT+sh*0.71f,0.27f,1.18f,0.12f,
           DistrictPaint[district][(seg+(sh>0f?1:0))%3]); // district paint already in chunk: no new combined renderer
        CityGenerator.Phase120Alley++; CityGenerator.Phase129Alley++; // p129 louvers thicker: p128 slats invisible, shutters solid green slabs
-       for(int lv=0;lv<6;lv++) WB(0.22f,1.50f+lv*0.21f,winT+sh*0.76f,0.28f,0.075f,0.04f,HWoodD);
-       WB(0.22f,2.02f,winT+sh*0.76f,0.05f,1.30f,0.04f,HWoodD); }
+       for(int lv=0;lv<6;lv++) WB(0.22f,1.55f+lv*0.19f,winT+sh*0.71f,0.22f,0.065f,0.04f,HWoodD);
+       WB(0.22f,2.02f,winT+sh*0.71f,0.05f,1.18f,0.04f,HWoodD); }
       WB(0.14f,1.24f,winT,1.24f,0.11f,0.26f,HStoneD); // p118 sill depth .40->.26
       // p131 ceramic house-number plaque beside the lower window:
       // p130 alley walls still read as plain plaster between windows.
