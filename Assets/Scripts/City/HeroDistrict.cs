@@ -2773,11 +2773,11 @@ namespace OjolEgypt.City {
       WB(0.055f,5.15f,tc+1.45f,1.7f,0.95f,0.02f, // patched plaster, upper
          seg%2==0?HStoneD:HBrick);
       // small shuttered vent high on every other house (upper wall life)
-      if(seg%2==0){
-       WB(0.07f,5.55f,tc-1.35f,0.85f,0.95f,0.10f,HStoneD);
-       WB(0.12f,5.55f,tc-1.35f,0.66f,0.78f,0.06f,
+      if(seg%2==0){ CityGenerator.Phase184Alley++; // p184 vent fix: p183 upper vent large beige/green board foreground; smaller flusher vent/shutter/bar, same colours/geometry
+       WB(0.06f,5.58f,tc-1.35f,0.72f,0.80f,0.08f,HStoneD);
+       WB(0.10f,5.58f,tc-1.35f,0.55f,0.64f,0.05f,
           DistrictPaint[district][seg%3]);
-       WB(0.16f,5.55f,tc-1.35f,0.05f,0.78f,0.03f,HBlack);
+       WB(0.14f,5.58f,tc-1.35f,0.04f,0.64f,0.025f,HBlack);
       }
       // p96: p95 alley foreground was still two huge blank peach planes;
       // the older dressing sat too far apart to read at riding distance.

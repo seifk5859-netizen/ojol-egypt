@@ -144,6 +144,7 @@ namespace OjolEgypt.City {
  public static int Phase181Alley,Phase181Market,Phase181Corniche;
  public static int Phase182Alley,Phase182Market,Phase182Corniche;
  public static int Phase183Alley,Phase183Market,Phase183Corniche;
+ public static int Phase184Alley,Phase184Market,Phase184Corniche;
   static readonly Dictionary<Color,Material> Mats=new Dictionary<Color,Material>();
   static Material Mat(Color c){ if(!Mats.TryGetValue(c,out var m)){
     m=new Material(Shader.Find("Universal Render Pipeline/Lit")??Shader.Find("Standard")); m.color=c;
@@ -692,6 +693,7 @@ namespace OjolEgypt.City {
   Phase181Alley=0;Phase181Market=0;Phase181Corniche=0;
   Phase182Alley=0;Phase182Market=0;Phase182Corniche=0;
   Phase183Alley=0;Phase183Market=0;Phase183Corniche=0;
+  Phase184Alley=0;Phase184Market=0;Phase184Corniche=0;
    var rng=new System.Random(seed);
    float pitch=blockSize+roadWidth, totalX=blocksX*pitch, totalZ=blocksZ*pitch;
    roadsRoot=new GameObject("Roads").transform; roadsRoot.SetParent(transform,false);
@@ -1522,13 +1524,13 @@ namespace OjolEgypt.City {
      }
     } }
    // string lights + banner flags across the lane
-   for(int s=0;s<4;s++){ float z=-blockSize/2+8f+s*16f;
-    Box("StringWire",new Vector3(0,5.4f,z),new Vector3(19f,0.05f,0.05f),new Color(.12f,.12f,.12f),parent,false);
-    for(int b=0;b<7;b++) Sph("Bulb",new Vector3(-8.4f+b*2.8f,5.15f,z),Vector3.one*0.16f,
+   for(int s=0;s<4;s++){ float z=-blockSize/2+8f+s*16f; Phase184Market++; // p184 market-string fix: p183 flags/bulbs large flat slabs overhead; smaller pennants/bulbs, same colours/geometry
+    Box("StringWire",new Vector3(0,5.4f,z),new Vector3(19f,0.04f,0.04f),new Color(.12f,.12f,.12f),parent,false);
+    for(int b=0;b<7;b++) Sph("Bulb",new Vector3(-8.4f+b*2.8f,5.18f,z),Vector3.one*0.13f,
         Cloth[b%Cloth.Length],parent);
     for(int f=0;f<5;f++) for(int fs=0;fs<2;fs++){ // p94 faded split pennants, was flat saturated slabs
-     var flag=Box("Flag",new Vector3(-6f+f*3f-0.19f+fs*0.38f,4.82f-fs*0.09f,z+4f+(fs%2)*0.04f),
-        new Vector3(0.36f,0.78f-fs*0.16f,0.05f),
+     var flag=Box("Flag",new Vector3(-6f+f*3f-0.16f+fs*0.32f,4.90f-fs*0.07f,z+4f+(fs%2)*0.04f),
+        new Vector3(0.30f,0.62f-fs*0.13f,0.04f),
         Color.Lerp(Cloth[(f+s)%Cloth.Length],Canvas,0.32f),parent,false);
      flag.transform.localRotation=Quaternion.Euler(0f,0f,10f+(fs%2)*6f); }
    }
@@ -1983,32 +1985,32 @@ namespace OjolEgypt.City {
      // broccoli domes in foreground. Wider, flatter, overlapping lawn swells.
      for(int md=0;md<3;md++){ Phase129Corniche++; Phase130Corniche++; // p130 clumps taller+narrower: p129 still flat discs from chase cam
       float mdx=gx-6.2f+seg82*5.1f+md*1.1f, mdz=-13.85f+(md%2==0?-0.20f:0.20f);
-      Phase168Corniche++; Phase164Corniche++; Phase136Corniche++; // p168 mound fix: p167 foreground bed mounds still broccoli domes; smaller lower mounds/caps, same colours/geometry. Was p164 mound fix: p163 foreground bed still broccoli domes + white dots; smaller mounds/caps/spikes/heads, same colours/geometry. Was p136 taller mounds
-      Sph("GrassMound",new Vector3(mdx-0.22f,0.26f,mdz-0.09f),
-          new Vector3(0.29f,0.31f,0.26f),md%2==0?FieldD:new Color(.29f,.34f,.20f),parent);
-      Sph("GrassMound",new Vector3(mdx+0.18f,0.27f,mdz+0.11f),
-          new Vector3(0.27f,0.34f,0.24f),md%2==0?Field:FieldD,parent);
+      Phase184Corniche++; Phase168Corniche++; Phase164Corniche++; // p184 mound fix: p183 foreground bed mounds still broccoli discs; smaller lower mounds/caps/spikes/heads, same colours/geometry Phase136Corniche++; // p168 mound fix: p167 foreground bed mounds still broccoli domes; smaller lower mounds/caps, same colours/geometry. Was p164 mound fix: p163 foreground bed still broccoli domes + white dots; smaller mounds/caps/spikes/heads, same colours/geometry. Was p136 taller mounds
+      Sph("GrassMound",new Vector3(mdx-0.20f,0.24f,mdz-0.08f),
+          new Vector3(0.25f,0.26f,0.22f),md%2==0?FieldD:new Color(.29f,.34f,.20f),parent);
+      Sph("GrassMound",new Vector3(mdx+0.16f,0.25f,mdz+0.10f),
+          new Vector3(0.23f,0.28f,0.20f),md%2==0?Field:FieldD,parent);
       foreach(float spk in new[]{-0.18f,0.02f,0.20f}){
-       var spike=Sph("GrassSpike",new Vector3(mdx+spk,0.40f,mdz+(spk>0f?0.07f:-0.05f)),
-           new Vector3(0.04f,0.09f,0.04f),FieldD,parent); // p166 shorter: p165 spikes still cactus nubs on foreground mounds
+       var spike=Sph("GrassSpike",new Vector3(mdx+spk,0.36f,mdz+(spk>0f?0.07f:-0.05f)),
+           new Vector3(0.035f,0.07f,0.035f),FieldD,parent); // p166 shorter: p165 spikes still cactus nubs on foreground mounds
        spike.transform.localRotation=Quaternion.Euler(spk*40f,0f,spk*-55f); }
-      Sph("GrassMound",new Vector3(mdx+0.01f,0.22f,mdz-0.22f),
-          new Vector3(0.27f,0.21f,0.24f),new Color(.29f,.34f,.20f),parent);
-      Sph("GrassMound",new Vector3(gx-5.85f+seg82*5.1f+md*1.1f,0.24f,-13.85f+(md%2==0?0.15f:-0.15f)),
-          new Vector3(0.29f,0.22f,0.25f),md%2==0?Field:FieldD,parent);
+      Sph("GrassMound",new Vector3(mdx+0.01f,0.21f,mdz-0.20f),
+          new Vector3(0.23f,0.18f,0.20f),new Color(.29f,.34f,.20f),parent);
+      Sph("GrassMound",new Vector3(gx-5.85f+seg82*5.1f+md*1.1f,0.22f,-13.85f+(md%2==0?0.13f:-0.13f)),
+          new Vector3(0.25f,0.18f,0.21f),md%2==0?Field:FieldD,parent);
       Phase133Corniche++; Phase166Corniche++; // p166 cap fix: p165 foreground mound caps still lily-pad discs; smaller lower caps, same colours/geometry. Was p133 leaf caps
-      Sph("GrassMoundCap",new Vector3(mdx-0.09f,0.33f,mdz+0.02f),
-          new Vector3(0.15f,0.10f,0.14f),md%2==0?Field:FieldD,parent);
-      Sph("GrassMoundCap",new Vector3(mdx+0.14f,0.35f,mdz+0.12f),
-          new Vector3(0.13f,0.11f,0.12f),md%2==0?FieldD:Field,parent);
+      Sph("GrassMoundCap",new Vector3(mdx-0.08f,0.30f,mdz+0.02f),
+          new Vector3(0.12f,0.08f,0.11f),md%2==0?Field:FieldD,parent);
+      Sph("GrassMoundCap",new Vector3(mdx+0.12f,0.32f,mdz+0.10f),
+          new Vector3(0.11f,0.09f,0.10f),md%2==0?FieldD:Field,parent);
       Phase157Corniche++; Phase134Corniche++; Phase135Corniche++; // p157 bloom fix: p156 mound flower heads still candy dots foreground; smaller lower Canvas heads (renderer budget), same geometry // p135 clustered low blooms: p134 tall thin stems read as lollipops in foreground bed
       foreach(float flo in new[]{-0.14f,0.10f}){
-       Box("FlowerStem",new Vector3(mdx+flo,0.41f,mdz+0.04f),new Vector3(0.025f,0.05f,0.025f),FieldD,parent,false);
-       Sph("FlowerHead",new Vector3(mdx+flo,0.45f,mdz+0.04f),Vector3.one*0.038f,
+       Box("FlowerStem",new Vector3(mdx+flo,0.37f,mdz+0.04f),new Vector3(0.02f,0.04f,0.02f),FieldD,parent,false);
+       Sph("FlowerHead",new Vector3(mdx+flo,0.41f,mdz+0.04f),Vector3.one*0.030f,
            Canvas,parent);
-       Sph("FlowerHead",new Vector3(mdx+flo+0.08f,0.43f,mdz+0.09f),Vector3.one*0.032f,
+       Sph("FlowerHead",new Vector3(mdx+flo+0.07f,0.39f,mdz+0.08f),Vector3.one*0.026f,
            Canvas,parent);
-       Sph("FlowerHead",new Vector3(mdx+flo-0.07f,0.42f,mdz-0.03f),Vector3.one*0.028f,
+       Sph("FlowerHead",new Vector3(mdx+flo-0.06f,0.38f,mdz-0.03f),Vector3.one*0.022f,
            Canvas,parent); } } }
     for(int seg82=0;seg82<3;seg82++) for(int ms=0;ms<4;ms++){ Phase169Corniche++; // p169 bed-surface fix: p168 foreground stripes/dry patches read as flat mats; smaller stripes/patches/stones, same colours/geometry
      var stripe=Box("GrassStripe",new Vector3(gx-6.35f+seg82*5.1f+ms*0.85f,0.208f,-13.85f+(ms%2==0?-0.18f:0.18f)),
