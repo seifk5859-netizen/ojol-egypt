@@ -267,14 +267,15 @@ namespace OjolEgypt.City {
   // second blob so rows against a wall do not repeat the same silhouette.
   void PottedPlant(Transform parent,System.Random rng,Vector3 p,Vector3 axis,
                    Color potCol,float scale=1f){
-   HCyl("Pot",p+Vector3.up*0.35f*scale,0.85f*scale,0.35f*scale,potCol,parent);
-   HCyl("PotRim",p+Vector3.up*0.72f*scale,0.95f*scale,0.08f*scale,
+   Phase176Alley++; // p176 pot fix: p175 alley pots brown drums with big green blobs; smaller pot/rim/canopy, same colours/geometry
+   HCyl("Pot",p+Vector3.up*0.30f*scale,0.72f*scale,0.30f*scale,potCol,parent);
+   HCyl("PotRim",p+Vector3.up*0.62f*scale,0.82f*scale,0.07f*scale,
         potCol==HBrick?HBrickD:HStoneD,parent);
-   HSph("PotPlant",p+Vector3.up*1.05f*scale,
-        new Vector3(1.05f,0.85f,1.05f)*scale,
+   HSph("PotPlant",p+Vector3.up*0.92f*scale,
+        new Vector3(0.92f,0.74f,0.92f)*scale,
         rng.NextDouble()<0.5?HLeaf:HLeafL,parent);
-   HSph("PotPlant",p+axis*0.38f*scale+Vector3.up*1.32f*scale,
-        new Vector3(0.7f,0.6f,0.7f)*scale,HLeafL,parent);
+   HSph("PotPlant",p+axis*0.32f*scale+Vector3.up*1.16f*scale,
+        new Vector3(0.60f,0.52f,0.60f)*scale,HLeafL,parent);
   }
   // Parked scooter (17A helper): length along `axis`, shield/headlight at
   // +axis, `out` is the side it faces. Rounded body/seat (scaled spheres)
@@ -472,23 +473,24 @@ namespace OjolEgypt.City {
   // opening, base ring, white sign plate facing the street, and the
   // bag tucked inside the rim instead of balanced on top.
   void LitterBin(Transform parent,Vector3 p,Vector3 fwd,Color body){
+   Phase176Corniche++; // p176 bin fix: p175 corniche bins chunky green drums; slimmer shorter bin/ribs/rim/plate, same colours/geometry
    Vector3 side=new Vector3(fwd.z,0f,-fwd.x);
-   CylHi("BinBase",p+Vector3.up*0.07f,0.62f,0.07f,HMetal,parent);
-   CylHi("Bin",p+Vector3.up*0.58f,0.66f,0.46f,body,parent);
+   CylHi("BinBase",p+Vector3.up*0.06f,0.54f,0.06f,HMetal,parent);
+   CylHi("Bin",p+Vector3.up*0.52f,0.58f,0.42f,body,parent);
    for(int i=0;i<10;i++){ float a=i/10f*Mathf.PI*2f;
-    Vector3 rp=p+new Vector3(Mathf.Cos(a)*0.345f,0.58f,Mathf.Sin(a)*0.345f);
-    var rib=Box("BinRib",rp,new Vector3(0.055f,0.86f,0.055f),
+    Vector3 rp=p+new Vector3(Mathf.Cos(a)*0.305f,0.52f,Mathf.Sin(a)*0.305f);
+    var rib=Box("BinRib",rp,new Vector3(0.05f,0.78f,0.05f),
         Color.Lerp(body,HBlack,0.35f),parent,false);
     rib.transform.localRotation=Quaternion.Euler(0f,-a*Mathf.Rad2Deg,0f); }
-   CylHi("BinBand",p+Vector3.up*0.30f,0.70f,0.045f,Color.Lerp(body,HWhite,0.25f),parent);
-   CylHi("BinRim",p+Vector3.up*1.06f,0.74f,0.055f,HMetal,parent);
-   CylHi("BinOpening",p+Vector3.up*1.10f,0.58f,0.02f,new Color(.07f,.07f,.08f),parent);
-   HSph("BinBag",p+Vector3.up*1.08f,new Vector3(0.46f,0.22f,0.46f),HBlack,parent);
-   var plate=Box("BinPlate",p+fwd*0.36f+Vector3.up*0.72f,
-       new Vector3(0.34f,0.26f,0.04f),HWhite,parent,false);
+   CylHi("BinBand",p+Vector3.up*0.27f,0.62f,0.04f,Color.Lerp(body,HWhite,0.25f),parent);
+   CylHi("BinRim",p+Vector3.up*0.96f,0.65f,0.05f,HMetal,parent);
+   CylHi("BinOpening",p+Vector3.up*1.00f,0.50f,0.02f,new Color(.07f,.07f,.08f),parent);
+   HSph("BinBag",p+Vector3.up*0.98f,new Vector3(0.40f,0.19f,0.40f),HBlack,parent);
+   var plate=Box("BinPlate",p+fwd*0.315f+Vector3.up*0.65f,
+       new Vector3(0.30f,0.23f,0.04f),HWhite,parent,false);
    plate.transform.localRotation=Quaternion.LookRotation(fwd);
-   var stripe=Box("BinStripe",p+fwd*0.385f+Vector3.up*0.72f,
-       new Vector3(0.24f,0.09f,0.02f),new Color(.85f,.42f,.12f),parent,false);
+   var stripe=Box("BinStripe",p+fwd*0.34f+Vector3.up*0.65f,
+       new Vector3(0.21f,0.08f,0.02f),new Color(.85f,.42f,.12f),parent,false);
    stripe.transform.localRotation=Quaternion.LookRotation(fwd);
   }
   // Phase 74 manhole (p88 tones darkened again: p87 closeup/night

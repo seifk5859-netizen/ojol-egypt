@@ -136,6 +136,7 @@ namespace OjolEgypt.City {
  public static int Phase173Alley,Phase173Market,Phase173Corniche;
  public static int Phase174Alley,Phase174Market,Phase174Corniche;
  public static int Phase175Alley,Phase175Market,Phase175Corniche;
+ public static int Phase176Alley,Phase176Market,Phase176Corniche;
   static readonly Dictionary<Color,Material> Mats=new Dictionary<Color,Material>();
   static Material Mat(Color c){ if(!Mats.TryGetValue(c,out var m)){
     m=new Material(Shader.Find("Universal Render Pipeline/Lit")??Shader.Find("Standard")); m.color=c;
@@ -676,6 +677,7 @@ namespace OjolEgypt.City {
   Phase173Alley=0;Phase173Market=0;Phase173Corniche=0;
   Phase174Alley=0;Phase174Market=0;Phase174Corniche=0;
   Phase175Alley=0;Phase175Market=0;Phase175Corniche=0;
+  Phase176Alley=0;Phase176Market=0;Phase176Corniche=0;
    var rng=new System.Random(seed);
    float pitch=blockSize+roadWidth, totalX=blocksX*pitch, totalZ=blocksZ*pitch;
    roadsRoot=new GameObject("Roads").transform; roadsRoot.SetParent(transform,false);
@@ -1327,13 +1329,14 @@ namespace OjolEgypt.City {
      foreach(float pz in new[]{-1.65f,1.65f})
       Box("StallPost",new Vector3(fx,1.35f,z+pz),new Vector3(0.14f,2.7f,0.14f),
           new Color(.4f,.3f,.2f),parent,false);
+     Phase176Market++; // p176 stall-produce fix: p175 shelf mounds big domes over stall front; smaller lower mounds, same colours/geometry
      for(int tier=0;tier<2;tier++){
       float ty=0.85f+tier*0.62f;
       Box("StallShelf",new Vector3(fx-Mathf.Sign(side)*0.28f,ty,z),
           new Vector3(0.55f,0.07f,3.1f),new Color(.55f,.4f,.25f),parent,false);
       for(int g2=0;g2<6;g2++)
-       Sph("StallProduce",new Vector3(fx-Mathf.Sign(side)*0.28f,ty+0.16f,z-1.3f+g2*0.52f),
-           new Vector3(0.44f,0.34f,0.44f),Goods[(g2+tier+s)%Goods.Length],parent); } // p42 full produce mounds, p41 dots
+       Sph("StallProduce",new Vector3(fx-Mathf.Sign(side)*0.28f,ty+0.14f,z-1.3f+g2*0.52f),
+           new Vector3(0.38f,0.29f,0.38f),Goods[(g2+tier+s)%Goods.Length],parent); } // p42 full produce mounds, p41 dots
      // p53 shelf crate rims + hanging scale + price tags: produce sat as
      // loose eggs on bare planks in the p52 cart shot
      foreach(float ty2 in new[]{0.85f,1.47f}){
