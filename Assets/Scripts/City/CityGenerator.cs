@@ -74,6 +74,7 @@ namespace OjolEgypt.City {
  public static int Phase111Median,Phase111Road,Phase111Market;
  public static int Phase112Glass,Phase112Road,Phase112Median,Phase112Market,Phase112Corniche;
  public static int Phase113Alley,Phase113Glass,Phase113Market,Phase113Road;
+ public static int Phase114Road,Phase114Median,Phase114Alley;
   static readonly Dictionary<Color,Material> Mats=new Dictionary<Color,Material>();
   static Material Mat(Color c){ if(!Mats.TryGetValue(c,out var m)){
     m=new Material(Shader.Find("Universal Render Pipeline/Lit")??Shader.Find("Standard")); m.color=c;
@@ -552,6 +553,7 @@ namespace OjolEgypt.City {
   Phase111Median=0;Phase111Road=0;Phase111Market=0;
   Phase112Glass=0;Phase112Road=0;Phase112Median=0;Phase112Market=0;Phase112Corniche=0;
   Phase113Alley=0;Phase113Glass=0;Phase113Market=0;Phase113Road=0;
+  Phase114Road=0;Phase114Median=0;Phase114Alley=0;
    var rng=new System.Random(seed);
    float pitch=blockSize+roadWidth, totalX=blocksX*pitch, totalZ=blocksZ*pitch;
    roadsRoot=new GameObject("Roads").transform; roadsRoot.SetParent(transform,false);
@@ -2415,28 +2417,23 @@ namespace OjolEgypt.City {
     // (the old alternate read as yellow slabs). Stripes stay elongated
     // along the road they cross, centred on each arm.
     foreach(int s in new[]{-1,1}){
-     Phase109Road++; Phase110Road++; // p110 zebra segments near-contiguous (p109 dashed chips in hud); p109 zebra: p108 stripes 0.50 wide at 1.7 pitch in
-     // 0.58-0.66 chips read as a dashed grid, not a crossing. Now 0.88
-     // wide stripes, 0.74-long segments over a 2.4m band, wear contrast
-     // gentler (middle tyre-path segment only slightly dimmer).
+     Phase109Road++; Phase110Road++; Phase114Road++;
+     // p114 solid zebra bars: p113 3-segment checker (alternate +
+     // dimmer middle segment) read as pale paving slabs floating on
+     // the asphalt in hud/closeup/night, not paint. One solid bar per
+     // stripe, single worn-white tone, 2.6m band.
      for(int i=0;i<8;i++){
-      for(int seg=0;seg<3;seg++){
-       float off=-0.80f+seg*0.80f;
-       Color zc=seg==1?new Color(.70f,.68f,.60f)
-         :(i%2==0?white:new Color(.78f,.76f,.68f));
-       float slen=seg==1?0.72f:0.77f; // p110 gap .03-.08, was .06-.12 dashed
-       Box("Zebra",new Vector3(cx-5.95f+i*1.7f,0.036f,cz+s*9.6f+off),
-           new Vector3(0.95f,0.008f,slen),zc,roadsRoot,false);
-       Box("Zebra",new Vector3(cx+s*9.6f+off,0.036f,cz-5.95f+i*1.7f),
-           new Vector3(slen,0.008f,0.95f),zc,roadsRoot,false); }
+       Box("Zebra",new Vector3(cx-5.95f+i*1.7f,0.036f,cz+s*9.6f),
+           new Vector3(1.0f,0.008f,2.6f),white,roadsRoot,false);
+       Box("Zebra",new Vector3(cx+s*9.6f,0.036f,cz-5.95f+i*1.7f),
+           new Vector3(2.6f,0.008f,1.0f),white,roadsRoot,false);
      }
-     // p84 stop lines chipped into four segments (approach lane only)
-     for(int seg=0;seg<4;seg++){ float off=-2.1f+seg*1.4f;
-      Color sc=seg%2==0?new Color(.78f,.76f,.67f):new Color(.68f,.66f,.58f); // p95 stop line up
-      Box("StopLine",new Vector3(cx-s*3.2f+off,0.036f,cz+s*11.6f),
-          new Vector3(1.22f,0.008f,0.32f),sc,roadsRoot,false);
-      Box("StopLine",new Vector3(cx+s*11.6f,0.036f,cz+s*3.2f+off),
-          new Vector3(0.32f,0.008f,1.22f),sc,roadsRoot,false); }
+     // p114 solid stop line (was p84 four chipped segments = dashed)
+     var sc=new Color(.80f,.78f,.69f);
+     Box("StopLine",new Vector3(cx-s*3.2f,0.036f,cz+s*11.6f),
+         new Vector3(5.6f,0.008f,0.38f),sc,roadsRoot,false);
+     Box("StopLine",new Vector3(cx+s*11.6f,0.036f,cz+s*3.2f),
+         new Vector3(0.38f,0.008f,5.6f),sc,roadsRoot,false);
     }
     ManholeCover(roadsRoot,new Vector3(cx+2.5f,0f,cz-2.5f),0.033f); // p74
     // Phase 15A intersection dressing (paint/drains only, no colliders, so

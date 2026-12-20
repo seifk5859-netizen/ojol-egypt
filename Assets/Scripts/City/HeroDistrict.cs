@@ -1127,12 +1127,14 @@ namespace OjolEgypt.City {
     int items=hero?3+rng.Next(0,2):3;
     for(int cl=0;cl<items;cl++){
      float u=-len/3f+(cl+0.5f)*((len*2f/3f)/items);
-     // p81: 3 hanging strips with fold offsets, was one flat slab
-     Color clothC=PickCloth(s,rng);
+     // p114 smaller sun-faded garments, varied drop: p113 beige slabs
+     // filled the alley frame top. p81: 3 hanging strips with folds.
+     Phase114Alley++;
+     Color clothC=Color.Lerp(PickCloth(s,rng),HWhite,0.38f);
      for(int fs=0;fs<3;fs++)
-      FBox(parent,c,n,u-0.34f+fs*0.34f,
-           y-0.62f-(u+len/3f)/(len*2f/3f)*0.3f-(fs%2)*0.07f,
-           0.97f+(fs%2)*0.045f,0.32f,1.08f-(fs%2)*0.14f,0.05f,clothC);
+      FBox(parent,c,n,u-0.29f+fs*0.29f,
+           y-0.50f-(u+len/3f)/(len*2f/3f)*0.3f-(fs%2)*0.09f,
+           0.97f+(fs%2)*0.045f,0.27f,0.86f-(fs%2)*0.18f,0.05f,clothC);
     }
    }
    // soil/drain pipes: main stack opposite the door + thinner painted pipe
@@ -1908,10 +1910,10 @@ namespace OjolEgypt.City {
     foreach(var seg in segs){
      float len=seg[1]-seg[0], mid=(seg[0]+seg[1])/2f;
      Phase108Median++; // p108 median: p107 dark tray + flat green top
-     Phase111Median++; Phase112Median++; // p112 median mid kerb/soil: p111 black tray in closeup
+     Phase111Median++; Phase112Median++; Phase114Median++; // p114 dry soil up: p113 black tray under hedge
      Box("AvenueMedian",MP(mid,0.14f),MS(1.55f,len,0.28f),
          HPave,parent,true); // p112 kerb back to pave, soil strip covers top
-     Box("MedianSoil",MP(mid,0.30f),MS(1.30f,len-0.5f,0.07f),new Color(.32f,.24f,.17f),parent,false); // p112 soil up from near-black
+     Box("MedianSoil",MP(mid,0.30f),MS(1.30f,len-0.5f,0.07f),new Color(.44f,.35f,.24f),parent,false); // p114 dry dusty soil
      // painted noses at both ends (black/white, like the kerbs)
      foreach(float end in seg){
       Box("MedianNose",MP(end,0.18f),MS(1.62f,0.50f,0.36f), // p109 nose flush with kerb, p108 tray ends
@@ -1954,7 +1956,7 @@ namespace OjolEgypt.City {
        HSph("MedianHedgeClump",
            MP(ht,0.74f-hh/2f+(hs+i)%2*0.02f)+hedgeAcross*side,
            east?new Vector3(hwid,hh,hlen):new Vector3(hlen,hh,hwid),
-           hs%3==0?HLeafD:(hs+i)%2==0?HLeafL:HLeaf,parent);
+           (hs+i)%3==0?HLeaf:HLeafL,parent); // p114 no HLeafD: p113 dark green loaves
        if(hs%2==1) HSph("MedianHedgeFleck",MP(ht+0.05f,0.77f)-hedgeAcross*side,
            east?new Vector3(0.42f,0.10f,0.30f):new Vector3(0.30f,0.10f,0.42f),
            HLeafL,parent); }
