@@ -102,6 +102,7 @@ namespace OjolEgypt.City {
  public static int Phase139Alley,Phase139Market,Phase139Corniche;
  public static int Phase140Alley,Phase140Market,Phase140Corniche;
  public static int Phase141Alley,Phase141Market,Phase141Corniche;
+ public static int Phase142Alley,Phase142Market,Phase142Corniche;
   static readonly Dictionary<Color,Material> Mats=new Dictionary<Color,Material>();
   static Material Mat(Color c){ if(!Mats.TryGetValue(c,out var m)){
     m=new Material(Shader.Find("Universal Render Pipeline/Lit")??Shader.Find("Standard")); m.color=c;
@@ -608,6 +609,7 @@ namespace OjolEgypt.City {
   Phase139Alley=0;Phase139Market=0;Phase139Corniche=0;
   Phase140Alley=0;Phase140Market=0;Phase140Corniche=0;
   Phase141Alley=0;Phase141Market=0;Phase141Corniche=0;
+  Phase142Alley=0;Phase142Market=0;Phase142Corniche=0;
    var rng=new System.Random(seed);
    float pitch=blockSize+roadWidth, totalX=blocksX*pitch, totalZ=blocksZ*pitch;
    roadsRoot=new GameObject("Roads").transform; roadsRoot.SetParent(transform,false);
@@ -1206,6 +1208,21 @@ namespace OjolEgypt.City {
        foreach(float lx2 in new[]{-0.21f,0.21f}) foreach(float lz2 in new[]{-0.20f,0.20f})
         Beam("PlasticChairLeg",new Vector3(txx+lx2,0.46f,txz+cz2+lz2),
             new Vector3(txx+lx2*1.15f,0.16f,txz+cz2+lz2*1.15f),0.045f,chairC,parent); } }
+     // p142 watermelon pile: p141 lane edges on s%3==2 stalls were bare
+     // paving between mats/crates. Straw mat + striped melons + cut half,
+     // lane channel clear, Goods/Canvas/HBlack already in this chunk.
+     if(s%3==2){ Phase142Market++;
+      float wmx=side-Mathf.Sign(side)*4.35f, wmz=z-2.55f; // p142b prouder: first pass hidden behind stalls
+      Box("MelonMat",new Vector3(wmx,0.17f,wmz),new Vector3(1.90f,0.04f,1.70f),Canvas,parent,false);
+      foreach(float mz2 in new[]{-0.62f,0f,0.62f})
+       Box("MelonMatStripe",new Vector3(wmx,0.195f,wmz+mz2),new Vector3(1.90f,0.02f,0.16f),HWoodD,parent,false);
+      for(int wm=0;wm<6;wm++){ float mx2=wmx+(wm%3-1)*0.58f, mz3=wmz+(wm/3-0.5f)*0.72f;
+       Sph("Watermelon",new Vector3(mx2,0.42f,mz3),new Vector3(0.62f,0.50f,0.78f),Goods[2],parent);
+       foreach(float st2 in new[]{-0.18f,0f,0.18f})
+        Beam("MelonStripe",new Vector3(mx2+st2,0.62f,mz3-0.34f),new Vector3(mx2+st2,0.62f,mz3+0.34f),0.045f,HBlack,parent); }
+      Sph("WatermelonTop",new Vector3(wmx,0.86f,wmz),new Vector3(0.62f,0.50f,0.78f),Goods[2],parent);
+      Sph("MelonHalf",new Vector3(wmx-Mathf.Sign(side)*0.85f,0.34f,wmz+0.55f),
+          new Vector3(0.50f,0.34f,0.62f),Goods[0],parent); }
      // p40 stall dressing: counter cloth, shelf tiers with produce rows,
      // corner posts, hanging garlic/onion strings -- stalls read as
      // bare brick boxes in the p39 cart shot
@@ -2125,6 +2142,15 @@ namespace OjolEgypt.City {
      Beam("LifeRing",new Vector3(lrx+Mathf.Cos(a1)*0.34f,0.92f+Mathf.Sin(a1)*0.34f,-0.58f),
          new Vector3(lrx+Mathf.Cos(a2)*0.34f,0.92f+Mathf.Sin(a2)*0.34f,-0.58f),0.13f,
          lr%3==0?ShopSign[0]:Canvas,parent); } }
+   // p142 mooring bollards: p141 rail/promenade between life rings was
+   // bare bars over flat water. Cast bollard + cap + sagging rope to the
+   // rail, HBlack/HMetal/HWood already in this chunk.
+   foreach(float box2 in new[]{-24f,-8f,8f,24f}){ Phase142Corniche++;
+    Cyl("BollardBase",new Vector3(box2,0.24f,-1.60f),0.66f,0.10f,HBlack,parent); // p142b prouder/thicker rope
+    Cyl("BollardPost",new Vector3(box2,0.58f,-1.60f),0.44f,0.60f,HBlack,parent);
+    Cyl("BollardCap",new Vector3(box2,0.94f,-1.60f),0.60f,0.18f,HMetal,parent);
+    Beam("BollardRope",new Vector3(box2,0.88f,-1.60f),new Vector3(box2+0.85f,0.66f,-1.00f),0.08f,HWood,parent);
+    Beam("BollardRope",new Vector3(box2+0.85f,0.66f,-1.00f),new Vector3(box2+1.70f,1.02f,-0.42f),0.08f,HWood,parent); }
    foreach(float px in new[]{-26f,0f,26f}){
     Box("Planter",new Vector3(px,0.35f,-12.5f),new Vector3(3.4f,0.7f,3.4f),new Color(.62f,.45f,.35f),parent,false);
     Box("PlanterRim",new Vector3(px,0.74f,-12.5f),new Vector3(3.65f,0.14f,3.65f),StoneD,parent,false);
