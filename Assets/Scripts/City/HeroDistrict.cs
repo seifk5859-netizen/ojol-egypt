@@ -2450,6 +2450,11 @@ namespace OjolEgypt.City {
     Box("AlleyDrain",new Vector3(0f,top+0.004f,0f),
         armZ?new Vector3(0.45f,0.008f,57.6f):new Vector3(57.6f,0.008f,0.45f),
         HBlack,parent,false); // p95 dark drain channel: p94 pale blue-grey stripe down the حارة
+    for(int gr=0;gr<18;gr++){ float gt=-27.2f+gr*3.2f; Phase137Alley++; // p137 drain grate bars: p136 alley drain was one bare dark stripe in foreground
+     foreach(float gb in new[]{-0.16f,0f,0.16f})
+      Box("AlleyDrainBar",armZ?new Vector3(gb,top+0.010f,gt):new Vector3(gt,top+0.010f,gb),
+          armZ?new Vector3(0.06f,0.012f,0.42f):new Vector3(0.42f,0.012f,0.06f),
+          new Color(.385f,.355f,.31f),parent,false); } // joint tone: HMetal read as white dashes in r1 foreground
     foreach(float sd in new[]{-1f,1f}) // damp/worn strip at each wall foot
      Box("AlleyEdge",armZ?new Vector3(sd*(gap/2f-0.28f),top+0.003f,0f)
                          :new Vector3(0f,top+0.003f,sd*(gap/2f-0.28f)),

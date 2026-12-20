@@ -97,6 +97,7 @@ namespace OjolEgypt.City {
  public static int Phase134Alley,Phase134Market,Phase134Corniche;
  public static int Phase135Alley,Phase135Market,Phase135Corniche;
  public static int Phase136Alley,Phase136Market,Phase136Corniche;
+ public static int Phase137Alley,Phase137Market,Phase137Corniche;
   static readonly Dictionary<Color,Material> Mats=new Dictionary<Color,Material>();
   static Material Mat(Color c){ if(!Mats.TryGetValue(c,out var m)){
     m=new Material(Shader.Find("Universal Render Pipeline/Lit")??Shader.Find("Standard")); m.color=c;
@@ -598,6 +599,7 @@ namespace OjolEgypt.City {
   Phase134Alley=0;Phase134Market=0;Phase134Corniche=0;
   Phase135Alley=0;Phase135Market=0;Phase135Corniche=0;
   Phase136Alley=0;Phase136Market=0;Phase136Corniche=0;
+  Phase137Alley=0;Phase137Market=0;Phase137Corniche=0;
    var rng=new System.Random(seed);
    float pitch=blockSize+roadWidth, totalX=blocksX*pitch, totalZ=blocksZ*pitch;
    roadsRoot=new GameObject("Roads").transform; roadsRoot.SetParent(transform,false);
@@ -943,17 +945,20 @@ namespace OjolEgypt.City {
    // p135 market pigeons: p134 cart foreground lane was empty tile
    // between runner and stalls. Pecking flock hugging runner edges
    // (ride line stays clear), palette metal/teal already in chunk.
-   for(int pg=0;pg<14;pg++){ Phase135Market++; Phase136Market++; // p136 bigger pigeons+wings+grain: p135 flock read as specks
+   for(int pg=0;pg<14;pg++){ Phase135Market++; Phase136Market++; Phase137Market++; // p137 grounded pigeons+legs: p136 flock floated, read as ducks
     float pgx=(pg%2==0?-1f:1f)*(1.75f+(pg%3)*0.35f), pgz=-27f+pg*4.1f+(pg%3)*0.6f;
     float hd=(pg%2==0?1f:-1f); // facing along lane, alternating
-    Sph("PigeonBody",new Vector3(pgx,0.34f,pgz),new Vector3(0.27f,0.24f,0.42f),HMetalL,parent);
+    Sph("PigeonBody",new Vector3(pgx,0.29f,pgz),new Vector3(0.27f,0.24f,0.42f),HMetalL,parent);
+    foreach(float lg in new[]{-0.06f,0.06f}){ // thin legs+feet grounding the bird
+     Box("PigeonLeg",new Vector3(pgx+lg,0.185f,pgz+hd*0.04f),new Vector3(0.025f,0.07f,0.025f),new Color(.47f,.35f,.27f),parent,false);
+     Box("PigeonFoot",new Vector3(pgx+lg,0.155f,pgz+hd*0.07f),new Vector3(0.05f,0.012f,0.09f),new Color(.47f,.35f,.27f),parent,false); }
     foreach(float wg in new[]{-1f,1f}){
-     var wing=Sph("PigeonWing",new Vector3(pgx+wg*0.12f,0.38f,pgz-hd*0.03f),
+     var wing=Sph("PigeonWing",new Vector3(pgx+wg*0.12f,0.33f,pgz-hd*0.03f),
          new Vector3(0.10f,0.07f,0.32f),HMetal,parent);
      wing.transform.localRotation=Quaternion.Euler(0f,wg*10f,0f); }
-    Sph("PigeonNeck",new Vector3(pgx,0.44f,pgz+hd*0.19f),Vector3.one*0.14f,HTeal,parent);
-    Sph("PigeonHead",new Vector3(pgx,0.52f,pgz+hd*0.26f),Vector3.one*0.11f,HMetal,parent);
-    var tail=Box("PigeonTail",new Vector3(pgx,0.33f,pgz-hd*0.26f),
+    Sph("PigeonNeck",new Vector3(pgx,0.39f,pgz+hd*0.19f),Vector3.one*0.14f,HTeal,parent);
+    Sph("PigeonHead",new Vector3(pgx,0.47f,pgz+hd*0.26f),Vector3.one*0.11f,HMetal,parent);
+    var tail=Box("PigeonTail",new Vector3(pgx,0.29f,pgz-hd*0.26f),
         new Vector3(0.18f,0.03f,0.26f),HWoodD,parent,false);
     tail.transform.localRotation=Quaternion.Euler(hd*18f,0f,0f);
     foreach(float gr in new[]{-0.16f,0.02f,0.18f}) // scattered grain they peck at
@@ -1768,6 +1773,9 @@ namespace OjolEgypt.City {
       Box("BedSoilEdge",new Vector3(gx-5.1f+seg82*5.1f,0.20f,ez3),new Vector3(3.5f,0.04f,0.13f),new Color(.32f,.24f,.17f),parent,false);
      foreach(float ex3 in new[]{-1.66f,1.66f})
       Box("BedSoilEdge",new Vector3(gx-5.1f+seg82*5.1f+ex3,0.20f,-13.85f),new Vector3(0.13f,0.04f,1.55f),new Color(.32f,.24f,.17f),parent,false);
+     for(int eb=0;eb<4;eb++){ Phase137Corniche++; // p137 front stone edging: p136 foreground bed edge was a flat soil strip on tile
+      Box("BedEdgeBlock",new Vector3(gx-6.35f+seg82*5.1f+eb*0.85f,0.20f,-13.04f),
+          new Vector3(0.78f,0.16f,0.18f),new Color(.32f,.24f,.17f),parent,false); } // soil tone only: HPaveD alt added a renderer per chunk, busting budget
      Phase109Corniche++; Phase110Corniche++; // p110 bed: p109 tall narrow mounds =
      // broccoli domes in foreground. Wider, flatter, overlapping lawn swells.
      for(int md=0;md<3;md++){ Phase129Corniche++; Phase130Corniche++; // p130 clumps taller+narrower: p129 still flat discs from chase cam
