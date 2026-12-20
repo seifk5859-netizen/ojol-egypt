@@ -497,7 +497,7 @@ namespace OjolEgypt.AI {
        new Vector3(0.02f,0.04f,0.18f)); }
   }
   public static void AddCloseUpDetail(GameObject v,VehicleKind kind){
-   if(v.transform.Find("P42Trim")) return; // once per vehicle
+   if(v.transform.Find("P43Trim")) return; // once per vehicle
    if(v.transform.Find("P19Trim")||v.transform.Find("P27Trim")){
     // p40 upgrade path: pooled/scene vehicles already carry P19-P39;
     // add only the new trim instead of duplicating every batch
@@ -531,7 +531,7 @@ namespace OjolEgypt.AI {
     foreach(float sx in new[]{ -1f,1f })
      up.Add(drk,PrimitiveType.Cube,new Vector3(sx*(bh+0.006f),mn.y+0.28f,0f),
        new Vector3(0.016f,0.06f,hl*1.25f)); } // p41 skirt shadow
-    up.Flush(r40,"P41Trim");
+    if(!v.transform.Find("P41Trim")) up.Flush(r40,"P41Trim"); // p43 no duplicate trim on upgrade
     // p42: mudflaps, rear reflector strip, amber side repeaters
     var up42=new DetailBatch();
     var red=DetailMat(new Color(.62f,.10f,.10f),0.5f);
@@ -543,7 +543,18 @@ namespace OjolEgypt.AI {
        new Vector3(0.018f,0.07f,0.16f)); } // side repeater
     up42.Add(red,PrimitiveType.Cube,new Vector3(0f,mn.y+0.62f,mn.z-0.012f),
       new Vector3(bh*1.05f,0.06f,0.02f)); // rear reflector strip
-    up42.Flush(r40,"P42Trim"); return; }
+    if(!v.transform.Find("P42Trim")) up42.Flush(r40,"P42Trim");
+    // p43: fog lamps, chrome window sill, roof antenna fin
+    var up43=new DetailBatch();
+    var fog=DetailMat(new Color(.95f,.88f,.62f),0.6f);
+    foreach(float sx in new[]{ -1f,1f }){
+     up43.Add(fog,PrimitiveType.Cube,new Vector3(sx*bh*0.62f,mn.y+0.38f,mx.z+0.012f),
+       new Vector3(0.22f,0.10f,0.02f)); // fog lamp
+     up43.Add(chr,PrimitiveType.Cube,new Vector3(sx*(bh+0.008f),mn.y+(big?1.42f:1.02f),0f),
+       new Vector3(0.018f,0.035f,hl*1.15f)); } // window sill chrome
+    up43.Add(drk,PrimitiveType.Cube,new Vector3(0f,mx.y+0.05f,-hl*0.55f),
+      new Vector3(0.05f,0.12f,0.28f)); // antenna fin
+    up43.Flush(r40,"P43Trim"); return; }
    var rng=new System.Random(v.GetInstanceID()*31+(int)kind);
    Transform root=v.transform;
    Vector3 min=new Vector3(1e9f,1e9f,1e9f),max=-min;
@@ -1210,6 +1221,18 @@ namespace OjolEgypt.AI {
     b42.Add(red42,PrimitiveType.Cube,new Vector3(0f,ground+0.62f,min.z-0.012f),
       new Vector3(bodyHalf*1.05f,0.06f,0.02f));
     b42.Flush(root,"P42Trim"); }
+   if(!root.Find("P43Trim")){
+    // p43: fog lamps, chrome window sill, roof antenna fin
+    var b43=new DetailBatch();
+    var fog43=DetailMat(new Color(.95f,.88f,.62f),0.6f);
+    foreach(float sx in new[]{ -1f,1f }){
+     b43.Add(fog43,PrimitiveType.Cube,new Vector3(sx*bodyHalf*0.62f,ground+0.38f,max.z+0.012f),
+       new Vector3(0.22f,0.10f,0.02f));
+     b43.Add(chrome,PrimitiveType.Cube,new Vector3(sx*(bodyHalf+0.008f),ground+(big27?1.42f:1.02f),0f),
+       new Vector3(0.018f,0.035f,halfL*1.15f)); }
+    b43.Add(trim27,PrimitiveType.Cube,new Vector3(0f,top+0.05f,-halfL*0.55f),
+      new Vector3(0.05f,0.12f,0.28f));
+    b43.Flush(root,"P43Trim"); }
    }
   }
   // ---- primitive fallback (phase 20) --------------------------------------

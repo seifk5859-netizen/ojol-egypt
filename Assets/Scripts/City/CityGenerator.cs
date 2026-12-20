@@ -1217,9 +1217,9 @@ namespace OjolEgypt.City {
    // as giant bathroom tiles filling the p36 corniche foreground
    for(int tx=0;tx<48;tx++) for(int tz=0;tz<8;tz++)
     Box("Promenade",new Vector3(-38.2f+tx*1.625f,0.09f,-15f+tz*2f),
-        new Vector3(1.625f,0.18f,2f),(tx+tz)%2==0?new Color(.445f,.40f,.33f):new Color(.437f,.393f,.325f),parent,false); // p42 deeper warm stone, p41 slabs washed pale
+        new Vector3(1.625f,0.18f,2f),(tx+tz)%2==0?new Color(.365f,.325f,.262f):new Color(.355f,.316f,.255f),parent,false); // p43 much deeper stone, p42 still washed pale in sun
    for(int tx=0;tx<48;tx++) Box("WalkStrip",new Vector3(-38.2f+tx*1.625f,0.20f,-8f),
-       new Vector3(1.625f,0.04f,3.2f),tx%2==0?new Color(.405f,.362f,.298f):new Color(.398f,.356f,.293f),parent,false); // p42 runner contrast vs paving
+       new Vector3(1.625f,0.04f,3.2f),tx%2==0?new Color(.305f,.272f,.218f):new Color(.298f,.266f,.213f),parent,false); // p43 runner reads as band, not slab
    // p38 inlaid runner: teal/stone diamonds down the walk strip + edge
    // lines, so the promenade foreground has a designed pattern to ride
    // over instead of one empty slab (phase37-corniche foreground).
@@ -1238,7 +1238,7 @@ namespace OjolEgypt.City {
    for(int s=0;s<6;s++) Box("PavingBand",new Vector3(-32.5f+s*13f,0.21f,-8f),
        new Vector3(0.35f,0.03f,16f),StoneD,parent,false);
    for(int g=0;g<4;g++){ float gx=-29.25f+g*19.5f; // grass + flower beds
-    Box("GrassBed",new Vector3(gx,0.26f,-14.6f),new Vector3(15f,0.22f,2.4f),FieldD,parent,false);
+    Box("GrassBed",new Vector3(gx,0.26f,-14.6f),new Vector3(15f,0.22f,2.4f),new Color(.23f,.36f,.21f),parent,false); // p43 muted grass, p42 neon foreground
     Box("GrassEdge",new Vector3(gx,0.30f,-13.32f),new Vector3(15f,0.30f,0.22f),StoneD,parent,false); // p38 stone edging
     for(int sh=0;sh<5;sh++) Sph("GrassShrub",new Vector3(gx-6f+sh*3f,0.62f,-14.6f),
         new Vector3(0.9f,0.5f,0.8f),sh%2==0?Field:FieldD,parent); // p39 smaller shrubs
@@ -1268,8 +1268,8 @@ namespace OjolEgypt.City {
     // p42 vine canopy across the front beam + slats: p41 pergola read
     // as bare timber from the promenade (vines hid on the back beam)
     for(int vc=0;vc<7;vc++){ float vx=px2-2.7f+vc*0.9f;
-     Sph("PergolaVineFront",new Vector3(vx,3.22f,-3.95f),new Vector3(0.95f,0.55f,0.75f),
-         vc%2==0?new Color(.22f,.38f,.20f):new Color(.27f,.44f,.23f),parent);
+     Sph("PergolaVineFront",new Vector3(vx,3.22f,-3.95f),new Vector3(0.80f,0.42f,0.62f),
+         vc%2==0?new Color(.30f,.48f,.26f):new Color(.35f,.53f,.29f),parent); // p43 lighter smaller vine, p42 dark blobs
      if(vc%2==0) Sph("PergolaBloomFront",new Vector3(vx+0.25f,3.42f,-3.85f),
          Vector3.one*0.28f,new Color(.76f,.40f,.48f),parent);
      Sph("PergolaVineTop",new Vector3(vx,3.28f,-5.5f),new Vector3(0.9f,0.45f,1.6f),
@@ -1279,7 +1279,7 @@ namespace OjolEgypt.City {
      Sph("BenchSitterHead",new Vector3(px2+sx2,1.52f,-3.88f),Vector3.one*0.36f,
          new Color(.72f,.52f,.38f),parent);
      Box("BenchSitterBody",new Vector3(px2+sx2,1.02f,-3.92f),new Vector3(0.48f,0.78f,0.36f),
-         sx2<0?new Color(.20f,.35f,.55f):new Color(.65f,.30f,.35f),parent,false);
+         sx2<0?new Color(.25f,.45f,.75f):new Color(.85f,.38f,.42f),parent,false); // p43 sitters readable
      Box("BenchSitterLegs",new Vector3(px2+sx2,0.52f,-3.58f),new Vector3(0.44f,0.16f,0.66f),
          new Color(.25f,.25f,.30f),parent,false); }
     foreach(float ox in new[]{-1.6f,1.6f})
@@ -1727,7 +1727,7 @@ namespace OjolEgypt.City {
   // Zebra crossings + stop lines on all four arms of every intersection.
   // Combined into the roads root: ~20 boxes each, a handful of draw calls total.
   void Crosswalks(float pitch,float totalX,float totalZ){
-   var white=new Color(.60f,.59f,.55f); // p31 worn zebra, no night glow slabs
+   var white=new Color(.50f,.49f,.45f); // p43 worn zebra dimmer, p42 stripes glowed at night
    for(int ix=0;ix<=blocksX;ix++) for(int iz=0;iz<=blocksZ;iz++){
     float cx=-totalX/2+ix*pitch, cz=-totalZ/2+iz*pitch;
     // 20A flush paint (top 0.040, ~10mm over the EW asphalt): six
@@ -1736,15 +1736,15 @@ namespace OjolEgypt.City {
     // along the road they cross, centred on each arm.
     foreach(int s in new[]{-1,1}){
      for(int i=0;i<8;i++){ // p25: 65cm stripes, real zebra rhythm
-      Color zc=i%2==0?white:new Color(.52f,.51f,.48f);
+      Color zc=i%2==0?white:new Color(.44f,.43f,.40f);
       Box("Zebra",new Vector3(cx-5.95f+i*1.7f,0.036f,cz+s*9.6f),new Vector3(0.55f,0.008f,2.4f),zc,roadsRoot,false);
       Box("Zebra",new Vector3(cx+s*9.6f,0.036f,cz-5.95f+i*1.7f),new Vector3(2.4f,0.008f,0.55f),zc,roadsRoot,false);
      }
      // stop lines on the approach lane only (right-hand traffic, lane offset 3.2)
      Box("StopLine",new Vector3(cx-s*3.2f,0.036f,cz+s*11.6f),new Vector3(5.6f,0.008f,0.35f),
-         new Color(.72f,.68f,.52f),roadsRoot,false);
+         new Color(.56f,.53f,.42f),roadsRoot,false); // p43 stop line worn
      Box("StopLine",new Vector3(cx+s*11.6f,0.036f,cz+s*3.2f),new Vector3(0.35f,0.008f,5.6f),
-         new Color(.72f,.68f,.52f),roadsRoot,false);
+         new Color(.56f,.53f,.42f),roadsRoot,false); // p43 stop line worn
     }
     Cyl("ManholeRing",new Vector3(cx+2.5f,0.033f,cz-2.5f),1.3f,0.004f,new Color(.10f,.10f,.11f),roadsRoot);
     Cyl("Manhole",new Vector3(cx+2.5f,0.036f,cz-2.5f),1.1f,0.005f,new Color(.28f,.28f,.30f),roadsRoot);

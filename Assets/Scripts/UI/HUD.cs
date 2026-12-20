@@ -279,7 +279,7 @@ namespace OjolEgypt.UI {
     // status card (inner rows keep their offsets; widths follow card)
     float sw=portrait?152f:168f; // p26 wider status card
     Place(statusCard.GetComponent<RectTransform>(),new Vector2(0f,1f),
-          new Vector2(14f+sw/2f,-59f),new Vector2(sw,98f)); // p27 14px margin
+          new Vector2(14f+sw/2f,-66f),new Vector2(sw,98f)); // p43 lower, p42 clipped top
     if(clockText) clockText.rectTransform.sizeDelta=new Vector2(sw-16f,22f);
     if(ratingText) ratingText.rectTransform.sizeDelta=new Vector2(sw-16f,20f);
     Slider[] bars={fuelBar,staminaBar,bikeBar};
@@ -293,7 +293,7 @@ namespace OjolEgypt.UI {
     // (phase17): card shrinks to one line, stack below rises with it.
     float jw=portrait?W-28f:Mathf.Clamp(W-700f,340f,460f); // p30 wider objective, still clear
     float jh=questShown?(portrait?60f:54f):38f;
-    float jobTop=portrait?120f:12f; // top edge stays put, card grows down
+    float jobTop=portrait?120f:20f; // p43 clear of top edge // top edge stays put, card grows down
     Place(jobCard.GetComponent<RectTransform>(),new Vector2(.5f,1f),
           new Vector2(0f,-(jobTop+jh/2f)),new Vector2(jw,jh));
     if(jobText){ jobText.rectTransform.sizeDelta=new Vector2(jw-40f,26f);
@@ -319,11 +319,11 @@ namespace OjolEgypt.UI {
     // money + phone (phone button is Bootstrap's; find it incl. inactive)
     float mw=portrait?140f:148f;
     Place(moneyPill.GetComponent<RectTransform>(),new Vector2(1f,1f),
-          new Vector2(-(14f+mw/2f),-28f),new Vector2(mw,36f));
+          new Vector2(-(14f+mw/2f),-36f),new Vector2(mw,36f)); // p43 money clear of edge
     if(moneyText) moneyText.rectTransform.sizeDelta=new Vector2(mw-16f,32f);
     var phoneBtn=FindDeep(root,"PhoneBtn");
     if(phoneBtn){ Place(phoneBtn.GetComponent<RectTransform>(),
-        new Vector2(1f,1f),new Vector2(-(14f+mw/2f),-70f),
+        new Vector2(1f,1f),new Vector2(-(14f+mw/2f),-80f), // p43 follows money
         new Vector2(mw,40f));
       var pimg=phoneBtn.GetComponent<Image>();
       if(pimg){ Color c=pimg.color; c.a=0.80f; pimg.color=c; }
