@@ -2738,9 +2738,11 @@ namespace OjolEgypt.City {
       WB(0.15f,2.02f,winT,0.88f,1.14f,0.10f,seg%6==0?HLit:HGlass); // p96 fewer lit panes: daytime yellow shutters read wrong
       WB(0.20f,2.02f,winT,0.06f,1.14f,0.05f,HWoodD);
       WB(0.20f,2.02f,winT,0.88f,0.06f,0.05f,HWoodD);
-      foreach(float sh in new[]{-1f,1f})
+      foreach(float sh in new[]{-1f,1f}){
        WB(0.14f,2.02f,winT+sh*0.76f,0.34f,1.30f,0.12f,
           DistrictPaint[district][(seg+(sh>0f?1:0))%3]); // district paint already in chunk: no new combined renderer
+       CityGenerator.Phase120Alley++; // p120 louver slats: p119 shutters flat green slabs
+       for(int lv=0;lv<4;lv++) WB(0.21f,1.62f+lv*0.27f,winT+sh*0.76f,0.26f,0.045f,0.03f,HWoodD); }
       WB(0.14f,1.24f,winT,1.24f,0.11f,0.26f,HStoneD); // p118 sill depth .40->.26
       float upT=tc+((seg+(armZ?1:0))%2==0?-1.15f:1.25f);
       WB(0.09f,4.78f,upT,1.02f,1.22f,0.18f,HStone);
@@ -2804,9 +2806,11 @@ namespace OjolEgypt.City {
        WB(0.09f,4.95f,uw,0.78f,1.0f,0.16f,HStone);
        WB(0.15f,4.95f,uw,0.56f,0.80f,0.09f,HGlass);
        WB(0.19f,4.95f,uw,0.05f,0.80f,0.04f,HWoodD);
-       foreach(float sh2 in new[]{-1f,1f})
+       foreach(float sh2 in new[]{-1f,1f}){
         WB(0.13f,4.95f,uw+sh2*0.52f,0.26f,0.92f,0.10f,
            DistrictPaint[district][(seg+(sh2>0f?2:0))%3]);
+        CityGenerator.Phase120Alley++;
+        for(int lv=0;lv<3;lv++) WB(0.19f,4.70f+lv*0.25f,uw+sh2*0.52f,0.19f,0.04f,0.03f,HWoodD); }
        WB(0.13f,4.38f,uw,0.92f,0.10f,0.24f,HStoneD); } // p118 upper sill slimmer
       // sagging wall cable at first-floor height, segment to segment
       HBeam("AlleyWallCable",P(0.12f,3.62f,tc-2.8f),P(0.14f,3.42f,tc),0.035f,HBlack,parent);

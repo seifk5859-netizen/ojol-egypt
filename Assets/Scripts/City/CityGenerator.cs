@@ -80,6 +80,7 @@ namespace OjolEgypt.City {
  public static int Phase117Alley,Phase117Road;
  public static int Phase118Alley,Phase118Market,Phase118Corniche;
  public static int Phase119Alley,Phase119Market,Phase119Corniche;
+ public static int Phase120Alley,Phase120Market,Phase120Corniche;
   static readonly Dictionary<Color,Material> Mats=new Dictionary<Color,Material>();
   static Material Mat(Color c){ if(!Mats.TryGetValue(c,out var m)){
     m=new Material(Shader.Find("Universal Render Pipeline/Lit")??Shader.Find("Standard")); m.color=c;
@@ -564,6 +565,7 @@ namespace OjolEgypt.City {
   Phase117Alley=0;Phase117Road=0;
   Phase118Alley=0;Phase118Market=0;Phase118Corniche=0;
   Phase119Alley=0;Phase119Market=0;Phase119Corniche=0;
+  Phase120Alley=0;Phase120Market=0;Phase120Corniche=0;
    var rng=new System.Random(seed);
    float pitch=blockSize+roadWidth, totalX=blocksX*pitch, totalZ=blocksZ*pitch;
    roadsRoot=new GameObject("Roads").transform; roadsRoot.SetParent(transform,false);
@@ -973,6 +975,9 @@ namespace OjolEgypt.City {
          new Color(.98f,.78f,.42f),parent); // فانوس over the counter
      Box("PriceBoard",new Vector3(side-Mathf.Sign(side)*2.32f,1.75f,z-1.1f),new Vector3(0.08f,0.7f,1.0f),
          Color.white,parent,false);
+     Phase120Market++; // p120 price lines: p119 boards were blank white slabs
+     for(int pl2=0;pl2<3;pl2++) Box("PriceLine",new Vector3(side-Mathf.Sign(side)*2.37f,1.92f-pl2*0.17f,z-1.1f),
+         new Vector3(0.03f,0.045f,0.72f-pl2*0.14f),HWoodD,parent,false);
      Box("Crate",new Vector3(side-Mathf.Sign(side)*3.1f,0.45f,z+1.2f),Vector3.one*0.9f,
          new Color(.55f,.4f,.25f),parent,false);
      if(rng.NextDouble()<0.6) Box("Crate",new Vector3(side-Mathf.Sign(side)*3.1f,1.32f,z+1.2f),
@@ -1656,9 +1661,11 @@ namespace OjolEgypt.City {
      // p119: valance was at z=-4.08, the Nile face -- hidden from the
      // chase camera, pergola read bare in p118. Hang it on the promenade
      // face (z=-7.22, camera side of the front beam) instead.
-     Phase119Corniche++;
-     Box("PergolaValance",new Vector3(px2-2.2f+sh2*1.1f,2.72f,-7.22f),
-         new Vector3(1.14f,0.34f,0.05f),sh2%2==0?new Color(.55f,.50f,.40f):new Color(.72f,.64f,.50f),parent,false); }
+     Phase119Corniche++; Phase120Corniche++; // p120 valance taller+stripe: p119 strip barely read
+     Box("PergolaValance",new Vector3(px2-2.2f+sh2*1.1f,2.62f,-7.22f),
+         new Vector3(1.14f,0.52f,0.05f),sh2%2==0?new Color(.55f,.50f,.40f):new Color(.72f,.64f,.50f),parent,false);
+     Box("PergolaValanceStripe",new Vector3(px2-2.2f+sh2*1.1f,2.42f,-7.26f),
+         new Vector3(1.14f,0.09f,0.03f),sh2%2==0?new Color(.72f,.64f,.50f):new Color(.55f,.50f,.40f),parent,false); }
     Box("PergolaBeam",new Vector3(px2,2.95f,-7.1f),new Vector3(6f,0.2f,0.24f),WoodD,parent,false);
     Box("PergolaBeam",new Vector3(px2,2.95f,-3.9f),new Vector3(6f,0.2f,0.24f),WoodD,parent,false);
     foreach(float ox in new[]{-2.6f,2.6f}) Box("PergolaSide",new Vector3(px2+ox,2.95f,-5.5f),
