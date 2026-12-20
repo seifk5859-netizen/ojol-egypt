@@ -62,6 +62,7 @@ namespace OjolEgypt.City {
  public static int Phase99Ficus,Phase99Corniche,Phase99Market,Phase99Alley;
  public static int Phase100Tufts,Phase100MarketFloor,Phase100Alley;
  public static int Phase101Alley,Phase101Market,Phase101Corniche;
+ public static int Phase102Alley,Phase102Market,Phase102Corniche;
   static readonly Dictionary<Color,Material> Mats=new Dictionary<Color,Material>();
   static Material Mat(Color c){ if(!Mats.TryGetValue(c,out var m)){
     m=new Material(Shader.Find("Universal Render Pipeline/Lit")??Shader.Find("Standard")); m.color=c;
@@ -514,6 +515,7 @@ namespace OjolEgypt.City {
   Phase99Ficus=0;Phase99Corniche=0;Phase99Market=0;Phase99Alley=0;
   Phase100Tufts=0;Phase100MarketFloor=0;Phase100Alley=0;
   Phase101Alley=0;Phase101Market=0;Phase101Corniche=0;
+  Phase102Alley=0;Phase102Market=0;Phase102Corniche=0;
    var rng=new System.Random(seed);
    float pitch=blockSize+roadWidth, totalX=blocksX*pitch, totalZ=blocksZ*pitch;
    roadsRoot=new GameObject("Roads").transform; roadsRoot.SetParent(transform,false);
@@ -975,10 +977,11 @@ namespace OjolEgypt.City {
      {
       float mx=side-Mathf.Sign(side)*3.55f;
       int matIdx=(s+(side>0?0:3))%Cloth.Length; if(matIdx==4)matIdx=0; // never cream: p96 first pass read as white sheet
-      for(int ms=0;ms<5;ms++)
-       Box("StallMat",new Vector3(mx,0.158f,z-1.92f+ms*0.96f),
-           new Vector3(2.35f,0.018f,0.92f),
-           ms%2==0?Cloth[matIdx]:new Color(.68f,.60f,.47f),parent,false);
+      Phase102Market++;
+      for(int ms=0;ms<10;ms++) // p102 woven narrow stripes, sun-faded: p101 pastel sheets
+       Box("StallMat",new Vector3(mx,0.158f,z-2.16f+ms*0.48f),
+           new Vector3(2.35f,0.018f,0.44f),
+           ms%2==0?Color.Lerp(Cloth[matIdx],Canvas,0.22f):new Color(.515f,.445f,.345f),parent,false);
       foreach(float me in new[]{-1.22f,1.22f})
        Box("StallMatEdge",new Vector3(mx+me,0.160f,z),
            new Vector3(0.10f,0.020f,4.85f),HWoodD,parent,false);
@@ -1000,10 +1003,11 @@ namespace OjolEgypt.City {
       Phase99Market++;
       float mx2=side-Mathf.Sign(side)*5.35f; // inner edge |x|=3.07, channel ~6.1m
       int mat2=(s+2+(side>0?0:3))%Cloth.Length; if(mat2==4)mat2=1;
-      for(int ms=0;ms<4;ms++)
-       Box("StallMatFront",new Vector3(mx2,0.158f,z-1.45f+ms*0.97f),
-           new Vector3(1.15f,0.018f,0.92f),
-           ms%2==0?Cloth[mat2]:new Color(.68f,.60f,.47f),parent,false);
+      Phase102Market++;
+      for(int ms=0;ms<8;ms++)
+       Box("StallMatFront",new Vector3(mx2,0.158f,z-1.68f+ms*0.48f),
+           new Vector3(1.15f,0.018f,0.44f),
+           ms%2==0?Color.Lerp(Cloth[mat2],Canvas,0.22f):new Color(.515f,.445f,.345f),parent,false);
       foreach(float bz3 in new[]{-1.15f,0.15f,1.35f}){
        Cyl("BasketFront",new Vector3(mx2,0.32f,z+bz3),0.58f,0.18f,HWood,parent);
        Cyl("BasketFrontRim",new Vector3(mx2,0.51f,z+bz3),0.64f,0.04f,HWoodD,parent);
@@ -1012,8 +1016,10 @@ namespace OjolEgypt.City {
             Vector3.one*0.24f,Goods[(s+g6+1)%Goods.Length],parent); } }
       Box("FrontCrate",new Vector3(mx2-Mathf.Sign(side)*0.1f,0.40f,z+2.05f),Vector3.one*0.58f,
           new Color(.55f,.4f,.25f),parent,false);
-      Sph("FrontSack",new Vector3(mx2,0.34f,z-2.0f),new Vector3(0.58f,0.56f,0.58f),
+      Sph("FrontSack",new Vector3(mx2,0.43f,z-2.0f),new Vector3(0.58f,0.56f,0.58f), // p102 grounded
           new Color(.68f,.60f,.47f),parent);
+      Cyl("FrontSackNeck",new Vector3(mx2,0.76f,z-2.0f),0.28f,0.16f,new Color(.68f,.60f,.47f),parent);
+      Cyl("FrontSackTie",new Vector3(mx2,0.68f,z-2.0f),0.34f,0.05f,HWoodD,parent);
       for(int stn=0;stn<3;stn++){
        var stain=Cyl("LaneStain",new Vector3(mx2-Mathf.Sign(side)*(0.9f+stn*0.55f),0.152f,
            z-1.6f+stn*1.5f+((s*31+stn*17)%10-5)*0.06f),0.7f,0.004f, // deterministic, no RNG shift
@@ -1040,9 +1046,9 @@ namespace OjolEgypt.City {
        Sph("LaneProduce",new Vector3(ex+Mathf.Cos(la)*0.20f,0.86f,z+0.9f+Mathf.Sin(la)*0.20f),
            Vector3.one*0.30f,Goods[(s+g5)%Goods.Length],parent); }
       if(rng.NextDouble()<0.5){
-       Sph("LaneSack",new Vector3(ex,0.36f,z-0.6f),
+       Sph("LaneSack",new Vector3(ex,0.47f,z-0.6f), // p102 grounded
            new Vector3(0.66f,0.64f,0.66f),new Color(.68f,.60f,.47f),parent);
-       Cyl("LaneSackNeck",new Vector3(ex,0.76f,z-0.6f),0.30f,0.15f,
+       Cyl("LaneSackNeck",new Vector3(ex,0.86f,z-0.6f),0.30f,0.15f,
            new Color(.68f,.60f,.47f),parent); }
       Phase96MarketDetails++;
      }
@@ -1448,6 +1454,9 @@ namespace OjolEgypt.City {
    // over instead of one empty slab (phase37-corniche foreground).
    foreach(float ez in new[]{-9.55f,-6.45f})
     Box("WalkEdge",new Vector3(0,0.225f,ez),new Vector3(78f,0.025f,0.12f),new Color(.85f,.72f,.52f),parent,false); // p61 pale edge line
+   for(int tb=0;tb<6;tb++){ Phase102Corniche++; // p102 designed crossing bands break empty foreground paving
+    Box("WalkBand",new Vector3(-32.5f+tb*13f,0.228f,-8f),new Vector3(0.55f,0.022f,3.1f),new Color(.36f,.46f,.43f),parent,false);
+    Box("WalkBandLine",new Vector3(-32.5f+tb*13f,0.232f,-8f),new Vector3(0.14f,0.024f,3.1f),new Color(.78f,.68f,.50f),parent,false); }
    for(int d=0;d<24;d++){ var dia=Box("PromenadeInlay",new Vector3(-37.4f+d*3.25f,0.23f,-8f),
        new Vector3(0.38f,0.03f,0.38f),d%2==0?new Color(.38f,.50f,.47f):StoneD,parent,false); // p41 smaller muted inlay
     dia.transform.localRotation=Quaternion.Euler(0f,45f,0f);
@@ -1544,6 +1553,10 @@ namespace OjolEgypt.City {
      Box("PergolaPost",new Vector3(px2+ox,1.5f,-5.5f+oz),new Vector3(0.22f,3f,0.22f),WoodD,parent,false);
     for(int sl=0;sl<6;sl++) Box("PergolaSlat",new Vector3(px2-2.75f+sl*1.1f,3.1f,-5.5f),
         new Vector3(0.5f,0.12f,4.2f),Wood,parent,false);
+    Phase102Corniche++;
+    for(int sh2=0;sh2<5;sh2++){ var shade=Box("PergolaShade",new Vector3(px2-2.2f+sh2*1.1f,3.22f,-5.5f),
+        new Vector3(0.72f,0.035f,3.9f),sh2%2==0?new Color(.72f,.64f,.50f):new Color(.55f,.50f,.40f),parent,false); // p102 canvas shade: p101 bare slats, benches exposed
+     shade.transform.localRotation=Quaternion.Euler(0f,0f,sh2%2==0?2f:-2f); }
     Box("PergolaBeam",new Vector3(px2,2.95f,-7.1f),new Vector3(6f,0.2f,0.24f),WoodD,parent,false);
     Box("PergolaBeam",new Vector3(px2,2.95f,-3.9f),new Vector3(6f,0.2f,0.24f),WoodD,parent,false);
     foreach(float ox in new[]{-2.6f,2.6f}) Box("PergolaSide",new Vector3(px2+ox,2.95f,-5.5f),
