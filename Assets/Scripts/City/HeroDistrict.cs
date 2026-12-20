@@ -2924,8 +2924,9 @@ namespace OjolEgypt.City {
        foreach(float lf in new[]{-0.26f,0f,0.26f})
         WS(0.15f,4.26f,upT+lf,new Vector3(0.20f,0.18f,0.20f),lf==0f?HLeafL:HLeaf);
       } else { // small AC box + grille + drip streak, alternating rhythm
-       WB(0.28f,3.92f,upT,0.92f,0.62f,0.56f,HWhite);
-       WB(0.58f,3.92f,upT,0.72f,0.42f,0.05f,HMetalL);
+       CityGenerator.Phase162Alley++; // p162 AC fix: p161 alley AC 0.56m-deep white block jutting into lane; real-depth unit flush to wall, same colours/geometry
+       WB(0.15f,3.92f,upT,0.80f,0.54f,0.30f,HWhite);
+       WB(0.31f,3.92f,upT,0.62f,0.36f,0.05f,HMetal); // p162 grille on existing metal tone (renderer budget)
        WB(0.06f,3.18f,upT+0.28f,0.16f,0.92f,0.04f,HStreak);
       }
       WB(0.06f,0.72f,tc+1.95f,1.55f,0.72f,0.05f,seg%2==0?HStreak:HBrickD);
