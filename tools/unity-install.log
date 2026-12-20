@@ -4,3 +4,6 @@
 {"type":"progress","pct":99,"msg":"Downloading 6000.3.31f1-x86_64...","phase":"download"}
 {"type":"progress","pct":100,"msg":"Downloading 6000.3.31f1-x86_64...","phase":"download"}
 {"type":"progress","pct":100,"msg":"Validating...","phase":"download"}
+{"type":"progress","pct":50,"msg":"Installing 6000.3.31f1-x86_64...","phase":"install"}
+{"type":"progress","pct":100,"msg":"Install complete"}
+{"type":"result","success":true,"command":"install","data":{"completedUids":["6000.3.31f1-x86_64"],"items":[{"uid":"6000.3.31f1-x86_64","name":"6000.3.31f1-x86_64","kind":"editor","status":"installed"}]},"errors":[],"warnings":[]}
