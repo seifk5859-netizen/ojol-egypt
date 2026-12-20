@@ -1425,6 +1425,20 @@ namespace OjolEgypt.AI {
     b52.Add(steel52,PrimitiveType.Cube,new Vector3(-bodyHalf*0.55f,ground+0.30f,max.z+0.03f),
       new Vector3(0.05f,0.05f,0.08f)); // tow eye
     b52.Flush(root,"P52Trim"); }
+   if(!root.Find("P53Trim")){
+    // p53: sill step pads, mirror indicator repeaters, rear reflector strip
+    var b53=new DetailBatch();
+    var amber53=DetailMat(new Color(.95f,.55f,.12f),0.3f);
+    var red53=DetailMat(new Color(.72f,.12f,.12f),0.3f);
+    foreach(float sx in new[]{ -1f,1f }){
+     b53.Add(trim27,PrimitiveType.Cube,new Vector3(sx*(bodyHalf+0.008f),ground+0.34f,-halfL*0.05f),
+       new Vector3(0.016f,0.05f,halfL*0.85f)); // sill step pad
+     if(kind!=VehicleKind.TukTuk)
+      b53.Add(amber53,PrimitiveType.Cube,new Vector3(sx*(bodyHalf+0.10f),ground+(big27?1.52f:1.16f),halfL*0.30f),
+        new Vector3(0.03f,0.045f,0.16f)); } // mirror repeater
+    b53.Add(red53,PrimitiveType.Cube,new Vector3(0f,ground+0.52f,min.z-0.015f),
+      new Vector3(bodyHalf*1.15f,0.05f,0.02f)); // rear reflector
+    b53.Flush(root,"P53Trim"); }
    }
   }
   // ---- primitive fallback (phase 20) --------------------------------------

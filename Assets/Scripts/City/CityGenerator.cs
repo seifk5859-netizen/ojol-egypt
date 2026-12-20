@@ -849,6 +849,26 @@ namespace OjolEgypt.City {
       for(int g2=0;g2<6;g2++)
        Sph("StallProduce",new Vector3(fx-Mathf.Sign(side)*0.28f,ty+0.16f,z-1.3f+g2*0.52f),
            new Vector3(0.44f,0.34f,0.44f),Goods[(g2+tier+s)%Goods.Length],parent); } // p42 full produce mounds, p41 dots
+     // p53 shelf crate rims + hanging scale + price tags: produce sat as
+     // loose eggs on bare planks in the p52 cart shot
+     foreach(float ty2 in new[]{0.85f,1.47f}){
+      Box("StallRim",new Vector3(fx-Mathf.Sign(side)*0.56f,ty2+0.10f,z),
+          new Vector3(0.06f,0.20f,3.1f),new Color(.48f,.34f,.20f),parent,false);
+      foreach(float rz in new[]{-1.52f,1.52f})
+       Box("StallRim",new Vector3(fx-Mathf.Sign(side)*0.28f,ty2+0.10f,z+rz),
+           new Vector3(0.55f,0.20f,0.06f),new Color(.48f,.34f,.20f),parent,false); }
+     Box("ScalePost",new Vector3(fx-Mathf.Sign(side)*0.35f,2.05f,z+1.35f),
+         new Vector3(0.05f,0.85f,0.05f),HMetal,parent,false);
+     Box("ScaleBeam",new Vector3(fx-Mathf.Sign(side)*0.35f,2.46f,z+1.35f),
+         new Vector3(0.05f,0.05f,0.85f),HMetal,parent,false);
+     foreach(float pz2 in new[]{-0.38f,0.38f}){
+      Box("ScaleChain",new Vector3(fx-Mathf.Sign(side)*0.35f,2.30f,z+1.35f+pz2),
+          new Vector3(0.03f,0.30f,0.03f),HMetal,parent,false);
+      Cyl("ScalePan",new Vector3(fx-Mathf.Sign(side)*0.35f,2.13f,z+1.35f+pz2),
+          0.42f,0.05f,HMetalL,parent); }
+     for(int tg=0;tg<3;tg++)
+      Box("PriceTag",new Vector3(fx-Mathf.Sign(side)*0.60f,1.02f+(tg%2)*0.62f,z-1.05f+tg*1.05f),
+          new Vector3(0.04f,0.30f,0.42f),tg%2==0?HWhite:new Color(.95f,.80f,.25f),parent,false);
      for(int hs=0;hs<3;hs++){ float hz=z-1.1f+hs*1.1f;
       Box("HangString",new Vector3(fx-Mathf.Sign(side)*0.18f,2.45f,hz),
           new Vector3(0.04f,0.55f,0.04f),HBlack,parent,false);

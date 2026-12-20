@@ -277,7 +277,8 @@ namespace OjolEgypt.Vehicle {
     go.transform.localRotation=Quaternion.Euler(7f,0f,0f); // slight dip
     headlight=go.AddComponent<Light>();
     headlight.type=LightType.Spot; headlight.range=40f; // p52 shorter throw
-    headlight.spotAngle=54f; headlight.innerSpotAngle=26f; // p52 feathered cone, p51 hard-edged triangle headlight.intensity=0f;
+    headlight.spotAngle=54f; headlight.innerSpotAngle=26f; // p52 feathered cone
+    headlight.intensity=0f; // p53 was swallowed by p52 comment: yellow disc in daylight shots
     headlight.color=new Color(1f,0.92f,0.75f);
     headlight.shadows=LightShadows.None; // perf: sun owns shadows
     builtRoots.Add(go.transform);
@@ -309,7 +310,7 @@ namespace OjolEgypt.Vehicle {
   }
   public void SetLights(bool on){
     LightsOn=on;
-    if(headlight) headlight.intensity=on?2.7f:0f; headlight.range=42f; headlight.spotAngle=66f; headlight.innerSpotAngle=42f; // p47 wider feathered pool, p46 night triangle edge still hard // p43 soft wide pool, p42 oval still blew out
+    if(headlight) headlight.intensity=on?2.7f:0f; // p53 keep p52 feathered cone, was reset wide here // p47 wider feathered pool, p46 night triangle edge still hard // p43 soft wide pool, p42 oval still blew out
     if(lensMat){ lensMat.color=on?new Color(1f,0.95f,0.7f)
                                  :new Color(0.85f,0.85f,0.75f);
       if(lensMat.HasProperty("_EmissionColor")){

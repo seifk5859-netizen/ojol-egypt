@@ -34,9 +34,9 @@ namespace OjolEgypt.City {
    HBrick=new Color(.68f,.35f,.23f), HBrickD=new Color(.55f,.28f,.19f),
    HTeal=new Color(.17f,.42f,.40f), HGreen=new Color(.23f,.43f,.30f), // p25 sun-faded, not neon
    HDump=new Color(.20f,.36f,.27f), HDumpD=new Color(.15f,.27f,.20f),
-   HWood=new Color(.45f,.31f,.19f), HWoodD=new Color(.34f,.23f,.14f),
-   HMetal=new Color(.30f,.32f,.34f), HMetalL=new Color(.62f,.64f,.66f),
-   HGlass=new Color(.13f,.20f,.27f), HGlassL=new Color(.25f,.38f,.45f),
+   HWood=new Color(.45f,.31f,.19f), HWoodD=new Color(.44f,.32f,.20f), // p53 door panels read black
+   HMetal=new Color(.43f,.45f,.47f), HMetalL=new Color(.62f,.64f,.66f),
+   HGlass=new Color(.24f,.34f,.42f), HGlassL=new Color(.25f,.38f,.45f),
    HLit=new Color(.98f,.78f,.42f), HCurtain=new Color(.92f,.88f,.80f),
    HPave=new Color(.64f,.57f,.47f), HPaveD=new Color(.49f,.43f,.35f), // phase23: less pale/plank-like
    HAsphalt=new Color(.215f,.205f,.19f), HLine=new Color(.92f,.90f,.82f),
@@ -2220,13 +2220,13 @@ namespace OjolEgypt.City {
        WB(0.13f,1.26f,t,1.02f,2.44f,0.10f,
           DistrictPaint[district][i%3]);
        foreach(float py in new[]{0.78f,1.72f})
-        WB(0.19f,py,t,0.72f,0.72f,0.04f,HWoodD);
+        WB(0.19f,py,t,0.72f,0.72f,0.04f,HWood); // p53 panel lighter than leaf
        WB(0.20f,1.26f,t+0.36f,0.07f,0.30f,0.05f,Gold);
        WB(0.34f,0.10f,t,1.35f,0.20f,0.68f,HStoneD);
        WB(0.17f,2.82f,t,0.42f,0.30f,0.05f,HWhite);
       } else if(kind==1){ // barred vent/window with sill + lintel
        WB(0.07f,2.05f,t,1.15f,1.35f,0.14f,HStone);
-       WB(0.12f,2.05f,t,0.92f,1.12f,0.08f,HGlass);
+       WB(0.12f,2.05f,t,0.92f,1.12f,0.08f,HGlassL); // p53 barred window not black slab
        for(int b=-1;b<=1;b++)
         WB(0.17f,2.05f,t+b*0.28f,0.05f,1.12f,0.04f,HMetal);
        WB(0.17f,2.05f,t,0.92f,0.05f,0.04f,HMetal);
