@@ -153,6 +153,7 @@ namespace OjolEgypt.City {
  public static int Phase190Alley,Phase190Market,Phase190Corniche;
  public static int Phase191Alley,Phase191Market,Phase191Corniche;
  public static int Phase192Alley,Phase192Market,Phase192Corniche;
+ public static int Phase193Alley,Phase193Market,Phase193Corniche;
   static readonly Dictionary<Color,Material> Mats=new Dictionary<Color,Material>();
   static Material Mat(Color c){ if(!Mats.TryGetValue(c,out var m)){
     m=new Material(Shader.Find("Universal Render Pipeline/Lit")??Shader.Find("Standard")); m.color=c;
@@ -710,6 +711,7 @@ namespace OjolEgypt.City {
   Phase190Alley=0;Phase190Market=0;Phase190Corniche=0;
   Phase191Alley=0;Phase191Market=0;Phase191Corniche=0;
   Phase192Alley=0;Phase192Market=0;Phase192Corniche=0;
+  Phase193Alley=0;Phase193Market=0;Phase193Corniche=0;
    var rng=new System.Random(seed);
    float pitch=blockSize+roadWidth, totalX=blocksX*pitch, totalZ=blocksZ*pitch;
    roadsRoot=new GameObject("Roads").transform; roadsRoot.SetParent(transform,false);
@@ -1329,7 +1331,7 @@ namespace OjolEgypt.City {
      // p143 sugarcane bundle: p142 s%3==1 lane edges were bare paving
      // between tea corners and crates. Leaning cane stalks tied at the
      // waist + cut pieces in a crate, Goods[2]/HWood already in chunk.
-     if(s%3==1){ Phase156Market++; Phase154Market++; Phase143Market++; Phase144Market++; Phase145Market++; Phase146Market++; Phase150Market++; Phase151Market++; Phase152Market++; // p154 cane fix: p153 bundle still green ladder centre-frame; 4 shorter stalks tucked to stall, same colours // p152 cane fix: p151 bundle still bright green ladder centre-frame; thinner stalks/nodes/tie, same colours. Was p151 cane fix: p150 bundle still bright green fence centre-frame; 5 stalks leaning harder into stall, shorter leaves, same colours. Was p150 cane fix: p149 bundle still bright green fence centre-frame; thinner shorter stalks, same colours. Was p146 cane fix: p145 pale Canvas stalks read as white signposts; green segmented stalks with Canvas node rings + two drooping leaves each, same colours
+     if(s%3==1){ Phase193Market++; Phase156Market++; Phase154Market++; Phase143Market++; Phase144Market++; Phase145Market++; Phase146Market++; Phase150Market++; Phase151Market++; Phase152Market++; // p154 cane fix: p153 bundle still green ladder centre-frame; 4 shorter stalks tucked to stall, same colours // p152 cane fix: p151 bundle still bright green ladder centre-frame; thinner stalks/nodes/tie, same colours. Was p151 cane fix: p150 bundle still bright green fence centre-frame; 5 stalks leaning harder into stall, shorter leaves, same colours. Was p150 cane fix: p149 bundle still bright green fence centre-frame; thinner shorter stalks, same colours. Was p146 cane fix: p145 pale Canvas stalks read as white signposts; green segmented stalks with Canvas node rings + two drooping leaves each, same colours
       float scx=side-Mathf.Sign(side)*4.30f, scz=z+2.45f;
       for(int sc=0;sc<3;sc++){ float so=(sc-1f)*0.15f; float topY=0.96f+(sc%3)*0.07f;
        Vector3 cb=new Vector3(scx+so*0.4f,0.16f,scz+so*1.35f);
@@ -1343,10 +1345,10 @@ namespace OjolEgypt.City {
  }
       Beam("CaneTie",new Vector3(scx+Mathf.Sign(side)*0.30f,0.82f,scz-0.32f),
           new Vector3(scx+Mathf.Sign(side)*0.30f,0.82f,scz+0.32f),0.08f,HWood,parent);
-      Box("CaneCrate",new Vector3(scx-Mathf.Sign(side)*0.75f,0.38f,scz+0.95f),
-          new Vector3(0.85f,0.45f,0.85f),HWood,parent,false);
-      foreach(float cp in new[]{-0.22f,0f,0.22f})
-       Cyl("CanePiece",new Vector3(scx-Mathf.Sign(side)*0.75f+cp,0.72f,scz+0.95f+cp*0.6f),0.13f,0.34f,Canvas,parent); }
+      Box("CaneCrate",new Vector3(scx-Mathf.Sign(side)*0.62f,0.32f,scz+0.88f),
+          new Vector3(0.72f,0.38f,0.72f),HWood,parent,false); // p193 cane-crate fix: p192 crate/pieces chunky foreground; smaller tucked to stall, same colours/geometry
+      foreach(float cp in new[]{-0.18f,0f,0.18f})
+       Cyl("CanePiece",new Vector3(scx-Mathf.Sign(side)*0.62f+cp,0.62f,scz+0.88f+cp*0.6f),0.11f,0.28f,Canvas,parent); }
      // p40 stall dressing: counter cloth, shelf tiers with produce rows,
      // corner posts, hanging garlic/onion strings -- stalls read as
      // bare brick boxes in the p39 cart shot
@@ -2362,13 +2364,13 @@ namespace OjolEgypt.City {
     float by=13f+(float)rng.NextDouble()*7f, bz=18f+(float)rng.NextDouble()*38f;
     Beam("NileBird",new Vector3(bx-0.55f,by+0.22f,bz),new Vector3(bx,by,bz),0.045f,HBlack,parent);
     Beam("NileBird",new Vector3(bx,by,bz),new Vector3(bx+0.55f,by+0.22f,bz),0.045f,HBlack,parent); }
-   if(i%3==1){ // tea / corn cart on the promenade
-    Box("TeaCart",new Vector3(-19f,0.95f,-9f),new Vector3(2.6f,1.5f,1.6f),Color.Lerp(ShopSign[2],HStone,0.5f),parent,true); // p73 faded
-    MarketUmbrella(parent,new Vector3(-19f,3.0f,-9f),4.0f,ShopSign[0]); // p73
-    Box("UmbPole",new Vector3(-19f,1.9f,-9f),new Vector3(0.12f,2.2f,0.12f),WoodD,parent,false);
-    Sph("Teapot",new Vector3(-19.6f,1.9f,-9f),Vector3.one*0.42f,new Color(.85f,.85f,.87f),parent);
-    for(int st=0;st<3;st++) Box("Stool",new Vector3(-21.5f+st*1.4f,0.28f,-6.8f),
-        new Vector3(0.55f,0.56f,0.55f),Wood,parent,false);
+   if(i%3==1){ Phase193Corniche++; // p193 tea-cart fix: p192 cart/umbrella/stools chunky blocks; smaller/lower, same colours/geometry
+    Box("TeaCart",new Vector3(-19f,0.86f,-9f),new Vector3(2.32f,1.34f,1.44f),Color.Lerp(ShopSign[2],HStone,0.5f),parent,true); // p73 faded
+    MarketUmbrella(parent,new Vector3(-19f,2.82f,-9f),3.6f,ShopSign[0]); // p73
+    Box("UmbPole",new Vector3(-19f,1.78f,-9f),new Vector3(0.10f,2.0f,0.10f),WoodD,parent,false);
+    Sph("Teapot",new Vector3(-19.5f,1.72f,-9f),Vector3.one*0.36f,new Color(.85f,.85f,.87f),parent);
+    for(int st=0;st<3;st++) Box("Stool",new Vector3(-21.2f+st*1.25f,0.24f,-6.9f),
+        new Vector3(0.47f,0.48f,0.47f),Wood,parent,false);
    }
    if(i==1||i==3||i==5||i==6)
     Felucca(parent,rig,new Vector3((float)(rng.NextDouble()-.5)*36f,0.02f,26f+(float)rng.NextDouble()*30f),
