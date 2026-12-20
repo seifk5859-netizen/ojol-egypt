@@ -2933,10 +2933,10 @@ namespace OjolEgypt.City {
       WB(0.15f,4.78f,upT,0.76f,0.96f,0.10f,seg%8==1?HLit:HGlassL);
       WB(0.20f,4.78f,upT,0.05f,0.96f,0.05f,HWoodD);
       if(seg%2==0){ // planter with three leaf blocks under the upper window
-       CityGenerator.Phase152Alley++; CityGenerator.Phase170Alley++; // p170 planter fix: p169 upper planters still brown crates top of alley shot; slimmer flush box, smaller lower foliage, same colours. Was p152 planter fix: p151 upper planters big brown crates + leaf balls top of alley shot; slimmer box, smaller lower foliage, same colours
-       WB(0.10f,4.12f,upT,0.66f,0.12f,0.16f,HBrick);
-       foreach(float lf in new[]{-0.21f,0f,0.21f})
-        WS(0.12f,4.24f,upT+lf,new Vector3(0.17f,0.15f,0.17f),lf==0f?HLeafL:HLeaf);
+       CityGenerator.Phase181Alley++; CityGenerator.Phase152Alley++; CityGenerator.Phase170Alley++; // p181 upper-planter fix: p180 planter/foliage still brown crate top-centre of alley shot; narrower flusher box, smaller lower foliage, same colours/geometry. Was p170 planter fix
+       WB(0.08f,4.14f,upT,0.54f,0.10f,0.13f,HBrick);
+       foreach(float lf in new[]{-0.17f,0f,0.17f})
+        WS(0.10f,4.23f,upT+lf,new Vector3(0.14f,0.12f,0.14f),lf==0f?HLeafL:HLeaf);
       } else { // small AC box + grille + drip streak, alternating rhythm
        CityGenerator.Phase162Alley++; CityGenerator.Phase171Alley++; // p171 AC fix: p170 AC white block protruding top-right alley shot; slimmer flush unit/grille/streak, same colours/geometry. Was p162 AC fix
        WB(0.13f,3.94f,upT,0.68f,0.46f,0.26f,HWhite);

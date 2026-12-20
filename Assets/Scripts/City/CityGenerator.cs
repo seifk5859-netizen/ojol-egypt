@@ -141,6 +141,7 @@ namespace OjolEgypt.City {
  public static int Phase178Alley,Phase178Market,Phase178Corniche;
  public static int Phase179Alley,Phase179Market,Phase179Corniche;
  public static int Phase180Alley,Phase180Market,Phase180Corniche;
+ public static int Phase181Alley,Phase181Market,Phase181Corniche;
   static readonly Dictionary<Color,Material> Mats=new Dictionary<Color,Material>();
   static Material Mat(Color c){ if(!Mats.TryGetValue(c,out var m)){
     m=new Material(Shader.Find("Universal Render Pipeline/Lit")??Shader.Find("Standard")); m.color=c;
@@ -686,6 +687,7 @@ namespace OjolEgypt.City {
   Phase178Alley=0;Phase178Market=0;Phase178Corniche=0;
   Phase179Alley=0;Phase179Market=0;Phase179Corniche=0;
   Phase180Alley=0;Phase180Market=0;Phase180Corniche=0;
+  Phase181Alley=0;Phase181Market=0;Phase181Corniche=0;
    var rng=new System.Random(seed);
    float pitch=blockSize+roadWidth, totalX=blocksX*pitch, totalZ=blocksZ*pitch;
    roadsRoot=new GameObject("Roads").transform; roadsRoot.SetParent(transform,false);
@@ -1473,17 +1475,17 @@ namespace OjolEgypt.City {
      }
      // phase 16: goods spill to the lane edge (Ojol souk density) -- crate
      // stack + produce pile narrowing the walkway, no collider like the rest
-     if(rng.NextDouble()<0.75){
-      float ex=side-Mathf.Sign(side)*4.6f;
-      Box("LaneCrate",new Vector3(ex,0.42f,z+0.9f),Vector3.one*0.68f,
+     if(rng.NextDouble()<0.75){ Phase181Market++; // p181 lane-crate fix: p180 lane crates/produce chunky blocks spilling into market lane; smaller crate/slats/produce tucked to stall, same colours/geometry
+      float ex=side-Mathf.Sign(side)*4.45f;
+      Box("LaneCrate",new Vector3(ex,0.35f,z+0.9f),Vector3.one*0.56f,
           new Color(.55f,.4f,.25f),parent,false);
-      foreach(float ry in new[]{0.22f,0.48f,0.72f}) // slats on lane face
-       Box("LaneCrateSlat",new Vector3(ex-Mathf.Sign(side)*0.36f,ry,z+0.9f),
-           new Vector3(0.05f,0.10f,0.66f),HWoodD,parent,false);
+      foreach(float ry in new[]{0.18f,0.39f,0.58f}) // slats on lane face
+       Box("LaneCrateSlat",new Vector3(ex-Mathf.Sign(side)*0.30f,ry,z+0.9f),
+           new Vector3(0.04f,0.08f,0.54f),HWoodD,parent,false);
       for(int g5=0;g5<6;g5++){
        float la=g5/6f*Mathf.PI*2f;
-       Sph("LaneProduce",new Vector3(ex+Mathf.Cos(la)*0.20f,0.86f,z+0.9f+Mathf.Sin(la)*0.20f),
-           Vector3.one*0.30f,Goods[(s+g5)%Goods.Length],parent); }
+       Sph("LaneProduce",new Vector3(ex+Mathf.Cos(la)*0.16f,0.70f,z+0.9f+Mathf.Sin(la)*0.16f),
+           Vector3.one*0.24f,Goods[(s+g5)%Goods.Length],parent); }
       if(rng.NextDouble()<0.5){
        Phase164Market++; Phase106Market++; // p164 lane sack smaller
        Sph("LaneSack",new Vector3(ex,0.33f,z-0.6f), // p106 squashed burlap
@@ -2328,10 +2330,11 @@ namespace OjolEgypt.City {
      cob.transform.localRotation=Quaternion.Euler(18f,0f,-14f); }
     MarketUmbrella(parent,new Vector3(cx,2.95f,-9.5f),3.8f,ShopSign[(i+2)%ShopSign.Length]);
     Box("UmbPole",new Vector3(cx,1.85f,-9.5f),new Vector3(0.11f,2.1f,0.11f),WoodD,parent,false);
-    Box("CornCrate",new Vector3(cx+1.7f,0.37f,-8.6f),Vector3.one*0.7f,WoodD,parent,false); // p173 WoodD already in chunk
-    Sph("CornSack",new Vector3(cx-1.7f,0.37f,-8.7f),new Vector3(0.74f,0.70f,0.74f),Canvas,parent); // p173 Canvas already in chunk
-    foreach(float stx in new[]{-1.05f,0f,1.05f})
-     Box("Stool",new Vector3(cx+stx,0.25f,-6.9f),new Vector3(0.48f,0.50f,0.48f),Wood,parent,false); }
+    Phase181Corniche++; // p181 corn-cart clutter fix: p180 crate/sack/stools chunky wood blocks foreground left; smaller crate/sack/stools tucked to cart, same colours/geometry
+    Box("CornCrate",new Vector3(cx+1.55f,0.30f,-8.7f),Vector3.one*0.58f,WoodD,parent,false); // p173 WoodD already in chunk
+    Sph("CornSack",new Vector3(cx-1.55f,0.30f,-8.8f),new Vector3(0.62f,0.58f,0.62f),Canvas,parent); // p173 Canvas already in chunk
+    foreach(float stx in new[]{-0.95f,0f,0.95f})
+     Box("Stool",new Vector3(cx+stx,0.21f,-7.0f),new Vector3(0.42f,0.42f,0.42f),Wood,parent,false); }
    for(int bd=0;bd<7;bd++){ float bx=-30f+bd*9f+(float)(rng.NextDouble()-.5)*5f;
     float by=13f+(float)rng.NextDouble()*7f, bz=18f+(float)rng.NextDouble()*38f;
     Beam("NileBird",new Vector3(bx-0.55f,by+0.22f,bz),new Vector3(bx,by,bz),0.045f,HBlack,parent);
