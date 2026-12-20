@@ -405,7 +405,7 @@ namespace OjolEgypt.City {
    if(c==new Color(.58f,.49f,.37f)||c==new Color(.565f,.475f,.355f)||
       c==new Color(.50f,.46f,.41f)||c==new Color(.485f,.445f,.395f)){ // p78 tiles concrete tex; runner/border/grout flat vertex (budget)
     SetTex(m,3,1f,1f); return; }
-   if(c==new Color(.35f,.37f,.27f)){ SetTex(m,5,10f,3f); return; } // p82 grass bed leaf tex (segmented bed colour)
+   if(c==new Color(.29f,.34f,.20f)){ SetTex(m,5,10f,3f); return; } // p82 grass bed leaf tex (segmented bed colour)
    if(c==new Color(1.12f,1.08f,.98f)){ SetTex(m,7,3f,3f); return; } // p78 sail cloth weave, >1 albedo vs shade
    float warm=c.r-c.b;
    // p75 U-only repeat: alley house panels are 5.66m wide, brick courses
@@ -1321,7 +1321,7 @@ namespace OjolEgypt.City {
    // as giant bathroom tiles filling the p36 corniche foreground
    for(int tx=0;tx<96;tx++) for(int tz=0;tz<16;tz++) // p76 half-size tiles, p75 foreground slabs giant
     Box("Promenade",new Vector3(-38.2f+tx*0.8125f,0.09f,-15f+tz*1f),
-        new Vector3(0.79f,0.18f,0.98f),(tx+tz)%2==0?new Color(.50f,.46f,.41f):new Color(.485f,.445f,.395f),parent,false); // p78 sandy-grey, p77 pinkish plain (also unregistered = flat)
+        new Vector3(0.8125f,0.18f,1f),(tx+tz)%2==0?new Color(.495f,.455f,.405f):new Color(.487f,.448f,.398f),parent,false); // p78 sandy-grey, p77 pinkish plain (also unregistered = flat)
    for(int tx=0;tx<48;tx++) Box("WalkStrip",new Vector3(-38.2f+tx*1.625f,0.20f,-8f),
        new Vector3(1.625f,0.04f,3.2f),tx%2==0?new Color(.53f,.41f,.34f):new Color(.515f,.395f,.33f),parent,false); // p78 runner less pink
    // p38 inlaid runner: teal/stone diamonds down the walk strip + edge
@@ -1358,24 +1358,24 @@ namespace OjolEgypt.City {
        lf%3==0?new Color(.55f,.42f,.20f):lf%3==1?new Color(.35f,.45f,.22f):new Color(.62f,.50f,.28f),parent,false);
     leaf.transform.localRotation=Quaternion.Euler(0f,(float)rng.NextDouble()*180f,0f); }
    for(int g=0;g<4;g++){ float gx=-29.25f+g*19.5f; // grass + flower beds
-    for(int seg82=0;seg82<3;seg82++) Box("GrassBed",new Vector3(gx-5.1f+seg82*5.1f,0.20f,-13.85f),new Vector3(3.5f,0.14f,1.55f),new Color(.35f,.37f,.27f),parent,false); // p82 segmented low bed, p81 giant foreground slab blocked view
+    for(int seg82=0;seg82<3;seg82++) Box("GrassBed",new Vector3(gx-5.1f+seg82*5.1f,0.20f,-13.85f),new Vector3(3.5f,0.14f,1.55f),new Color(.29f,.34f,.20f),parent,false); // p90 deeper olive bed, p89 pale sage slab low bed, p81 giant foreground slab blocked view
     // p44 mow stripes + soil border both sides: flat green strip with two
     // cut-off blobs filled the p43 foreground
     for(int ms=0;ms<10;ms++) Box("GrassStripe",new Vector3(gx-6.75f+ms*1.5f,0.28f,-13.85f),
-        new Vector3(1.35f,0.015f,1.45f),ms%2==0?new Color(.37f,.39f,.28f):new Color(.32f,.35f,.25f),parent,false); // p78 mow stripes olive
+        new Vector3(1.35f,0.015f,1.45f),ms%2==0?new Color(.33f,.38f,.22f):new Color(.26f,.31f,.18f),parent,false); // p78 mow stripes olive
     for(int seg82=0;seg82<3;seg82++){ // p82 edging follows segments, gaps stay paved
      Box("GrassEdge",new Vector3(gx-5.1f+seg82*5.1f,0.24f,-13.00f),new Vector3(3.5f,0.20f,0.18f),StoneD,parent,false);
      Box("GrassEdge",new Vector3(gx-5.1f+seg82*5.1f,0.24f,-14.70f),new Vector3(3.5f,0.20f,0.18f),StoneD,parent,false); }
     for(int st2=0;st2<3;st2++) Cyl("SteppingStone",new Vector3(gx-4f+st2*4f,0.30f,-13.85f),
-        0.70f,0.05f,new Color(.48f,.44f,.38f),parent); // p44 crossing stones
+        0.52f,0.05f,new Color(.42f,.39f,.34f),parent); // p44 crossing stones
     // p78 grass tufts: crossed thin clumps so the foreground bed stops
     // reading as a flat green carpet in the corniche shot
     for(int tf=0;tf<14;tf++){ float tfx=gx-6.8f+tf*1.05f+(float)(rng.NextDouble()-.5)*0.5f;
      float tfz=-13.85f+(float)(rng.NextDouble()-.5)*1.15f;
-     var tuft=Box("GrassTuft",new Vector3(tfx,0.36f,tfz),new Vector3(0.28f,0.16f,0.06f),
+     var tuft=Box("GrassTuft",new Vector3(tfx,0.36f,tfz),new Vector3(0.20f,0.12f,0.045f),
          tf%2==0?Field:FieldD,parent,false);
      tuft.transform.localRotation=Quaternion.Euler(0f,(float)rng.NextDouble()*90f,0f);
-     var tuft2=Box("GrassTuft",new Vector3(tfx,0.35f,tfz),new Vector3(0.06f,0.14f,0.25f),
+     var tuft2=Box("GrassTuft",new Vector3(tfx,0.35f,tfz),new Vector3(0.045f,0.11f,0.18f),
          tf%2==0?FieldD:Field,parent,false);
      tuft2.transform.localRotation=tuft.transform.localRotation; }
     // p83 small clustered shrubs: p82 three smooth mounds (tops ~0.54)
@@ -1387,7 +1387,7 @@ namespace OjolEgypt.City {
     for(int sh=0;sh<6;sh++){ float shx=gx-6.05f+(sh/2)*5.1f+(sh%2)*1.9f;
      Sph("GrassShrub",new Vector3(shx-0.20f,0.36f,-14.02f),new Vector3(0.34f,0.17f,0.28f),sh%2==0?Field:FieldD,parent);
      Sph("GrassShrub",new Vector3(shx+0.16f,0.38f,-13.72f),new Vector3(0.36f,0.19f,0.30f),sh%2==0?FieldD:Field,parent);
-     Sph("GrassShrub",new Vector3(shx+0.02f,0.34f,-13.88f),new Vector3(0.30f,0.15f,0.26f),new Color(.35f,.37f,.27f),parent); // dry bed tone
+     Sph("GrassShrub",new Vector3(shx+0.02f,0.34f,-13.88f),new Vector3(0.30f,0.15f,0.26f),new Color(.29f,.34f,.20f),parent); // dry bed tone
      Sph("GrassShrub",new Vector3(shx+(sh%2==0?0.34f:-0.36f),0.33f,-14.10f),new Vector3(0.24f,0.13f,0.22f),Field,parent); }
     for(int fl=0;fl<9;fl++){ float flx=gx-6.5f+fl*1.6f, flz=-13.85f+(fl%2==0?-0.42f:0.42f);
      Box("FlowerStem",new Vector3(flx,0.35f,flz),new Vector3(0.035f,0.16f,0.035f),FieldD,parent,false);
