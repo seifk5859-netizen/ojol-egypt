@@ -523,7 +523,7 @@ namespace OjolEgypt.City {
    "CityKenney_CommercialF","CityKenney_CommercialG","CityKenney_CommercialI",
    "CityKenney_CommercialJ","CityKenney_CommercialK","CityKenney_CommercialL",
    "CityKenney_CommercialM","CityKenney_CommercialN",
-   "CityKenney_ModularTowerA","CityKenney_ModularTowerC","CityKenney_ModularTowerD"};
+   "CityKenney_CommercialA","CityKenney_CommercialB","CityKenney_CommercialC"}; // modular towers excluded: pre-fix salmon palette
   static readonly System.Collections.Generic.Dictionary<string,Material> CityPalettes=
     new System.Collections.Generic.Dictionary<string,Material>();
   void ReadyBuilding(Transform parent,System.Random rng,HeroSpec s){
