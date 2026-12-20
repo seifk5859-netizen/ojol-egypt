@@ -2486,9 +2486,9 @@ namespace OjolEgypt.City {
      var lp=Vector3.Lerp(da,db,0.32f+cl*0.36f)+Vector3.down*0.85f;
      // p81: folded strips, was one flat rectangle
      for(int fs=0;fs<3;fs++){
-      var cloth=Box("Laundry",lp+new Vector3(-0.24f+fs*0.24f,-(fs%2)*0.07f,0.24f-fs*0.24f),
-          new Vector3(0.32f,1.08f-(fs%2)*0.14f,0.05f),
-          Cloth[(clothOff+cl*2)%Cloth.Length],parent,false);
+      var cloth=Box("Laundry",lp+new Vector3(-0.20f+fs*0.20f,-(fs%2)*0.07f,0.20f-fs*0.20f),
+          new Vector3(0.27f,0.88f-(fs%2)*0.14f,0.05f), // p110 smaller sun-faded, p109 saturated slabs overhead
+          Color.Lerp(Cloth[(clothOff+cl*2)%Cloth.Length],Canvas,0.42f),parent,false);
       cloth.transform.localRotation=Quaternion.Euler(0f,45f,0f); }
     }
    }
@@ -2614,12 +2614,12 @@ namespace OjolEgypt.City {
    int items=hero?4:3;
    for(int cl=0;cl<items;cl++){
     float f=(cl+0.5f)/items;
-    float w=0.75f+(float)rng.NextDouble()*0.35f, hh=0.85f+(float)rng.NextDouble()*0.45f;
+    Phase110Alley++; float w=0.58f+(float)rng.NextDouble()*0.26f, hh=0.66f+(float)rng.NextDouble()*0.34f; // p110 real garment scale, p109 1.1m slabs filled alley frame top
     var lp=Vector3.Lerp(a,b,f)
            +Vector3.down*(Mathf.Sin(f*Mathf.PI)*0.32f+hh/2f);
     // p81: p80 alley laundry read as flat grey/red slabs overhead.
     // Three folded strips per item with hem offsets break the slab.
-    Color clothC=Color.Lerp(Cloth[(clothOff+rng.Next(hero?Cloth.Length:4))%Cloth.Length],Canvas,0.30f); // p94 sun-faded: p93 laundry read saturated flags
+    Color clothC=Color.Lerp(Cloth[(clothOff+rng.Next(hero?Cloth.Length:4))%Cloth.Length],Canvas,0.45f); // p110 more sun-faded
     for(int fs=0;fs<3;fs++){
      float off=-w/3f+fs*(w/3f);
      var sp=lp+(armZ?new Vector3(off,-(fs%2)*0.08f,(fs%2)*0.05f)

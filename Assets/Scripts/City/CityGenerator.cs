@@ -70,6 +70,7 @@ namespace OjolEgypt.City {
  public static int Phase107Corniche,Phase107Market,Phase107Alley;
  public static int Phase108Road,Phase108Median;
  public static int Phase109Road,Phase109Median,Phase109Corniche;
+ public static int Phase110Road,Phase110Market,Phase110Corniche,Phase110Alley;
   static readonly Dictionary<Color,Material> Mats=new Dictionary<Color,Material>();
   static Material Mat(Color c){ if(!Mats.TryGetValue(c,out var m)){
     m=new Material(Shader.Find("Universal Render Pipeline/Lit")??Shader.Find("Standard")); m.color=c;
@@ -544,6 +545,7 @@ namespace OjolEgypt.City {
   Phase105Plaster=0;Phase105Ground=0;Phase105Alley=0;Phase106Market=0;
   Phase107Corniche=0;Phase107Market=0;Phase107Alley=0;
   Phase108Road=0;Phase108Median=0;Phase109Road=0;Phase109Median=0;Phase109Corniche=0;
+  Phase110Road=0;Phase110Market=0;Phase110Corniche=0;Phase110Alley=0;
    var rng=new System.Random(seed);
    float pitch=blockSize+roadWidth, totalX=blocksX*pitch, totalZ=blocksZ*pitch;
    roadsRoot=new GameObject("Roads").transform; roadsRoot.SetParent(transform,false);
@@ -895,14 +897,14 @@ namespace OjolEgypt.City {
         new Color(.445f+tone,.417f+tone,.365f+tone*0.8f),parent,false,
         GroundMat(false,(row*7+col*13)%4)); }
    // drain grates along the centre channel + worn stall-front strips
-   for(int gr=0;gr<10;gr++){ Phase101Market++; // p101 cast-iron tone near slabs: p100 grates read as black barcode mats in cart foreground
+   for(int gr=0;gr<10;gr++){ Phase101Market++; Phase110Market++; // p110 smaller/lighter: p109 grates still black mats in cart foreground
     Box("LaneGrate",new Vector3(0,0.153f,-27.9f+gr*6.2f),
-        new Vector3(0.48f,0.006f,0.78f),new Color(.335f,.315f,.285f),parent,false);
-    foreach(float gs in new[]{-0.14f,0f,0.14f})
+        new Vector3(0.42f,0.006f,0.62f),new Color(.375f,.35f,.31f),parent,false);
+    foreach(float gs in new[]{-0.12f,0f,0.12f})
      Box("LaneGrateSlot",new Vector3(gs,0.155f,-27.9f+gr*6.2f),
-         new Vector3(0.055f,0.004f,0.60f),new Color(.205f,.195f,.18f),parent,false);
+         new Vector3(0.05f,0.004f,0.46f),new Color(.26f,.245f,.225f),parent,false);
     Box("LaneGrateBar",new Vector3(0,0.156f,-27.9f+gr*6.2f),
-        new Vector3(0.44f,0.004f,0.055f),new Color(.36f,.34f,.31f),parent,false); }
+        new Vector3(0.38f,0.004f,0.05f),new Color(.36f,.34f,.31f),parent,false); }
    Phase100MarketFloor+=160; // p104 LaneWear skins removed: textured slabs carry the wear, flat skins read as grey mats
    // rows of stalls with coloured canopies/umbrellas + goods along a pedestrian lane
    for(int s=0;s<10;s++){ float z=-blockSize/2+4f+s*6.2f;
@@ -1561,13 +1563,13 @@ namespace OjolEgypt.City {
       Box("BedSoilEdge",new Vector3(gx-5.1f+seg82*5.1f,0.20f,ez3),new Vector3(3.5f,0.04f,0.13f),new Color(.32f,.24f,.17f),parent,false);
      foreach(float ex3 in new[]{-1.66f,1.66f})
       Box("BedSoilEdge",new Vector3(gx-5.1f+seg82*5.1f+ex3,0.20f,-13.85f),new Vector3(0.13f,0.04f,1.55f),new Color(.32f,.24f,.17f),parent,false);
-     Phase109Corniche++; // p109 bed: p108 mounds 1.15x0.20 flat discs =
-     // lily pads on a green board. Narrower, taller, offset pairs.
+     Phase109Corniche++; Phase110Corniche++; // p110 bed: p109 tall narrow mounds =
+     // broccoli domes in foreground. Wider, flatter, overlapping lawn swells.
      for(int md=0;md<3;md++){
-      Sph("GrassMound",new Vector3(gx-6.2f+seg82*5.1f+md*1.1f,0.26f,-13.85f+(md%2==0?-0.22f:0.22f)),
-          new Vector3(0.82f,0.34f,0.68f),md%2==0?FieldD:new Color(.29f,.34f,.20f),parent);
-      Sph("GrassMound",new Vector3(gx-5.85f+seg82*5.1f+md*1.1f,0.24f,-13.85f+(md%2==0?0.18f:-0.18f)),
-          new Vector3(0.55f,0.26f,0.48f),md%2==0?Field:FieldD,parent); } }
+      Sph("GrassMound",new Vector3(gx-6.2f+seg82*5.1f+md*1.1f,0.22f,-13.85f+(md%2==0?-0.20f:0.20f)),
+          new Vector3(1.02f,0.22f,0.80f),md%2==0?FieldD:new Color(.29f,.34f,.20f),parent);
+      Sph("GrassMound",new Vector3(gx-5.85f+seg82*5.1f+md*1.1f,0.21f,-13.85f+(md%2==0?0.16f:-0.16f)),
+          new Vector3(0.70f,0.17f,0.56f),md%2==0?Field:FieldD,parent); } }
     for(int seg82=0;seg82<3;seg82++) for(int ms=0;ms<4;ms++){
      var stripe=Box("GrassStripe",new Vector3(gx-6.35f+seg82*5.1f+ms*0.85f,0.215f,-13.85f+(ms%2==0?-0.18f:0.18f)),
         new Vector3(0.62f,0.015f,0.92f),ms%2==0?FieldD:new Color(.29f,.34f,.20f),parent,false); // p95b bed-tone patch, Field read as pale mats
@@ -1590,7 +1592,7 @@ namespace OjolEgypt.City {
      // X/+ marks from the chase camera. Same palette, merged chunk.
      Phase100Tufts++;
      float ts2=0.20f+((tf*37)%10)*0.012f;
-     Sph("GrassTuft",new Vector3(tfx,0.28f,tfz),new Vector3(ts2,0.14f,ts2*0.82f), // p109 taller tuft domes
+     Sph("GrassTuft",new Vector3(tfx,0.25f,tfz),new Vector3(ts2,0.09f,ts2*0.82f), // p110 low tufts, p109 domes dotted the bed
          tf%3==0?Field:tf%3==1?FieldD:new Color(.29f,.34f,.20f),parent);
      Sph("GrassTuft",new Vector3(tfx+0.09f,0.26f,tfz+0.05f),new Vector3(ts2*0.62f,0.06f,ts2*0.55f),
          tf%3==0?FieldD:Field,parent);
@@ -2397,7 +2399,7 @@ namespace OjolEgypt.City {
     // (the old alternate read as yellow slabs). Stripes stay elongated
     // along the road they cross, centred on each arm.
     foreach(int s in new[]{-1,1}){
-     Phase109Road++; // p109 zebra: p108 stripes 0.50 wide at 1.7 pitch in
+     Phase109Road++; Phase110Road++; // p110 zebra segments near-contiguous (p109 dashed chips in hud); p109 zebra: p108 stripes 0.50 wide at 1.7 pitch in
      // 0.58-0.66 chips read as a dashed grid, not a crossing. Now 0.88
      // wide stripes, 0.74-long segments over a 2.4m band, wear contrast
      // gentler (middle tyre-path segment only slightly dimmer).
@@ -2406,11 +2408,11 @@ namespace OjolEgypt.City {
        float off=-0.80f+seg*0.80f;
        Color zc=seg==1?new Color(.70f,.68f,.60f)
          :(i%2==0?white:new Color(.78f,.76f,.68f));
-       float slen=seg==1?0.68f:0.74f;
+       float slen=seg==1?0.72f:0.77f; // p110 gap .03-.08, was .06-.12 dashed
        Box("Zebra",new Vector3(cx-5.95f+i*1.7f,0.036f,cz+s*9.6f+off),
-           new Vector3(0.88f,0.008f,slen),zc,roadsRoot,false);
+           new Vector3(0.95f,0.008f,slen),zc,roadsRoot,false);
        Box("Zebra",new Vector3(cx+s*9.6f+off,0.036f,cz-5.95f+i*1.7f),
-           new Vector3(slen,0.008f,0.88f),zc,roadsRoot,false); }
+           new Vector3(slen,0.008f,0.95f),zc,roadsRoot,false); }
      }
      // p84 stop lines chipped into four segments (approach lane only)
      for(int seg=0;seg<4;seg++){ float off=-2.1f+seg*1.4f;
