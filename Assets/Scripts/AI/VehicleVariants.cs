@@ -1080,6 +1080,22 @@ namespace OjolEgypt.AI {
                     wc.z+Mathf.Cos(a)*wr*0.34f),
         new Vector3(0.035f,0.045f,0.045f)); } }
     b35.Flush(root,"P35Trim"); }
+   if(!root.Find("P37Trim")){
+    // p37: window frame top rail, sill shadow, headlamp brow, plate
+    // recess, exhaust tip, mirror stalk caps -- close-up grounding
+    var b37=new DetailBatch();
+    float sillY=ground+(kind==VehicleKind.TukTuk?0.42f:big27?0.52f:0.40f);
+    foreach(float sx in new[]{ -1f,1f }){
+     b37.Add(trim27,PrimitiveType.Cube,new Vector3(sx*(bodyHalf+0.006f),sillY,0f),
+       new Vector3(0.016f,0.10f,halfL*1.30f)); // sill shadow band
+     if(kind!=VehicleKind.TukTuk)
+      b37.Add(chrome,PrimitiveType.Cube,new Vector3(sx*bodyHalf*0.62f,ground+(big27?1.22f:0.86f),max.z+0.008f),
+        new Vector3(bodyHalf*0.55f,0.035f,0.02f)); } // headlamp brow
+    b37.Add(trim27,PrimitiveType.Cube,new Vector3(0f,ground+0.52f,min.z-0.006f),
+      new Vector3(0.62f,0.20f,0.018f)); // rear plate recess
+    b37.Add(chrome,PrimitiveType.Cylinder,new Vector3(bodyHalf*0.55f,ground+0.20f,min.z-0.06f),
+      new Vector3(0.09f,0.14f,0.09f),new Vector3(90f,0f,0f)); // exhaust tip
+    b37.Flush(root,"P37Trim"); }
    }
   }
   // ---- primitive fallback (phase 20) --------------------------------------

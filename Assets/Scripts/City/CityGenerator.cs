@@ -174,9 +174,9 @@ namespace OjolEgypt.City {
       tr=1.05f+bv*0.05f; tg=0.96f; tb=0.88f-bv*0.04f;
       hh=mortar?-0.8f:0.25f+bv*0.5f+fine*0.3f; break;
      case 3: // concrete / pavement tiles / painted curb
-      float tile=(((int)(u/64f)+(int)(w/64f))%2==0)?0.05f:-0.05f;
+      float tile=(((int)(u/64f)+(int)(w/64f))%2==0)?0.012f:-0.012f; // p37 checker was giant tiles
       bool joint=u%64f<2f||w%64f<2f;
-      n=0.97f+tile+blotch*0.11f+fine*0.08f+micro*0.05f+grain-(joint?0.28f:0f);
+      n=0.97f+tile+blotch*0.11f+fine*0.08f+micro*0.05f+grain-(joint?0.10f:0f); // p37 soft joints
       if(rng.NextDouble()<0.05) n-=0.13f;           // pitted aggregate
       tr=1.025f; tb=0.945f;                         // warm sandy concrete
       hh=joint?-0.7f:tile*2f+fine*0.35f+micro*0.4f; break;
@@ -874,9 +874,12 @@ namespace OjolEgypt.City {
     for(int cl=0;cl<4;cl++){
      float t=(cl+0.5f)/4f;
      var lp=Vector3.Lerp(la,lb,t)+Vector3.down*(Mathf.Sin(t*Mathf.PI)*0.45f+0.62f);
-     var cloth=Box("LaneLaundry",lp,new Vector3(1.15f,1.2f,0.07f),
-         Cloth[(cl+(lz>0?3:0))%Cloth.Length],parent,false);
-     cloth.transform.localRotation=Quaternion.Euler(0f,0f,(cl%2==0?4f:-4f));
+     // p37 cloth in 3 hanging strips with varied lengths/folds, not slabs
+     for(int fs=0;fs<3;fs++){
+      var cloth=Box("LaneLaundry",lp+new Vector3(-0.38f+fs*0.38f,-fs*0.07f,(fs%2)*0.05f),
+          new Vector3(0.36f,1.15f-fs*0.14f,0.05f),
+          Cloth[(cl+(lz>0?3:0))%Cloth.Length],parent,false);
+      cloth.transform.localRotation=Quaternion.Euler((fs-1)*5f,0f,(cl%2==0?4f:-4f)+(fs-1)*3f); }
     }
    }
    // ahwa corner at the north end of the lane: tables, stools, big umbrella
@@ -1174,11 +1177,13 @@ namespace OjolEgypt.City {
    // walk strip, grass/flower beds along the road edge, shade pergolas,
    // bins and bollards -- the phase-33 shot was an empty beige slab.
    // p36 finer 3.25x4m tiles (6.5x8m slabs still read as giant planks)
-   for(int tx=0;tx<24;tx++) for(int tz=0;tz<4;tz++)
-    Box("Promenade",new Vector3(-37.4f+tx*3.25f,0.09f,-14f+tz*4f),
-        new Vector3(3.25f,0.18f,4f),(tx+tz)%2==0?HPave:Paving,parent,false);
-   for(int tx=0;tx<24;tx++) Box("WalkStrip",new Vector3(-37.4f+tx*3.25f,0.20f,-8f),
-       new Vector3(3.25f,0.04f,3.2f),HPaveD,parent,false); // segmented: no stretched texture
+   // p37 finer 1.63x2m tiles in close warm tones: 3.25x4 checker read
+   // as giant bathroom tiles filling the p36 corniche foreground
+   for(int tx=0;tx<48;tx++) for(int tz=0;tz<8;tz++)
+    Box("Promenade",new Vector3(-38.2f+tx*1.625f,0.09f,-15f+tz*2f),
+        new Vector3(1.625f,0.18f,2f),(tx+tz)%2==0?new Color(.60f,.545f,.455f):new Color(.585f,.53f,.445f),parent,false);
+   for(int tx=0;tx<48;tx++) Box("WalkStrip",new Vector3(-38.2f+tx*1.625f,0.20f,-8f),
+       new Vector3(1.625f,0.04f,3.2f),new Color(.52f,.47f,.40f),parent,false);
    // patterned border band along the railing: alternating teal diamonds
    Box("BorderStrip",new Vector3(0,0.205f,-1.6f),new Vector3(78f,0.025f,1.5f),StoneD,parent,false);
    for(int d=0;d<78;d++){ var dia=Box("BorderDiamond",new Vector3(-38.5f+d*1f,0.225f,-1.6f),
@@ -1522,7 +1527,7 @@ namespace OjolEgypt.City {
   static Material RoadMat(bool vertical){
    var m=vertical?roadMatV:roadMatH;
    if(!m){ m=new Material(Shader.Find("Universal Render Pipeline/Lit")??Shader.Find("Standard"));
-    var asphalt=new Color(.245f,.23f,.21f); // p30 warmer/lighter warm sunlit asphalt, not near-black slab
+    var asphalt=new Color(.30f,.28f,.25f); // p37 lighter warm asphalt: p36 golden shot read near-black with grid bands
     m.color=asphalt; // set both names: grazing-angle shots washed pale in testing
     if(m.HasProperty("_BaseColor")) m.SetColor("_BaseColor",asphalt);
     if(m.HasProperty("_Color")) m.SetColor("_Color",asphalt);
@@ -1546,7 +1551,7 @@ namespace OjolEgypt.City {
      Box("WheelTrack",pos+(vertical?new Vector3(sd*3.2f+tw,0.0225f,0f)
                                     :new Vector3(0f,0.0225f,sd*3.2f+tw)),
          vertical?new Vector3(0.34f,0.005f,size.z):new Vector3(size.x,0.005f,0.34f),
-         new Color(.232f,.219f,.201f),roadsRoot,false); // p30 subtle polish, no black grid
+         new Color(.315f,.295f,.262f),roadsRoot,false); // p37 polish ~asphalt, no grid lines
     Box("KerbDust",pos+(vertical?new Vector3(sd*6.72f,0.022f,0f)
                                  :new Vector3(0f,0.022f,sd*6.72f)),
         vertical?new Vector3(0.36f,0.004f,size.z):new Vector3(size.x,0.004f,0.36f),
@@ -1576,10 +1581,10 @@ namespace OjolEgypt.City {
      // under the asphalt top, patch only 2mm proud and z-fighting).
      Box("RoadPatchSeam",q+Vector3.up*0.024f,
          vertical?new Vector3(pw2+0.10f,0.006f,pl2+0.10f):new Vector3(pl2+0.10f,0.006f,pw2+0.10f),
-         new Color(.195f,.188f,.176f),roadsRoot,false);
+         new Color(.24f,.23f,.21f),roadsRoot,false); // p37 seam softened
      Box("RoadPatch",q+Vector3.up*0.026f,
          vertical?new Vector3(pw2,0.008f,pl2):new Vector3(pl2,0.008f,pw2),
-         h2<0.5f?new Color(.228f,.218f,.205f):new Color(.205f,.197f,.188f),roadsRoot,false);
+         h2<0.5f?new Color(.282f,.268f,.242f):new Color(.262f,.25f,.228f),roadsRoot,false); // p37 patches close to asphalt
     } else if(h1<0.62f){ // tar snake: two thin angled segments, not a plank
      for(int cs=0;cs<2;cs++){
       var cq=q+(vertical?new Vector3((cs-0.5f)*0.5f,0f,(cs-0.5f)*1.9f)
@@ -1620,13 +1625,13 @@ namespace OjolEgypt.City {
      Box("Walk",new Vector3(pos.x+hw,0.06f,along),new Vector3(3f,0.12f,blockSize),HPave,roadsRoot,false);
      foreach(float sd in new[]{-1f,1f})
       Box("Shoulder",new Vector3(pos.x+sd*5.85f,pos.y+0.0215f,along),
-          new Vector3(2.3f,0.003f,blockSize),new Color(.240f,.226f,.208f),roadsRoot,false); // p33 shoulder ~asphalt
+          new Vector3(2.3f,0.003f,blockSize),new Color(.315f,.295f,.262f),roadsRoot,false); // p37 shoulder matches textured asphalt mean
     } else {
      Box("Walk",new Vector3(along,0.06f,pos.z-hw),new Vector3(blockSize,0.12f,3f),HPave,roadsRoot,false);
      Box("Walk",new Vector3(along,0.06f,pos.z+hw),new Vector3(blockSize,0.12f,3f),HPave,roadsRoot,false);
      foreach(float sd in new[]{-1f,1f})
       Box("Shoulder",new Vector3(along,pos.y+0.0215f,pos.z+sd*5.85f),
-          new Vector3(blockSize,0.003f,2.3f),new Color(.240f,.226f,.208f),roadsRoot,false); // p33 shoulder ~asphalt
+          new Vector3(blockSize,0.003f,2.3f),new Color(.315f,.295f,.262f),roadsRoot,false); // p37 shoulder matches textured asphalt mean
     } }
   }
   // Zebra crossings + stop lines on all four arms of every intersection.
