@@ -96,7 +96,7 @@ namespace OjolEgypt.Core {
       v.transform.position=i<seedTraffic.Length?seedTraffic[i].pos
         :i%2==0?new Vector3(lane+3.2f,0.7f,along):new Vector3(along,0.7f,lane-3.2f);
       var kind=i<seedKinds.Length?seedKinds[i]
-        :i%17==8?VehicleKind.Trailer:i%13==6?VehicleKind.Police:i%9==3?VehicleKind.Truck
+        :i==20||i%17==8?VehicleKind.Trailer:i%13==6?VehicleKind.Police:i%9==3?VehicleKind.Truck
         :i%5==0?VehicleKind.Microbus:i%7==0?VehicleKind.TukTuk:i%11==5?VehicleKind.Van
         :i%4==1?VehicleKind.Taxi:i%6==2?VehicleKind.Pickup:VehicleKind.Car;
       var tm=LoadModel(VehicleVariants.ModelName(kind),

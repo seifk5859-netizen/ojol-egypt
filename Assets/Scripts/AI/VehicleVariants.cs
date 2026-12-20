@@ -1,4 +1,4 @@
-using System.Collections.Generic; using UnityEngine; using OjolEgypt.Jobs;
+using System.Collections.Generic; using UnityEngine; using OjolEgypt.Jobs; using OjolEgypt.UI;
 namespace OjolEgypt.AI {
  // Traffic vehicles: hero Blender models for every kind (ArtSource/
  // build_traffic_vehicles.py) with per-instance paint tinting; the primitive
@@ -1805,6 +1805,84 @@ namespace OjolEgypt.AI {
        new Vector3(wc.x+side66*0.10f,wc.y+wr*0.55f,wc.z),
        new Vector3(wr*2.05f,0.035f,wr*0.55f),new Vector3(0f,0f,90f)); }
     b66.Flush(root,"P66Trim"); }
+   if(!root.Find("P67Trim")&&kind==VehicleKind.Trailer){
+    // p67 trailer side art: p66 flank was a bare beige curtain slab.
+    // Egyptian lorry mural on both curtain sides: cream panel, sun,
+    // pyramids, palm, Nile waves and Arabic fleet lettering, all
+    // proud of the curtain ribs so it reads at chase distance.
+    var b67=new DetailBatch();
+    var cream67=DetailMat(new Color(.94f,.88f,.72f),0.28f);
+    var teal67=DetailMat(new Color(.05f,.48f,.52f),0.35f);
+    var red67=DetailMat(new Color(.78f,.18f,.14f),0.35f);
+    var gold67=DetailMat(new Color(.96f,.68f,.16f),0.35f);
+    var sand67=DetailMat(new Color(.82f,.62f,.34f),0.25f);
+    var palm67=DetailMat(new Color(.16f,.48f,.24f),0.25f);
+    var trunk67=DetailMat(new Color(.42f,.30f,.18f),0.25f);
+    float cz=-halfL*0.28f, cy=ground+1.88f, plen=halfL*1.08f;
+    foreach(float sx in new[]{-1f,1f}){
+     float x=sx*(bodyHalf+0.105f), ax=sx*(bodyHalf+0.128f); // p67 proud of container wall (first shot buried)
+     b67.Add(cream67,PrimitiveType.Cube,new Vector3(x,cy,cz),
+       new Vector3(0.025f,1.30f,plen)); // mural panel
+     foreach(float ey in new[]{-0.68f,0.68f}) // teal top/bottom rails
+      b67.Add(teal67,PrimitiveType.Cube,new Vector3(ax,cy+ey,cz),
+        new Vector3(0.02f,0.07f,plen));
+     foreach(float ez in new[]{-plen/2f,plen/2f}) // red end posts
+      b67.Add(red67,PrimitiveType.Cube,new Vector3(ax,cy,cz+ez),
+        new Vector3(0.02f,1.36f,0.07f));
+     // sun disc over the pyramids (rear end of the mural)
+     b67.Add(gold67,PrimitiveType.Cylinder,
+       new Vector3(ax,cy+0.34f,cz-plen*0.36f),
+       new Vector3(0.58f,0.025f,0.58f),new Vector3(0f,0f,90f));
+     b67.Add(red67,PrimitiveType.Cylinder,
+       new Vector3(ax+sx*0.006f,cy+0.34f,cz-plen*0.36f),
+       new Vector3(0.40f,0.025f,0.40f),new Vector3(0f,0f,90f));
+     // pyramids: diamonds whose lower halves hide behind the wave band
+     b67.Add(sand67,PrimitiveType.Cube,
+       new Vector3(ax,cy-0.28f,cz-plen*0.40f),
+       new Vector3(0.025f,0.78f,0.78f),new Vector3(45f,0f,0f));
+     b67.Add(sand67,PrimitiveType.Cube,
+       new Vector3(ax,cy-0.36f,cz-plen*0.27f),
+       new Vector3(0.025f,0.56f,0.56f),new Vector3(45f,0f,0f));
+     // palm at the front end: leaning trunk + five fronds + dates
+     float pz=cz+plen*0.38f;
+     b67.Add(trunk67,PrimitiveType.Cube,
+       new Vector3(ax,cy-0.08f,pz),new Vector3(0.025f,1.05f,0.09f),
+       new Vector3(10f,0f,0f));
+     foreach(float fa in new[]{-58f,-30f,0f,30f,58f})
+      b67.Add(palm67,PrimitiveType.Cube,
+        new Vector3(ax,cy+0.48f,pz+0.10f),
+        new Vector3(0.02f,0.07f,0.72f),new Vector3(fa,0f,0f));
+     b67.Add(gold67,PrimitiveType.Sphere,
+       new Vector3(ax,cy+0.34f,pz+0.10f),new Vector3(0.03f,0.16f,0.16f));
+     // Nile wave band along the mural foot
+     b67.Add(teal67,PrimitiveType.Cube,new Vector3(ax,cy-0.56f,cz),
+       new Vector3(0.02f,0.16f,plen*0.96f));
+     for(int i=0;i<12;i++)
+      b67.Add(cream67,PrimitiveType.Cube,
+        new Vector3(ax+sx*0.006f,cy-0.56f,cz-plen*0.44f+i*plen*0.08f),
+        new Vector3(0.02f,0.045f,0.30f),
+        new Vector3(i%2==0?18f:-18f,0f,0f)); }
+    b67.Flush(root,"P67Trim");
+    // fleet lettering (TextMesh survives the body merge; orientation
+    // follows the city sign convention: local +Z into the panel)
+    var font67=Resources.Load<Font>("Fonts/OjolArabicUI-Bold")
+      ??Resources.Load<Font>("Fonts/NotoSansArabic-Bold");
+    if(font67) foreach(float sx in new[]{-1f,1f}){
+     var go=new GameObject("P67TrailerArt");
+     go.transform.SetParent(root,false);
+     go.transform.localPosition=new Vector3(sx*(bodyHalf+0.155f),cy+0.18f,cz+plen*0.02f);
+     go.transform.localRotation=Quaternion.Euler(0f,sx>0f?-90f:90f,0f);
+     var tm=go.AddComponent<TextMesh>(); tm.font=font67;
+     tm.text=ArabicShaper.Shape("نقل الحارة");
+     tm.richText=false; tm.fontSize=64; tm.characterSize=0.48f*8.2f/64f; // fits panel, far side does not stick out
+     tm.anchor=TextAnchor.MiddleCenter; tm.alignment=TextAlignment.Center;
+     tm.color=new Color(.08f,.22f,.42f);
+     var rr=go.GetComponent<Renderer>();
+     var tm67=new Material(font67.material); // depth-tested: far-side text must not show through
+     if(tm67.HasProperty("_ZTest")) tm67.SetInt("_ZTest",
+       (int)UnityEngine.Rendering.CompareFunction.LessEqual);
+     rr.sharedMaterial=tm67;
+     rr.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off; } }
    }
   }
   // ---- primitive fallback (phase 20) --------------------------------------
