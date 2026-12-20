@@ -261,6 +261,28 @@ namespace OjolEgypt.City {
   // +axis, `out` is the side it faces. Rounded body/seat (scaled spheres)
   // over the box core so it reads moulded, not boxy, at arm's length.
 
+  // p78 dumpster finish: the KayKit atlas carries the toy red/green, so
+  // desaturating material colour alone (p74-p76) left a solid red/green
+  // slab in every shot. A dark grey-green multiply tint over the atlas
+  // keeps its lid/rib shading but kills the saturation (red -> dark
+  // rusty brown-green, green -> deep municipal green); untextured slots
+  // desaturate as before. CityProp adds lid/ribs/plate/casters on top.
+  static void DumpsterRecolor(GameObject go,bool crate=false){
+   var seen=new System.Collections.Generic.Dictionary<int,Material>();
+   foreach(var r in go.GetComponentsInChildren<Renderer>(true)){
+    var ms=r.sharedMaterials; bool ch=false;
+    for(int i=0;i<ms.Length;i++){ if(!ms[i])continue;
+     int id=ms[i].GetInstanceID();
+     if(!seen.TryGetValue(id,out var cl)){ cl=new Material(ms[i]);
+      // p78b: untextured slots kept their FBX diffuse (blue dumpster /
+      // red-green crate slabs unchanged in p78 shots) -- force palette
+      if(cl.mainTexture) cl.color=crate?new Color(.40f,.38f,.35f):new Color(.28f,.36f,.32f); // p78b stronger, atlas saturation survived first tint
+      else cl.color=crate?new Color(.50f,.38f,.26f):HDump;
+      if(cl.HasProperty("_Smoothness"))cl.SetFloat("_Smoothness",0.32f);
+      if(cl.HasProperty("_Glossiness"))cl.SetFloat("_Glossiness",0.32f);
+      seen[id]=cl; }
+     ms[i]=cl; ch=true; }
+    if(ch)r.sharedMaterials=ms; } }
   // Phase 70: ready-made licensed parked vehicle model (Mint/Quaternius CC0).
   // Holder yaw faces fwd; FBX child uses vehicle convention Euler(-90,0,0) x100.
   void ParkedModel(Transform parent,string model,Vector3 centre,Vector3 fwd){
@@ -270,18 +292,7 @@ namespace OjolEgypt.City {
    holder.transform.localPosition=centre;
    holder.transform.localRotation=Quaternion.LookRotation(fwd,Vector3.up);
    var go=Object.Instantiate(prefab,holder.transform); go.name=model;
-   if(model.Contains("Dumpster")){ // p74: KayKit green was toy-bright in shots
-    var seen=new System.Collections.Generic.Dictionary<int,Material>();
-    foreach(var r in go.GetComponentsInChildren<Renderer>(true)){
-     var ms=r.sharedMaterials; bool ch=false;
-     for(int i=0;i<ms.Length;i++){ if(!ms[i])continue;
-      int id=ms[i].GetInstanceID();
-      if(!seen.TryGetValue(id,out var cl)){ cl=new Material(ms[i]);
-       float lum=cl.color.grayscale;
-       cl.color=Color.Lerp(cl.color,new Color(lum,lum,lum),0.85f)*0.55f; // p76 third pass, still toy-green in p75 hud
-       seen[id]=cl; }
-      ms[i]=cl; ch=true; }
-     if(ch)r.sharedMaterials=ms; } }
+   if(model.Contains("Dumpster")) DumpsterRecolor(go); // p78
    go.transform.localPosition=Vector3.zero;
    go.transform.localRotation=Quaternion.Euler(-90f,0,0);
    go.transform.localScale=Vector3.one*100f;
@@ -600,18 +611,7 @@ namespace OjolEgypt.City {
    float yaw=faceX?(nx>0?-90f:90f):(nz>0?180f:0f); // p72 front was inward
    holder.transform.localRotation=Quaternion.Euler(0f,yaw,0f);
    var go=Object.Instantiate(prefab,holder.transform); go.name=model;
-   if(model.Contains("Dumpster")){ // p74: KayKit green was toy-bright in shots
-    var seen=new System.Collections.Generic.Dictionary<int,Material>();
-    foreach(var r in go.GetComponentsInChildren<Renderer>(true)){
-     var ms=r.sharedMaterials; bool ch=false;
-     for(int i=0;i<ms.Length;i++){ if(!ms[i])continue;
-      int id=ms[i].GetInstanceID();
-      if(!seen.TryGetValue(id,out var cl)){ cl=new Material(ms[i]);
-       float lum=cl.color.grayscale;
-       cl.color=Color.Lerp(cl.color,new Color(lum,lum,lum),0.85f)*0.55f; // p76 third pass, still toy-green in p75 hud
-       seen[id]=cl; }
-      ms[i]=cl; ch=true; }
-     if(ch)r.sharedMaterials=ms; } }
+   if(model.Contains("Dumpster")) DumpsterRecolor(go); // p78
    go.transform.localPosition=Vector3.zero;
    go.transform.localRotation=Quaternion.Euler(-90f,0,0);
    go.transform.localScale=Vector3.one*100f;
@@ -764,18 +764,8 @@ namespace OjolEgypt.City {
    holder.transform.localPosition=pos;
    holder.transform.localRotation=Quaternion.Euler(0f,yaw,0f);
    var go=Object.Instantiate(prefab,holder.transform); go.name=model;
-   if(model.Contains("Dumpster")){ // p74: KayKit green was toy-bright in shots
-    var seen=new System.Collections.Generic.Dictionary<int,Material>();
-    foreach(var r in go.GetComponentsInChildren<Renderer>(true)){
-     var ms=r.sharedMaterials; bool ch=false;
-     for(int i=0;i<ms.Length;i++){ if(!ms[i])continue;
-      int id=ms[i].GetInstanceID();
-      if(!seen.TryGetValue(id,out var cl)){ cl=new Material(ms[i]);
-       float lum=cl.color.grayscale;
-       cl.color=Color.Lerp(cl.color,new Color(lum,lum,lum),0.85f)*0.55f; // p76 third pass, still toy-green in p75 hud
-       seen[id]=cl; }
-      ms[i]=cl; ch=true; }
-     if(ch)r.sharedMaterials=ms; } }
+   if(model.Contains("Dumpster")) DumpsterRecolor(go); // p78
+   if(model.Contains("BoxA")||model.Contains("BoxB")) DumpsterRecolor(go,true); // p78 red/green crate slabs
    go.transform.localPosition=Vector3.zero;
    go.transform.localRotation=Quaternion.Euler(-90f,0,0);
    go.transform.localScale=Vector3.one*100f;
@@ -784,13 +774,39 @@ namespace OjolEgypt.City {
    foreach(var r in go.GetComponentsInChildren<Renderer>(true)){
      if(!any){b=r.bounds;any=true;} else b.Encapsulate(r.bounds); }
    if(any&&b.size.y>0.01f){
-     holder.transform.localScale=Vector3.one*(targetH/b.size.y);
-     Bounds b2=new Bounds(); bool any2=false;
-     foreach(var r in go.GetComponentsInChildren<Renderer>(true)){
-       if(!any2){b2=r.bounds;any2=true;} else b2.Encapsulate(r.bounds); }
-     if(any2){ Vector3 want=parent.TransformPoint(pos);
-       Vector3 delta=new Vector3(want.x-b2.center.x,-b2.min.y,want.z-b2.center.z);
-       holder.transform.localPosition+=parent.InverseTransformVector(delta); } }
+     float k=targetH/b.size.y; holder.transform.localScale=Vector3.one*k;
+     // p78 analytic scaled bounds: re-measuring renderer.bounds right
+     // after rescaling the holder proved unreliable (detail landed off
+     // the prop); final centre is pos by construction below.
+     Bounds b2=new Bounds(pos,b.size*k); bool any2=true;
+     { Vector3 want=parent.TransformPoint(pos);
+       Vector3 delta=new Vector3((want.x-b.center.x)*k,-b.min.y*k,(want.z-b.center.z)*k);
+       holder.transform.localPosition+=parent.InverseTransformVector(delta); }
+     bool isCrate=model.Contains("BoxA")||model.Contains("BoxB");
+     if(model.Contains("Dumpster")||isCrate){ // p78 lid/ribs/plate/casters, symmetric
+      // so yaw/front never matters; palette colours merge, no new draws
+      Vector3 c2=pos; // p78b holder was re-centred onto pos after b2 was measured; detail must sit on pos, not the pre-shift centre
+      float lx=b2.size.x, lz=b2.size.z, hh2=b2.size.y;
+      bool longX=lx>=lz; float L=Mathf.Max(lx,lz), W=Mathf.Min(lx,lz);
+      Vector3 LS(float along,float across,float hgt)=>longX
+        ?new Vector3(along,hgt,across):new Vector3(across,hgt,along);
+      Vector3 LP(float along,float across,float y)=>c2+(longX
+        ?new Vector3(along,y,across):new Vector3(across,y,along));
+      Box("DumpsterLid",LP(0f,0f,hh2-0.05f),LS(L*0.96f,W*0.94f,0.10f),isCrate?new Color(.42f,.31f,.20f):new Color(.16f,.28f,.21f),parent,false);
+      Box("DumpsterLidSeam",LP(0f,0f,hh2+0.005f),LS(L*0.96f,0.07f,0.03f),new Color(.14f,.14f,.15f),parent,false);
+      foreach(float sd in new[]{-1f,1f}){
+       for(int rb=0;rb<4;rb++) Box("DumpsterRib",
+         LP(-L*0.36f+rb*L*0.24f,sd*(W/2f+0.015f),hh2*0.52f),
+         LS(0.09f,0.05f,hh2*0.72f),isCrate?new Color(.42f,.31f,.20f):new Color(.16f,.28f,.21f),parent,false);
+       Box("DumpsterRail",LP(0f,sd*(W/2f+0.02f),hh2*0.86f),
+         LS(L*0.94f,0.06f,0.09f),isCrate?new Color(.58f,.45f,.31f):new Color(.21f,.37f,.28f),parent,false);
+       Box("DumpsterPlate",LP(L*0.18f,sd*(W/2f+0.03f),hh2*0.62f),
+         LS(0.52f,0.03f,0.34f),new Color(.90f,.88f,.82f),parent,false);
+       Box("DumpsterPlateBar",LP(L*0.18f,sd*(W/2f+0.05f),hh2*0.62f),
+         LS(0.40f,0.02f,0.08f),new Color(.16f,.28f,.21f),parent,false); }
+      foreach(float ax in new[]{-0.38f,0.38f}) foreach(float sd in new[]{-1f,1f})
+       Box("DumpsterCaster",LP(ax*L,sd*(W/2f-0.10f),0.09f),
+         LS(0.20f,0.16f,0.18f),new Color(.14f,.14f,.15f),parent,false); } }
   }
   void HeroBuilding(Transform parent,System.Random rng,HeroSpec s){
    float h=s.floors*s.floorH;
@@ -1027,7 +1043,9 @@ namespace OjolEgypt.City {
     for(int b=0;b<bays;b++){
      float u=-len/2f+(b+0.5f)*bayW;
      AlleyWindow(parent,rng,s,c,n,u,y0+1.72f,hero?1.6f:1.8f,1.9f);
-     if(rng.NextDouble()<acP){ // AC unit (+ grille on hero)
+     bool acRoll=rng.NextDouble()<acP; // roll always: rng stream must not shift the whole city
+     if(f==1&&acRoll&&!hero) rng.NextDouble(); // drip roll the skipped unit would have consumed
+     if(f>1&&acRoll){ // AC unit (+ grille on hero); p78 none at sign/blade height
       float au=u+(hero?bayW*0.30f:2.15f);
       FBox(parent,c,n,au,y0+0.78f,0.4f,1.15f,0.82f,0.58f,HWhite);
       if(hero||y0<9f) FBox(parent,c,n,au,y0+0.78f,0.71f,0.95f,0.62f,0.05f,HMetalL);
@@ -1196,6 +1214,15 @@ namespace OjolEgypt.City {
      double acP=s.detail>=1f?0.55:s.district==3?0.45:s.district==2?0.32:0.25;
      if(rng.NextDouble()<acP){ // AC unit + drip pipe under a random bay
       float au=u+(float)(rng.NextDouble()-0.5)*2.4f;
+      // p78: first-floor ACs sat at sign height (y0+0.72, front v=0.72)
+      // directly over the shop sign text (centre 4.35, front v=0.78) and
+      // occluded it in p77-closeup. Push them past the sign span
+      // (su/sw as in HeroShop) or drop the unit if no room remains.
+      // p78b: shifting to the sign edge still overlapped in projection
+      // (corner faces) -- no first-floor AC on a sign face at all; the
+      // floors above keep the full AC density.
+      if(f==1) au=999f;
+      if(au<900f){
       FBox(parent,c,n,au,y0+0.72f,0.42f,1.15f,0.82f,0.6f,HWhite);
       FBox(parent,c,n,au,y0+0.72f,0.74f,0.95f,0.62f,0.05f,HMetalL);
       if(y0<9f){ // 19A fan disc, street-visible floors
@@ -1207,6 +1234,7 @@ namespace OjolEgypt.City {
        FBox(parent,c,n,au+0.4f,y0-0.4f,0.05f,0.22f,1.4f,0.04f,HStreak);
        HCyl("DripPuddle",c+new Vector3(n.z,0f,-n.x)*(au+0.4f)+n*0.85f+Vector3.up*0.286f,
             0.95f,0.004f,new Color(.10f,.10f,.11f),parent);
+      }
       }
      }
     }
@@ -1824,10 +1852,22 @@ namespace OjolEgypt.City {
      int hedges=district==3?2:3;
      for(int i=0;i<hedges;i++){
       float t=seg[0]+len*(i+0.5f)/hedges+(float)(rng.NextDouble()-0.5)*0.8f;
-      // p76 trimmed hedge: clipped box + lighter top slab, sphere read as green blob row in p75
-      Box("MedianHedge",MP(t,0.58f),MS(0.95f,2.2f,0.62f),
-          new Color(.10f,.26f,.11f),parent,false); // p76 deep clipped green, leaf mats rendered neon
-      Box("MedianHedgeTop",MP(t,0.92f),MS(0.82f,2.05f,0.10f),new Color(.14f,.32f,.13f),parent,false);
+      // p78 segmented clipped hedge in registered leaf palette (HLeafD/
+      // HLeaf/HLeafL carry the foliage texture + bump and merge into the
+      // chunk's existing leaf groups): p77 single box in an unregistered
+      // flat colour vertex-baked to a solid neon-green slab. Three
+      // jittered segments with shadow gaps, a dark skirt at the soil
+      // line and flattened leaf clumps breaking the straight top edge.
+      Box("MedianHedgeSkirt",MP(t,0.36f),MS(1.02f,2.3f,0.14f),HLeafD,parent,false);
+      for(int hs=0;hs<3;hs++){
+       float ht=t-0.74f+hs*0.74f, hh=0.56f+((hs*7+i*3)%3)*0.07f;
+       Box("MedianHedge",MP(ht,0.34f+hh/2f),MS(0.92f-((hs+i)%2)*0.08f,0.68f,hh),
+           hs%2==0?HLeaf:HLeafD,parent,false);
+       Box("MedianHedgeTop",MP(ht,0.37f+hh),MS(0.80f,0.62f,0.09f),
+           hs%2==0?HLeafL:HLeaf,parent,false);
+       HSph("MedianHedgeClump",MP(ht+0.18f,0.42f+hh),
+           east?new Vector3(0.62f,0.30f,0.55f):new Vector3(0.55f,0.30f,0.62f),
+           hs%2==0?HLeafL:HLeaf,parent); }
       // p29 bougainvillea dots so hedges stop reading as green blobs
       for(int fl=0;fl<4;fl++){ float ft=t-0.8f+fl*0.55f;
        HSph("MedianFlower",MP(ft,0.74f),new Vector3(0.17f,0.13f,0.17f),

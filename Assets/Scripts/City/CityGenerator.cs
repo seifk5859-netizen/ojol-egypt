@@ -64,7 +64,7 @@ namespace OjolEgypt.City {
     bool glass=c==new Color(.12f,.16f,.22f)||c==new Color(.16f,.22f,.28f)||
                c==new Color(.20f,.30f,.34f)||c==new Color(.13f,.20f,.27f)||c==new Color(.25f,.38f,.45f);
     bool lit=c==new Color(.98f,.78f,.42f)||c==ShopGlowC||c==new Color(1f,.8f,.15f);
-    bool water=c==WaterC||c==WaterL||c==new Color(.03f,.21f,.28f)||c==new Color(.045f,.27f,.35f)||c==new Color(.065f,.33f,.40f); // p75 depth bands share ripple/gloss
+    bool water=c==WaterC||c==WaterL||c==new Color(.01f,.10f,.13f)||c==new Color(.018f,.135f,.155f)||c==new Color(.03f,.17f,.18f); // p78 deeper grey-green bands, p77 read flat cyan
     // Phase 32: built-in RP reads _Glossiness (not _Smoothness) -- set both
     // everywhere or the finish silently stays at the shader default.
     if(m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness",glass?0.92f:water?0.22f:0.16f); // p36 water: sky reflection washed the Nile pale
@@ -79,7 +79,7 @@ namespace OjolEgypt.City {
      SetTex(m,11,1f,1f,Mathf.Abs(c.r*7f+c.g*13f+c.b*29f)%1f);
      m.EnableKeyword("_EMISSION"); // faint interior glow: glass never
      m.SetColor("_EmissionColor",c*0.07f); } // reads pitch-black at night
-    else if(water){ SetTex(m,13,24f,24f); // ripple normal, see SurfaceTex
+    else if(water){ SetTex(m,13,42f,42f); // p78 finer ripple repeat, 24 stretched over 78m read flat
      // grazing-angle sky fresnel washed the Nile near-white in p36 shots
      if(m.HasProperty("_EnvMapIntensity")) m.SetFloat("_EnvMapIntensity",0.25f);
      if(m.HasProperty("_EnvironmentReflectionIntensity")) m.SetFloat("_EnvironmentReflectionIntensity",0.25f); }
@@ -127,7 +127,7 @@ namespace OjolEgypt.City {
   // the night read.
   static readonly Dictionary<int,Texture2D> NormCache=new Dictionary<int,Texture2D>();
   static readonly float[] KindSmooth={0.12f,0.12f,0.10f,0.20f,0.12f,0.06f,0.28f, // p60 asphalt sheen down again (grazing tile grid)
-    0.08f,0.16f,0.05f,0.55f,0.92f,0.40f,0.35f}; // p36 water gloss 0.90 fresnel-washed Nile pale
+    0.08f,0.16f,0.05f,0.55f,0.92f,0.40f,0.46f}; // p78 water gloss up for sparkle (env intensity capped in Mat)
   static readonly float[] KindBump={0.65f,0.45f,1.0f,0.7f,0.12f,0.9f,0.8f, // p75 brick-through bump halved, alley bricks embossed giant // p60 asphalt bump halved: bump edge = tile seam line
     0.35f,0.9f,0.8f,0.3f,0f,0f,0.7f};
   static Texture2D SurfaceTex(int kind){
@@ -242,10 +242,13 @@ namespace OjolEgypt.City {
       if(v>0.52f&&w%9f<3f) n*=0.72f;                // blind slats
       if(u%128f<10f||u%128f>118f||w%128f<8f) n*=0.55f; // frame/curtain edge
       tr=1.02f; tb=0.88f; hh=0f; break;
-     case 13: // water: two ripple octaves, albedo barely moves, bump does it
-      float rip=TexNoise(u,w,18,seed+5)*0.6f+TexNoise(u,w,7,seed+9)*0.4f;
-      n=0.90f+rip*0.14f; tr=0.96f; tb=1.05f;
-      hh=(rip-0.5f)*1.6f; break;
+     case 13: // water: two ripple octaves + sun-fleck sparkle (p78:
+      // albedo barely moved and the Nile read as one flat cyan sheet)
+      float rip=TexNoise(u,w,18,seed+5)*0.55f+TexNoise(u,w,7,seed+9)*0.30f
+               +TexNoise(u,w,3,seed+13)*0.15f;
+      n=0.82f+rip*0.26f; tr=0.94f; tg=1.0f; tb=1.0f;
+      if(rip>0.78f) n+=0.16f; // glitter flecks on ripple crests
+      hh=(rip-0.5f)*1.9f; break;
      default: // dirt / soil
       n=0.95f+blotch*0.18f+fine*0.12f+micro*0.06f+grain;
       if(rng.NextDouble()<0.05){ n+=0.15f; hh+=0.5f; }
@@ -400,8 +403,10 @@ namespace OjolEgypt.City {
    if(c==new Color(.68f,.60f,.47f)||c==new Color(.62f,.55f,.44f)){
     SetTex(m,7,2f,2f); return; }
    if(c==new Color(.58f,.49f,.37f)||c==new Color(.565f,.475f,.355f)||
-      c==new Color(.60f,.43f,.33f)||c==new Color(.58f,.415f,.32f)){
+      c==new Color(.50f,.46f,.41f)||c==new Color(.485f,.445f,.395f)){ // p78 tiles concrete tex; runner/border/grout flat vertex (budget)
     SetTex(m,3,1f,1f); return; }
+   if(c==new Color(.26f,.34f,.22f)){ SetTex(m,5,10f,3f); return; } // p78 grass bed leaf tex; stripes flat (budget)
+   if(c==new Color(1.12f,1.08f,.98f)){ SetTex(m,7,3f,3f); return; } // p78 sail cloth weave, >1 albedo vs shade
    float warm=c.r-c.b;
    // p75 U-only repeat: alley house panels are 5.66m wide, brick courses
    // rendered giant at (1,1); V stays wall-height for foot grime
@@ -1042,7 +1047,7 @@ namespace OjolEgypt.City {
   // Shared landmark palette (quantized like the rest: a handful of materials).
   static readonly Color Stone=new Color(.88f,.80f,.66f), StoneD=new Color(.78f,.70f,.60f),
    DomeTeal=new Color(.15f,.45f,.38f), Gold=new Color(.95f,.75f,.25f),
-   WaterC=new Color(.035f,.25f,.33f), WaterL=new Color(.42f,.68f,.66f), // p75 deeper green-teal Nile, p74 read cyan pool
+   WaterC=new Color(.015f,.12f,.15f), WaterL=new Color(.28f,.43f,.40f), // p78 grey-green Nile, p77 flat cyan
    Paving=new Color(.54f,.51f,.47f), RailGreen=new Color(.20f,.35f,.32f),
    Field=new Color(.33f,.47f,.27f), FieldD=new Color(.22f,.36f,.21f), // p49 corniche greens muted, p48 foreground shrubs lime
    Reed=new Color(.35f,.51f,.31f), DarkGlass=new Color(.16f,.22f,.28f),
@@ -1201,21 +1206,32 @@ namespace OjolEgypt.City {
    // white planks floating on flat blue in the phase-33 corniche shot)
    // p36 depth bands: dark near bank, teal mid-river, pale far shore --
    // one flat blue sheet read as a swimming pool in the p35 shot
-   Box("WaterBand",new Vector3(0,0.055f,14f),new Vector3(78f,0.02f,26f),new Color(.03f,.21f,.28f),parent,false);
-   Box("WaterBand",new Vector3(0,0.06f,46f),new Vector3(78f,0.02f,38f),new Color(.045f,.27f,.35f),parent,false);
-   Box("WaterBand",new Vector3(0,0.065f,80f),new Vector3(78f,0.02f,30f),new Color(.065f,.33f,.40f),parent,false);
-   for(int s=0;s<40;s++) Box("Current",new Vector3((float)(rng.NextDouble()-.5)*72f,0.08f,
-       5f+(float)rng.NextDouble()*82f),new Vector3(0.8f+(float)rng.NextDouble()*1.8f,0.025f,0.16f),WaterL,parent,false);
+   Box("WaterBand",new Vector3(0,0.055f,14f),new Vector3(78f,0.02f,26f),new Color(.01f,.10f,.13f),parent,false);
+   Box("WaterBand",new Vector3(0,0.06f,46f),new Vector3(78f,0.02f,38f),new Color(.018f,.135f,.155f),parent,false);
+   Box("WaterBand",new Vector3(0,0.065f,80f),new Vector3(78f,0.02f,30f),new Color(.03f,.17f,.18f),parent,false);
+   // p78 broken band edges: staggered overlap strips so the three depth
+   // bands stop reading as three flat rectangles with ruler-straight seams
+   for(int s=0;s<16;s++){ float bx=-36f+s*4.8f+(float)(rng.NextDouble()-.5)*2f;
+    Box("WaterBandEdge",new Vector3(bx,0.062f,27f+(float)(rng.NextDouble()-.5)*3f),
+        new Vector3(3.4f+(float)rng.NextDouble()*2.4f,0.02f,2.6f),new Color(.018f,.135f,.155f),parent,false);
+    Box("WaterBandEdge",new Vector3(bx+2f,0.068f,65f+(float)(rng.NextDouble()-.5)*3f),
+        new Vector3(3.4f+(float)rng.NextDouble()*2.4f,0.02f,2.6f),new Color(.03f,.17f,.18f),parent,false); }
+   for(int s=0;s<64;s++) Box("Current",new Vector3((float)(rng.NextDouble()-.5)*72f,0.08f,
+       5f+(float)rng.NextDouble()*82f),new Vector3(0.6f+(float)rng.NextDouble()*1.5f,0.025f,0.13f),WaterL,parent,false);
+   // p78 dark current lanes: depth variation the pale streaks alone lacked
+   for(int s=0;s<22;s++) Box("CurrentDark",new Vector3((float)(rng.NextDouble()-.5)*70f,0.078f,
+       6f+(float)rng.NextDouble()*80f),new Vector3(1.6f+(float)rng.NextDouble()*3.2f,0.02f,0.5f),
+       new Color(.01f,.09f,.11f),parent,false);
    for(int s=0;s<10;s++) Box("Foam",new Vector3(-35f+s*7.8f+(float)(rng.NextDouble()-.5)*2f,0.085f,2.6f),
-       new Vector3(2.2f+(float)rng.NextDouble()*1.8f,0.025f,0.28f),new Color(.72f,.84f,.82f),parent,false);
+       new Vector3(2.2f+(float)rng.NextDouble()*1.8f,0.025f,0.28f),new Color(.60f,.72f,.68f),parent,false);
    for(int s=0;s<7;s++) Box("Reflection",new Vector3(-30f+s*10f+(float)(rng.NextDouble()-.5)*3f,0.075f,84f),
-       new Vector3(0.7f,0.025f,9f),new Color(.55f,.68f,.62f),parent,false);
+       new Vector3(0.7f,0.025f,9f),new Color(.30f,.44f,.40f),parent,false); // p78 far-bank reflection darker
    // p55 sun-glitter lane: short bright dashes along a diagonal band
    // (phase54-corniche water was one flat sheet despite the streaks)
-   for(int s=0;s<18;s++){ float gz=6f+s*4.7f+(float)(rng.NextDouble()-.5)*2f; // p75 half the glitter, was white confetti
-    Box("Glitter",new Vector3(-24f+gz*0.42f+(float)(rng.NextDouble()-.5)*7f,0.09f,gz),
-       new Vector3(0.7f+(float)rng.NextDouble()*1.5f,0.025f,0.14f),
-       new Color(.62f,.74f,.70f),parent,false); }
+   for(int s=0;s<34;s++){ float gz=6f+s*2.6f+(float)(rng.NextDouble()-.5)*2f; // p78 denser shorter glitter lane
+    Box("Glitter",new Vector3(-24f+gz*0.42f+(float)(rng.NextDouble()-.5)*8f,0.09f,gz),
+       new Vector3(0.45f+(float)rng.NextDouble()*1.0f,0.025f,0.11f),
+       new Color(.58f,.70f,.64f),parent,false); }
    // p55 segmented pale stone course along the embankment lip, so the
    // water edge reads built, not a colour boundary
    for(int s=0;s<13;s++) Box("EmbankCourse",new Vector3(-36f+s*6f,0.44f,0.35f),
@@ -1305,9 +1321,9 @@ namespace OjolEgypt.City {
    // as giant bathroom tiles filling the p36 corniche foreground
    for(int tx=0;tx<96;tx++) for(int tz=0;tz<16;tz++) // p76 half-size tiles, p75 foreground slabs giant
     Box("Promenade",new Vector3(-38.2f+tx*0.8125f,0.09f,-15f+tz*1f),
-        new Vector3(0.79f,0.18f,0.98f),(tx+tz)%2==0?new Color(.56f,.47f,.355f):new Color(.545f,.455f,.34f),parent,false);
+        new Vector3(0.79f,0.18f,0.98f),(tx+tz)%2==0?new Color(.50f,.46f,.41f):new Color(.485f,.445f,.395f),parent,false); // p78 sandy-grey, p77 pinkish plain (also unregistered = flat)
    for(int tx=0;tx<48;tx++) Box("WalkStrip",new Vector3(-38.2f+tx*1.625f,0.20f,-8f),
-       new Vector3(1.625f,0.04f,3.2f),tx%2==0?new Color(.60f,.43f,.33f):new Color(.58f,.415f,.32f),parent,false); // p75 muted terracotta runner
+       new Vector3(1.625f,0.04f,3.2f),tx%2==0?new Color(.53f,.41f,.34f):new Color(.515f,.395f,.33f),parent,false); // p78 runner less pink
    // p38 inlaid runner: teal/stone diamonds down the walk strip + edge
    // lines, so the promenade foreground has a designed pattern to ride
    // over instead of one empty slab (phase37-corniche foreground).
@@ -1319,7 +1335,7 @@ namespace OjolEgypt.City {
     Box("PromenadeInlayDot",new Vector3(-37.4f+d*3.25f,0.245f,-8f),
         new Vector3(0.12f,0.03f,0.12f),d%2==0?Canvas:new Color(.38f,.50f,.47f),parent,false); }
    // patterned border band along the railing: alternating teal diamonds
-   Box("BorderStrip",new Vector3(0,0.205f,-1.6f),new Vector3(78f,0.025f,1.5f),new Color(.66f,.56f,.42f),parent,false); // p60 softer border
+   Box("BorderStrip",new Vector3(0,0.205f,-1.6f),new Vector3(78f,0.025f,1.5f),new Color(.60f,.54f,.45f),parent,false); // p78 border into paving tone
    for(int d=0;d<39;d++){ var dia=Box("BorderDiamond",new Vector3(-38f+d*2f,0.225f,-1.6f),
        new Vector3(0.45f,0.03f,0.45f),new Color(.25f,.45f,.43f),parent,false); // p75 muted sparse border inlay, was cyan confetti
     dia.transform.localRotation=Quaternion.Euler(0f,45f,0f); }
@@ -1328,7 +1344,7 @@ namespace OjolEgypt.City {
    // p44 foreground grout: p43 paving read as empty brown slabs in the
    // lower half of the shot -- fine dark joints both ways + worn patches
    // + fallen leaves give the near ground scale and wear.
-   var grout=new Color(.50f,.42f,.31f); // p61 // p60 grout near tile .36: p59 grid still too hard
+   var grout=new Color(.43f,.39f,.33f); // p78 grout matches cooler tiles
    for(int gz=0;gz<9;gz++) Box("PavingGrout",new Vector3(0,0.195f,-16f+gz*2f),
        new Vector3(78f,0.02f,0.05f),grout,parent,false); // p60 thinner grout
    for(int gx2=0;gx2<25;gx2++) Box("PavingGrout",new Vector3(-39f+gx2*3.25f,0.195f,-8f),
@@ -1342,15 +1358,25 @@ namespace OjolEgypt.City {
        lf%3==0?new Color(.55f,.42f,.20f):lf%3==1?new Color(.35f,.45f,.22f):new Color(.62f,.50f,.28f),parent,false);
     leaf.transform.localRotation=Quaternion.Euler(0f,(float)rng.NextDouble()*180f,0f); }
    for(int g=0;g<4;g++){ float gx=-29.25f+g*19.5f; // grass + flower beds
-    Box("GrassBed",new Vector3(gx,0.26f,-14.6f),new Vector3(15f,0.22f,2.4f),new Color(.30f,.38f,.25f),parent,false); // p72 grass dusty, p71 foreground neon slab
+    Box("GrassBed",new Vector3(gx,0.26f,-14.6f),new Vector3(15f,0.22f,2.4f),new Color(.26f,.34f,.22f),parent,false); // p78 dusty olive + leaf tex
     // p44 mow stripes + soil border both sides: flat green strip with two
     // cut-off blobs filled the p43 foreground
     for(int ms=0;ms<10;ms++) Box("GrassStripe",new Vector3(gx-6.75f+ms*1.5f,0.375f,-14.6f),
-        new Vector3(1.5f,0.015f,2.3f),ms%2==0?new Color(.33f,.41f,.27f):new Color(.28f,.37f,.24f),parent,false); // p49 mow stripes muted
+        new Vector3(1.5f,0.015f,2.3f),ms%2==0?new Color(.29f,.37f,.24f):new Color(.24f,.32f,.21f),parent,false); // p78 mow stripes olive
     Box("GrassEdge",new Vector3(gx,0.30f,-13.32f),new Vector3(15f,0.30f,0.22f),StoneD,parent,false); // p38 stone edging
     Box("GrassEdge",new Vector3(gx,0.30f,-15.88f),new Vector3(15f,0.30f,0.22f),StoneD,parent,false); // p44 road-side edging
     for(int st2=0;st2<3;st2++) Cyl("SteppingStone",new Vector3(gx-4f+st2*4f,0.40f,-14.6f),
         0.85f,0.05f,new Color(.48f,.44f,.38f),parent); // p44 crossing stones
+    // p78 grass tufts: crossed thin clumps so the foreground bed stops
+    // reading as a flat green carpet in the corniche shot
+    for(int tf=0;tf<14;tf++){ float tfx=gx-6.8f+tf*1.05f+(float)(rng.NextDouble()-.5)*0.5f;
+     float tfz=-14.6f+(float)(rng.NextDouble()-.5)*1.7f;
+     var tuft=Box("GrassTuft",new Vector3(tfx,0.46f,tfz),new Vector3(0.34f,0.20f,0.07f),
+         tf%2==0?Field:FieldD,parent,false);
+     tuft.transform.localRotation=Quaternion.Euler(0f,(float)rng.NextDouble()*90f,0f);
+     var tuft2=Box("GrassTuft",new Vector3(tfx,0.44f,tfz),new Vector3(0.07f,0.17f,0.30f),
+         tf%2==0?FieldD:Field,parent,false);
+     tuft2.transform.localRotation=tuft.transform.localRotation; }
     for(int sh=0;sh<5;sh++){ float shx=gx-6f+sh*3f;
      Sph("GrassShrub",new Vector3(shx,0.55f,-14.6f),new Vector3(0.72f,0.42f,0.64f),sh%2==0?Field:FieldD,parent); // p49 smaller shrubs, p48 foreground blobs
      Sph("GrassShrub",new Vector3(shx+0.34f,0.48f,-14.35f),new Vector3(0.48f,0.32f,0.44f),sh%2==0?FieldD:Field,parent);
@@ -1496,8 +1522,28 @@ namespace OjolEgypt.City {
    Sph("Sack",new Vector3(1.4f,1.2f,-0.25f),new Vector3(0.8f,0.7f,0.8f),new Color(.78f,.68f,.50f),t);
    Beam("Mast",new Vector3(0.4f,0.8f,0),new Vector3(0.9f,7.6f,0),0.2f,WoodD,t);
    Beam("Yard",new Vector3(-3.6f,9.2f,0.06f),new Vector3(3.9f,1.9f,0.06f),0.15f,WoodD,t);
-   Tri("Sail",new Vector3(-3.45f,8.95f,0.06f),new Vector3(3.75f,2.05f,0.06f),
-       new Vector3(-2.7f,1.55f,0.06f),Canvas,t);
+   // p78 sail cloth: brighter off-white weave (Canvas in shade read as
+   // plain brown board), horizontal seams both faces, faded teal foot
+   // band, a repair patch and bolt-rope edges. Seams interpolate across
+   // the lateen triangle A(peak) B(clew) C(tack).
+   var sA=new Vector3(-3.45f,8.95f,0.06f); var sB=new Vector3(3.75f,2.05f,0.06f);
+   var sC=new Vector3(-2.7f,1.55f,0.06f);
+   Tri("Sail",sA,sB,sC,new Color(1.12f,1.08f,.98f),t);
+   foreach(float sd in new[]{0.045f,-0.045f}){
+    for(int sm=1;sm<=3;sm++){ float f=sm/4f; // 3 seams/side (renderer budget)
+     Beam("SailSeam",Vector3.Lerp(sA,sC,f)+Vector3.forward*sd,
+          Vector3.Lerp(sA,sB,f)+Vector3.forward*sd,0.035f,
+          new Color(.82f,.78f,.68f),t); }
+    Beam("SailFootBand",Vector3.Lerp(sC,sB,0.02f)+Vector3.up*0.22f+Vector3.forward*sd,
+         Vector3.Lerp(sC,sB,0.92f)+Vector3.up*0.22f+Vector3.forward*sd,0.16f,DomeTeal,t);
+    Beam("SailBoltRope",sA+Vector3.forward*sd,sC+Vector3.forward*sd,0.05f,WoodD,t);
+    Beam("SailBoltRope",sC+Vector3.forward*sd,sB+Vector3.forward*sd,0.05f,WoodD,t); }
+   var patch=Box("SailPatch",new Vector3(-1.15f,4.35f,0.11f),
+       new Vector3(0.85f,0.65f,0.03f),new Color(.88f,.82f,.70f),t,false);
+   patch.transform.localRotation=Quaternion.Euler(0f,0f,-14f);
+   var patch2=Box("SailPatch",new Vector3(-1.15f,4.35f,0.01f),
+       new Vector3(0.85f,0.65f,0.03f),new Color(.88f,.82f,.70f),t,false);
+   patch2.transform.localRotation=patch.transform.localRotation;
    Beam("Rope",new Vector3(0.9f,7.6f,0),new Vector3(4.6f,1.3f,0),0.05f,WoodD,t);
    Beam("Rope",new Vector3(0.9f,7.6f,0),new Vector3(-4.4f,1.2f,0),0.05f,WoodD,t);
    Beam("Rope",new Vector3(-2.7f,1.55f,0.06f),new Vector3(-3.6f,1.0f,0),0.05f,WoodD,t);
