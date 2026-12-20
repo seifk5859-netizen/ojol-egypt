@@ -131,6 +131,7 @@ namespace OjolEgypt.City {
  public static int Phase168Alley,Phase168Market,Phase168Corniche;
  public static int Phase169Alley,Phase169Market,Phase169Corniche;
  public static int Phase170Alley,Phase170Market,Phase170Corniche;
+ public static int Phase171Alley,Phase171Market,Phase171Corniche;
   static readonly Dictionary<Color,Material> Mats=new Dictionary<Color,Material>();
   static Material Mat(Color c){ if(!Mats.TryGetValue(c,out var m)){
     m=new Material(Shader.Find("Universal Render Pipeline/Lit")??Shader.Find("Standard")); m.color=c;
@@ -666,6 +667,7 @@ namespace OjolEgypt.City {
   Phase168Alley=0;Phase168Market=0;Phase168Corniche=0;
   Phase169Alley=0;Phase169Market=0;Phase169Corniche=0;
   Phase170Alley=0;Phase170Market=0;Phase170Corniche=0;
+  Phase171Alley=0;Phase171Market=0;Phase171Corniche=0;
    var rng=new System.Random(seed);
    float pitch=blockSize+roadWidth, totalX=blocksX*pitch, totalZ=blocksZ*pitch;
    roadsRoot=new GameObject("Roads").transform; roadsRoot.SetParent(transform,false);
@@ -1237,12 +1239,12 @@ namespace OjolEgypt.City {
      // p140 striped ground mats on lane edges: p139 cart foreground was
      // wide bare paving between runner and stalls. Flat woven strips with
      // fringe, existing palette colours only (renderer budget), no collide.
-     if(s%2==0){ Phase140Market++;
+     if(s%2==0){ Phase140Market++; Phase171Market++; // p171 lane-mat fix: p170 mats pale slabs foreground; smaller stripes/fringe, same colours/geometry
       float mgx=side-Mathf.Sign(side)*3.55f;
-      for(int ms=0;ms<5;ms++) Box("LaneMatStripe",new Vector3(mgx,0.165f,z-1.05f+ms*0.53f),
-          new Vector3(1.55f,0.03f,0.50f),ms%2==0?ShopSign[0]:Canvas,parent,false);
-      for(int mf=0;mf<6;mf++) Box("LaneMatFringe",new Vector3(mgx-0.45f+mf*0.18f,0.165f,z+1.38f),
-          new Vector3(0.05f,0.025f,0.22f),Canvas,parent,false); }
+      for(int ms=0;ms<5;ms++) Box("LaneMatStripe",new Vector3(mgx,0.165f,z-0.92f+ms*0.46f),
+          new Vector3(1.34f,0.03f,0.43f),ms%2==0?ShopSign[0]:Canvas,parent,false);
+      for(int mf=0;mf<6;mf++) Box("LaneMatFringe",new Vector3(mgx-0.40f+mf*0.16f,0.165f,z+1.20f),
+          new Vector3(0.05f,0.025f,0.18f),Canvas,parent,false); }
      // p141 market tea corner: p140 lane edges between handcart/mat
      // stalls were still bare paving. Two plastic chairs + round tea
      // table with pot/glasses, lane channel clear, palette colours only.
@@ -2156,12 +2158,12 @@ namespace OjolEgypt.City {
     Cyl("FishBucket",new Vector3(fxp-0.75f,0.32f,-1.5f),0.55f,0.32f,ShopSign[1],parent);
     Box("FishStool",new Vector3(fxp+0.15f,0.30f,-1.85f),new Vector3(0.55f,0.6f,0.55f),Wood,parent,false);
     Box("FishBox",new Vector3(fxp+1.0f,0.28f,-1.7f),new Vector3(0.8f,0.55f,0.6f),new Color(.55f,.4f,.25f),parent,false); }
-   foreach(float txp in new[]{-15f,15f}){ // tea tables between benches
-    Cyl("TeaTable",new Vector3(txp,0.78f,-4.9f),1.1f,0.07f,new Color(.75f,.75f,.72f),parent);
-    Cyl("TeaLeg",new Vector3(txp,0.38f,-4.9f),0.14f,0.38f,HMetal,parent);
-    Sph("Teapot",new Vector3(txp,0.98f,-4.9f),Vector3.one*0.18f,new Color(.85f,.85f,.87f),parent);
-    foreach(float sxp in new[]{-0.95f,0.95f})
-     Box("Stool",new Vector3(txp+sxp,0.28f,-4.9f),new Vector3(0.55f,0.56f,0.55f),Wood,parent,false); }
+   foreach(float txp in new[]{-15f,15f}){ Phase171Corniche++; // p171 tea-table fix: p170 white disc table centre promenade; smaller top/stools, same colours/geometry
+    Cyl("TeaTable",new Vector3(txp,0.74f,-4.9f),0.88f,0.07f,Canvas,parent); // p171 Canvas already in corniche chunk (renderer budget)
+    Cyl("TeaLeg",new Vector3(txp,0.37f,-4.9f),0.14f,0.37f,HMetal,parent);
+    Sph("Teapot",new Vector3(txp,0.92f,-4.9f),Vector3.one*0.16f,HMetalL,parent); // p171 existing metal tone (renderer budget)
+    foreach(float sxp in new[]{-0.82f,0.82f})
+     Box("Stool",new Vector3(txp+sxp,0.26f,-4.9f),new Vector3(0.48f,0.52f,0.48f),Wood,parent,false); }
    Box("Embankment",new Vector3(0,-0.1f,1.2f),new Vector3(78f,1.0f,2.4f),StoneD,parent,false);
    // railing: curb (collider, keeps the bike out of the Nile) + posts + rails
    Box("RailCurb",new Vector3(0,0.38f,-0.3f),new Vector3(78f,0.55f,0.45f),StoneD,parent,true);
