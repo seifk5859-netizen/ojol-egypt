@@ -2402,14 +2402,14 @@ namespace OjolEgypt.City {
                          :new Vector3(0f,top+0.003f,sd*(gap/2f-0.28f)),
          armZ?new Vector3(0.56f,0.006f,57.6f):new Vector3(57.6f,0.006f,0.56f),
          HStreak,parent,false);
-    for(int i=0;i<33;i++){ float t=-25.6f+i*1.6f; Phase102Alley++; // p102 sett joints: p101 3.2m pale slabs
+    for(int i=0;i<33;i++){ float t=-25.6f+i*1.6f; Phase102Alley++; Phase105Alley++; // p102 sett joints: p101 3.2m pale slabs
      Box("AlleyJoint",armZ?new Vector3(0f,top+0.009f,t):new Vector3(t,top+0.009f,0f),
-         armZ?new Vector3(gap,0.010f,0.07f):new Vector3(0.07f,0.010f,gap),
-         new Color(.365f,.335f,.29f),parent,false); } // p102b softer grid
+         armZ?new Vector3(gap,0.010f,0.045f):new Vector3(0.045f,0.010f,gap),
+         new Color(.385f,.355f,.31f),parent,false); } // p105 narrower/nearer floor tone
     foreach(float lo in new[]{-0.30f,-0.10f,0.10f,0.30f}){ Phase102Alley++;
      Box("AlleySettLine",armZ?new Vector3(lo*gap,top+0.009f,0f):new Vector3(0f,top+0.009f,lo*gap),
-         armZ?new Vector3(0.06f,0.010f,57.6f):new Vector3(57.6f,0.010f,0.06f),
-         new Color(.375f,.345f,.30f),parent,false); }
+         armZ?new Vector3(0.04f,0.010f,57.6f):new Vector3(57.6f,0.010f,0.04f),
+         new Color(.390f,.360f,.315f),parent,false); }
     for(int i=0;i<6;i++){ float t=-24f+i*9.6f; // cross bands, flush
      Box("AlleyBand",armZ?new Vector3(0f,top+0.005f,t):new Vector3(t,top+0.005f,0f),
          armZ?new Vector3(gap,0.01f,0.55f):new Vector3(0.55f,0.01f,gap),
@@ -2425,7 +2425,7 @@ namespace OjolEgypt.City {
     for(int rs=0;rs<36;rs++){ float rt=-28f+rs*1.6f; Phase102Alley++;
      Box("AlleyRunner",armZ?new Vector3(0f,top+0.0035f,rt):new Vector3(rt,top+0.0035f,0f),
         armZ?new Vector3(gap*0.52f,0.005f,1.52f):new Vector3(1.52f,0.005f,gap*0.52f),
-        rs%2==0?new Color(.415f,.385f,.335f):new Color(.385f,.355f,.31f),parent,false); } // p102 half-size worn setts
+        rs%2==0?new Color(.405f,.375f,.328f):new Color(.393f,.363f,.318f),parent,false); } // p105 runner checker halved
     for(int pd=0;pd<4;pd++){ float pt=-21f+pd*14f+(float)rng.NextDouble()*5f;
      float po=(rng.NextDouble()<0.5?-1f:1f)*gap*0.22f;
      Phase101Alley++;
