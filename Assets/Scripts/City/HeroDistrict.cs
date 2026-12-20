@@ -2738,6 +2738,9 @@ namespace OjolEgypt.City {
       WB(0.15f,2.02f,winT,0.88f,1.14f,0.10f,seg%6==0?HLit:HGlass); // p96 fewer lit panes: daytime yellow shutters read wrong
       WB(0.20f,2.02f,winT,0.06f,1.14f,0.05f,HWoodD);
       WB(0.20f,2.02f,winT,0.88f,0.06f,0.05f,HWoodD);
+      if(seg%3!=0){ CityGenerator.Phase121Alley++; // p121 half-curtain: p120 lower glass flat blue-grey slab
+       WB(0.19f,2.04f,winT-0.23f,0.38f,1.06f,0.04f,HCurtain);
+       foreach(float cf in new[]{-0.34f,-0.23f,-0.12f}) WB(0.21f,2.04f,winT+cf,0.035f,1.06f,0.03f,HStreak); }
       foreach(float sh in new[]{-1f,1f}){
        WB(0.14f,2.02f,winT+sh*0.76f,0.34f,1.30f,0.12f,
           DistrictPaint[district][(seg+(sh>0f?1:0))%3]); // district paint already in chunk: no new combined renderer
