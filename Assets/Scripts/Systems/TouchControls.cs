@@ -160,14 +160,19 @@ namespace OjolEgypt.Systems {
       // right thumb: gas/brake 148x112, secondary row 4x72x42 above
       // sharing the pedal span (pedals 8..120, secondary 126..168,
       // HUD speed pill 174..208); 8px margin + safe area throughout
-      Place("GasBtn",br,new Vector2(-82,64),new Vector2(148,112));
-      Place("BrakeBtn",br,new Vector2(-238,64),new Vector2(148,112));
-      Place("JumpBtn",br,new Vector2(-82,64),new Vector2(148,112));
-      Place("RunBtn",br,new Vector2(-238,64),new Vector2(148,112));
-      string[] sec={"ReverseBtn","StoppieBtn","WheelieBtn","HandbrakeBtn"};
-      for(int i=0;i<4;i++)
-        Place(sec[i],br,new Vector2(-44-i*78,147),new Vector2(72,42));
-      Place("InteractBtn",br,new Vector2(-160,147),new Vector2(304,42));
+      // phase24 right cluster: pedals 132x100 (was 148x112 slabs),
+      // ONE wide secondary pair (رجوع/فرامل يد, readable 17px) above,
+      // wheelie/stoppie as small circles stacked on the right edge
+      // clear of the pedals; speed pill (HUD) sits above the pair.
+      Place("GasBtn",br,new Vector2(-76,58),new Vector2(132,100));
+      Place("BrakeBtn",br,new Vector2(-216,58),new Vector2(132,100));
+      Place("JumpBtn",br,new Vector2(-76,58),new Vector2(132,100));
+      Place("RunBtn",br,new Vector2(-216,58),new Vector2(132,100));
+      Place("ReverseBtn",br,new Vector2(-76,132),new Vector2(132,44));
+      Place("HandbrakeBtn",br,new Vector2(-216,132),new Vector2(132,44));
+      Place("WheelieBtn",br,new Vector2(-38,196),new Vector2(56,56));
+      Place("StoppieBtn",br,new Vector2(-102,196),new Vector2(56,56));
+      Place("InteractBtn",br,new Vector2(-146,132),new Vector2(272,44));
       // left thumb
       if(joyRt){ joyRt.anchorMin=joyRt.anchorMax=bl;
         joyRt.anchoredPosition=SafePos(bl,new Vector2(76,76));
@@ -179,21 +184,23 @@ namespace OjolEgypt.Systems {
       // clear of joystick (ends x140) and brake (starts ~x960)
       Place("MountBtn",bc,new Vector2(0,32),new Vector2(136,44)); // top54
       // camera/horn under the phone button (lights is in the menu)
-      Place("CameraBtn",tr,new Vector2(-42,-118),new Vector2(68,44));
-      Place("HornBtn",tr,new Vector2(-118,-118),new Vector2(68,44));
+      // phase24: camera/horn round icon buttons under طلبات
+      Place("CameraBtn",tr,new Vector2(-40,-122),new Vector2(56,56));
+      Place("HornBtn",tr,new Vector2(-106,-122),new Vector2(56,56));
     } else {
       // portrait: narrower pedals, secondary row matches their span,
       // mount alone above the joystick, camera/horn right under the
       // guidance pill (HUD portrait stack)
       // pedals 10..114, secondary 120..162, HUD speed pill 173..207
-      Place("GasBtn",br,new Vector2(-64,62),new Vector2(112,104));
-      Place("BrakeBtn",br,new Vector2(-184,62),new Vector2(112,104));
-      Place("JumpBtn",br,new Vector2(-64,62),new Vector2(112,104));
-      Place("RunBtn",br,new Vector2(-184,62),new Vector2(112,104));
-      string[] sec={"ReverseBtn","StoppieBtn","WheelieBtn","HandbrakeBtn"};
-      for(int i=0;i<4;i++)
-        Place(sec[i],br,new Vector2(-36-i*62,141),new Vector2(56,42));
-      Place("InteractBtn",br,new Vector2(-129,141),new Vector2(242,42));
+      Place("GasBtn",br,new Vector2(-62,56),new Vector2(108,96));
+      Place("BrakeBtn",br,new Vector2(-178,56),new Vector2(108,96));
+      Place("JumpBtn",br,new Vector2(-62,56),new Vector2(108,96));
+      Place("RunBtn",br,new Vector2(-178,56),new Vector2(108,96));
+      Place("ReverseBtn",br,new Vector2(-62,128),new Vector2(108,44));
+      Place("HandbrakeBtn",br,new Vector2(-178,128),new Vector2(108,44));
+      Place("WheelieBtn",br,new Vector2(-36,186),new Vector2(52,52));
+      Place("StoppieBtn",br,new Vector2(-96,186),new Vector2(52,52));
+      Place("InteractBtn",br,new Vector2(-120,128),new Vector2(224,44));
       if(joyRt){ joyRt.anchorMin=joyRt.anchorMax=bl;
         joyRt.anchoredPosition=SafePos(bl,new Vector2(70,72));
         joyRt.sizeDelta=new Vector2(120,120); }
@@ -201,8 +208,8 @@ namespace OjolEgypt.Systems {
       Place("SteerLeftBtn",bl,new Vector2(54,66),new Vector2(84,84));
       Place("SteerRightBtn",bl,new Vector2(146,66),new Vector2(84,84));
       Place("MountBtn",bl,new Vector2(124,196),new Vector2(200,46));
-      Place("CameraBtn",tr,new Vector2(-42,-270),new Vector2(68,44));
-      Place("HornBtn",tr,new Vector2(-118,-270),new Vector2(68,44));
+      Place("CameraBtn",tr,new Vector2(-40,-274),new Vector2(56,56));
+      Place("HornBtn",tr,new Vector2(-106,-274),new Vector2(56,56));
     }
   }
 
@@ -217,18 +224,18 @@ namespace OjolEgypt.Systems {
 
     // ---- right thumb: riding ---------------------------------------------
     var gas=tc.Big(tc.ridingGroup.transform,"GasBtn","بنزين ▲",27);
-    Tint(gas,new Color(.10f,.55f,.22f,.44f)); // phase23 see-through pedals
+    Tint(gas,new Color(.10f,.55f,.22f,.52f)); // phase23 see-through pedals
     Hold(gas,h=>tc.gasHeld=h); // axis ramped in Update, no step
     var brake=tc.Big(tc.ridingGroup.transform,"BrakeBtn","فرامل",26);
-    Tint(brake,new Color(.65f,.14f,.14f,.48f));
+    Tint(brake,new Color(.65f,.14f,.14f,.55f));
     Hold(brake,h=>Brake=h);
-    var rev=tc.Big(tc.ridingGroup.transform,"ReverseBtn","رجوع ▼",15);
+    var rev=tc.Big(tc.ridingGroup.transform,"ReverseBtn","رجوع ▼",18);
     Hold(rev,h=>tc.revHeld=h);
-    var stoppie=tc.Big(tc.ridingGroup.transform,"StoppieBtn","ستوبي ▼",15);
+    var stoppie=tc.Big(tc.ridingGroup.transform,"StoppieBtn","▼",20);
     Hold(stoppie,h=>Stoppie=h);
-    var wheelie=tc.Big(tc.ridingGroup.transform,"WheelieBtn","حصان ▲",15);
+    var wheelie=tc.Big(tc.ridingGroup.transform,"WheelieBtn","▲",20);
     Hold(wheelie,h=>Wheelie=h);
-    var hand=tc.Big(tc.ridingGroup.transform,"HandbrakeBtn","فرامل يد",15);
+    var hand=tc.Big(tc.ridingGroup.transform,"HandbrakeBtn","فرامل يد",18);
     Hold(hand,h=>Handbrake=h);
 
     // ---- right thumb: on foot (same spots, muscle memory) -----------------
@@ -316,10 +323,20 @@ namespace OjolEgypt.Systems {
       if(AudioManager.I) AudioManager.I.Click(); });
 
     // ---- utility row: camera / horn (lights lives in the menu) -----------
-    var camBtn=tc.Big(root,"CameraBtn","◉ كاميرا",16);
+    // phase24: wheelie/stoppie + camera/horn are round icon buttons
+    foreach(var cb in new[]{wheelie,stoppie}){
+      cb.GetComponent<Image>().sprite=Bootstrap.CircleSprite;
+      cb.GetComponent<Image>().type=Image.Type.Simple; }
+    var camBtn=tc.Big(root,"CameraBtn","◉",24);
+    camBtn.GetComponent<Image>().sprite=Bootstrap.CircleSprite;
+    camBtn.GetComponent<Image>().type=Image.Type.Simple;
+    Tint(camBtn,new Color(.10f,.14f,.22f,.58f));
     camBtn.onClick.AddListener(()=>{ pc.CycleCamera();
       if(AudioManager.I) AudioManager.I.Click(); });
-    var horn=tc.Big(root,"HornBtn","كلاكس",16);
+    var horn=tc.Big(root,"HornBtn","♪",24);
+    horn.GetComponent<Image>().sprite=Bootstrap.CircleSprite;
+    horn.GetComponent<Image>().type=Image.Type.Simple;
+    Tint(horn,new Color(.10f,.14f,.22f,.58f));
     horn.onClick.AddListener(()=>{ if(bike) bike.Honk(); });
     var lights=tc.Big(root,"LightsBtn","☀ نور الموتوسيكل",19);
     tc.lightsGo=lights.gameObject;

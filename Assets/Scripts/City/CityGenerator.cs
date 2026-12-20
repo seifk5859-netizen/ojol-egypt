@@ -149,7 +149,7 @@ namespace OjolEgypt.City {
       float dust=Mathf.Clamp01(blotch*2.2f);        // pale dust patches
       tr=1f+dust*0.10f; tg=1f+dust*0.05f; tb=1f-dust*0.06f; break;
      case 5: // leaf mottle: wider value range + yellow-green sun flecks
-      n=0.66f+TexNoise(x,y,8,seed+5)*0.42f+TexNoise(x,y,32,seed+9)*0.14f;
+      n=0.52f+TexNoise(x,y,6,seed+5)*0.52f+TexNoise(x,y,24,seed+9)*0.20f;
       float lf=(float)rng.NextDouble();
       if(lf<0.10f) n-=0.18f; else if(lf>0.92f) n+=0.10f;
       tr=0.96f+Mathf.Clamp01(n-0.85f)*0.35f; tb=0.90f; break;
@@ -214,8 +214,8 @@ namespace OjolEgypt.City {
   // first, then a warmth heuristic so ad-hoc shaabi browns (pilasters,
   // setbacks) get plaster too. Unknown colours stay flat by design.
   static void ApplySurfaceTex(Material m,Color c){
-   if(c==HLeaf||c==HLeafL||InPal(c,PalmLeaf)||c==Reed||c==Field||c==FieldD||
-      c==new Color(.28f,.55f,.28f)){ SetTex(m,5,4f,3f); return; }
+   if(c==HLeaf||c==HLeafL||c==HLeafD||InPal(c,PalmLeaf)||c==Reed||c==Field||c==FieldD||
+      c==new Color(.28f,.55f,.28f)){ SetTex(m,5,6f,4f); return; }
    if(c==HBrick||c==HBrickD){ SetTex(m,2,2f,2f); return; }
    if(c==HWood||c==HWoodD||c==Wood||c==WoodD||InPal(c,Shutter)||
       c==new Color(.62f,.47f,.30f)||c==new Color(.4f,.3f,.2f)||
@@ -276,8 +276,8 @@ namespace OjolEgypt.City {
   static readonly Color PalmTrunkC=new Color(.47f,.36f,.24f), PalmCrownC=new Color(.36f,.28f,.18f),
    PalmDry=new Color(.52f,.48f,.26f), PalmDate=new Color(.82f,.52f,.16f),
    PalmDateD=new Color(.60f,.33f,.13f);
-  static readonly Color[] PalmLeaf={ new Color(.17f,.42f,.20f),new Color(.26f,.52f,.23f),
-   new Color(.38f,.57f,.26f) };
+  static readonly Color[] PalmLeaf={ new Color(.12f,.33f,.15f),new Color(.19f,.43f,.18f),
+   new Color(.27f,.50f,.21f) };
   // Quantized palettes: shared materials keep CombineChunk groups (draw calls) low.
   // Phase 14: laundry/goods desaturated to sun-faded Egyptian tones; the old
   // primary-colour squares read as toy blocks against the plaster facades.

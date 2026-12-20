@@ -634,6 +634,88 @@ namespace OjolEgypt.AI {
       new Vector3(bodyHalf*0.55f,ground+0.20f,min.z+0.02f),
       new Vector3(0.09f,0.10f,0.09f),new Vector3(90f,0f,0f));
    b23.Flush(root,"P23Trim");
+   // ---- phase 24 hand-finished vehicle trim --------------------------
+   // phase23-closeup: taxi/pickup flanks still slab-sided, wheels plain
+   // discs, glasshouse unframed. Door shut-lines + handles, window
+   // chrome, mirror stalks, wheel-arch lips, tyre sidewall rings +
+   // hub spokes, rear wiper, roof rails (van/microbus), mudflaps.
+   var b24=new DetailBatch();
+   bool car24=car23||kind==VehicleKind.Pickup;
+   if(kind!=VehicleKind.TukTuk) foreach(float sx in new[]{-1f,1f}){
+    float fx=sx*(bodyHalf+0.008f);
+    // door shut-lines (front + rear door) and handles
+    foreach(float dz in new[]{halfL*0.30f,-halfL*0.08f,-halfL*0.46f})
+     if(car24||kind==VehicleKind.Microbus||kind==VehicleKind.Van)
+      b24.Add(dark,PrimitiveType.Cube,new Vector3(fx,ground+0.82f,dz),
+        new Vector3(0.014f,0.78f,0.022f));
+    foreach(float dz in new[]{halfL*0.16f,-halfL*0.24f})
+     if(car24) b24.Add(chrome,PrimitiveType.Cube,
+       new Vector3(fx,ground+1.02f,dz),new Vector3(0.02f,0.045f,0.24f));
+    // window chrome beltline + B-pillar
+    float beltY=kind==VehicleKind.Microbus?ground+1.34f:ground+1.16f;
+    b24.Add(chrome,PrimitiveType.Cube,new Vector3(fx,beltY,-halfL*0.05f),
+      new Vector3(0.016f,0.035f,halfL*1.15f));
+    if(car24) b24.Add(dark,PrimitiveType.Cube,
+      new Vector3(fx,ground+1.34f,-halfL*0.08f),
+      new Vector3(0.016f,0.42f,0.07f));
+    // mirror stalk + housing at the A-pillar
+    b24.Add(dark,PrimitiveType.Cube,
+      new Vector3(sx*(bodyHalf+0.07f),ground+1.22f,halfL*0.34f),
+      new Vector3(0.16f,0.035f,0.035f));
+    b24.Add(dark,PrimitiveType.Cube,
+      new Vector3(sx*(bodyHalf+0.17f),ground+1.26f,halfL*0.34f),
+      new Vector3(0.07f,0.20f,0.30f));
+    b24.Add(chrome,PrimitiveType.Cube,
+      new Vector3(sx*(bodyHalf+0.17f),ground+1.26f,halfL*0.34f-0.16f),
+      new Vector3(0.06f,0.16f,0.02f));
+   }
+   foreach(var (wc,wr) in wheelInfo){ // arch lip + sidewall ring + spokes
+    float side=wc.x>=0f?1f:-1f;
+    if(Mathf.Abs(wc.x)<0.15f) continue;
+    for(int i=0;i<5;i++){ float a=Mathf.PI*(0.08f+i*0.21f);
+     b24.Add(clad23,PrimitiveType.Cube,
+       new Vector3(side*(bodyHalf+0.01f),wc.y+Mathf.Sin(a)*(wr+0.07f),
+                   wc.z+Mathf.Cos(a)*(wr+0.07f)),
+       new Vector3(0.05f,0.09f,0.20f),new Vector3(-a*Mathf.Rad2Deg+90f,0f,0f)); }
+    b24.Add(clad23,PrimitiveType.Cylinder,
+      new Vector3(wc.x+side*0.115f,wc.y,wc.z),
+      new Vector3(wr*1.55f,0.012f,wr*1.55f),new Vector3(0f,0f,90f));
+    for(int i=0;i<5;i++){ float a=i/5f*Mathf.PI*2f;
+     b24.Add(chrome,PrimitiveType.Cube,
+       new Vector3(wc.x+side*0.125f,wc.y+Mathf.Sin(a)*wr*0.34f,
+                   wc.z+Mathf.Cos(a)*wr*0.34f),
+       new Vector3(0.02f,wr*0.52f,0.055f),new Vector3(-a*Mathf.Rad2Deg,0f,0f)); }
+    if(wc.z<0f) b24.Add(dark,PrimitiveType.Cube, // mudflap behind rear wheel
+      new Vector3(wc.x,ground+0.22f,wc.z-wr-0.16f),
+      new Vector3(0.30f,0.42f,0.035f));
+   }
+   if(car23){ // rear wiper + high brake light + boot shut-line
+    b24.Add(dark,PrimitiveType.Cube,
+      new Vector3(bodyHalf*0.30f,top-0.42f,min.z+0.10f),
+      new Vector3(0.035f,0.55f,0.03f),new Vector3(0f,0f,38f));
+    b24.Add(redLens,PrimitiveType.Cube,
+      new Vector3(0f,top-0.24f,min.z+0.06f),
+      new Vector3(bodyHalf*0.8f,0.055f,0.03f));
+    b24.Add(dark,PrimitiveType.Cube,
+      new Vector3(0f,ground+0.98f,min.z+0.015f),
+      new Vector3(bodyHalf*1.55f,0.025f,0.025f)); }
+   if(kind==VehicleKind.Microbus||kind==VehicleKind.Van)
+    foreach(float sx in new[]{-1f,1f}){ // roof rails + posts
+     b24.Add(chrome,PrimitiveType.Cube,
+       new Vector3(sx*bodyHalf*0.72f,top+0.09f,-halfL*0.05f),
+       new Vector3(0.05f,0.05f,halfL*1.25f));
+     foreach(float pz in new[]{-0.55f,0f,0.55f})
+      b24.Add(dark,PrimitiveType.Cube,
+        new Vector3(sx*bodyHalf*0.72f,top+0.03f,pz*halfL),
+        new Vector3(0.05f,0.09f,0.05f)); }
+   if(kind==VehicleKind.TukTuk){ // chrome front guard + decorated mudguard
+    b24.Add(chrome,PrimitiveType.Cube,new Vector3(0f,ground+0.55f,halfL*0.86f),
+      new Vector3(bodyHalf*1.15f,0.05f,0.05f));
+    foreach(float sx in new[]{-1f,1f})
+     b24.Add(chrome,PrimitiveType.Cube,
+       new Vector3(sx*bodyHalf*0.55f,ground+0.42f,halfL*0.86f),
+       new Vector3(0.05f,0.30f,0.05f)); }
+   b24.Flush(root,"P24Trim");
   }
   // ---- primitive fallback (phase 20) --------------------------------------
   // Only used if a hero model is missing from Resources, but rebuilt to

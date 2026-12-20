@@ -363,7 +363,7 @@ namespace OjolEgypt.UI {
         new Vector2(200f,32f));
     if(speedPill) Place(speedPill.GetComponent<RectTransform>(),
         new Vector2(1f,0f),
-        portrait?new Vector2(-64f,190f):new Vector2(-76f,191f),
+        portrait?new Vector2(-178f,182f):new Vector2(-216f,182f),
         portrait?new Vector2(112f,34f):new Vector2(136f,34f));
     if(speedText) speedText.rectTransform.sizeDelta=
       new Vector2((portrait?112f:136f)-16f,30f);

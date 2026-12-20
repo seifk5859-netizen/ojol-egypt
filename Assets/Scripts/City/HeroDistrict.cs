@@ -41,7 +41,7 @@ namespace OjolEgypt.City {
    HAsphalt=new Color(.16f,.16f,.17f), HLine=new Color(.92f,.90f,.82f),
    HBlack=new Color(.13f,.13f,.14f), HWhite=new Color(.94f,.93f,.90f),
    // leaf greens match PalmLeaf[0]/[1] exactly: ficus + palm share materials
-   HLeaf=new Color(.17f,.42f,.20f), HLeafL=new Color(.26f,.52f,.23f),
+   HLeaf=new Color(.12f,.33f,.15f), HLeafL=new Color(.19f,.43f,.18f), HLeafD=new Color(.07f,.22f,.10f),
    HGas=new Color(.72f,.42f,.22f), // rusty gas-bottle orange, not toy orange
    HSoil=new Color(.36f,.27f,.18f), HStreak=new Color(.45f,.40f,.34f);
   // District trim/paint/sign subsets (quantized; body colours come from
@@ -174,11 +174,11 @@ namespace OjolEgypt.City {
     var b=HPrim("Canopy",HCanopyMesh,top+off,scale,col,parent);
     b.transform.localRotation=Quaternion.Euler((float)rng.NextDouble()*40f,
         (float)rng.NextDouble()*360f,(float)rng.NextDouble()*40f); }
-   Blob(new Vector3(0f,1.0f,0f),new Vector3(4.8f,2.4f,4.8f),HLeaf);           // dark underside
+   Blob(new Vector3(0f,1.0f,0f),new Vector3(4.1f,2.1f,4.1f),HLeaf);           // dark underside
    for(int i=0;i<4;i++){ float a=phase+0.6f+i/4f*Mathf.PI*2f;                  // mid layer (15A: 3)
     Blob(new Vector3(Mathf.Cos(a)*1.55f,1.7f,Mathf.Sin(a)*1.55f),
-         new Vector3(2.9f,2.2f,2.9f),i%2==0?HLeafL:HLeaf); }
-   Blob(new Vector3(0.3f,2.6f,-0.2f),new Vector3(3.6f,2.4f,3.6f),HLeafL);     // light crown
+         new Vector3(2.5f,1.9f,2.5f),i%2==0?HLeafL:HLeaf); }
+   Blob(new Vector3(0.3f,2.6f,-0.2f),new Vector3(3.0f,2.0f,3.0f),HLeafL);     // light crown
    Blob(new Vector3(-1.15f,2.25f,0.95f),new Vector3(2.3f,1.8f,2.3f),PalmLeaf[2]);
    Blob(new Vector3(1.25f,2.35f,0.8f),new Vector3(2.0f,1.6f,2.0f),PalmLeaf[2]); // sun-side tuft
    Blob(new Vector3(-0.4f,3.15f,-0.7f),new Vector3(2.2f,1.5f,2.2f),HLeafL);   // top highlight
@@ -189,6 +189,28 @@ namespace OjolEgypt.City {
                      Mathf.Sin(a)*2.15f),
          new Vector3(1.35f,1.05f,1.35f),i%2==0?HLeaf:PalmLeaf[2]); }
    HCyl("RootFlare",tp+Vector3.up*0.95f,1.05f,0.30f,HWoodD,parent);
+   // phase24 hand-finished ficus: secondary branchlets, hanging aerial
+   // roots, dense small perimeter tufts (breaks the smooth-sphere read),
+   // dark underside masses, fallen-leaf litter + planter weeds.
+   for(int i=0;i<4;i++){ float a=phase+i/4f*Mathf.PI*2f;
+    var tip=top+new Vector3(Mathf.Cos(a)*1.5f,1.15f,Mathf.Sin(a)*1.5f);
+    for(int j=0;j<2;j++){ float a2=a+(j==0?-0.55f:0.55f);
+     HBeam("Branchlet",tip,tip+new Vector3(Mathf.Cos(a2)*0.95f,0.55f,Mathf.Sin(a2)*0.95f),0.11f,HWoodD,parent); }
+    HBeam("AerialRoot",tip+Vector3.down*0.2f,
+      new Vector3(tip.x,1.15f,tip.z),0.045f,HWood,parent); }
+   for(int i=0;i<16;i++){ float a=phase+i/16f*Mathf.PI*2f+(float)rng.NextDouble()*0.3f;
+    float rr=2.35f+(float)rng.NextDouble()*0.55f;
+    Blob(new Vector3(Mathf.Cos(a)*rr,0.95f+(float)rng.NextDouble()*1.5f,Mathf.Sin(a)*rr),
+         new Vector3(1.15f,0.9f,1.15f),i%3==0?HLeafD:i%3==1?HLeaf:HLeafL); }
+   for(int i=0;i<5;i++){ float a=phase+0.8f+i/5f*Mathf.PI*2f;
+    Blob(new Vector3(Mathf.Cos(a)*1.7f,0.35f,Mathf.Sin(a)*1.7f),
+         new Vector3(1.5f,0.85f,1.5f),HLeafD); } // shaded underside
+   for(int i=0;i<6;i++){ float a=(float)rng.NextDouble()*6.28f;
+    HCyl("LeafLitter",tp+new Vector3(Mathf.Cos(a)*1.35f,0.30f,Mathf.Sin(a)*1.35f),
+         0.55f,0.012f,i%2==0?HLeafD:HWood,parent); }
+   for(int i=0;i<3;i++){ float a=phase+i*2.1f;
+    HSph("PlanterWeed",tp+new Vector3(Mathf.Cos(a)*0.72f,1.02f,Mathf.Sin(a)*0.72f),
+         new Vector3(0.5f,0.38f,0.5f),HLeafL,parent); }
   }
   // Gas bottles (أنبوبة): rusty body, shoulder band, neck + valve, so they
   // stop reading as plain orange cylinders. Row along `along`.
@@ -729,6 +751,13 @@ namespace OjolEgypt.City {
    FBox(parent,c,n,doorU,0.05f,1.35f,2.6f,0.1f,0.9f,HPaveD);
    HSph("DoorLamp",c+new Vector3(n.z,0f,-n.x)*(doorU-1.35f)+n*0.4f+Vector3.up*2.95f,
        Vector3.one*0.42f,HLit,parent);
+   // phase24 entrance finish: recessed door panels, intercom, number plate
+   foreach(float py in new[]{0.85f,1.95f}) foreach(float px in new[]{-0.38f,0.38f})
+    FBox(parent,c,n,doorU+px,py,0.30f,0.58f,0.85f,0.05f,HWood);
+   FBox(parent,c,n,doorU+1.18f,1.65f,0.24f,0.30f,0.62f,0.12f,HMetal);
+   FBox(parent,c,n,doorU+1.18f,1.82f,0.32f,0.18f,0.18f,0.05f,HGlassL);
+   FBox(parent,c,n,doorU-1.18f,2.35f,0.22f,0.52f,0.40f,0.08f,HWhite);
+   FBox(parent,c,n,doorU-1.18f,2.35f,0.28f,0.34f,0.24f,0.05f,signC);
    // upper floors: balcony pattern is the building's style signature --
    // 0 checkerboard, 1 stacked columns, 2 full rows on alternate floors,
    // 3 sparse random with Juliet rails mixed in (phase 14 anti-repetition).
@@ -931,6 +960,20 @@ namespace OjolEgypt.City {
     var streak=FBox(parent,c,n,su-dir*sw*0.18f,1.9f,0.50f,0.55f,2.6f,0.04f,HGlassL);
     streak.transform.localRotation=Quaternion.Euler(0f,Mathf.Atan2(n.x,n.z)*Mathf.Rad2Deg,24f);
     FBox(parent,c,n,su+dir*sw*0.38f,0.30f,1.15f,1.7f,0.07f,1.1f,HMetal);
+    // phase24 shop depth: shaded side walls, hanging lamps on cords,
+    // glass posters + price tags, glossy floor strip, door frame.
+    foreach(float sd in new[]{-1f,1f})
+     FBox(parent,c,n,su+sd*sw*0.47f,1.65f,0.30f,sw*0.07f,3.0f,0.10f,HStreak);
+    for(int i=0;i<3;i++){ float lu=su-sw*0.3f+i*sw*0.3f;
+     FBox(parent,c,n,lu,2.92f,0.40f,0.045f,0.42f,0.045f,HBlack);
+     HSph("ShopLamp",c+new Vector3(n.z,0f,-n.x)*lu+n*0.42f+Vector3.up*2.62f,
+          new Vector3(0.42f,0.34f,0.42f),HLit,parent); }
+    foreach(float pu in new[]{-0.30f,0.22f}){
+     FBox(parent,c,n,su+pu*sw,1.95f,0.53f,0.95f,1.25f,0.04f,HWhite);
+     FBox(parent,c,n,su+pu*sw,2.18f,0.56f,0.78f,0.62f,0.04f,signC);
+     FBox(parent,c,n,su+pu*sw,1.62f,0.56f,0.66f,0.30f,0.04f,HLit); }
+    FBox(parent,c,n,su,0.16f,0.52f,sw*0.92f,0.16f,0.06f,HGlassL); // floor sheen
+    FBox(parent,c,n,su+dir*sw*0.38f,2.98f,0.55f,1.5f,0.14f,0.12f,HWoodD); // door head
    }
    foreach(float sd in new[]{-1f,1f}){                                   // columns + capitals
     FBox(parent,c,n,su+sd*(sw/2f+0.55f),1.8f,0.30f,0.75f,3.6f,0.55f,s.trim);
