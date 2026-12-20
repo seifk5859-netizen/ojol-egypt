@@ -2855,18 +2855,18 @@ namespace OjolEgypt.City {
       // p140 wall tap + bucket + hose coil: p139 alley wall base between
       // pots was bare plaster, birdcage cropped at frame edge. Existing
       // palette colours only (renderer budget), flush to wall.
-      if(seg%2==1){ CityGenerator.Phase140Alley++;
+      if(seg%2==1){ CityGenerator.Phase140Alley++; CityGenerator.Phase150Alley++; // p150 tap fix: p149 teal bucket read as green fridge block foreground + red wheel cross oversized; smaller bucket/handle, same colours
        float tpT=tc-0.55f;
        WB(0.10f,1.05f,tpT,0.07f,1.10f,0.07f,HMetal); // riser pipe
        HBeam("TapArm",P(0.10f,1.58f,tpT),P(0.42f,1.58f,tpT),0.055f,HMetal,parent);
        HBeam("TapSpout",P(0.42f,1.58f,tpT),P(0.42f,1.36f,tpT),0.05f,HMetalL,parent);
-       WB(0.30f,1.68f,tpT,0.26f,0.05f,0.05f,ShopSign[0]); // wheel handle
-       WB(0.30f,1.68f,tpT,0.05f,0.05f,0.26f,ShopSign[0]);
-       WB(0.44f,0.30f,tpT,0.52f,0.60f,0.52f,HTeal); // bucket body
-       WB(0.44f,0.63f,tpT,0.58f,0.07f,0.58f,HMetalL); // bucket rim
-       WS(0.44f,0.60f,tpT,new Vector3(0.46f,0.10f,0.46f),HGlass); // water surface
-       HBeam("BucketHandle",P(0.44f,0.66f,tpT-0.26f),P(0.44f,0.98f,tpT),0.035f,HMetal,parent);
-       HBeam("BucketHandle",P(0.44f,0.98f,tpT),P(0.44f,0.66f,tpT+0.26f),0.035f,HMetal,parent);
+       WB(0.30f,1.68f,tpT,0.15f,0.035f,0.035f,ShopSign[0]); // wheel handle
+       WB(0.30f,1.68f,tpT,0.035f,0.035f,0.15f,ShopSign[0]);
+       HCyl("TapBucket",P(0.40f,0.25f,tpT),0.40f,0.25f,HTeal,parent); // p150b round bucket: square read as fridge block
+       HCyl("TapBucketRim",P(0.40f,0.53f,tpT),0.46f,0.03f,HMetalL,parent); // bucket rim
+       WS(0.40f,0.51f,tpT,new Vector3(0.36f,0.08f,0.36f),HGlass); // water surface
+       HBeam("BucketHandle",P(0.40f,0.56f,tpT-0.20f),P(0.40f,0.84f,tpT),0.03f,HMetal,parent);
+       HBeam("BucketHandle",P(0.40f,0.84f,tpT),P(0.40f,0.56f,tpT+0.20f),0.03f,HMetal,parent);
        for(int hc=0;hc<8;hc++){ float ha=hc/8f*Mathf.PI*2f;
         WB(0.14f,0.95f+Mathf.Sin(ha)*0.30f,tpT+0.85f+Mathf.Cos(ha)*0.30f,0.07f,0.07f,0.07f,HLeaf); } } // hose coil
       // p141 doorstep shoe rack: p140 alley wall base was bare plaster

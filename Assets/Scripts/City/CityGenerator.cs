@@ -110,6 +110,7 @@ namespace OjolEgypt.City {
  public static int Phase147Alley,Phase147Market,Phase147Corniche;
  public static int Phase148Alley,Phase148Market,Phase148Corniche;
  public static int Phase149Alley,Phase149Market,Phase149Corniche;
+ public static int Phase150Alley,Phase150Market,Phase150Corniche;
   static readonly Dictionary<Color,Material> Mats=new Dictionary<Color,Material>();
   static Material Mat(Color c){ if(!Mats.TryGetValue(c,out var m)){
     m=new Material(Shader.Find("Universal Render Pipeline/Lit")??Shader.Find("Standard")); m.color=c;
@@ -624,6 +625,7 @@ namespace OjolEgypt.City {
   Phase147Alley=0;Phase147Market=0;Phase147Corniche=0;
   Phase148Alley=0;Phase148Market=0;Phase148Corniche=0;
   Phase149Alley=0;Phase149Market=0;Phase149Corniche=0;
+  Phase150Alley=0;Phase150Market=0;Phase150Corniche=0;
    var rng=new System.Random(seed);
    float pitch=blockSize+roadWidth, totalX=blocksX*pitch, totalZ=blocksZ*pitch;
    roadsRoot=new GameObject("Roads").transform; roadsRoot.SetParent(transform,false);
@@ -1240,14 +1242,14 @@ namespace OjolEgypt.City {
      // p143 sugarcane bundle: p142 s%3==1 lane edges were bare paving
      // between tea corners and crates. Leaning cane stalks tied at the
      // waist + cut pieces in a crate, Goods[2]/HWood already in chunk.
-     if(s%3==1){ Phase143Market++; Phase144Market++; Phase145Market++; Phase146Market++; // p146 cane fix: p145 pale Canvas stalks read as white signposts; green segmented stalks with Canvas node rings + two drooping leaves each, same colours
+     if(s%3==1){ Phase143Market++; Phase144Market++; Phase145Market++; Phase146Market++; Phase150Market++; // p150 cane fix: p149 bundle still bright green fence centre-frame; thinner shorter stalks, same colours. Was p146 cane fix: p145 pale Canvas stalks read as white signposts; green segmented stalks with Canvas node rings + two drooping leaves each, same colours
       float scx=side-Mathf.Sign(side)*4.05f, scz=z+2.45f;
-      for(int sc=0;sc<7;sc++){ float so=(sc-3)*0.11f; float topY=1.50f+(sc%3)*0.13f;
+      for(int sc=0;sc<7;sc++){ float so=(sc-3)*0.11f; float topY=1.36f+(sc%3)*0.11f;
        Vector3 cb=new Vector3(scx+so*0.4f,0.16f,scz+so*1.35f);
        Vector3 ct=new Vector3(scx+Mathf.Sign(side)*0.48f+so,topY,scz+so*1.25f);
        for(int sg=0;sg<2;sg++){ Vector3 a=Vector3.Lerp(cb,ct,sg/2f), b=Vector3.Lerp(cb,ct,(sg+1)/2f);
-        Beam("Sugarcane",a,b,0.125f,Goods[2],parent);
-        if(sg<1) Beam("CaneNode",Vector3.Lerp(cb,ct,0.482f),Vector3.Lerp(cb,ct,0.518f),0.145f,Canvas,parent); }
+        Beam("Sugarcane",a,b,0.095f,Goods[2],parent);
+        if(sg<1) Beam("CaneNode",Vector3.Lerp(cb,ct,0.482f),Vector3.Lerp(cb,ct,0.518f),0.115f,Canvas,parent); }
        Beam("CaneLeaf",ct,new Vector3(ct.x+Mathf.Sign(side)*0.42f,topY+0.22f,ct.z+so*1.6f),0.055f,Goods[2],parent);
        Beam("CaneLeaf",new Vector3(ct.x+Mathf.Sign(side)*0.42f,topY+0.22f,ct.z+so*1.6f),
            new Vector3(ct.x+Mathf.Sign(side)*0.78f,topY-0.18f,ct.z+so*2.4f),0.045f,Goods[2],parent);
@@ -2005,11 +2007,11 @@ namespace OjolEgypt.City {
      // p119: valance was at z=-4.08, the Nile face -- hidden from the
      // chase camera, pergola read bare in p118. Hang it on the promenade
      // face (z=-7.22, camera side of the front beam) instead.
-     Phase119Corniche++; Phase120Corniche++; Phase121Corniche++; // p121 valance contrast: p120 tan-on-tan read as plain slab
-     Box("PergolaValance",new Vector3(px2-2.2f+sh2*1.1f,2.62f,-7.22f),
-         new Vector3(1.14f,0.52f,0.05f),sh2%2==0?RailGreen:Canvas,parent,false);
-     Box("PergolaValanceStripe",new Vector3(px2-2.2f+sh2*1.1f,2.42f,-7.26f),
-         new Vector3(1.14f,0.09f,0.03f),sh2%2==0?Canvas:RailGreen,parent,false); }
+     Phase119Corniche++; Phase120Corniche++; Phase121Corniche++; Phase150Corniche++; // p150 valance fix: p149 checker valance read as sign board; shorter drop, same colours. Was p121 valance contrast: p120 tan-on-tan read as plain slab
+     Box("PergolaValance",new Vector3(px2-2.2f+sh2*1.1f,2.68f,-7.22f),
+         new Vector3(1.14f,0.38f,0.05f),sh2%2==0?RailGreen:Canvas,parent,false);
+     Box("PergolaValanceStripe",new Vector3(px2-2.2f+sh2*1.1f,2.52f,-7.26f),
+         new Vector3(1.14f,0.07f,0.03f),sh2%2==0?Canvas:RailGreen,parent,false); }
     Box("PergolaBeam",new Vector3(px2,2.95f,-7.1f),new Vector3(6f,0.2f,0.24f),WoodD,parent,false);
     Box("PergolaBeam",new Vector3(px2,2.95f,-3.9f),new Vector3(6f,0.2f,0.24f),WoodD,parent,false);
     foreach(float ox in new[]{-2.6f,2.6f}) Box("PergolaSide",new Vector3(px2+ox,2.95f,-5.5f),
