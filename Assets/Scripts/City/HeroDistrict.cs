@@ -686,7 +686,15 @@ namespace OjolEgypt.City {
    var c=new Vector3(s.x,0f,s.z);
    if(s.textZ) FSign(parent,s.shopZ,c,new Vector3(0,0,nz),0f,3.7f,s.d/2f+0.18f,1.05f,s.w*0.72f);
    if(s.textX) FSign(parent,s.shopX,c,new Vector3(nx,0,0),0f,3.7f,s.w/2f+0.18f,1.05f,s.d*0.72f);
-   ReadySideFace(parent,rng,s,faceX); // p72 blank Kenney side elevation
+   // p81: p80 lineup/hud left building still showed a huge blank peach
+   // street wall with only the Arabic sign on it -- ReadySideFace only
+   // dressed the non-front face, and several Kenney variants are blank
+   // on their signed front too. Dress BOTH street faces; the overlay
+   // (shopfront/windows/balconies at half+ offsets) replaces the blank
+   // atlas wall with an Egyptian facade either way. Batch geometry
+   // merges into the chunk, so no new renderers.
+   ReadySideFace(parent,rng,s,faceX);
+   ReadySideFace(parent,rng,s,!faceX);
   }
   // Phase 72: Kenney commercial models are detailed on their front but
   // almost blank on the side street face (phase71 left building). Dress
@@ -1109,8 +1117,12 @@ namespace OjolEgypt.City {
     int items=hero?3+rng.Next(0,2):3;
     for(int cl=0;cl<items;cl++){
      float u=-len/3f+(cl+0.5f)*((len*2f/3f)/items);
-     FBox(parent,c,n,u,y-0.62f-(u+len/3f)/(len*2f/3f)*0.3f,0.97f,
-          1.05f,1.1f,0.06f,PickCloth(s,rng));
+     // p81: 3 hanging strips with fold offsets, was one flat slab
+     Color clothC=PickCloth(s,rng);
+     for(int fs=0;fs<3;fs++)
+      FBox(parent,c,n,u-0.34f+fs*0.34f,
+           y-0.62f-(u+len/3f)/(len*2f/3f)*0.3f-(fs%2)*0.07f,
+           0.97f+(fs%2)*0.045f,0.32f,1.08f-(fs%2)*0.14f,0.05f,clothC);
     }
    }
    // soil/drain pipes: main stack opposite the door + thinner painted pipe
@@ -2419,9 +2431,12 @@ namespace OjolEgypt.City {
     HBeam("AlleyLine",dm,db,0.045f,HBlack,parent);
     for(int cl=0;cl<2;cl++){
      var lp=Vector3.Lerp(da,db,0.32f+cl*0.36f)+Vector3.down*0.85f;
-     var cloth=Box("Laundry",lp,new Vector3(1.0f,1.1f,0.07f),
-         Cloth[(clothOff+cl*2)%Cloth.Length],parent,false);
-     cloth.transform.localRotation=Quaternion.Euler(0f,45f,0f);
+     // p81: folded strips, was one flat rectangle
+     for(int fs=0;fs<3;fs++){
+      var cloth=Box("Laundry",lp+new Vector3(-0.24f+fs*0.24f,-(fs%2)*0.07f,0.24f-fs*0.24f),
+          new Vector3(0.32f,1.08f-(fs%2)*0.14f,0.05f),
+          Cloth[(clothOff+cl*2)%Cloth.Length],parent,false);
+      cloth.transform.localRotation=Quaternion.Euler(0f,45f,0f); }
     }
    }
    // sagging service cables across the arms (underground in new blocks)
@@ -2549,11 +2564,20 @@ namespace OjolEgypt.City {
     float w=0.75f+(float)rng.NextDouble()*0.35f, hh=0.85f+(float)rng.NextDouble()*0.45f;
     var lp=Vector3.Lerp(a,b,f)
            +Vector3.down*(Mathf.Sin(f*Mathf.PI)*0.32f+hh/2f);
-    var cloth=Box("Laundry",lp,armZ?new Vector3(w,hh,0.07f):new Vector3(0.07f,hh,w),
-        Cloth[(clothOff+rng.Next(hero?Cloth.Length:4))%Cloth.Length],parent,false);
-    cloth.transform.localRotation=armZ
-       ?Quaternion.Euler((float)(rng.NextDouble()-0.5)*10f,0f,0f)
-       :Quaternion.Euler(0f,0f,(float)(rng.NextDouble()-0.5)*10f);
+    // p81: p80 alley laundry read as flat grey/red slabs overhead.
+    // Three folded strips per item with hem offsets break the slab.
+    Color clothC=Cloth[(clothOff+rng.Next(hero?Cloth.Length:4))%Cloth.Length];
+    for(int fs=0;fs<3;fs++){
+     float off=-w/3f+fs*(w/3f);
+     var sp=lp+(armZ?new Vector3(off,-(fs%2)*0.08f,(fs%2)*0.05f)
+                    :new Vector3((fs%2)*0.05f,-(fs%2)*0.08f,off));
+     var cloth=Box("Laundry",sp,
+        armZ?new Vector3(w/3f-0.02f,hh-(fs%2)*0.16f,0.05f)
+            :new Vector3(0.05f,hh-(fs%2)*0.16f,w/3f-0.02f),
+        clothC,parent,false);
+     cloth.transform.localRotation=armZ
+        ?Quaternion.Euler((float)(rng.NextDouble()-0.5)*10f,0f,0f)
+        :Quaternion.Euler(0f,0f,(float)(rng.NextDouble()-0.5)*10f); }
    }
   }
 

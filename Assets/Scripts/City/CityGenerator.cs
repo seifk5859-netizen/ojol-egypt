@@ -836,13 +836,13 @@ namespace OjolEgypt.City {
    // slabs (6 across x 40 rows, tonal checker with dark gaps showing
    // the base between) give the lane a real paved-stone scale; tones
    // stay warm grey-brown so produce/awnings keep the colour.
-   for(int row=0;row<40;row++) for(int col=0;col<8;col++){
-    // p60: checker step 0.045->0.018 and gaps 0.135m->0.045m -- p59
-    // cart shot read as a hard tile grid with pale grout, not worn stone
-    float tone=((row+col)%2==0?0f:0.018f)+((row*7+col*13)%5)*0.005f;
-    Box("LaneSlab",new Vector3(-5.83f+col*1.665f,0.147f,-30.2f+row*1.55f),
-        new Vector3(1.62f,0.005f,1.50f),
-        new Color(.47f+tone,.42f+tone,.35f+tone*0.8f),parent,false); } // p65 deeper stone, p64 cart washed pale
+   // p81: slabs halved again (12x60, ~1.1m) -- p80 cart foreground
+   // still read as giant bare tiles at chase-camera height.
+   for(int row=0;row<60;row++) for(int col=0;col<12;col++){
+    float tone=((row+col)%2==0?0f:0.016f)+((row*7+col*13)%5)*0.005f;
+    Box("LaneSlab",new Vector3(-6.05f+col*1.10f,0.147f,-30.5f+row*1.035f),
+        new Vector3(1.06f,0.005f,0.99f),
+        new Color(.47f+tone,.42f+tone,.35f+tone*0.8f),parent,false); }
    // drain grates along the centre channel + worn stall-front strips
    for(int gr=0;gr<10;gr++){
     Box("LaneGrate",new Vector3(0,0.153f,-27.9f+gr*6.2f),
