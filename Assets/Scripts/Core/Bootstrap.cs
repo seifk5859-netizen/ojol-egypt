@@ -132,7 +132,8 @@ namespace OjolEgypt.Core {
       var ped=p.AddComponent<PedestrianAI>(); ped.playerBike=bikeGo.transform; ped.walkSpeed=speed;
     }
     string[] shops={"Shop_Koshary","Shop_Ahwa","Shop_Pharmacy"};
-    for(int i=0;i<shops.Length;i++){ var sh=new GameObject(shops[i]); sh.transform.position=new Vector3(14f+i*16f,0,18f); sh.transform.rotation=Quaternion.identity; LoadModel(shops[i],sh.transform,Vector3.zero,Quaternion.Euler(-90f,0,0)); }
+    for(int i=0;i<shops.Length;i++){ var sh=new GameObject(shops[i]); sh.transform.position=new Vector3(14f+i*16f,0,18f); sh.transform.rotation=Quaternion.identity; LoadModel(shops[i],sh.transform,Vector3.zero,Quaternion.Euler(-90f,0,0));
+     StaticCombiner.Combine(sh.transform,"P58Shop"); } // p58 renderer budget: FBX shop ~140 parts -> per-material
     new GameObject("GameManager").AddComponent<GameManager>();
     cityGen.player=bikeGo.transform;
     var audio=new GameObject("Audio").AddComponent<AudioManager>(); audio.bike=bike; audio.player=playerGo.transform;

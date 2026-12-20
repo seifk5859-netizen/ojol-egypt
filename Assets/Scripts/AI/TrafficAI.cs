@@ -1,4 +1,4 @@
-using System.Collections.Generic; using UnityEngine; using OjolEgypt.City; using OjolEgypt.Core;
+using System.Collections.Generic; using UnityEngine; using OjolEgypt.City; using OjolEgypt.Core; using OjolEgypt.Systems;
 namespace OjolEgypt.AI {
  public enum VehicleKind { Car, Microbus, TukTuk, Truck, Taxi, Police, Pickup, Trailer, Van }
  // Lane-following traffic on the city grid with obstacle braking + horn-ready events.
@@ -112,6 +112,16 @@ namespace OjolEgypt.AI {
    baseY=transform.position.y;
    VehicleVariants.AddCloseUpDetail(gameObject,kind); // phase 19 merged overlay
    CollectWheels(); CollectLampsAndTints();
+   // Phase 58 renderer budget: collapse the static body + every trim
+   // batch into one mesh per material. Wheels (spin/steer), lamps
+   // (per-vehicle cloned emission materials) and sirens (toggled)
+   // stay live; everything else is rigid with the body.
+   StaticCombiner.Combine(transform,"P58Body",t=>{
+    string n=t.name.ToLowerInvariant();
+    return IsWheel(t.name)||n.Contains("headlight")||n.Contains("headlamp")
+     ||n.Contains("taillight")||n.Contains("taillens")||n.Contains("tail_lens")
+     ||n.Contains("indicator")||n.Contains("blinker")
+     ||t.name=="SirenR"||t.name=="SirenB"; });
    started=true; recycleTimer=1f+(float)rng.NextDouble()*3f;
    MaybeRecycle(force:true); } // start near the player, not across the city
   // Move this vehicle to a lane point in the 55-125m ring around

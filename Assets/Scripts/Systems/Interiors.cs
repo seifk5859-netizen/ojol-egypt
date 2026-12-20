@@ -102,6 +102,8 @@ namespace OjolEgypt.Systems {
    // house upgrade at the broker (was auto-spent by walking into the marker).
    Point(new Vector3(-30f,0,19.5f),"طوّر الموتوسيكل عند الورشة 🔧",UpgradeBike);
    Point(new Vector3(-46f,0,-12.5f),"كبّر البيت عند السمسار 🏠",UpgradeHouse);
+   // p58 renderer budget: merge across rooms by material (fans spin)
+   StaticCombiner.Combine(transform,"P58Interior",t=>t.name=="FanRotor");
   }
   void Teleport(Vector3 to){
    if(!player) return; var cc=player.cc; bool was=cc&&cc.enabled;

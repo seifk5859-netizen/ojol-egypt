@@ -262,7 +262,7 @@ namespace OjolEgypt.Systems {
          new Color(.92f,.88f,.80f)); }
     }
     var ring=Part(go,PrimitiveType.Cylinder,new Vector3(0,.05f,0),new Vector3(2.6f,.05f,2.6f),
-     Color.gray);
+     Color.gray); ring.name="NpcRing"; // p58: excluded from static combine (state colour)
     rings[i]=ring.GetComponent<Renderer>();
     var bang=new GameObject("Bang"); bang.transform.SetParent(go.transform,false);
     bang.transform.localPosition=new Vector3(0,2.65f,0);
@@ -272,12 +272,16 @@ namespace OjolEgypt.Systems {
     bang.GetComponent<Renderer>().shadowCastingMode=
      UnityEngine.Rendering.ShadowCastingMode.Off;
     bangs[i]=tm;
+    // Phase 58 renderer budget: ~29 detail parts -> one mesh per
+    // material; ring (state colour) and bang (bob/billboard) stay live.
+    StaticCombiner.Combine(go.transform,"P58Npc",
+     t=>t.name=="NpcRing"||t.name=="Bang");
    }
   }
   static GameObject Part(GameObject parent,PrimitiveType type,Vector3 pos,Vector3 scale,Color c){
    var go=GameObject.CreatePrimitive(type); go.transform.SetParent(parent.transform,false);
    go.transform.localPosition=pos; go.transform.localScale=scale;
-   Destroy(go.GetComponent<Collider>()); // markers never block the rider
+   DestroyImmediate(go.GetComponent<Collider>()); // markers never block; immediate so p58 combiner destroys source
    var r=go.GetComponent<Renderer>(); r.sharedMaterial=Mat(c);
    r.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
    return go;

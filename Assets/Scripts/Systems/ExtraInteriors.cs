@@ -71,6 +71,7 @@ namespace OjolEgypt.Systems {
    Point(PharmacyAt+new Vector3(0,0,3.2f),"اشتري دوا ومنشط (٣٠ ج.م) 💊",Medicine);
    Point(WorkshopAt+new Vector3(-2.6f,0,2.8f),"صلّح الموتوسيكل بنص التمن 🔧",Repair);
    Point(WorkshopAt+new Vector3(3.8f,0,-1.6f),"طوّر الموتوسيكل عند عم حسن 🔧",UpgradeBike);
+   StaticCombiner.Combine(transform,"P58Interior",t=>t.name=="FanRotor"); // p58
   }
 
   // ---- services -------------------------------------------------------------

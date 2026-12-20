@@ -34,6 +34,7 @@ namespace OjolEgypt.Systems {
    if(Kind==EventKind.Ramadan) BuildLanterns();
    else if(Kind==EventKind.Wedding) BuildConvoy();
    else BuildCrates();
+   foreach(var g in decor) if(g) StaticCombiner.Combine(g.transform,"P58Decor"); // p58: glow pulse rides shared materials
    StartMini(); }
   void Update(){ var d=SaveSystem.Data;
    if(d.day!=lastDay&&lastDay>0){ Setup(d.day); Say(Title+" — حدث النهاردة بدأ!"); }
