@@ -335,7 +335,8 @@ namespace OjolEgypt.Jobs {
     JobType.Grocery=>"بقالة", JobType.Pharmacy=>"صيدلية", JobType.Document=>"ورق",
     JobType.Flower=>"ورد", JobType.FurnitureHelp=>"نقل عفش", JobType.GasCylinder=>"أنبوبة غاز",
     JobType.Water=>"مية", JobType.Catering=>"عزومة", JobType.VipPassenger=>"راكب VIP",
-    JobType.Errand=>"مشوار", _=>"طلب" };
+    JobType.Errand=>"مشوار", JobType.Iftar=>"إفطار صايم", JobType.SchoolRun=>"مشوار مدرسة",
+    JobType.PetVet=>"بيطري", JobType.JumpStart=>"وصلة بطارية", _=>"طلب" };
   public static string IconFor(JobType t)=>t switch{
     JobType.Food=>"🍔", JobType.Passenger=>"🧍", JobType.Parcel=>"📦", JobType.Grocery=>"🛒",
     JobType.Pharmacy=>"💊", JobType.Document=>"✉️", JobType.Flower=>"🌹",
