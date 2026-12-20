@@ -3115,15 +3115,16 @@ namespace OjolEgypt.City {
     Hit(0.52f,0.42f,1.2f,0.85f,0.65f); // p117 hit follows real bottle height
     GasBottles(parent,P(0.55f,0.08f),A,2);
    } else if(r<0.72){ // barrel + grain sacks
+    CityGenerator.Phase177Alley++; // p177 barrel/sack fix: p176 orange drum + sack domes prominent in alley; slimmer drum, smaller sacks, same colours/geometry
     Hit(0.56f,0.65f,2.7f,1.3f,0.90f);
     // p75 real drum scale (0.62m dia x 0.90m: HCyl height is half-height);
     // p74 drum was 0.80x1.20m saturated blue and sacks were 0.9m boulders
-    HCyl("AlleyBarrel",P(0.52f,0.53f),0.62f,0.45f,new Color(.32f,.43f,.50f),parent);
-    HCyl("BarrelBand",P(0.52f,0.30f),0.65f,0.035f,HMetal,parent);
-    HCyl("BarrelBand",P(0.52f,0.76f),0.65f,0.035f,HMetal,parent);
-    HCyl("BarrelLid",P(0.52f,0.99f),0.58f,0.025f,new Color(.38f,.48f,.54f),parent);
-    HSph("AlleySack",P(0.55f,0.38f,0.95f),new Vector3(0.72f,0.62f,0.72f),new Color(.68f,.60f,.47f),parent);
-    HSph("AlleySack",P(0.52f,0.35f,-0.90f),new Vector3(0.66f,0.58f,0.66f),new Color(.62f,.55f,.44f),parent);
+    HCyl("AlleyBarrel",P(0.50f,0.48f),0.55f,0.40f,new Color(.32f,.43f,.50f),parent);
+    HCyl("BarrelBand",P(0.50f,0.27f),0.58f,0.032f,HMetal,parent);
+    HCyl("BarrelBand",P(0.50f,0.68f),0.58f,0.032f,HMetal,parent);
+    HCyl("BarrelLid",P(0.50f,0.89f),0.52f,0.022f,new Color(.38f,.48f,.54f),parent);
+    HSph("AlleySack",P(0.52f,0.34f,0.92f),new Vector3(0.63f,0.54f,0.63f),new Color(.68f,.60f,.47f),parent);
+    HSph("AlleySack",P(0.50f,0.31f,-0.88f),new Vector3(0.58f,0.51f,0.58f),new Color(.68f,.60f,.47f) /* p177 sack tone unified (renderer budget) */,parent);
    } else if(r<0.82){ // stoop: platform, step, pot, chair, wall lamp
     CityGenerator.Phase165Alley++; // p165 stoop fix: p164 mastaba platform+mat huge beige/yellow slab filling alley foreground; shallower platform/mat/step tucked to wall, same colours/geometry
     Hit(0.48f,0.85f,2.35f,1.7f,0.80f);

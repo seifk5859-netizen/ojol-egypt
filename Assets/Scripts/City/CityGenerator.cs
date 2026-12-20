@@ -137,6 +137,7 @@ namespace OjolEgypt.City {
  public static int Phase174Alley,Phase174Market,Phase174Corniche;
  public static int Phase175Alley,Phase175Market,Phase175Corniche;
  public static int Phase176Alley,Phase176Market,Phase176Corniche;
+ public static int Phase177Alley,Phase177Market,Phase177Corniche;
   static readonly Dictionary<Color,Material> Mats=new Dictionary<Color,Material>();
   static Material Mat(Color c){ if(!Mats.TryGetValue(c,out var m)){
     m=new Material(Shader.Find("Universal Render Pipeline/Lit")??Shader.Find("Standard")); m.color=c;
@@ -678,6 +679,7 @@ namespace OjolEgypt.City {
   Phase174Alley=0;Phase174Market=0;Phase174Corniche=0;
   Phase175Alley=0;Phase175Market=0;Phase175Corniche=0;
   Phase176Alley=0;Phase176Market=0;Phase176Corniche=0;
+  Phase177Alley=0;Phase177Market=0;Phase177Corniche=0;
    var rng=new System.Random(seed);
    float pitch=blockSize+roadWidth, totalX=blocksX*pitch, totalZ=blocksZ*pitch;
    roadsRoot=new GameObject("Roads").transform; roadsRoot.SetParent(transform,false);
@@ -1178,13 +1180,13 @@ namespace OjolEgypt.City {
        // p126 bags proud of the valance + bigger + striped: p125 bundle
        // hid behind the scallops and was invisible in the cart shot
        Beam("BagHook",new Vector3(bgx,2.66f,bgz),new Vector3(bgx-Mathf.Sign(side)*0.78f,2.66f,bgz),0.04f,HBlack,parent);
-       for(int bg=0;bg<4;bg++){ Phase125Market++; Phase126Market++;
-        float by=2.36f-bg*0.42f, bx2=bgx-Mathf.Sign(side)*(0.78f+(bg%2)*0.10f);
-        Beam("BagTie",new Vector3(bgx-Mathf.Sign(side)*0.78f,2.66f,bgz),new Vector3(bx2,by+0.26f,bgz+(bg-1.5f)*0.07f),0.025f,HBlack,parent);
-        Sph("ShopBag",new Vector3(bx2,by,bgz+(bg-1.5f)*0.07f),new Vector3(0.56f,0.66f,0.28f),
+       for(int bg=0;bg<4;bg++){ Phase177Market++; Phase125Market++; Phase126Market++; // p177 shop-bag fix: p176 hanging bags big coloured sacks over stall front; smaller bags/stripes, same colours/geometry
+        float by=2.42f-bg*0.38f, bx2=bgx-Mathf.Sign(side)*(0.74f+(bg%2)*0.08f);
+        Beam("BagTie",new Vector3(bgx-Mathf.Sign(side)*0.78f,2.66f,bgz),new Vector3(bx2,by+0.22f,bgz+(bg-1.5f)*0.06f),0.022f,HBlack,parent);
+        Sph("ShopBag",new Vector3(bx2,by,bgz+(bg-1.5f)*0.06f),new Vector3(0.47f,0.56f,0.24f),
             bg%2==0?Canvas:Cloth[(s+bg)%Cloth.Length],parent);
-        Box("ShopBagStripe",new Vector3(bx2-Mathf.Sign(side)*0.27f,by,bgz+(bg-1.5f)*0.07f),
-            new Vector3(0.04f,0.14f,0.20f),bg%2==0?Cloth[(s+bg)%Cloth.Length]:Canvas,parent,false); } }
+        Box("ShopBagStripe",new Vector3(bx2-Mathf.Sign(side)*0.23f,by,bgz+(bg-1.5f)*0.06f),
+            new Vector3(0.035f,0.12f,0.17f),bg%2==0?Cloth[(s+bg)%Cloth.Length]:Canvas,parent,false); } }
      foreach(float hx in new[]{-1.55f,1.55f}){
       Box("StallEndString",new Vector3(side+hx,1.95f,z-1.82f),new Vector3(0.04f,0.8f,0.04f),HBlack,parent,false);
       for(int hb2=0;hb2<3;hb2++) Sph("StallEndGarlic",new Vector3(side+hx,1.72f-hb2*0.24f,z-1.84f),
@@ -2150,13 +2152,13 @@ namespace OjolEgypt.City {
      Sph("PergolaLantern",new Vector3(px2+ox,2.55f,-5.5f),Vector3.one*0.34f,LitGlass,parent); }
    // p45 foreground planters along promenade edge: near ground was
    // empty slabs between camera and benches in p44 corniche shot
-   for(int pl=0;pl<6;pl++){ float plx=-32.5f+pl*13f;
-    Box("CornichePlanter",new Vector3(plx,0.42f,-11.8f),new Vector3(3.2f,0.55f,0.9f),StoneD,parent,false);
-    Box("PlanterSoil",new Vector3(plx,0.72f,-11.8f),new Vector3(3.0f,0.08f,0.72f),new Color(.30f,.22f,.15f),parent,false);
-    for(int ps=0;ps<4;ps++) Sph("PlanterShrub",new Vector3(plx-1.15f+ps*0.75f,0.95f,-11.8f+(ps%2==0?-0.14f:0.14f)),
-        new Vector3(0.62f,0.42f,0.55f),ps%2==0?Field:FieldD,parent);
-    for(int pf=0;pf<5;pf++) Sph("PlanterFlower",new Vector3(plx-1.3f+pf*0.65f,1.12f,-11.55f),
-        Vector3.one*0.10f,pf%2==0?new Color(.82f,.36f,.40f):new Color(.88f,.66f,.28f),parent); }
+   for(int pl=0;pl<6;pl++){ Phase177Corniche++; float plx=-32.5f+pl*13f; // p177 planter fix: p176 foreground planter shrubs big broccoli domes; lower planter, smaller shrubs/flowers, same colours/geometry
+    Box("CornichePlanter",new Vector3(plx,0.38f,-11.8f),new Vector3(3.0f,0.47f,0.82f),StoneD,parent,false);
+    Box("PlanterSoil",new Vector3(plx,0.64f,-11.8f),new Vector3(2.8f,0.07f,0.66f),new Color(.30f,.22f,.15f),parent,false);
+    for(int ps=0;ps<4;ps++) Sph("PlanterShrub",new Vector3(plx-1.08f+ps*0.72f,0.84f,-11.8f+(ps%2==0?-0.12f:0.12f)),
+        new Vector3(0.54f,0.36f,0.48f),ps%2==0?Field:FieldD,parent);
+    for(int pf=0;pf<5;pf++) Sph("PlanterFlower",new Vector3(plx-1.2f+pf*0.60f,0.99f,-11.58f),
+        Vector3.one*0.085f,Canvas /* p177 planter flowers on Canvas already in chunk (renderer budget) */,parent); }
    foreach(float bx3 in new[]{-32f,-6.5f,6.5f,32f}) // bins + bollards (p74 slatted)
     LitterBin(parent,new Vector3(bx3,0f,-2.2f),Vector3.back,new Color(.16f,.32f,.24f));
    for(int bo=0;bo<7;bo++) Cyl("Bollard",new Vector3(-36f+bo*12f,0.4f,-15.4f),
