@@ -2729,8 +2729,26 @@ namespace OjolEgypt.City {
       } else { // small painted shop/house sign board, flush
        WB(0.08f,2.62f,tc+2.3f,0.70f,0.42f,0.08f,DistrictPaint[district][seg%3]); // p99b smaller: r1 blank board filled foreground
        WB(0.13f,2.62f,tc+2.3f,0.54f,0.27f,0.03f,HCurtain);
+       // p100 painted lettering bars: p99 board was a blank cream slab
+       // filling the alley foreground. Three uneven dark strokes read
+       // as hand-painted sign text at riding distance, palette only.
+       Phase100Alley++;
+       WB(0.155f,2.70f,tc+2.3f,0.34f,0.028f,0.02f,HBrickD); // p100b thin faded strokes, r1 barcode
+       WB(0.155f,2.615f,tc+2.24f,0.26f,0.024f,0.02f,HStreak);
+       WB(0.155f,2.54f,tc+2.34f,0.20f,0.024f,0.02f,HBrickD);
        WB(0.09f,1.55f,tc+2.3f,0.08f,1.6f,0.07f,HBrickD); // drain stub
       }
+      if(seg%2==1){ // p100 second small upper shutter window: p99 upper
+       // wall between main windows was a blank peach plane in foreground
+       Phase100Alley++;
+       float uw=tc-1.85f;
+       WB(0.09f,4.95f,uw,0.78f,1.0f,0.16f,HStone);
+       WB(0.15f,4.95f,uw,0.56f,0.80f,0.09f,HGlass);
+       WB(0.19f,4.95f,uw,0.05f,0.80f,0.04f,HWoodD);
+       foreach(float sh2 in new[]{-1f,1f})
+        WB(0.13f,4.95f,uw+sh2*0.52f,0.26f,0.92f,0.10f,
+           DistrictPaint[district][(seg+(sh2>0f?2:0))%3]);
+       WB(0.19f,4.38f,uw,1.05f,0.11f,0.34f,HStoneD); }
       // sagging wall cable at first-floor height, segment to segment
       HBeam("AlleyWallCable",P(0.12f,3.62f,tc-2.8f),P(0.14f,3.42f,tc),0.035f,HBlack,parent);
       HBeam("AlleyWallCable",P(0.14f,3.42f,tc),P(0.12f,3.62f,tc+2.8f),0.035f,HBlack,parent);
