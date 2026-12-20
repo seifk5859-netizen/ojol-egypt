@@ -2889,19 +2889,21 @@ namespace OjolEgypt.City {
       // p142 hanging sabat basket: p141 upper alley wall between poster
       // and planter was blank plaster. Rope from above + woven basket with
       // groceries, proud of wall, palette colours already in chunk.
-      if(seg%4==0){ CityGenerator.Phase142Alley++; // p142b renderer budget: every-other-seg sabat +60 renderers
+      if(seg%4==0){ CityGenerator.Phase142Alley++; CityGenerator.Phase143Alley++; // p143 tapered sabat: p142 basket read as plain brown box, groceries brown balls
        float sbT=tc+1.95f;
-       HBeam("SabatRope",P(0.85f,6.30f,sbT),P(0.85f,3.80f,sbT),0.05f,HBlack,parent); // p142b thicker rope, basket higher/smaller: read as brown box
-       foreach(float so3 in new[]{-0.24f,0.24f})
-        HBeam("SabatSling",P(0.85f,3.80f,sbT),P(0.85f,3.48f,sbT+so3),0.04f,HBlack,parent);
-       WB(0.85f,3.22f,sbT,0.54f,0.44f,0.54f,HWoodD); // basket body
-       foreach(float by2 in new[]{3.08f,3.22f,3.36f})
-        WB(0.85f,by2,sbT,0.58f,0.06f,0.58f,HWood); // weave bands
-       foreach(float bs2 in new[]{-0.18f,0f,0.18f})
-        WB(1.14f,3.22f,sbT+bs2,0.06f,0.44f,0.04f,HWood); // front slats
-       WB(0.85f,3.48f,sbT,0.62f,0.08f,0.62f,HWood); // rim
-       WS(0.85f,3.60f,sbT-0.14f,new Vector3(0.30f,0.26f,0.30f),HWood); // p142b no HLit (new colour in some alley chunks)
-       WS(0.85f,3.62f,sbT+0.16f,new Vector3(0.34f,0.28f,0.32f),HWoodD); } // p142b no HLeaf (renderer budget)
+       HBeam("SabatRope",P(0.85f,6.30f,sbT),P(0.85f,3.86f,sbT),0.05f,HBlack,parent);
+       foreach(float so3 in new[]{-0.27f,0.27f})
+        HBeam("SabatSling",P(0.85f,3.86f,sbT),P(0.85f,3.52f,sbT+so3),0.04f,HBlack,parent);
+       WB(0.85f,3.10f,sbT,0.38f,0.20f,0.38f,HWoodD); // tapered foot
+       WB(0.85f,3.30f,sbT,0.50f,0.24f,0.50f,HWoodD); // belly
+       foreach(float by2 in new[]{3.16f,3.32f})
+        WB(0.85f,by2,sbT,0.54f,0.05f,0.54f,HWood); // weave bands
+       foreach(float bs2 in new[]{-0.20f,-0.07f,0.07f,0.20f})
+        HBeam("SabatSlat",P(1.02f,3.04f,sbT+bs2*0.7f),P(1.16f,3.50f,sbT+bs2),0.045f,HWood,parent); // splayed front slats
+       WB(0.85f,3.50f,sbT,0.64f,0.08f,0.64f,HWood); // rim
+       WS(0.85f,3.64f,sbT-0.15f,new Vector3(0.34f,0.24f,0.30f),HCurtain); // bread sack (colour in every alley chunk)
+       WS(0.82f,3.66f,sbT+0.17f,new Vector3(0.30f,0.26f,0.28f),HBrick); // tomato bundle
+       WS(0.98f,3.70f,sbT+0.02f,new Vector3(0.22f,0.20f,0.22f),HTeal); } // herb bundle
       // p135 doorstep potted plant: p134 alley foreground wall base was
       // bare plaster. Terracotta pot + rim + leaf clumps, flush to wall.
       CityGenerator.Phase135Alley++; CityGenerator.Phase136Alley++; // p136 round leaves: p135 pot foliage read as green cubes

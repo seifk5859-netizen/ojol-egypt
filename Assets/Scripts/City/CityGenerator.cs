@@ -103,6 +103,7 @@ namespace OjolEgypt.City {
  public static int Phase140Alley,Phase140Market,Phase140Corniche;
  public static int Phase141Alley,Phase141Market,Phase141Corniche;
  public static int Phase142Alley,Phase142Market,Phase142Corniche;
+ public static int Phase143Alley,Phase143Market,Phase143Corniche;
   static readonly Dictionary<Color,Material> Mats=new Dictionary<Color,Material>();
   static Material Mat(Color c){ if(!Mats.TryGetValue(c,out var m)){
     m=new Material(Shader.Find("Universal Render Pipeline/Lit")??Shader.Find("Standard")); m.color=c;
@@ -610,6 +611,7 @@ namespace OjolEgypt.City {
   Phase140Alley=0;Phase140Market=0;Phase140Corniche=0;
   Phase141Alley=0;Phase141Market=0;Phase141Corniche=0;
   Phase142Alley=0;Phase142Market=0;Phase142Corniche=0;
+  Phase143Alley=0;Phase143Market=0;Phase143Corniche=0;
    var rng=new System.Random(seed);
    float pitch=blockSize+roadWidth, totalX=blocksX*pitch, totalZ=blocksZ*pitch;
    roadsRoot=new GameObject("Roads").transform; roadsRoot.SetParent(transform,false);
@@ -1223,6 +1225,22 @@ namespace OjolEgypt.City {
       Sph("WatermelonTop",new Vector3(wmx,0.86f,wmz),new Vector3(0.62f,0.50f,0.78f),Goods[2],parent);
       Sph("MelonHalf",new Vector3(wmx-Mathf.Sign(side)*0.85f,0.34f,wmz+0.55f),
           new Vector3(0.50f,0.34f,0.62f),Goods[0],parent); }
+     // p143 sugarcane bundle: p142 s%3==1 lane edges were bare paving
+     // between tea corners and crates. Leaning cane stalks tied at the
+     // waist + cut pieces in a crate, Goods[2]/HWood already in chunk.
+     if(s%3==1){ Phase143Market++;
+      float scx=side-Mathf.Sign(side)*4.05f, scz=z+2.45f;
+      for(int sc=0;sc<7;sc++){ float so=(sc-3)*0.11f;
+       Beam("Sugarcane",new Vector3(scx+so*0.4f,0.16f,scz+so),
+           new Vector3(scx-Mathf.Sign(side)*0.55f+so,2.35f,scz+so*1.7f),0.075f,Goods[2],parent);
+       Beam("CaneLeaf",new Vector3(scx-Mathf.Sign(side)*0.55f+so,2.35f,scz+so*1.7f),
+           new Vector3(scx-Mathf.Sign(side)*0.95f+so*2f,2.75f,scz+so*2.6f),0.04f,Goods[2],parent); }
+      Beam("CaneTie",new Vector3(scx-Mathf.Sign(side)*0.28f,1.25f,scz-0.42f),
+          new Vector3(scx-Mathf.Sign(side)*0.28f,1.25f,scz+0.42f),0.09f,HWood,parent);
+      Box("CaneCrate",new Vector3(scx-Mathf.Sign(side)*0.75f,0.38f,scz+0.95f),
+          new Vector3(0.85f,0.45f,0.85f),HWood,parent,false);
+      foreach(float cp in new[]{-0.22f,0f,0.22f})
+       Cyl("CanePiece",new Vector3(scx-Mathf.Sign(side)*0.75f+cp,0.72f,scz+0.95f+cp*0.6f),0.13f,0.34f,Canvas,parent); }
      // p40 stall dressing: counter cloth, shelf tiers with produce rows,
      // corner posts, hanging garlic/onion strings -- stalls read as
      // bare brick boxes in the p39 cart shot
@@ -2151,6 +2169,20 @@ namespace OjolEgypt.City {
     Cyl("BollardCap",new Vector3(box2,0.94f,-1.60f),0.60f,0.18f,HMetal,parent);
     Beam("BollardRope",new Vector3(box2,0.88f,-1.60f),new Vector3(box2+0.85f,0.66f,-1.00f),0.08f,HWood,parent);
     Beam("BollardRope",new Vector3(box2+0.85f,0.66f,-1.00f),new Vector3(box2+1.70f,1.02f,-0.42f),0.08f,HWood,parent); }
+   // p143 mooring rings + rope coils: p142 promenade tile between
+   // bollards was still wide empty paving. Iron ring set in a stone
+   // pad + flat coiled rope beside each bollard, HBlack/HWood/HMetal
+   // already in this chunk, walk channel clear.
+   foreach(float box3 in new[]{-16f,0f,16f}){ Phase143Corniche++;
+    Box("RingPad",new Vector3(box3,0.20f,-2.55f),new Vector3(1.45f,0.07f,1.45f),HBlack,parent,false); // p143b bigger/closer: first pass lost in tile
+    for(int rg=0;rg<10;rg++){ float a1=rg/10f*Mathf.PI*2f,a2=(rg+1)/10f*Mathf.PI*2f;
+     Beam("MooringRing",new Vector3(box3+Mathf.Cos(a1)*0.46f,0.30f,-2.55f+Mathf.Sin(a1)*0.46f),
+         new Vector3(box3+Mathf.Cos(a2)*0.46f,0.30f,-2.55f+Mathf.Sin(a2)*0.46f),0.11f,HBlack,parent); }
+    for(int rc=0;rc<12;rc++){ float a1=rc/12f*Mathf.PI*2f,a2=(rc+1)/12f*Mathf.PI*2f;
+     Beam("RopeCoil",new Vector3(box3+1.45f+Mathf.Cos(a1)*0.54f,0.28f,-2.55f+Mathf.Sin(a1)*0.54f),
+         new Vector3(box3+1.45f+Mathf.Cos(a2)*0.54f,0.28f,-2.55f+Mathf.Sin(a2)*0.54f),0.13f,HWood,parent);
+     Beam("RopeCoilTop",new Vector3(box3+1.45f+Mathf.Cos(a1)*0.34f,0.40f,-2.55f+Mathf.Sin(a1)*0.34f),
+         new Vector3(box3+1.45f+Mathf.Cos(a2)*0.34f,0.40f,-2.55f+Mathf.Sin(a2)*0.34f),0.12f,HWood,parent); } }
    foreach(float px in new[]{-26f,0f,26f}){
     Box("Planter",new Vector3(px,0.35f,-12.5f),new Vector3(3.4f,0.7f,3.4f),new Color(.62f,.45f,.35f),parent,false);
     Box("PlanterRim",new Vector3(px,0.74f,-12.5f),new Vector3(3.65f,0.14f,3.65f),StoneD,parent,false);
