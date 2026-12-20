@@ -38,11 +38,11 @@ namespace OjolEgypt.City {
    HMetal=new Color(.43f,.45f,.47f), HMetalL=new Color(.62f,.64f,.66f),
    HGlass=new Color(.31f,.41f,.49f), HGlassL=new Color(.39f,.49f,.56f), // p112 sky-reflecting glass, p111 black slabs
    HLit=new Color(.98f,.78f,.42f), HCurtain=new Color(.92f,.88f,.80f),
-   HPave=new Color(.64f,.57f,.47f), HPaveD=new Color(.49f,.43f,.35f), // phase23: less pale/plank-like
+   HPave=new Color(.565f,.485f,.385f), HPaveD=new Color(.405f,.345f,.265f), // p196 richer pavement stone (was pale beige slabs)
    HAsphalt=new Color(.232f,.222f,.206f), HLine=new Color(.92f,.90f,.82f), // p98 hero asphalt up with CityGenerator road
    HBlack=new Color(.13f,.13f,.14f), HWhite=new Color(.94f,.93f,.90f),
    // leaf greens match PalmLeaf[0]/[1] exactly: ficus + palm share materials
-   HLeaf=new Color(.17f,.29f,.16f), HLeafL=new Color(.27f,.36f,.18f), HLeafD=new Color(.10f,.20f,.11f), // p82 drier olive, p81 lime median at night
+   HLeaf=new Color(.145f,.32f,.145f), HLeafL=new Color(.25f,.40f,.17f), HLeafD=new Color(.085f,.21f,.10f), // p196 deeper street-tree greens
    HGas=new Color(.72f,.42f,.22f), // rusty gas-bottle orange, not toy orange
    HSoil=new Color(.36f,.27f,.18f), HStreak=new Color(.45f,.40f,.34f);
   // District trim/paint/sign subsets (quantized; body colours come from

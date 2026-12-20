@@ -278,15 +278,22 @@ namespace OjolEgypt.City {
       tr=0.995f+bv*0.015f; tg=1.0f; tb=0.975f-bv*0.01f;
       hh=mortar?-0.45f:0.16f+bv*0.32f+fine*0.2f; break;
      case 3: // concrete / pavement tiles / painted curb
-      float tile=(((int)(u/64f)+(int)(w/64f))%2==0)?0.012f:-0.012f; // p37 checker was giant tiles
-      bool joint=u%64f<2f||w%64f<2f;
+      // p196 BIG LEAP 2: market/corniche/sidewalk foregrounds were wide
+      // pale slabs -- tiles halve (64->32 pattern px), each tile gets its
+      // own hash tone + warm/cool cast, joints darken. Mean renormalized
+      // below so night does not sink.
+      int tx3=(int)(u/32f), tz3=(int)(w/32f);
+      float tile=(TexHash(tx3,tz3,seed+51)-0.5f)*0.15f
+                +(((tx3+tz3)%2==0)?0.014f:-0.014f);
+      float tileHue=TexHash(tx3,tz3,seed+53)-0.5f;
+      bool joint=u%32f<2f||w%32f<2f;
       // p105: p104 market/corniche foreground was speckled sandpaper --
       // pitting is now sparse/shallow and high-frequency terms are cut;
       // blotch + joints still carry worn concrete at world scale.
-      n=0.97f+tile*1.4f+blotch*0.18f+fine*0.11f+micro*0.055f+grain*0.9f-(joint?0.14f:0f); // p194 paving
+      n=0.97f+tile+blotch*0.26f+fine*0.13f+micro*0.06f+grain*0.9f-(joint?0.13f:0f); // p196 paving v2: joints softened (v1 read bathroom grid)
       if(rng.NextDouble()<0.030) n-=0.075f;
-      tr=1.025f; tb=0.945f;                         // warm sandy concrete
-      hh=joint?-0.55f:tile*2.2f+fine*0.45f+micro*0.45f; break; // p60 joint relief halved
+      tr=1.025f+tileHue*0.05f; tb=0.945f-tileHue*0.06f; // p196 per-tile warm/cool stone
+      hh=joint?-0.70f:tile*2.2f+fine*0.45f+micro*0.45f; break; // p196 joint relief
      case 4: // asphalt aggregate + sandy dust settled in the blotches
       // p60: tile is 7m now (RoadMat repeat halved) so the repeat grid
       // falls outside gameplay read; a big soft octave (cell 64, ~1.75m
@@ -298,7 +305,7 @@ namespace OjolEgypt.City {
       // p103: p60-p97 halved every term until foreground asphalt was one
       // flat grey slab in p102 shots; contrast back up (mean renormalized
       // below, tile seamless) at a finer 4.7m repeat in RoadMat.
-      n=0.96f+big*0.11f+clus*0.10f+blotch*0.06f+fine*0.12f+micro*0.06f+grain*1.1f; // p194 asphalt aggregate
+      n=0.96f+big*0.14f+clus*0.13f+blotch*0.07f+fine*0.14f+micro*0.07f+grain*1.1f; // p196 asphalt aggregate
       float sp=(float)rng.NextDouble();
       if(sp<0.12f) n+=0.14f; else if(sp<0.24f) n-=0.16f; // aggregate flecks, no height step
       float dust=Mathf.Clamp01(big*2.2f+blotch*1.2f); // pale dust patches
@@ -550,8 +557,8 @@ namespace OjolEgypt.City {
   // Phase 16: warmer + more saturated (Ojol Life reads sun-baked, not pastel
   // grey); riverside/new keep their identity but lose the cold cast.
   static readonly Color[][] DistrictFacade={
-   new[]{new Color(.74f,.64f,.55f),new Color(.68f,.59f,.51f),new Color(.78f,.69f,.58f),new Color(.64f,.61f,.53f)}, // p113 shaabi cooler/greyer + sage-sand: p112 alley still peach cardboard
-   new[]{new Color(.93f,.76f,.55f),new Color(.90f,.80f,.60f),new Color(.97f,.85f,.64f),new Color(.89f,.71f,.52f)}, // market warm
+   new[]{new Color(.76f,.62f,.50f),new Color(.62f,.66f,.58f),new Color(.80f,.66f,.56f),new Color(.60f,.64f,.70f)}, // p196 shaabi: sand/sage/rose/blue-grey neighbours, not one beige
+   new[]{new Color(.92f,.70f,.44f),new Color(.88f,.76f,.52f),new Color(.95f,.82f,.58f),new Color(.84f,.62f,.46f)}, // p196 market ochre/cream/terracotta depth
    new[]{new Color(.62f,.84f,.66f),new Color(.48f,.78f,.62f),new Color(.78f,.86f,.58f),new Color(.52f,.80f,.78f)}, // p61 riverside mint/teal // riverside pale
    new[]{new Color(.94f,.86f,.72f),new Color(.72f,.82f,.92f),new Color(.96f,.88f,.70f),new Color(.80f,.90f,.74f)}}; // p61 new blocks colour // new blocks (19A warmer)
   // Muted Egyptian canvas palette for awnings/signs/umbrellas (sun-faded, no
@@ -566,7 +573,7 @@ namespace OjolEgypt.City {
   static readonly Color PalmTrunkC=new Color(.47f,.36f,.24f), PalmCrownC=new Color(.36f,.28f,.18f),
    PalmDry=new Color(.52f,.48f,.26f), PalmDate=new Color(.70f,.45f,.20f), // p75 dates muted
    PalmDateD=new Color(.60f,.33f,.13f);
-  static readonly Color[] PalmLeaf={ new Color(.17f,.29f,.16f),new Color(.27f,.36f,.18f),
+  static readonly Color[] PalmLeaf={ new Color(.145f,.32f,.145f),new Color(.25f,.40f,.17f),
    new Color(.28f,.38f,.19f) }; // p99 drier olive crown top
   // Quantized palettes: shared materials keep CombineChunk groups (draw calls) low.
   // Phase 14: laundry/goods desaturated to sun-faded Egyptian tones; the old
@@ -1650,7 +1657,7 @@ namespace OjolEgypt.City {
   static readonly Color Stone=new Color(.88f,.80f,.66f), StoneD=new Color(.78f,.70f,.60f),
    DomeTeal=new Color(.15f,.45f,.38f), Gold=new Color(.95f,.75f,.25f),
    WaterC=new Color(.015f,.12f,.15f), WaterL=new Color(.28f,.43f,.40f), // p78 grey-green Nile, p77 flat cyan
-   Paving=new Color(.54f,.51f,.47f), RailGreen=new Color(.20f,.35f,.32f),
+   Paving=new Color(.465f,.445f,.405f), RailGreen=new Color(.20f,.35f,.32f), // p196 corniche stone down
    Field=new Color(.36f,.42f,.27f), FieldD=new Color(.26f,.34f,.22f), // p80 dry field greens, p79 saturated blobs
    Reed=new Color(.35f,.51f,.31f), DarkGlass=new Color(.30f,.40f,.47f), // p113 sky glass, p112 dark slabs
    LitGlass=new Color(.98f,.78f,.42f), Wood=new Color(.55f,.40f,.25f),
@@ -2771,7 +2778,7 @@ namespace OjolEgypt.City {
   static Material RoadMat(bool vertical){
    var m=vertical?roadMatV:roadMatH;
    if(!m){ m=new Material(Shader.Find("Universal Render Pipeline/Lit")??Shader.Find("Standard"));
-    var asphalt=new Color(.198f,.194f,.188f); // p98 dusty asphalt up: p97 golden foreground near-black, noon/night keep zebra contrast
+    var asphalt=new Color(.172f,.174f,.186f); // p196 cooler/darker road vs warm pavements (was .198 dusty: street read flat grey-beige)
     m.color=asphalt; // set both names: grazing-angle shots washed pale in testing
     if(m.HasProperty("_BaseColor")) m.SetColor("_BaseColor",asphalt);
     if(m.HasProperty("_Color")) m.SetColor("_Color",asphalt);
@@ -2804,11 +2811,11 @@ namespace OjolEgypt.City {
    int idx=(corniche?4:0)+((variant%4)+4)%4; Phase105Ground++;
    var m=groundMats[idx];
    if(!m){ m=new Material(Shader.Find("Universal Render Pipeline/Lit")??Shader.Find("Standard"));
-    var tint=corniche?new Color(.492f,.456f,.404f):new Color(.445f,.417f,.365f);
+    var tint=corniche?new Color(.425f,.415f,.375f):new Color(.398f,.348f,.268f); // p196 rich warm market stone / cooler corniche stone
     m.color=tint;
     if(m.HasProperty("_BaseColor")) m.SetColor("_BaseColor",tint);
     if(m.HasProperty("_Color")) m.SetColor("_Color",tint);
-    SetTex(m,3,0.30f,0.30f,(idx%4)*0.23f,((idx*3)%4)*0.19f); // p105 finer grain, decorrelated offsets
+    SetTex(m,3,0.42f,0.42f,(idx%4)*0.23f,((idx*3)%4)*0.19f); // p196 finer tile pattern on slabs
     groundMats[idx]=m; }
    return m; }
   void Road(Vector3 pos,Vector3 size){
