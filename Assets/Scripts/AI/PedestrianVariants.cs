@@ -74,6 +74,19 @@ namespace OjolEgypt.AI {
    pv.transform.localPosition=new Vector3(0f,(0.93f*hgt-0.9f)/hgt,0f);
    if(elderly) pv.transform.localRotation=Quaternion.Euler(9f,0f,0f); // slight hunch
 
+   // Phase 68: licensed CC0 Quaternius modular characters (docs/LICENSES.md)
+   // for the plain-clothes archetypes, with the pack's Idle/Walk/Run clips
+   // driven by PedestrianAI.SetAnim(Speed). Galabeya/hijab/kid/elderly stay
+   // procedural -- the pack has no Egyptian dress, and those archetypes are
+   // the street's identity. Model height 1.86m authored, FBX cm units like
+   // the traffic models (x100), faces -Y in Blender so Euler(-90,0,0).
+   string pedModel=worker?"PedWorker":woman?"PedWoman"
+     :!kid&&!elderly&&!galabeya&&!hijab&&!female
+       ?new[]{"PedCasual","PedCasual","PedHoodie","PedBusiness"}[Random.Range(0,4)]
+       :null;
+   if(pedModel!=null&&Random.value<0.72f&&TryModelPed(pv,pedModel,hgt,female))
+     return worker?Random.Range(1.25f,1.70f):Random.Range(1.15f,1.65f);
+
    Color robe=Pick(Galabeya), hijabC=Pick(Hijab), dress=Pick(Hijab);
    Color top=galabeya?robe:hijab?dress:worker?new Color(.30f,.35f,.55f):shirt;
    float torsoW=0.50f*(0.92f+0.16f*(build-0.86f)/0.32f);
@@ -360,6 +373,63 @@ namespace OjolEgypt.AI {
    return kid?Random.Range(1.05f,1.55f):elderly?Random.Range(0.62f,0.92f)
          :worker?Random.Range(1.25f,1.70f):Random.Range(1.15f,1.65f);
   }
+  // Phase 68 model ped: instantiate the FBX under Visual, assign the shared
+  // PedAnim controller (BlendTree on Speed: Idle/Walk/Run, clips from the
+  // pack -- same rig for every modular character), tint skin/clothing from
+  // pooled clones so the crowd does not read as five clones.
+  static readonly Dictionary<string,Material> PedTintPool=
+    new Dictionary<string,Material>();
+  static bool TryModelPed(GameObject pv,string model,float hgt,bool female){
+   var prefab=Resources.Load<GameObject>("Models/"+model);
+   var ctrl=Resources.Load<RuntimeAnimatorController>("Models/PedAnim");
+   if(!prefab||!ctrl) return false; // procedural fallback below
+   var go=Object.Instantiate(prefab,pv.transform);
+   go.name=model;
+   float targetH=female?Random.Range(1.58f,1.72f):Random.Range(1.66f,1.82f);
+   // unlike the cars, the armature FBX imports at metre scale already
+   // (Blender armature scale 100 cancels the cm bone units on export)
+   float s=targetH/(hgt*1.86f);
+   go.transform.localScale=new Vector3(s,s,s);
+   go.transform.localRotation=Quaternion.identity; // armature FBX is Y-up in Unity (unlike the car meshes)
+   // root sits at y=0.9, pavement top ~0.16: feet local y=(0.16-0.9)/hgt
+   // (Visual's own offset is overwritten by PedestrianAI.Animate's bob,
+   // which is disabled for model peds -- the clip carries the bob)
+   go.transform.localPosition=new Vector3(0f,-0.74f/hgt,0f);
+   foreach(var c in go.GetComponentsInChildren<Collider>()) Object.Destroy(c);
+   var anim=go.GetComponentInChildren<Animator>();
+   if(!anim) anim=go.AddComponent<Animator>();
+   anim.runtimeAnimatorController=ctrl;
+   anim.applyRootMotion=false;
+   anim.cullingMode=AnimatorCullingMode.CullUpdateTransforms;
+   anim.SetFloat("Speed",0f);
+   anim.Update(Random.Range(0f,1.2f)); // desync the crowd's stride phase
+   Color skinTone=Pick(Skin);
+   Color clothTint=new Color(Random.Range(0.72f,1.12f),Random.Range(0.72f,1.12f),
+                             Random.Range(0.72f,1.12f));
+   foreach(var r in go.GetComponentsInChildren<SkinnedMeshRenderer>(true)){
+    r.updateWhenOffscreen=true; // bind-pose bounds would cull mid-stride
+    var ms=r.sharedMaterials; bool changed=false;
+    for(int i=0;i<ms.Length;i++){
+     if(!ms[i]) continue;
+     string n=ms[i].name;
+     Color? tint=n.StartsWith("Skin")
+       ?new Color(Mathf.Clamp01(skinTone.r/0.92f),Mathf.Clamp01(skinTone.g/0.74f),
+                  Mathf.Clamp01(skinTone.b/0.58f))
+       :n.StartsWith("Hair")||n.StartsWith("Eye")||n.StartsWith("Moustache")
+         ?(Color?)null:clothTint;
+     if(tint==null) continue;
+     string key=ms[i].GetInstanceID()+"|"+tint.Value.r.ToString("F2")+","+
+       tint.Value.g.ToString("F2")+","+tint.Value.b.ToString("F2");
+     if(!PedTintPool.TryGetValue(key,out var pooled)){
+      pooled=new Material(ms[i]);
+      pooled.color=new Color(ms[i].color.r*tint.Value.r,
+                             ms[i].color.g*tint.Value.g,
+                             ms[i].color.b*tint.Value.b,ms[i].color.a);
+      if(pooled.HasProperty("_Color")) pooled.SetColor("_Color",pooled.color);
+      PedTintPool[key]=pooled; }
+     ms[i]=pooled; changed=true; }
+    if(changed) r.sharedMaterials=ms; }
+   return true; }
   // visible feet under a robe/dress hem (sandals mostly)
   static void Feet(GameObject pv,Color skin,bool galabeya){
    foreach(float side in new[]{-1f,1f}){

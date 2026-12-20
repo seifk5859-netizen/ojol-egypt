@@ -80,7 +80,10 @@ namespace OjolEgypt.AI {
    // mesh per animated pivot (torso/head/upper-arm/forearm/thigh/shin),
    // so the walk cycle is untouched but 27-96 peds stop costing
    // thousands of draw calls. Child pivots are excluded subtrees.
-   if(visual){
+   // Phase 68: skinned Quaternius model peds must NOT be merged (that
+   // would bake the bind pose and kill the Animator); they are already
+   // only ~4 skinned renderers each.
+   if(visual&&!anim){
     bool IsPivot(Transform t)=>t==head||t==armL||t==armR||t==legL||t==legR;
     OjolEgypt.Systems.StaticCombiner.Combine(visual,"P59Ped",IsPivot);
     foreach(var piv in new[]{head,armL,armR,legL,legR})
@@ -226,7 +229,7 @@ namespace OjolEgypt.AI {
        chatK=vendorK=Damp(vendorK,0f,8f,dt); RefreshCrossingListed();
        Vector3 away=d>0.05f?toPed/d:transform.right;
        transform.position+=away*3.2f*dt; Face(away,dt);
-       speedSm=Damp(speedSm,3.2f,8f,dt); Animate(speedSm,true,dt); return;
+       speedSm=Damp(speedSm,3.2f,8f,dt); SetAnim(speedSm); Animate(speedSm,true,dt); return;
      }
    }
    // gesture blends ease toward the current mode: no arm/head pops
@@ -413,7 +416,12 @@ namespace OjolEgypt.AI {
    float amp=(walking?Mathf.Lerp(16f,34f,Mathf.Clamp01(speed/2.4f)):0f)*gaitK;
    if(fleeing) amp=42f;
    float s=Mathf.Sin(phase), c=Mathf.Cos(phase);
-   if(visual){
+   if(visual&&anim){
+     // Phase 68 model ped: the Walk/Idle clip carries bob/sway/lean, and
+     // Visual's offset must stay put or the feet leave the pavement.
+     visual.localPosition=Vector3.zero;
+     visual.localRotation=visualBase;
+   } else if(visual){
      // sin^2 bob: same shape as |cos| without the velocity cusp at strike
      float bobShape=c*c;
      float bob=walking?bobShape*0.055f*gaitK*Mathf.Clamp01(speed/1.4f)

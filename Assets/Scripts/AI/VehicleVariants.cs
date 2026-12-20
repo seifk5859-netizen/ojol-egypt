@@ -638,6 +638,12 @@ namespace OjolEgypt.AI {
      if(a.name.ToLowerInvariant().Contains("wheel")){ nested=true; break; }
     if(!nested) wheels.Add(t); }
    string model=ApplyProportions(root,kind,wheels); // phase 20
+   // Phase 68: Quaternius CC0 cars are complete rounded bodies; the
+   // p19-p67 trim overlay was built to clad the boxy procedural bodies
+   // and reads as a floating cage around these. Proportions above
+   // still apply; trim/discs do not.
+   if(model=="CarSedan"||model=="CarHatch"||model=="CarSUV"||
+      model=="Taxi"||model=="Police") return;
    foreach(var r in v.GetComponentsInChildren<Renderer>(true)){
     LocalBounds(root,r,out var rMin,out var rMax);
     min=Vector3.Min(min,rMin); max=Vector3.Max(max,rMax); }
