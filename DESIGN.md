@@ -76,3 +76,28 @@ Android IL2CPP build later. GitHub repo once gh auth is available (browser login
 2. Blender art pass: bike+rider+vehicles+shops, Arabic signs, animations, audio.
 3. Enterable shops/home/garage, customization, story quests, daily missions.
 4. Districts, events, polish, Android build, store page.
+
+## Research addendum (systems + art, 2026-12-20)
+- Reference loop: go online (phone app) -> order detail (pickup/dropoff/distance/pay)
+  -> accept/decline -> minimap+GPS marker -> pickup -> dropoff before countdown
+  -> money+XP+tip+stars -> spend on fuel/food/phone/bike/clothes/house -> level unlocks.
+- Resources in reference: fuel (SPBU), energy/stamina (eat/sleep), phone battery
+  (charging points; dead phone = unpaid), bike condition %. No verified health system.
+- Customization: male/female, 8+ body types, 6+ hairstyles, skin, helmet/jacket/shirt/
+  pants/gloves/shoes; bike paint/upgrades (speed/accel/brake/handling/fuel/durability),
+  wheelie/endo/drift tricks.
+- House: paint, furniture, TV, fridge/WC/bed, garden, 2 floors, edit mode.
+- Story + daily missions + daily order target bonus + achievements (38) + level gating
+  (online unlock ~level 3 in later versions); day-night + first-person camera added Jan 2026.
+- Art: stylized low-poly cartoon, saturated, readable silhouettes (red helmet/jacket hero),
+  Indonesian daily city (low houses, mosque, warung/kios, alleys, palms), HUD: task+distance,
+  money/level, minimap top-right, km/h, fuel, condition %, clock, buttons.
+- Egyptian translation: fictional app «وصّلها», orange/navy hero, sandy/tan/brick facades,
+  balconies/AC/dishes/laundry, koshary/ahwa/bakery/pharmacy signage (fictional names),
+  microbus/tuk-tuk/taxi, market street, metro/microbus stop, corniche later; RTL Arabic UI;
+  night = navy + warm lamps + neon, never black; right-hand traffic.
+- Performance target: 120-180MB, stable 30fps min / 60 target mid Android, district cell
+  streaming, LOD + distance culling + occlusion, pooled traffic/peds, dynamic resolution,
+  capped shadows, texture atlases for signage. Implemented: PerformanceManager + Pool.
+- Monetization lesson: sinks make earnings meaningful but excessive drain/prices = grind
+  complaint. Ours: generous margins, optional rewarded bonus only, no forced ads.
