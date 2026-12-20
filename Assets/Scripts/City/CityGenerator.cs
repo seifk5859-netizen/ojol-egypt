@@ -142,6 +142,7 @@ namespace OjolEgypt.City {
  public static int Phase179Alley,Phase179Market,Phase179Corniche;
  public static int Phase180Alley,Phase180Market,Phase180Corniche;
  public static int Phase181Alley,Phase181Market,Phase181Corniche;
+ public static int Phase182Alley,Phase182Market,Phase182Corniche;
   static readonly Dictionary<Color,Material> Mats=new Dictionary<Color,Material>();
   static Material Mat(Color c){ if(!Mats.TryGetValue(c,out var m)){
     m=new Material(Shader.Find("Universal Render Pipeline/Lit")??Shader.Find("Standard")); m.color=c;
@@ -688,6 +689,7 @@ namespace OjolEgypt.City {
   Phase179Alley=0;Phase179Market=0;Phase179Corniche=0;
   Phase180Alley=0;Phase180Market=0;Phase180Corniche=0;
   Phase181Alley=0;Phase181Market=0;Phase181Corniche=0;
+  Phase182Alley=0;Phase182Market=0;Phase182Corniche=0;
    var rng=new System.Random(seed);
    float pitch=blockSize+roadWidth, totalX=blocksX*pitch, totalZ=blocksZ*pitch;
    roadsRoot=new GameObject("Roads").transform; roadsRoot.SetParent(transform,false);
@@ -1230,33 +1232,33 @@ namespace OjolEgypt.City {
      // paving between mats and runner. Wood deck on two big spoked wheels,
      // handles toward the lane, crates+produce load, inner edge |x|~3.7
      // so the riding channel stays clear. Palette colours only.
-     if(s%3==0){ Phase172Market++; Phase169Market++; Phase139Market++; // p172 handcart fix: p171 cart deck/crates/wheels tan structure foreground left; smaller deck/rails/wheels/crates/produce, same colours/geometry. Was p169 handcart fix: p168 cart deck/crates tan blocks foreground left; smaller deck/rails/crates/produce, same colours/geometry
-      float hcx=side-Mathf.Sign(side)*4.90f, hcz=z+2.35f; // p139b prouder: first pass cropped at frame edge
-      var deck=Box("HandcartDeck",new Vector3(hcx,0.80f,hcz),new Vector3(1.22f,0.08f,0.82f),
+     if(s%3==0){ Phase182Market++; Phase172Market++; Phase169Market++; Phase139Market++; // p182 handcart fix: p181 cart still tan structure foreground left; smaller deck/rails/wheels/crates/produce tucked to stall, same colours/geometry. Was p172 handcart fix: p171 cart deck/crates/wheels tan structure foreground left; smaller deck/rails/wheels/crates/produce, same colours/geometry. Was p169 handcart fix: p168 cart deck/crates tan blocks foreground left; smaller deck/rails/crates/produce, same colours/geometry
+      float hcx=side-Mathf.Sign(side)*5.02f, hcz=z+2.35f; // p139b prouder: first pass cropped at frame edge
+      var deck=Box("HandcartDeck",new Vector3(hcx,0.74f,hcz),new Vector3(1.08f,0.07f,0.74f),
           HWood,parent,false);
       deck.transform.localRotation=Quaternion.Euler(0f,0f,Mathf.Sign(side)*4f);
       foreach(float dz2 in new[]{-0.48f,0.48f})
-       Box("HandcartRail",new Vector3(hcx,0.92f,hcz+dz2*0.80f),new Vector3(1.22f,0.15f,0.05f),HWoodD,parent,false);
+       Box("HandcartRail",new Vector3(hcx,0.85f,hcz+dz2*0.72f),new Vector3(1.08f,0.13f,0.05f),HWoodD,parent,false);
       foreach(float wz in new[]{-0.60f,0.60f}){
-       var hub=new Vector3(hcx+Mathf.Sign(side)*0.22f,0.52f,hcz+wz*0.88f);
+       var hub=new Vector3(hcx+Mathf.Sign(side)*0.20f,0.46f,hcz+wz*0.80f);
        Cyl("HandcartHub",hub,0.16f,0.07f,HBlack,parent).transform.localRotation=Quaternion.Euler(90f,0f,0f);
        for(int sp2=0;sp2<8;sp2++){ float a1=sp2/8f*Mathf.PI*2f,a2=(sp2+1)/8f*Mathf.PI*2f;
-        Beam("HandcartRim",hub+new Vector3(Mathf.Cos(a1)*0.50f,Mathf.Sin(a1)*0.50f,0f),
-            hub+new Vector3(Mathf.Cos(a2)*0.50f,Mathf.Sin(a2)*0.50f,0f),0.055f,HWoodD,parent); // p172 smaller wheels
+        Beam("HandcartRim",hub+new Vector3(Mathf.Cos(a1)*0.44f,Mathf.Sin(a1)*0.44f,0f),
+            hub+new Vector3(Mathf.Cos(a2)*0.44f,Mathf.Sin(a2)*0.44f,0f),0.055f,HWoodD,parent); // p172 smaller wheels
         if(sp2%2==0) Beam("HandcartSpoke",hub,
-            hub+new Vector3(Mathf.Cos(a1)*0.48f,Mathf.Sin(a1)*0.48f,0f),0.04f,HWood,parent); } }
+            hub+new Vector3(Mathf.Cos(a1)*0.42f,Mathf.Sin(a1)*0.42f,0f),0.04f,HWood,parent); } }
       foreach(float hz2 in new[]{-0.42f,0.42f}){
-       Beam("HandcartHandle",new Vector3(hcx-Mathf.Sign(side)*0.62f,0.84f,hcz+hz2*0.88f),
-           new Vector3(hcx-Mathf.Sign(side)*1.28f,0.56f,hcz+hz2*0.88f),0.06f,HWoodD,parent);
-       Beam("HandcartLeg",new Vector3(hcx-Mathf.Sign(side)*0.55f,0.80f,hcz+hz2*0.88f),
-           new Vector3(hcx-Mathf.Sign(side)*0.64f,0.16f,hcz+hz2*0.88f),0.06f,HWoodD,parent); }
-      Box("HandcartCrate",new Vector3(hcx+Mathf.Sign(side)*0.24f,1.04f,hcz-0.17f),
-          new Vector3(0.56f,0.37f,0.46f),new Color(.55f,.4f,.25f),parent,false);
-      Box("HandcartCrate",new Vector3(hcx-Mathf.Sign(side)*0.33f,1.01f,hcz+0.19f),
-          new Vector3(0.46f,0.31f,0.41f),new Color(.62f,.47f,.30f),parent,false);
+       Beam("HandcartHandle",new Vector3(hcx-Mathf.Sign(side)*0.55f,0.78f,hcz+hz2*0.80f),
+           new Vector3(hcx-Mathf.Sign(side)*1.12f,0.52f,hcz+hz2*0.80f),0.06f,HWoodD,parent);
+       Beam("HandcartLeg",new Vector3(hcx-Mathf.Sign(side)*0.48f,0.74f,hcz+hz2*0.80f),
+           new Vector3(hcx-Mathf.Sign(side)*0.56f,0.15f,hcz+hz2*0.80f),0.06f,HWoodD,parent); }
+      Box("HandcartCrate",new Vector3(hcx+Mathf.Sign(side)*0.21f,0.96f,hcz-0.15f),
+          new Vector3(0.50f,0.33f,0.42f),new Color(.55f,.4f,.25f),parent,false);
+      Box("HandcartCrate",new Vector3(hcx-Mathf.Sign(side)*0.29f,0.94f,hcz+0.17f),
+          new Vector3(0.41f,0.28f,0.37f),new Color(.62f,.47f,.30f),parent,false);
       for(int hp=0;hp<5;hp++) Sph("HandcartProduce",
-          new Vector3(hcx+Mathf.Sign(side)*0.24f+(hp%3-1)*0.14f,1.29f,hcz-0.17f+(hp/3-0.5f)*0.18f),
-          Vector3.one*0.19f,Goods[(s+hp)%Goods.Length],parent); }
+          new Vector3(hcx+Mathf.Sign(side)*0.21f+(hp%3-1)*0.12f,1.19f,hcz-0.15f+(hp/3-0.5f)*0.16f),
+          Vector3.one*0.17f,Goods[(s+hp)%Goods.Length],parent); }
      // p140 striped ground mats on lane edges: p139 cart foreground was
      // wide bare paving between runner and stalls. Flat woven strips with
      // fringe, existing palette colours only (renderer budget), no collide.
@@ -2049,13 +2051,13 @@ namespace OjolEgypt.City {
     // p126 clipped hedge row on the bed front edge: p125 foreground bed
     // read as flat green slab with grey stones from the chase camera
     // p165 hedge fix: p164 foreground hedge still separate broccoli balls; elongated low overlapping clumps read as clipped strip, same colours/geometry
-    for(int hg=0;hg<18;hg++){ Phase165Corniche++; Phase163Corniche++; Phase161Corniche++; Phase160Corniche++; Phase159Corniche++; Phase156Corniche++; Phase154Corniche++; Phase126Corniche++; Phase127Corniche++; Phase145Corniche++; Phase146Corniche++; Phase147Corniche++; Phase149Corniche++; Phase151Corniche++; Phase152Corniche++; // p161 hedge fix: p160 foreground hedge still flat lily-pad discs + white dots; narrower/taller clumps, tinier blooms, same Field/FieldD/Canvas. Was p160 hedge fix
+    for(int hg=0;hg<18;hg++){ Phase182Corniche++; Phase165Corniche++; Phase163Corniche++; Phase161Corniche++; Phase160Corniche++; Phase159Corniche++; Phase156Corniche++; Phase154Corniche++; Phase126Corniche++; Phase127Corniche++; Phase145Corniche++; Phase146Corniche++; Phase147Corniche++; Phase149Corniche++; Phase151Corniche++; Phase152Corniche++; // p182 hedge fix: p181 foreground hedge still flat discs; narrower lower clumps, same colours/geometry. Was p161 hedge fix: p160 foreground hedge still flat lily-pad discs + white dots; narrower/taller clumps, tinier blooms, same Field/FieldD/Canvas. Was p160 hedge fix
      float hgx=gx-6.8f+hg*0.80f;
      for(int hb=0;hb<3;hb++){ float hx=hgx+(hb%3-1)*0.21f;
-      float hz=-13.28f+(hb%2)*0.08f; float hy=0.32f+((hg+hb)%3)*0.015f;
+      float hz=-13.30f+(hb%2)*0.07f; float hy=0.30f+((hg+hb)%3)*0.012f;
       Sph("BedHedge",new Vector3(hx,hy,hz),
-          new Vector3(0.36f,0.15f+((hg+hb)%2)*0.02f,0.13f),(hg+hb)%2==0?FieldD:Field,parent); }
-     if(hg%3==0) Sph("BedHedgeBloom",new Vector3(hgx,0.40f,-13.16f),Vector3.one*0.009f,
+          new Vector3(0.32f,0.13f+((hg+hb)%2)*0.015f,0.12f),(hg+hb)%2==0?FieldD:Field,parent); }
+     if(hg%3==0) Sph("BedHedgeBloom",new Vector3(hgx,0.37f,-13.18f),Vector3.one*0.008f,
          Canvas,parent); } // p156 blooms on Canvas (renderer budget, candy colours gone)
     for(int fl=0;fl<10;fl++){ float flx=gx-6.4f+fl*1.42f, flz=-13.85f+(fl%3-1)*0.42f; // p95 denser flower clusters, smaller heads (p94 toy lollipops)
      Box("FlowerStem",new Vector3(flx,0.27f,flz),new Vector3(0.03f,0.10f,0.03f),FieldD,parent,false);

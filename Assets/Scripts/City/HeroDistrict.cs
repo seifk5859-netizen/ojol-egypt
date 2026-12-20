@@ -2829,12 +2829,12 @@ namespace OjolEgypt.City {
       // p133 rain downpipe: p132 house frontages had no vertical service
       // line between pilaster and window. Pipe + brackets + shoe, flush
       // palette metal already merged in this chunk.
-      CityGenerator.Phase174Alley++; CityGenerator.Phase133Alley++; // p174 downpipe fix: p173 alley downpipes thick dark posts foreground; slimmer flusher pipe/brackets/shoe/hopper, same colours/geometry
-      WB(0.16f,3.05f,tc-2.52f,0.08f,5.70f,0.08f,HMetal);
+      CityGenerator.Phase182Alley++; CityGenerator.Phase174Alley++; CityGenerator.Phase133Alley++; // p182 downpipe fix: p181 downpipes still thick dark posts foreground; slimmer flusher pipe/brackets/shoe/hopper, same colours/geometry. Was p174 downpipe fix: p173 alley downpipes thick dark posts foreground; slimmer flusher pipe/brackets/shoe/hopper, same colours/geometry
+      WB(0.13f,3.05f,tc-2.52f,0.065f,5.70f,0.065f,HMetal);
       foreach(float bpy in new[]{1.15f,2.95f,4.75f})
-       WB(0.11f,bpy,tc-2.52f,0.18f,0.08f,0.13f,HMetalL);
-      WB(0.24f,0.28f,tc-2.52f,0.08f,0.32f,0.22f,HMetal); // shoe kicking out at base
-      WB(0.16f,5.95f,tc-2.52f,0.16f,0.13f,0.12f,HMetalL); // hopper head
+       WB(0.09f,bpy,tc-2.52f,0.15f,0.07f,0.11f,HMetalL);
+      WB(0.19f,0.28f,tc-2.52f,0.065f,0.30f,0.19f,HMetal); // shoe kicking out at base
+      WB(0.13f,5.95f,tc-2.52f,0.14f,0.12f,0.10f,HMetalL); // hopper head
       // p134 exposed-brick patch: p133 wall between window and segment
       // edge was blank plaster. Staggered brick courses, flush, palette.
       CityGenerator.Phase134Alley++;
