@@ -61,6 +61,7 @@ namespace OjolEgypt.City {
  public static int Phase96AlleyDetails, Phase96MarketDetails;
  public static int Phase99Ficus,Phase99Corniche,Phase99Market,Phase99Alley;
  public static int Phase100Tufts,Phase100MarketFloor,Phase100Alley;
+ public static int Phase101Alley,Phase101Market,Phase101Corniche;
   static readonly Dictionary<Color,Material> Mats=new Dictionary<Color,Material>();
   static Material Mat(Color c){ if(!Mats.TryGetValue(c,out var m)){
     m=new Material(Shader.Find("Universal Render Pipeline/Lit")??Shader.Find("Standard")); m.color=c;
@@ -512,6 +513,7 @@ namespace OjolEgypt.City {
   Phase96AlleyDetails=0; Phase96MarketDetails=0;
   Phase99Ficus=0;Phase99Corniche=0;Phase99Market=0;Phase99Alley=0;
   Phase100Tufts=0;Phase100MarketFloor=0;Phase100Alley=0;
+  Phase101Alley=0;Phase101Market=0;Phase101Corniche=0;
    var rng=new System.Random(seed);
    float pitch=blockSize+roadWidth, totalX=blocksX*pitch, totalZ=blocksZ*pitch;
    roadsRoot=new GameObject("Roads").transform; roadsRoot.SetParent(transform,false);
@@ -860,12 +862,14 @@ namespace OjolEgypt.City {
         new Vector3(0.55f,0.005f,0.5175f),
         new Color(.445f+tone,.417f+tone,.365f+tone*0.8f),parent,false); }
    // drain grates along the centre channel + worn stall-front strips
-   for(int gr=0;gr<10;gr++){
+   for(int gr=0;gr<10;gr++){ Phase101Market++; // p101 cast-iron tone near slabs: p100 grates read as black barcode mats in cart foreground
     Box("LaneGrate",new Vector3(0,0.153f,-27.9f+gr*6.2f),
-        new Vector3(0.55f,0.006f,0.9f),new Color(.24f,.23f,.22f),parent,false);
-    foreach(float gs in new[]{-0.16f,0f,0.16f})
+        new Vector3(0.48f,0.006f,0.78f),new Color(.335f,.315f,.285f),parent,false);
+    foreach(float gs in new[]{-0.14f,0f,0.14f})
      Box("LaneGrateSlot",new Vector3(gs,0.155f,-27.9f+gr*6.2f),
-         new Vector3(0.07f,0.004f,0.72f),new Color(.12f,.12f,.12f),parent,false); }
+         new Vector3(0.055f,0.004f,0.60f),new Color(.205f,.195f,.18f),parent,false);
+    Box("LaneGrateBar",new Vector3(0,0.156f,-27.9f+gr*6.2f),
+        new Vector3(0.44f,0.004f,0.055f),new Color(.36f,.34f,.31f),parent,false); }
    foreach(float ws in new[]{-4.35f,4.35f}) for(int wseg=0;wseg<80;wseg++){ // p100 half-size, near-slab tone
     Phase100MarketFloor++;
     Box("LaneWear",new Vector3(ws+((wseg*13)%3-1)*0.18f,0.151f,-30.4f+wseg*0.775f),
@@ -1431,9 +1435,11 @@ namespace OjolEgypt.City {
    // p36 finer 3.25x4m tiles (6.5x8m slabs still read as giant planks)
    // p37 finer 1.63x2m tiles in close warm tones: 3.25x4 checker read
    // as giant bathroom tiles filling the p36 corniche foreground
-   for(int tx=0;tx<96;tx++) for(int tz=0;tz<16;tz++) // p76 half-size tiles, p75 foreground slabs giant
+   for(int tx=0;tx<96;tx++) for(int tz=0;tz<16;tz++){ // p101 low-frequency worn patches, no checker: p100 foreground still read as bathroom tile grid
+    Phase101Corniche++;
+    float ptone=(((tx/5)*13+(tz/2)*29)%7-3)*0.0022f+((tx*17+tz*31)%5-2)*0.0009f;
     Box("Promenade",new Vector3(-38.2f+tx*0.8125f,0.09f,-15f+tz*1f),
-        new Vector3(0.8125f,0.18f,1f),(tx+tz)%2==0?new Color(.498f,.462f,.410f):new Color(.486f,.450f,.398f),parent,false); // p98 checker diff .029->.012: p97 foreground tile grid still strong
+        new Vector3(0.8125f,0.18f,1f),new Color(.492f+ptone,.456f+ptone,.404f+ptone*0.8f),parent,false); }
    for(int tx=0;tx<48;tx++) foreach(float wz in new[]{-8.8f,-7.2f}) // p92 two checker rows, was one 3.2m pink band
     Box("WalkStrip",new Vector3(-38.2f+tx*1.625f,0.20f,wz),
        new Vector3(1.60f,0.04f,1.57f),(tx+(wz<-8f?0:1))%2==0?new Color(.510f,.426f,.358f):new Color(.500f,.418f,.350f),parent,false); // p98 walk checker diff halved

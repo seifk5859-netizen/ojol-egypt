@@ -2413,8 +2413,9 @@ namespace OjolEgypt.City {
     for(int i=0;i<3;i++){ // worn dark patches, flush skins
      float t=-18f+i*17f+(float)rng.NextDouble()*4f;
      float off=(rng.NextDouble()<0.5?-1f:1f)*gap*0.26f;
+     Phase101Alley++;
      HCyl("AlleyPatch",armZ?new Vector3(off,top+0.004f,t):new Vector3(t,top+0.004f,off),
-          1.1f,0.004f,new Color(.36f,.32f,.27f),parent); } // p46 damp patch close to floor
+          0.72f,0.004f,new Color(.355f,.325f,.275f),parent); } // p101b warm-dark: r1 still pale grey heptagon in foreground
     // p40 worn centre runner + damp puddles: alley floor read as one
     // flat pale slab in p39 shot
     for(int rs=0;rs<18;rs++){ float rt=-27.2f+rs*3.2f;
@@ -2423,8 +2424,13 @@ namespace OjolEgypt.City {
         rs%2==0?new Color(.43f,.40f,.35f):new Color(.40f,.37f,.33f),parent,false); } // p95 runner grey-brown: p94 alley floor peach slab
     for(int pd=0;pd<4;pd++){ float pt=-21f+pd*14f+(float)rng.NextDouble()*5f;
      float po=(rng.NextDouble()<0.5?-1f:1f)*gap*0.22f;
+     Phase101Alley++;
+     float pdia=0.34f+(float)rng.NextDouble()*0.22f;
+     var pcol=new Color(.335f,.305f,.255f); // p101b warm-dark damp, not blue-grey
      HCyl("AlleyPuddle",armZ?new Vector3(po,top+0.006f,pt):new Vector3(pt,top+0.006f,po),
-          0.48f+(float)rng.NextDouble()*0.34f,0.004f,new Color(.345f,.365f,.34f),parent); } // p49 puddle smaller + grey-green, p48 pale blue ellipse
+          pdia,0.004f,pcol,parent);
+     HCyl("AlleyPuddle",armZ?new Vector3(po+0.16f,top+0.007f,pt+0.12f):new Vector3(pt+0.12f,top+0.007f,po+0.16f),
+          pdia*0.62f,0.004f,pcol,parent); } // overlap breaks heptagon edge
     foreach(float sgn in new[]{-1f,1f}){ // entrance steps up to the pavement
      Box("AlleyStep",armZ?new Vector3(0f,0.10f,sgn*28.35f):new Vector3(sgn*28.35f,0.10f,0f),
          armZ?new Vector3(gap-0.3f,0.20f,0.95f):new Vector3(0.95f,0.20f,gap-0.3f),
@@ -2727,15 +2733,22 @@ namespace OjolEgypt.City {
        WB(0.21f,1.74f,tc-2.25f,0.32f,0.26f,0.03f,HGlassL);
        WB(0.09f,2.85f,tc-2.25f,0.09f,1.85f,0.08f,HMetal);
       } else { // small painted shop/house sign board, flush
-       WB(0.08f,2.62f,tc+2.3f,0.70f,0.42f,0.08f,DistrictPaint[district][seg%3]); // p99b smaller: r1 blank board filled foreground
-       WB(0.13f,2.62f,tc+2.3f,0.54f,0.27f,0.03f,HCurtain);
-       // p100 painted lettering bars: p99 board was a blank cream slab
-       // filling the alley foreground. Three uneven dark strokes read
-       // as hand-painted sign text at riding distance, palette only.
-       Phase100Alley++;
-       WB(0.155f,2.70f,tc+2.3f,0.34f,0.028f,0.02f,HBrickD); // p100b thin faded strokes, r1 barcode
-       WB(0.155f,2.615f,tc+2.24f,0.26f,0.024f,0.02f,HStreak);
-       WB(0.155f,2.54f,tc+2.34f,0.20f,0.024f,0.02f,HBrickD);
+       WB(0.08f,2.62f,tc+2.3f,0.60f,0.36f,0.08f,DistrictPaint[district][seg%3]); // p101 smaller board
+       WB(0.13f,2.62f,tc+2.3f,0.46f,0.23f,0.03f,HCurtain);
+       // p101 broken hand-lettering: p100 three parallel bars still read
+       // as a barcode in the foreground. Short offset strokes, ascenders
+       // and letter dots (Arabic-like rhythm), faded palette colours.
+       Phase100Alley++; Phase101Alley++;
+       float bx=tc+2.3f; int v101=(seg*7+district)%3;
+       WB(0.155f,2.66f,bx-0.13f,0.13f,0.026f,0.02f,HBrickD);
+       WB(0.155f,2.645f,bx+0.03f,0.10f,0.026f,0.02f,HStreak);
+       WB(0.155f,2.67f,bx+0.15f,0.07f,0.026f,0.02f,HBrickD);
+       WB(0.155f,2.71f,bx-0.16f,0.026f,0.11f,0.02f,HStreak); // ascender
+       WB(0.155f,2.70f,bx+0.08f,0.026f,0.09f,0.02f,HBrickD);
+       WB(0.155f,2.735f,bx-0.02f,0.032f,0.032f,0.02f,HBrickD); // dot above
+       WB(0.155f,2.575f,bx-0.08f,0.16f,0.024f,0.02f,HStreak);
+       WB(0.155f,2.56f,bx+0.11f,0.09f,0.024f,0.02f,HBrickD);
+       if(v101!=1) WB(0.155f,2.515f,bx+0.02f,0.032f,0.032f,0.02f,HStreak); // dot below
        WB(0.09f,1.55f,tc+2.3f,0.08f,1.6f,0.07f,HBrickD); // drain stub
       }
       if(seg%2==1){ // p100 second small upper shutter window: p99 upper
