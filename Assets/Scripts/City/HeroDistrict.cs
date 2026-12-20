@@ -2783,9 +2783,9 @@ namespace OjolEgypt.City {
       WB(0.15f,2.02f,winT,0.88f,1.14f,0.10f,seg%6==0?HLit:HGlass); // p96 fewer lit panes: daytime yellow shutters read wrong
       WB(0.20f,2.02f,winT,0.06f,1.14f,0.05f,HWoodD);
       WB(0.20f,2.02f,winT,0.88f,0.06f,0.05f,HWoodD);
-      if(seg%3!=0){ CityGenerator.Phase121Alley++; // p121 half-curtain: p120 lower glass flat blue-grey slab
-       WB(0.19f,2.04f,winT-0.23f,0.38f,1.06f,0.04f,HCurtain);
-       foreach(float cf in new[]{-0.34f,-0.23f,-0.12f}) WB(0.21f,2.04f,winT+cf,0.035f,1.06f,0.03f,HStreak); }
+      if(seg%3!=0){ CityGenerator.Phase121Alley++; CityGenerator.Phase159Alley++; // p159 curtain fix: p158 cream half-curtain read as huge board foreground left (not the p158 shutter); narrower/shorter/flusher, tucked to window side, same colours/geometry. Was p121 half-curtain
+       WB(0.165f,2.06f,winT-0.30f,0.27f,0.92f,0.03f,HCurtain);
+       foreach(float cf in new[]{-0.38f,-0.30f,-0.22f}) WB(0.185f,2.06f,winT+cf,0.025f,0.92f,0.02f,HStreak); }
       foreach(float sh in new[]{-1f,1f}){
        CityGenerator.Phase158Alley++; // p158 shutter fix: p157 cream shutter read as huge board foreground left; narrower/shorter, same colours/geometry
        WB(0.14f,2.02f,winT+sh*0.71f,0.27f,1.18f,0.12f,
