@@ -143,6 +143,7 @@ namespace OjolEgypt.City {
  public static int Phase180Alley,Phase180Market,Phase180Corniche;
  public static int Phase181Alley,Phase181Market,Phase181Corniche;
  public static int Phase182Alley,Phase182Market,Phase182Corniche;
+ public static int Phase183Alley,Phase183Market,Phase183Corniche;
   static readonly Dictionary<Color,Material> Mats=new Dictionary<Color,Material>();
   static Material Mat(Color c){ if(!Mats.TryGetValue(c,out var m)){
     m=new Material(Shader.Find("Universal Render Pipeline/Lit")??Shader.Find("Standard")); m.color=c;
@@ -690,6 +691,7 @@ namespace OjolEgypt.City {
   Phase180Alley=0;Phase180Market=0;Phase180Corniche=0;
   Phase181Alley=0;Phase181Market=0;Phase181Corniche=0;
   Phase182Alley=0;Phase182Market=0;Phase182Corniche=0;
+  Phase183Alley=0;Phase183Market=0;Phase183Corniche=0;
    var rng=new System.Random(seed);
    float pitch=blockSize+roadWidth, totalX=blocksX*pitch, totalZ=blocksZ*pitch;
    roadsRoot=new GameObject("Roads").transform; roadsRoot.SetParent(transform,false);
@@ -1120,30 +1122,30 @@ namespace OjolEgypt.City {
       Box("UmbPole",new Vector3(side,2.12f,z),new Vector3(0.12f,2.45f,0.12f),new Color(.4f,.3f,.2f),parent,false);
       MarketUmbrella(parent,new Vector3(side,3.40f,z),4.15f,ShopSign[rng.Next(ShopSign.Length)]); // p73
      } else { // striped awning sloping down toward the lane
-      Phase165Market++; // p165 awning fix: p164 striped roofs huge flat slabs jutting over lane; shallower/thinner canopy, fascia/poles/valance pulled in, same colours/geometry
+      Phase183Market++; Phase165Market++; // p183 awning fix: p182 striped roofs still huge flat slabs over lane; shallower/thinner canopy, fascia/poles/valance pulled in, same colours/geometry. Was p165 awning fix: p164 striped roofs huge flat slabs jutting over lane; shallower/thinner canopy, fascia/poles/valance pulled in, same colours/geometry
       Color awn=Color.Lerp(ShopSign[rng.Next(ShopSign.Length)],Canvas,0.34f); // p73 sun-faded
       for(int st=0;st<5;st++){ var strip=Box("Awning",new Vector3(side,3.05f,z-1.68f+st*0.84f),
-          new Vector3(4.7f,0.09f,0.84f),st%2==0?awn:Canvas,parent,false);
+          new Vector3(4.35f,0.07f,0.84f),st%2==0?awn:Canvas,parent,false);
        strip.transform.localRotation=Quaternion.Euler(0f,0f,Mathf.Sign(side)*13f); }
       Phase129Market++; // p129 awning seams: p128 striped roof flat slab from above, no canvas structure
       for(int st=0;st<6;st++){ var rib=Box("AwningSeam",new Vector3(side,3.13f,z-2.10f+st*0.84f),
-          new Vector3(4.7f,0.04f,0.09f),st%2==0?Canvas:awn,parent,false); // awning palette only: no new combined renderer
+          new Vector3(4.35f,0.035f,0.09f),st%2==0?Canvas:awn,parent,false); // awning palette only: no new combined renderer
        rib.transform.localRotation=Quaternion.Euler(0f,0f,Mathf.Sign(side)*13f); }
-      { var fascia=Box("AwningFascia",new Vector3(side-Mathf.Sign(side)*2.28f,2.56f,z),
+      { var fascia=Box("AwningFascia",new Vector3(side-Mathf.Sign(side)*2.14f,2.60f,z),
           new Vector3(0.08f,0.16f,4.2f),awn,parent,false); }
-      Box("AwningPole",new Vector3(side-Mathf.Sign(side)*2.14f,1.35f,z-1.8f),new Vector3(0.12f,2.7f,0.12f),
+      Box("AwningPole",new Vector3(side-Mathf.Sign(side)*2.02f,1.35f,z-1.8f),new Vector3(0.12f,2.7f,0.12f),
           HWoodD,parent,false); // p165 pole on strut tone (renderer budget)
-      Box("AwningPole",new Vector3(side-Mathf.Sign(side)*2.14f,1.35f,z+1.8f),new Vector3(0.12f,2.7f,0.12f),
+      Box("AwningPole",new Vector3(side-Mathf.Sign(side)*2.02f,1.35f,z+1.8f),new Vector3(0.12f,2.7f,0.12f),
           HWoodD,parent,false); // p165 pole on strut tone (renderer budget)
       Phase138Market++; // p138 awning struts: p137 striped roofs floated on two bare poles, no structure to fascia
       foreach(float pz3 in new[]{-1.8f,1.8f})
-       Beam("AwningStrut",new Vector3(side-Mathf.Sign(side)*2.14f,1.55f,z+pz3),
-           new Vector3(side-Mathf.Sign(side)*2.28f,2.58f,z+pz3*0.55f),0.075f,HWoodD,parent); // p138b longer/thicker: first pass invisible in cart shot
+       Beam("AwningStrut",new Vector3(side-Mathf.Sign(side)*2.02f,1.55f,z+pz3),
+           new Vector3(side-Mathf.Sign(side)*2.14f,2.60f,z+pz3*0.55f),0.075f,HWoodD,parent); // p138b longer/thicker: first pass invisible in cart shot
       Phase123Market++; // p123 awning valance: p122 striped roof read as flat slab, no front edge
       for(int st=0;st<5;st++){
-       Box("AwningValance",new Vector3(side-Mathf.Sign(side)*2.24f,2.50f-(st%2)*0.05f,z-1.68f+st*0.84f),
+       Box("AwningValance",new Vector3(side-Mathf.Sign(side)*2.10f,2.54f-(st%2)*0.05f,z-1.68f+st*0.84f),
            new Vector3(0.05f,0.52f-(st%2)*0.10f,0.80f),st%2==0?Canvas:awn,parent,false);
-       Sph("AwningScallop",new Vector3(side-Mathf.Sign(side)*2.24f,2.26f-(st%2)*0.10f,z-1.68f+st*0.84f),
+       Sph("AwningScallop",new Vector3(side-Mathf.Sign(side)*2.10f,2.30f-(st%2)*0.10f,z-1.68f+st*0.84f),
            new Vector3(0.06f,0.16f,0.62f),st%2==0?awn:Canvas,parent); }
      }
      for(int c=0;c<3;c++) Box("Goods",new Vector3(side+(c-1)*1.4f,2.35f,z),new Vector3(1.1f,0.35f,2.6f),
@@ -2075,18 +2077,18 @@ namespace OjolEgypt.City {
     for(int sl=0;sl<6;sl++) Box("PergolaSlat",new Vector3(px2-2.75f+sl*1.1f,3.08f,-5.5f),
         new Vector3(0.36f,0.08f,3.7f),Wood,parent,false);
     Phase102Corniche++;
-    for(int sh2=0;sh2<5;sh2++){ Phase107Corniche++; // p107 full canvas: p106 narrow strips invisible, pergola read bare
+    for(int sh2=0;sh2<5;sh2++){ Phase183Corniche++; Phase107Corniche++; // p183 pergola-shade fix: p182 shade still solid grey roof slabs; narrower/shallower shade+valance, same colours/geometry // p107 full canvas: p106 narrow strips invisible, pergola read bare
      var shade=Box("PergolaShade",new Vector3(px2-2.2f+sh2*1.1f,3.24f-(sh2%2)*0.03f,-5.5f),
-        new Vector3(1.08f,0.035f,3.8f),StoneD,parent,false); // p167 shade on StoneD already in chunk (renderer budget: r1 4700). Was p162 one shade tone
+        new Vector3(1.02f,0.03f,3.55f),StoneD,parent,false); // p167 shade on StoneD already in chunk (renderer budget: r1 4700). Was p162 one shade tone
      shade.transform.localRotation=Quaternion.Euler(0f,0f,sh2%2==0?1.5f:-1.5f);
      // p119: valance was at z=-4.08, the Nile face -- hidden from the
      // chase camera, pergola read bare in p118. Hang it on the promenade
      // face (z=-7.22, camera side of the front beam) instead.
      Phase155Corniche++; Phase119Corniche++; Phase120Corniche++; Phase121Corniche++; Phase150Corniche++; Phase153Corniche++; // p153 valance fix: p152 checker strip still sign-like; shorter raised drop, same colours // p150 valance fix: p149 checker valance read as sign board; shorter drop, same colours. Was p121 valance contrast: p120 tan-on-tan read as plain slab
      Box("PergolaValance",new Vector3(px2-2.2f+sh2*1.1f,2.82f,-7.22f),
-         new Vector3(1.08f,0.15f,0.05f),sh2%2==0?RailGreen:Canvas,parent,false); // p155 shorter raised valance, less checker sign
+         new Vector3(1.02f,0.13f,0.05f),sh2%2==0?RailGreen:Canvas,parent,false); // p155 shorter raised valance, less checker sign
      Box("PergolaValanceStripe",new Vector3(px2-2.2f+sh2*1.1f,2.745f,-7.26f),
-         new Vector3(1.08f,0.04f,0.03f),sh2%2==0?Canvas:RailGreen,parent,false); }
+         new Vector3(1.02f,0.035f,0.03f),sh2%2==0?Canvas:RailGreen,parent,false); }
     Box("PergolaBeam",new Vector3(px2,2.95f,-7.1f),new Vector3(5.8f,0.16f,0.20f),WoodD,parent,false);
     Box("PergolaBeam",new Vector3(px2,2.95f,-3.9f),new Vector3(5.8f,0.16f,0.20f),WoodD,parent,false);
     foreach(float ox in new[]{-2.6f,2.6f}) Box("PergolaSide",new Vector3(px2+ox,2.95f,-5.5f),
