@@ -2836,6 +2836,22 @@ namespace OjolEgypt.City {
         WB(0.065f,1.98f-pl3*0.16f,tc+1.28f,0.40f-pl3*0.07f,0.045f,0.02f,HStreak);
        WB(0.055f,1.62f,tc+1.52f,0.44f,0.55f,0.025f,DistrictPaint[district][(seg+1)%3]);
        WB(0.075f,1.74f,tc+1.52f,0.30f,0.09f,0.02f,HCurtain); }
+      // p139 hanging birdcage: p138 alley walls between poster and window
+      // were still blank plaster slabs in the foreground. Bracket + domed
+      // barred cage + perch + songbird, proud of the wall, palette only.
+      if(seg%2==0){ CityGenerator.Phase139Alley++;
+       float cgT=tc-1.95f;
+       HBeam("CageBracket",P(0.05f,3.12f,cgT),P(0.78f,3.12f,cgT),0.06f,HBlack,parent); // p139b bigger/prouder: first pass cropped tiny at frame edge
+       HBeam("CageBrace",P(0.05f,2.74f,cgT),P(0.70f,3.10f,cgT),0.045f,HBlack,parent);
+       HBeam("CageHook",P(0.78f,3.12f,cgT),P(0.78f,2.92f,cgT),0.035f,HBlack,parent);
+       WS(0.78f,2.82f,cgT,new Vector3(0.56f,0.32f,0.56f),HMetalL); // domed top
+       WB(0.78f,2.18f,cgT,0.60f,0.08f,0.60f,HWoodD); // tray base
+       for(int cb=0;cb<8;cb++){ float ca=cb/8f*Mathf.PI*2f;
+        WB(0.78f+Mathf.Cos(ca)*0.26f,2.50f,cgT+Mathf.Sin(ca)*0.26f,0.03f,0.58f,0.03f,HMetal); }
+       WB(0.78f,2.76f,cgT,0.58f,0.045f,0.58f,HMetal); // top ring band
+       WB(0.78f,2.40f,cgT,0.42f,0.04f,0.04f,HWood); // perch
+       WS(0.78f,2.54f,cgT,new Vector3(0.19f,0.24f,0.19f),HLit); // songbird body
+       WS(0.78f,2.69f,cgT+0.06f,new Vector3(0.13f,0.13f,0.13f),HTeal); } // head
       // p135 doorstep potted plant: p134 alley foreground wall base was
       // bare plaster. Terracotta pot + rim + leaf clumps, flush to wall.
       CityGenerator.Phase135Alley++; CityGenerator.Phase136Alley++; // p136 round leaves: p135 pot foliage read as green cubes

@@ -99,6 +99,7 @@ namespace OjolEgypt.City {
  public static int Phase136Alley,Phase136Market,Phase136Corniche;
  public static int Phase137Alley,Phase137Market,Phase137Corniche;
  public static int Phase138Alley,Phase138Market,Phase138Corniche;
+ public static int Phase139Alley,Phase139Market,Phase139Corniche;
   static readonly Dictionary<Color,Material> Mats=new Dictionary<Color,Material>();
   static Material Mat(Color c){ if(!Mats.TryGetValue(c,out var m)){
     m=new Material(Shader.Find("Universal Render Pipeline/Lit")??Shader.Find("Standard")); m.color=c;
@@ -602,6 +603,7 @@ namespace OjolEgypt.City {
   Phase136Alley=0;Phase136Market=0;Phase136Corniche=0;
   Phase137Alley=0;Phase137Market=0;Phase137Corniche=0;
   Phase138Alley=0;Phase138Market=0;Phase138Corniche=0;
+  Phase139Alley=0;Phase139Market=0;Phase139Corniche=0;
    var rng=new System.Random(seed);
    float pitch=blockSize+roadWidth, totalX=blocksX*pitch, totalZ=blocksZ*pitch;
    roadsRoot=new GameObject("Roads").transform; roadsRoot.SetParent(transform,false);
@@ -1137,6 +1139,37 @@ namespace OjolEgypt.City {
          new Vector3(0.03f,0.20f,0.30f),Canvas,parent,false);
      Box("SackPatchStripe",new Vector3(side-Mathf.Sign(side)*3.45f,0.40f,z-1.3f),
          new Vector3(0.03f,0.06f,0.30f),ShopSign[0],parent,false);
+     // p139 parked handcart: p138 cart foreground lane edges were empty
+     // paving between mats and runner. Wood deck on two big spoked wheels,
+     // handles toward the lane, crates+produce load, inner edge |x|~3.7
+     // so the riding channel stays clear. Palette colours only.
+     if(s%3==0){ Phase139Market++;
+      float hcx=side-Mathf.Sign(side)*4.90f, hcz=z+2.35f; // p139b prouder: first pass cropped at frame edge
+      var deck=Box("HandcartDeck",new Vector3(hcx,0.92f,hcz),new Vector3(1.55f,0.10f,1.05f),
+          HWood,parent,false);
+      deck.transform.localRotation=Quaternion.Euler(0f,0f,Mathf.Sign(side)*4f);
+      foreach(float dz2 in new[]{-0.48f,0.48f})
+       Box("HandcartRail",new Vector3(hcx,1.08f,hcz+dz2),new Vector3(1.55f,0.22f,0.07f),HWoodD,parent,false);
+      foreach(float wz in new[]{-0.60f,0.60f}){
+       var hub=new Vector3(hcx+Mathf.Sign(side)*0.25f,0.60f,hcz+wz);
+       Cyl("HandcartHub",hub,0.16f,0.07f,HBlack,parent).transform.localRotation=Quaternion.Euler(90f,0f,0f);
+       for(int sp2=0;sp2<8;sp2++){ float a1=sp2/8f*Mathf.PI*2f,a2=(sp2+1)/8f*Mathf.PI*2f;
+        Beam("HandcartRim",hub+new Vector3(Mathf.Cos(a1)*0.58f,Mathf.Sin(a1)*0.58f,0f),
+            hub+new Vector3(Mathf.Cos(a2)*0.58f,Mathf.Sin(a2)*0.58f,0f),0.065f,HWoodD,parent); // p139b bigger wheels
+        if(sp2%2==0) Beam("HandcartSpoke",hub,
+            hub+new Vector3(Mathf.Cos(a1)*0.56f,Mathf.Sin(a1)*0.56f,0f),0.045f,HWood,parent); } }
+      foreach(float hz2 in new[]{-0.42f,0.42f}){
+       Beam("HandcartHandle",new Vector3(hcx-Mathf.Sign(side)*0.70f,0.92f,hcz+hz2),
+           new Vector3(hcx-Mathf.Sign(side)*1.45f,0.62f,hcz+hz2),0.07f,HWoodD,parent);
+       Beam("HandcartLeg",new Vector3(hcx-Mathf.Sign(side)*0.62f,0.88f,hcz+hz2),
+           new Vector3(hcx-Mathf.Sign(side)*0.72f,0.16f,hcz+hz2),0.07f,HWoodD,parent); }
+      Box("HandcartCrate",new Vector3(hcx+Mathf.Sign(side)*0.32f,1.24f,hcz-0.22f),
+          new Vector3(0.78f,0.52f,0.62f),new Color(.55f,.4f,.25f),parent,false);
+      Box("HandcartCrate",new Vector3(hcx-Mathf.Sign(side)*0.42f,1.18f,hcz+0.24f),
+          new Vector3(0.62f,0.42f,0.54f),new Color(.62f,.47f,.30f),parent,false);
+      for(int hp=0;hp<5;hp++) Sph("HandcartProduce",
+          new Vector3(hcx+Mathf.Sign(side)*0.32f+(hp%3-1)*0.20f,1.58f,hcz-0.22f+(hp/3-0.5f)*0.24f),
+          Vector3.one*0.26f,Goods[(s+hp)%Goods.Length],parent); }
      // p40 stall dressing: counter cloth, shelf tiers with produce rows,
      // corner posts, hanging garlic/onion strings -- stalls read as
      // bare brick boxes in the p39 cart shot
@@ -2009,6 +2042,31 @@ namespace OjolEgypt.City {
     Cyl("FishBucket",new Vector3(frx-0.45f,0.46f,-1.35f),0.56f,0.50f,RailGreen,parent);
     Box("TackleBox",new Vector3(frx+0.42f,0.34f,-1.42f),new Vector3(0.52f,0.26f,0.34f),HWoodD,parent,false);
     Box("TackleLid",new Vector3(frx+0.42f,0.50f,-1.42f),new Vector3(0.56f,0.07f,0.38f),HMetal,parent,false); }
+   // p139 bicycles leaning on the railing: p138 promenade between benches
+   // and rail was bare paving/green bars. Spoked wheels (rim segments, no
+   // solid discs), frame tubes, seat, handlebar, front basket. Palette only.
+   foreach(float bcx in new[]{-26f,-13f,13f,26f}){ Phase139Corniche++; // p139b bigger/red frame: first pass tiny at rail
+    float bcz=-1.65f;
+    foreach(float wx in new[]{-0.52f,0.52f}){
+     var hub=new Vector3(bcx+wx,0.60f,bcz);
+     Cyl("BikeHub",hub,0.09f,0.06f,HMetal,parent).transform.localRotation=Quaternion.Euler(90f,0f,0f);
+     for(int sp3=0;sp3<10;sp3++){ float a1=sp3/10f*Mathf.PI*2f,a2=(sp3+1)/10f*Mathf.PI*2f;
+      Beam("BikeRim",hub+new Vector3(Mathf.Cos(a1)*0.42f,Mathf.Sin(a1)*0.42f,0f),
+          hub+new Vector3(Mathf.Cos(a2)*0.42f,Mathf.Sin(a2)*0.42f,0f),0.045f,HBlack,parent);
+      if(sp3%2==0) Beam("BikeSpoke",hub,
+          hub+new Vector3(Mathf.Cos(a1)*0.40f,Mathf.Sin(a1)*0.40f,0f),0.022f,HMetalL,parent); } }
+    var bb=new Vector3(bcx-0.05f,0.55f,bcz); var seatT=new Vector3(bcx-0.30f,1.12f,bcz);
+    var headT=new Vector3(bcx+0.44f,1.10f,bcz);
+    Beam("BikeFrame",bb,seatT,0.06f,ShopSign[0],parent);
+    Beam("BikeFrame",bb,headT,0.06f,ShopSign[0],parent);
+    Beam("BikeFrame",seatT,headT,0.055f,ShopSign[0],parent);
+    Beam("BikeFrame",bb,new Vector3(bcx-0.52f,0.52f,bcz),0.04f,RailGreen,parent);
+    Beam("BikeFork",headT,new Vector3(bcx+0.52f,0.52f,bcz),0.04f,RailGreen,parent);
+    Box("BikeSeat",seatT+Vector3.up*0.05f,new Vector3(0.30f,0.07f,0.20f),HWoodD,parent,false);
+    Beam("BikeBars",headT+new Vector3(0.02f,0.10f,-0.26f),headT+new Vector3(0.02f,0.10f,0.26f),0.04f,HMetal,parent);
+    Box("BikeBasket",new Vector3(bcx+0.62f,0.82f,bcz),new Vector3(0.34f,0.30f,0.44f),HWood,parent,false);
+    Box("BikeBasketRim",new Vector3(bcx+0.62f,0.99f,bcz),new Vector3(0.38f,0.06f,0.48f),HWoodD,parent,false);
+    Beam("BikeStand",bb,new Vector3(bcx-0.18f,0.20f,bcz-0.30f),0.035f,HMetal,parent); }
    foreach(float px in new[]{-26f,0f,26f}){
     Box("Planter",new Vector3(px,0.35f,-12.5f),new Vector3(3.4f,0.7f,3.4f),new Color(.62f,.45f,.35f),parent,false);
     Box("PlanterRim",new Vector3(px,0.74f,-12.5f),new Vector3(3.65f,0.14f,3.65f),StoneD,parent,false);
