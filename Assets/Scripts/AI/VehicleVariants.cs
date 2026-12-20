@@ -11,10 +11,13 @@ namespace OjolEgypt.AI {
   // p61: charcoal/dark navy removed -- dark paint + dark trim read as
   // see-through cages against asphalt (p60 hud). Bright Egyptian street
   // palette: white/silver base, saturated red/blue/teal/orange/yellow.
- static readonly Color[] CarColors={ Color.white,new Color(.82f,.84f,.87f),new Color(.62f,.68f,.75f),
-   new Color(.78f,.16f,.14f),new Color(.16f,.36f,.78f),new Color(.10f,.55f,.55f),
-   new Color(.92f,.78f,.55f),new Color(.25f,.58f,.32f),new Color(.88f,.48f,.14f),
-   new Color(.95f,.72f,.16f),new Color(.55f,.30f,.65f) };
+ // p69 licensed-model harmonisation: Quaternius paint reads toy-like at
+  // full saturation under the p61 colour grade (phase68 purple/yellow
+  // cars). Sun-faded Egyptian fleet palette, no purple/neon.
+ static readonly Color[] CarColors={ Color.white,new Color(.84f,.85f,.86f),new Color(.58f,.64f,.70f),
+   new Color(.68f,.72f,.76f),new Color(.76f,.72f,.64f),new Color(.62f,.24f,.20f),
+   new Color(.24f,.38f,.62f),new Color(.22f,.52f,.52f),new Color(.42f,.56f,.40f),
+   new Color(.72f,.50f,.32f),new Color(.82f,.64f,.30f),new Color(.48f,.52f,.60f) };
   static readonly Color Glass=new Color(.18f,.24f,.33f), Tyre=new Color(.14f,.14f,.15f), // p60 fallback glass/tyre lifted
     Chrome=new Color(.75f,.76f,.78f), Tail=new Color(.75f,.12f,.12f), Head=new Color(1f,.95f,.75f);
   public static Vector3 ColliderSize(VehicleKind k)=>k switch{
@@ -143,9 +146,9 @@ namespace OjolEgypt.AI {
    EnsureFinishTex();
    pooled=new Material(src);
    switch(tag){
-    case "glass": { Color gc=pooled.color*1.45f; pooled.color=gc;
+    case "glass": { Color gc=pooled.color*1.18f; // p69 deeper licensed-model glass pooled.color=gc;
      if(pooled.HasProperty("_Color")) pooled.SetColor("_Color",gc);
-     SetFinish(pooled,0.94f,0.78f); ApplyTex(pooled,glassTex,null,1f,1f,0f); break; }
+     SetFinish(pooled,0.88f,0.35f); ApplyTex(pooled,glassTex,null,1f,1f,0f); break; }
     case "chrome": SetFinish(pooled,0.88f,0.95f); break;
     case "tyre": SetFinish(pooled,0.18f,0f);
      // p60: authored tyre colour near 0.05 x tread multiplier read as
@@ -189,7 +192,7 @@ namespace OjolEgypt.AI {
    // now white 45% / silver 41% / charcoal 14% of that branch, so
    // charcoal is ~11% of the fleet and pure black is gone entirely.
    float pick=Random.value;
-   Color c=Random.value<0.42f?(pick<0.45f?Color.white
+   Color c=Random.value<0.48f?(pick<0.45f?Color.white
      :pick<0.86f?new Color(.82f,.83f,.85f):new Color(.45f,.58f,.72f)) // p61 was charcoal
      :CarColors[Random.Range(0,CarColors.Length)];
    float gloss=Random.value; // one finish per vehicle, not per panel
@@ -209,8 +212,8 @@ namespace OjolEgypt.AI {
        // phase32 clearcoat: sun-faded bucket stays satin, fresh paint
        // gets a hard env reflection over the colour + flake/dust tex
        EnsureFinishTex();
-       SetFinish(pooled,glossBucket==0?0.45f:glossBucket==1?0.74f:0.92f,
-                        glossBucket==0?0.20f:glossBucket==1?0.34f:0.44f);
+       SetFinish(pooled,glossBucket==0?0.42f:glossBucket==1?0.68f:0.84f,
+                        glossBucket==0?0.08f:glossBucket==1?0.16f:0.24f); // p69 less metallic toy paint
        ApplyTex(pooled,flakeTex,null,3f,3f,0f);
        PaintPool[key]=pooled; }
       ms[i]=pooled; changed=true; slotDone=true; break; }

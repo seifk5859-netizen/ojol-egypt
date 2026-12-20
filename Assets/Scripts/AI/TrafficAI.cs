@@ -364,6 +364,15 @@ namespace OjolEgypt.AI {
        float ahead=Vector3.Dot(rel,fwd);
        float lat=Mathf.Abs(rel.sqrMagnitude-ahead*ahead);
        if(ahead>0f&&ahead<bestAhead&&lat<1.7f*1.7f){ bestAhead=ahead; leader=o; } }
+     // p69 emergency corridor: crossing traffic inside a junction was
+     // invisible to the same-direction leader match and could overlap.
+     foreach(var o in All){ if(o==this||!o.isActiveAndEnabled) continue;
+       Vector3 rel=o.transform.position-transform.position; rel.y=0f;
+       float ahead=Vector3.Dot(rel,fwd);
+       float lat2=Mathf.Abs(rel.sqrMagnitude-ahead*ahead);
+       if(ahead>halfLen&&ahead<halfLen+o.HalfLen+5.5f&&lat2<1.55f*1.55f){
+         float gap=ahead-halfLen-o.HalfLen;
+         target=Mathf.Min(target,gap<1.2f?0f:cruiseSpeed*Mathf.Clamp01((gap-1.2f)/5f)); } }
      if(leader){ LeaderGap=bestAhead-halfLen-leader.HalfLen;
        float want=leader.speed*Mathf.Clamp01((LeaderGap-2.0f)/6f)
                   +Mathf.Clamp((LeaderGap-4.5f)*0.55f,0f,3f);

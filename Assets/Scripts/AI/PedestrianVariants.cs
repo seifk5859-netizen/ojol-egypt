@@ -84,7 +84,7 @@ namespace OjolEgypt.AI {
      :!kid&&!elderly&&!galabeya&&!hijab&&!female
        ?new[]{"PedCasual","PedCasual","PedHoodie","PedBusiness"}[Random.Range(0,4)]
        :null;
-   if(pedModel!=null&&Random.value<0.72f&&TryModelPed(pv,pedModel,hgt,female))
+   if(pedModel!=null&&Random.value<0.86f&&TryModelPed(pv,pedModel,hgt,female))
      return worker?Random.Range(1.25f,1.70f):Random.Range(1.15f,1.65f);
 
    Color robe=Pick(Galabeya), hijabC=Pick(Hijab), dress=Pick(Hijab);
@@ -385,7 +385,7 @@ namespace OjolEgypt.AI {
    if(!prefab||!ctrl) return false; // procedural fallback below
    var go=Object.Instantiate(prefab,pv.transform);
    go.name=model;
-   float targetH=female?Random.Range(1.58f,1.72f):Random.Range(1.66f,1.82f);
+   float targetH=female?Random.Range(1.62f,1.74f):Random.Range(1.70f,1.84f); // p69 match procedural adults
    // unlike the cars, the armature FBX imports at metre scale already
    // (Blender armature scale 100 cancels the cm bone units on export)
    float s=targetH/(hgt*1.86f);
@@ -404,10 +404,15 @@ namespace OjolEgypt.AI {
    anim.SetFloat("Speed",0f);
    anim.Update(Random.Range(0f,1.2f)); // desync the crowd's stride phase
    Color skinTone=Pick(Skin);
-   Color clothTint=new Color(Random.Range(0.72f,1.12f),Random.Range(0.72f,1.12f),
-                             Random.Range(0.72f,1.12f));
+   // p69 curated warm/cool/desaturated tints; independent RGB rolls made
+   // magenta/green outfits that fought the licensed models' authored cloth
+   Color clothTint=Pick(new[]{new Color(1f,.96f,.90f),new Color(.92f,.97f,1.05f),
+     new Color(.88f,.90f,.94f),new Color(1.05f,.94f,.88f),new Color(.94f,1f,.96f),
+     new Color(.82f,.86f,.92f),new Color(1.02f,1f,.94f)});
    foreach(var r in go.GetComponentsInChildren<SkinnedMeshRenderer>(true)){
     r.updateWhenOffscreen=true; // bind-pose bounds would cull mid-stride
+    r.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.On; // p69 ground the model crowd
+    r.receiveShadows=true;
     var ms=r.sharedMaterials; bool changed=false;
     for(int i=0;i<ms.Length;i++){
      if(!ms[i]) continue;
@@ -426,6 +431,8 @@ namespace OjolEgypt.AI {
                              ms[i].color.g*tint.Value.g,
                              ms[i].color.b*tint.Value.b,ms[i].color.a);
       if(pooled.HasProperty("_Color")) pooled.SetColor("_Color",pooled.color);
+      if(pooled.HasProperty("_Smoothness")) pooled.SetFloat("_Smoothness",0.16f);
+      if(pooled.HasProperty("_Glossiness")) pooled.SetFloat("_Glossiness",0.16f);
       PedTintPool[key]=pooled; }
      ms[i]=pooled; changed=true; }
     if(changed) r.sharedMaterials=ms; }
