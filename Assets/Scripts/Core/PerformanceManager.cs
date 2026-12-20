@@ -13,6 +13,13 @@ namespace OjolEgypt.Core {
  // 55 -> 56 (a phone hovering at 55-56 stays put), EMA softened
  // 0.5 -> 0.4, and a genuinely drowning phone (<27fps EMA) steps
  // down on ONE window instead of waiting two.
+ // Phase 60: ApplyTier also drives ChunkCuller.shadowDist at 85% of
+ // the effective (preset x tier) shadow distance -- traffic/ped
+ // casters in the outer 15% of the shadow range are a few texels in
+ // the last cascade but cost a shadow draw per batch per cascade.
+ // Buildings/props/player keep casting to the full shadowDistance,
+ // so the grounded look at play distance is unchanged; Low (shadow
+ // distance 0) turns actor casting off entirely.
  // Phase 19C: adaptation is two-tier with hysteresis (2 bad windows to
  // step down, 3 good to step up, EMA fps, loading hitches ignored) so
  // it cannot oscillate; every tier/preset change also drives the
@@ -24,6 +31,10 @@ namespace OjolEgypt.Core {
   public Transform player; public float cullDistance=220f, shadowDistance=70f;
   public GraphicsQuality Current { get; private set; } = GraphicsQuality.Medium;
   public float ResScale { get; private set; } = 0.85f; // preset resolution scale
+  // Phase 60, for tests/UI: shadow distance actually in force after
+  // preset x tier, and the actor-caster cutoff derived from it.
+  public float EffectiveShadowDistance { get; private set; }
+  public float ActorShadowDistance { get; private set; }
   float baseLodBias=0.85f;
   float fpsTimer; int frames; float avgFps=60f;
   float warmup=3f; int lowWindows, highWindows; // phase19C hysteresis
@@ -78,7 +89,9 @@ namespace OjolEgypt.Core {
                                  :Mathf.Max(0.45f,ResScale*0.65f);
     float cull=cullDistance*(t==0?1f:t==1?0.85f:0.72f);
     ScalableBufferManager.ResizeBuffers(res,res);
-    QualitySettings.shadowDistance=shadowDistance*(t==0?1f:t==1?0.65f:0.4f);
+    EffectiveShadowDistance=shadowDistance*(t==0?1f:t==1?0.65f:0.4f);
+    ActorShadowDistance=EffectiveShadowDistance*0.85f;
+    QualitySettings.shadowDistance=EffectiveShadowDistance;
     QualitySettings.lodBias=baseLodBias*(t==0?1f:t==1?0.75f:0.55f);
     var cam=Camera.main;
     if(cam){ cam.allowDynamicResolution=true; cam.farClipPlane=Mathf.Max(cull+35f,470f); // p33 sky layer (clouds/horizon, layer 31) lives past chunk cull
@@ -88,7 +101,8 @@ namespace OjolEgypt.Core {
       cam.layerCullDistances=lcd; }
     if(!culler) culler=FindFirstObjectByType<Systems.ChunkCuller>();
     if(culler){ culler.chunkDist=cull;
-      culler.actorDist=Mathf.Min(150f,cull-35f); }
+      culler.actorDist=Mathf.Min(150f,cull-35f);
+      culler.shadowDist=ActorShadowDistance; }
   }
   void Update(){
     float dt=Time.unscaledDeltaTime;

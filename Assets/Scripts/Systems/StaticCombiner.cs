@@ -51,11 +51,16 @@ namespace OjolEgypt.Systems {
   // (mirrored FBX parts) flip winding so faces stay outward.
   public static Mesh BuildVertexMesh(List<VertexItem> items,string name){
    int vTotal=0,tTotal=0;
-   foreach(var it in items){ vTotal+=it.mesh.vertexCount;
-    tTotal+=it.mesh.GetTriangles(it.subMesh).Length; }
+   // Phase 60: GetTriangles allocates a fresh int[] per call and was
+   // called twice per item (count, then copy) across thousands of
+   // startup merges -- cache each array once and reuse it below.
+   var itemTris=new int[items.Count][];
+   for(int i=0;i<items.Count;i++){ vTotal+=items[i].mesh.vertexCount;
+    itemTris[i]=items[i].mesh.GetTriangles(items[i].subMesh);
+    tTotal+=itemTris[i].Length; }
    var verts=new Vector3[vTotal]; var norms=new Vector3[vTotal];
    var cols=new Color[vTotal]; var uvs=new Vector2[vTotal];
-   var tris=new int[tTotal]; int vo=0,to=0;
+   var tris=new int[tTotal]; int vo=0,to=0,idx=0;
    foreach(var it in items){
     var srcV=it.mesh.vertices; var srcN=it.mesh.normals;
     var srcC=it.mesh.colors; var srcU=it.mesh.uv;
@@ -68,7 +73,7 @@ namespace OjolEgypt.Systems {
      norms[vo+i]=hasN?nm.MultiplyVector(srcN[i]).normalized:Vector3.up;
      cols[vo+i]=hasC?it.color*srcC[i]:it.color;
      uvs[vo+i]=hasU?srcU[i]:Vector2.zero; }
-    var srcT=it.mesh.GetTriangles(it.subMesh);
+    var srcT=itemTris[idx++];
     bool flip=m.determinant<0f;
     for(int i=0;i<srcT.Length;i+=3){
      tris[to+i]=vo+srcT[i];

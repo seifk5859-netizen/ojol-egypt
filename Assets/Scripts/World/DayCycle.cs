@@ -78,7 +78,7 @@ namespace OjolEgypt.World {
     float golden=(hour>16f&&hour<20f)?Mathf.Sin((hour-16f)/4f*Mathf.PI)
                :(hour>5f&&hour<8f)?Mathf.Sin((hour-5f)/3f*Mathf.PI):0f;
     RenderSettings.ambientSkyColor=Color.Lerp(new Color(.30f,.38f,.58f),
-        new Color(.44f,.54f,.68f),dayF); // p48 warmer hemisphere, shade was navy
+        new Color(.48f,.57f,.68f),dayF); // p60 noon hemisphere warmer/paler
     RenderSettings.ambientEquatorColor=Color.Lerp(
         // night equator is warm sodium streetlight bounce, not blue
         Color.Lerp(new Color(.30f,.28f,.30f),new Color(.78f,.64f,.46f),dayF), // p48 warmer equator fill in shade
@@ -104,11 +104,14 @@ namespace OjolEgypt.World {
      RenderSettings.fogEndDistance=Mathf.Lerp(430f,560f,dayF);
     }
     if(sky){
+     // p60: midday zenith was saturated royal blue (p59 closeup/
+     // corniche). Paler, warmer tint + thicker atmosphere below
+     // hazes it toward the sand horizon; night endpoint unchanged.
      sky.SetColor("_SkyTint",Color.Lerp(new Color(.28f,.36f,.58f),
-         new Color(.36f,.56f,.82f),dayF)); // p32 deep azure zenith
+         new Color(.48f,.64f,.84f),dayF));
      sky.SetColor("_GroundColor",Color.Lerp(new Color(.17f,.19f,.28f),new Color(.62f,.55f,.45f),dayF)); // warm ground
-     sky.SetFloat("_Exposure",Mathf.Lerp(0.78f,1.05f,dayF)*Mathf.Lerp(0.75f,1f,weatherDim));
-     sky.SetFloat("_AtmosphereThickness",Mathf.Lerp(1.0f,0.72f,dayF)); // p32 richer gradient, warm horizon from fog
+     sky.SetFloat("_Exposure",Mathf.Lerp(0.78f,1.02f,dayF)*Mathf.Lerp(0.75f,1f,weatherDim)); // p60 noon exposure down a touch
+     sky.SetFloat("_AtmosphereThickness",Mathf.Lerp(1.0f,0.95f,dayF)); // p60 thicker noon haze pales zenith
      if(sky.HasProperty("_SunSize")) sky.SetFloat("_SunSize",0.035f);
      if(sky.HasProperty("_SunSizeConvergence")) sky.SetFloat("_SunSizeConvergence",6f);
     }

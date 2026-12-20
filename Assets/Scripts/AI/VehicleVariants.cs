@@ -5,10 +5,13 @@ namespace OjolEgypt.AI {
  // builders below remain as fallback if a model is missing from Resources.
  // Materials cached by colour.
  public static class VehicleVariants {
+  // p60: no Color.black in the fleet palette -- p59 hud/night shots had
+  // several pure-black flatbeds reading as cages. Charcoal replaces it
+  // and the navy is lifted so dark paint still shows panel structure.
   static readonly Color[] CarColors={ Color.white,new Color(.78f,.78f,.80f),new Color(.55f,.57f,.60f),
-   Color.black,new Color(.65f,.12f,.12f),new Color(.15f,.28f,.60f),new Color(.10f,.20f,.35f),
+   new Color(.23f,.23f,.25f),new Color(.65f,.12f,.12f),new Color(.15f,.28f,.60f),new Color(.16f,.30f,.52f),
    new Color(.85f,.72f,.52f),new Color(.30f,.45f,.35f),new Color(.45f,.20f,.15f),new Color(.80f,.45f,.15f) };
-  static readonly Color Glass=new Color(.14f,.19f,.27f), Tyre=new Color(.08f,.08f,.09f),
+  static readonly Color Glass=new Color(.18f,.24f,.33f), Tyre=new Color(.14f,.14f,.15f), // p60 fallback glass/tyre lifted
     Chrome=new Color(.75f,.76f,.78f), Tail=new Color(.75f,.12f,.12f), Head=new Color(1f,.95f,.75f);
   public static Vector3 ColliderSize(VehicleKind k)=>k switch{
    VehicleKind.Trailer=>new Vector3(2.5f,3.7f,11.5f),
@@ -141,6 +144,10 @@ namespace OjolEgypt.AI {
      SetFinish(pooled,0.94f,0.78f); ApplyTex(pooled,glassTex,null,1f,1f,0f); break; }
     case "chrome": SetFinish(pooled,0.88f,0.95f); break;
     case "tyre": SetFinish(pooled,0.18f,0f);
+     // p60: authored tyre colour near 0.05 x tread multiplier read as
+     // solid black blobs; floor it at dark grey so tread/shoulder show
+     if(pooled.color.maxColorComponent<0.18f){ var tc=new Color(.17f,.17f,.18f);
+      pooled.color=tc; if(pooled.HasProperty("_Color")) pooled.SetColor("_Color",tc); }
      ApplyTex(pooled,treadTex,treadNorm,10f,2f,0.8f); break;
     case "headlens": SetFinish(pooled,0.90f,0.20f);
      pooled.EnableKeyword("_EMISSION");
@@ -156,6 +163,15 @@ namespace OjolEgypt.AI {
     case "vinyl": SetFinish(pooled,0.48f,0.05f);
      ApplyTex(pooled,fabricTex,fabricNorm,6f,6f,0.25f); break;
     case "plastic": SetFinish(pooled,0.34f,0.05f);
+     // p60: BlackPlastic/NearBlack/CanopyBlack cage rails, bed frames
+     // and cladding authored near-black turned pickups into black
+     // skeletons (p59 hud right, night left). Lift dark plastic toward
+     // warm grey; PanelGap stays dark so shut lines still read.
+     if(!src.name.StartsWith("PanelGap")){
+      float lum=pooled.color.maxColorComponent;
+      float lift=lum<0.15f?0.48f:lum<0.30f?0.28f:0.10f;
+      var pc=Color.Lerp(pooled.color,new Color(.34f,.34f,.36f),lift);
+      pooled.color=pc; if(pooled.HasProperty("_Color")) pooled.SetColor("_Color",pc); }
      ApplyTex(pooled,flakeTex,null,6f,6f,0f); break;
     case "fixedpaint": SetFinish(pooled,0.88f,0.38f);
      ApplyTex(pooled,flakeTex,null,3f,3f,0f); break;
@@ -165,8 +181,12 @@ namespace OjolEgypt.AI {
   // white/silver/black, some colour. Taxi/police/microbus/tuk-tuk keep
   // their fixed liveries (no paint material by these names).
   public static void TintPaint(GameObject v){
-   Color c=Random.value<0.42f?new[]{Color.white,new Color(.82f,.83f,.85f),
-     new Color(.16f,.16f,.18f)}[Random.Range(0,3)]
+   // p60 weighting: common branch was 1/3 near-black (fleet ~19% black);
+   // now white 45% / silver 41% / charcoal 14% of that branch, so
+   // charcoal is ~11% of the fleet and pure black is gone entirely.
+   float pick=Random.value;
+   Color c=Random.value<0.42f?(pick<0.45f?Color.white
+     :pick<0.86f?new Color(.82f,.83f,.85f):new Color(.24f,.24f,.26f))
      :CarColors[Random.Range(0,CarColors.Length)];
    float gloss=Random.value; // one finish per vehicle, not per panel
    int glossBucket=gloss<0.3f?0:gloss<0.75f?1:2;
@@ -324,8 +344,8 @@ namespace OjolEgypt.AI {
   static void AddPhase20Trim(DetailBatch batch,VehicleKind kind,string model,
     float ground,float top,Vector3 min,Vector3 max,float bodyHalf,float halfL,
     List<(Vector3 c,float r)> wheelInfo,Color accent){
-   var dark=DetailMat(new Color(.13f,.13f,.15f));
-   var cladding=DetailMat(new Color(.20f,.20f,.23f));
+   var dark=DetailMat(new Color(.21f,.21f,.23f)); // p60 trim lifted
+   var cladding=DetailMat(new Color(.27f,.27f,.30f)); // p60
    var chrome=DetailMat(new Color(.62f,.64f,.68f),0.75f);
    var white=DetailMat(new Color(.93f,.94f,.95f),0.5f);
    var accentMat=DetailMat(accent,0.55f);
@@ -340,7 +360,7 @@ namespace OjolEgypt.AI {
      batch.Add(cladding,PrimitiveType.Cube,
        new Vector3(side*(bodyHalf-0.012f),c.y+Mathf.Cos(a)*R,
                    c.z+Mathf.Sin(a)*R),
-       new Vector3(0.055f,0.05f,R*0.46f),
+       new Vector3(0.040f,0.038f,R*0.46f), // p60 thinner arch lip
        new Vector3(a*Mathf.Rad2Deg,0f,0f)); } }
    if(kind==VehicleKind.TukTuk){
     // front apron panel + canopy side rails + rear stripe: breaks the
@@ -431,7 +451,7 @@ namespace OjolEgypt.AI {
      foreach(float sx in new[]{-1f,1f}){
       batch.Add(dark,PrimitiveType.Cube,
         new Vector3(sx*(bodyHalf-0.035f),ground+1.13f,-halfL*0.62f),
-        new Vector3(0.075f,0.045f,halfL*0.64f));
+        new Vector3(0.055f,0.032f,halfL*0.64f)); // p60 thinner bed rail cap
       batch.Add(cladding,PrimitiveType.Cube,
         new Vector3(sx*(bodyHalf+0.02f),ground+0.33f,halfL*0.28f),
         new Vector3(0.17f,0.04f,0.95f)); }
@@ -514,7 +534,7 @@ namespace OjolEgypt.AI {
     bool big=kind==VehicleKind.Microbus||kind==VehicleKind.Van||kind==VehicleKind.Truck;
     var up=new DetailBatch();
     var chr=DetailMat(new Color(.62f,.64f,.68f),0.75f);
-    var drk=DetailMat(new Color(.16f,.16f,.18f),0.35f);
+    var drk=DetailMat(new Color(.23f,.23f,.25f),0.35f); // p60
     if(!v.transform.Find("P40Trim")){ // p41: don't duplicate p40 on pooled vehicles
     up.Add(chr,PrimitiveType.Cube,new Vector3(0f,mn.y+0.48f,mx.z+0.012f),
       new Vector3(0.58f,0.16f,0.02f));
@@ -633,7 +653,7 @@ namespace OjolEgypt.AI {
       VehicleKind.Truck=>0.98f,VehicleKind.Trailer=>0.99f,
       VehicleKind.Pickup=>0.97f,VehicleKind.Van=>0.98f,_=>0.965f}; }
    var batch=new DetailBatch();
-   var dark=DetailMat(new Color(.13f,.13f,.15f));
+   var dark=DetailMat(new Color(.21f,.21f,.23f)); // p60 trim lifted
    var chrome=DetailMat(new Color(.62f,.64f,.68f),0.75f);
    var redLens=DetailMat(new Color(.72f,.10f,.10f),0.65f);
    var amber=DetailMat(new Color(.92f,.52f,.10f),0.65f);
@@ -703,9 +723,9 @@ namespace OjolEgypt.AI {
      if(rng.NextDouble()<0.45){ // p48 real luggage: rack + 2 strapped suitcases (was pink sphere blob)
       float lz=-halfL*0.42f, ry=top-0.34f;
       foreach(float dx in new[]{-0.42f,0.42f})
-       batch.Add(dark,PrimitiveType.Cube,new Vector3(dx,ry,lz),new Vector3(0.05f,0.05f,0.92f)); // rack rails
+       batch.Add(dark,PrimitiveType.Cube,new Vector3(dx,ry,lz),new Vector3(0.035f,0.035f,0.92f)); // p60 thinner rack rails
       foreach(float dz in new[]{-0.38f,0.38f})
-       batch.Add(dark,PrimitiveType.Cube,new Vector3(0f,ry,lz+dz),new Vector3(0.92f,0.05f,0.05f)); // rack crossbars
+       batch.Add(dark,PrimitiveType.Cube,new Vector3(0f,ry,lz+dz),new Vector3(0.92f,0.035f,0.035f)); // p60 thinner crossbars
       var caseB=DetailMat(new Color(.24f,.30f,.42f),0.4f);
       foreach(var (cx,cm) in new[]{(-0.25f,accentMat),(0.25f,caseB)}){
        batch.Add(cm,PrimitiveType.Cube,new Vector3(cx,ry+0.17f,lz),new Vector3(0.46f,0.28f,0.74f)); // suitcase
@@ -811,11 +831,11 @@ namespace OjolEgypt.AI {
     foreach(float sx in new[]{-1f,1f}){
      batch.Add(dark,PrimitiveType.Cube,
        new Vector3(sx*(bodyHalf-0.02f),ground+1.28f,-halfL*0.58f),
-       new Vector3(0.035f,0.04f,halfL*0.58f)); // net rail
+       new Vector3(0.026f,0.030f,halfL*0.58f)); // p60 thinner net rail
      foreach(float fz in new[]{-0.32f,-0.84f})
       batch.Add(dark,PrimitiveType.Cube,
         new Vector3(sx*(bodyHalf-0.02f),ground+1.18f,fz*halfL),
-        new Vector3(0.045f,0.42f,0.045f)); } // corner posts
+        new Vector3(0.034f,0.42f,0.034f)); } // p60 thinner corner posts
     foreach(float sx in new[]{-1f,1f}) // flush tailgate reflectors
      batch.Add(redLens,PrimitiveType.Cube,
        new Vector3(sx*bodyHalf*0.62f,ground+0.78f,min.z+0.015f),
@@ -846,8 +866,8 @@ namespace OjolEgypt.AI {
    // pickup gets a ribbed bed floor/inner walls/tailgate panel, cars a
    // recessed grille + lens blocks, everyone an exhaust + fuel flap.
    var b23=new DetailBatch();
-   var shadowMat=DetailMat(new Color(.07f,.07f,.08f),0.05f);
-   var clad23=DetailMat(new Color(.18f,.18f,.20f),0.35f);
+   var shadowMat=DetailMat(new Color(.10f,.10f,.11f),0.05f); // p60 contact shadow softer
+   var clad23=DetailMat(new Color(.25f,.25f,.27f),0.35f); // p60
    b23.Add(shadowMat,PrimitiveType.Cylinder,
      new Vector3(0f,ground+0.018f,0f),
      new Vector3(bodyHalf*2.08f,0.010f,halfL*1.94f));
@@ -1011,7 +1031,7 @@ namespace OjolEgypt.AI {
    // = <=38/vehicle, merged per material like the earlier batches.
    if(!root.Find("P27Trim")){ // once per vehicle (under the P19 guard)
    var b27=new DetailBatch();
-   var trim27=DetailMat(new Color(.10f,.10f,.12f),0.30f);
+   var trim27=DetailMat(new Color(.19f,.19f,.21f),0.30f); // p60 master trim: was near-black on every vehicle
    var lens27=DetailMat(new Color(1f,.96f,.82f),0.80f);
    var plate27=DetailMat(new Color(.90f,.92f,.94f),0.45f);
    bool car27=car23||kind==VehicleKind.Pickup;
@@ -1495,7 +1515,7 @@ namespace OjolEgypt.AI {
     var red57=DetailMat(new Color(.78f,.12f,.12f),0.3f);
     if(kind!=VehicleKind.TukTuk) foreach(float sx in new[]{ -1f,1f }){
      b57.Add(trim27,PrimitiveType.Cube,new Vector3(sx*bodyHalf*0.78f,top+0.045f,0f),
-       new Vector3(0.055f,0.04f,halfL*0.82f)); // roof rail
+       new Vector3(0.040f,0.028f,halfL*0.82f)); // p60 thinner roof rail
      b57.Add(trim27,PrimitiveType.Cube,new Vector3(sx*(bodyHalf+0.007f),ground+(big27?1.02f:0.84f),-halfL*0.02f),
        new Vector3(0.015f,0.028f,halfL*1.18f)); } // side crease chrome
     b57.Add(chrome57,PrimitiveType.Cube,new Vector3(0f,ground+0.55f,max.z+0.014f),
@@ -1576,7 +1596,7 @@ namespace OjolEgypt.AI {
      float bedZ=dbl?-1.55f:-1.15f, bedLen=dbl?1.85f:2.65f;
      foreach(float sx in new[]{-0.90f,0.90f}){ // bed walls + rail caps
       Part(v,"BedWall",PrimitiveType.Cube,new Vector3(sx,0.55f,bedZ),new Vector3(0.09f,0.52f,bedLen),c);
-      Part(v,"BedRail",PrimitiveType.Cube,new Vector3(sx,0.83f,bedZ),new Vector3(0.13f,0.05f,bedLen),Tyre); }
+      Part(v,"BedRail",PrimitiveType.Cube,new Vector3(sx,0.83f,bedZ),new Vector3(0.09f,0.035f,bedLen),Tyre); } // p60 thinner fallback rail
      Part(v,"Tailgate",PrimitiveType.Cube,new Vector3(0,0.55f,-2.48f),new Vector3(1.88f,0.52f,0.09f),c);
      Part(v,"TailgateHandle",PrimitiveType.Cube,new Vector3(0,0.72f,-2.54f),new Vector3(0.32f,0.05f,0.03f),Tyre);
      Part(v,"BumperF",PrimitiveType.Cube,new Vector3(0,-0.34f,2.52f),new Vector3(1.92f,0.32f,0.16f),new Color(.22f,.22f,.25f));
