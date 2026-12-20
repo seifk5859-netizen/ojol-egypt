@@ -84,6 +84,9 @@ namespace OjolEgypt.World {
      Color warm=new Color(1f,0.60f,0.38f), noon=new Color(1f,0.90f,0.76f); // p32 warm noon
      sun.color=dayF<0.03f?new Color(0.62f,0.72f,0.95f) // moonlight blue
                           :Color.Lerp(warm,noon,Mathf.Clamp01(elev/45f));
+     if(WeatherSystem.I){ // p203 grey rain light / sandy dust light
+      sun.color=Color.Lerp(sun.color,new Color(.72f,.76f,.82f),WeatherSystem.I.RainAmount*0.85f);
+      sun.color=Color.Lerp(sun.color,new Color(.92f,.78f,.58f),WeatherSystem.I.DustAmount*0.85f); }
      sun.intensity=(dayF<0.03f?0.42f:Mathf.Lerp(0.62f,1.42f,dayF))*weatherDim; // p194 big leap: real sun key, ambient cut below // p83 moon grazes verticals, barely touches road: was blowing white rears // p32 stronger sun
      sun.shadowStrength=Mathf.Lerp(0.25f,0.84f,dayF)*(1f-golden*0.30f); // p194 grounding shadows // p98 golden bounce fills building shadow: p97 foreground road near-black at 4deg sun; p48 softer noon
     }
@@ -115,28 +118,31 @@ namespace OjolEgypt.World {
     if(hour>5f&&hour<8f) horizon=Color.Lerp(horizon,new Color(.92f,.64f,.44f),
         Mathf.Sin((hour-5f)/3f*Mathf.PI)*0.55f); // dawn warms like dusk
     horizon=Color.Lerp(horizon,new Color(.20f,.26f,.41f),nightW*0.85f); // p83 p82 horizon glowed dusk-bright behind a black road
-    if(WeatherSystem.I&&WeatherSystem.I.Current==WeatherKind.Dust)
-     horizon=Color.Lerp(horizon,new Color(.82f,.68f,.47f),0.75f);
-    if(WeatherSystem.I&&WeatherSystem.I.Current==WeatherKind.Rain)
-     horizon=Color.Lerp(horizon,new Color(.45f,.52f,.60f),0.7f);
+    // p203 fog/horizon follow blended weather amounts, not a switch
+    if(WeatherSystem.I){
+     horizon=Color.Lerp(horizon,new Color(.66f,.70f,.74f),WeatherSystem.I.CloudAmount*0.65f);
+     horizon=Color.Lerp(horizon,new Color(.78f,.68f,.52f),WeatherSystem.I.DustAmount*0.85f);
+     horizon=Color.Lerp(horizon,new Color(.42f,.48f,.56f),WeatherSystem.I.RainAmount*0.85f); }
     RenderSettings.fogColor=horizon;
-    if(!WeatherSystem.I||WeatherSystem.I.Current==WeatherKind.Clear){
-     // Soft midday haze: skyline chunks (~240m cull radius) sit ~30% into
-     // the fog and melt into the warm horizon instead of ending on a line.
-     // nearer at night so the brighter horizon still gives depth
-     RenderSettings.fogStartDistance=Mathf.Lerp(128f,120f,dayF); // p194 depth haze // p80 night depth // p32 less noon wash
-     RenderSettings.fogEndDistance=Mathf.Lerp(430f,470f,dayF);
-    }
+    // p203 fog distances are owned by WeatherSystem.LateUpdate (blended);
+    // clear-weather depth haze 120/470 lives there now.
     if(sky){
      // p60: midday zenith was saturated royal blue (p59 closeup/
      // corniche). Paler, warmer tint + thicker atmosphere below
      // hazes it toward the sand horizon; night endpoint unchanged.
-     sky.SetColor("_SkyTint",Color.Lerp(new Color(.28f,.36f,.58f),
-         new Color(.30f,.54f,.84f),dayF)); // p194 deep azure zenith
+     Color skyTint=Color.Lerp(new Color(.28f,.36f,.58f),
+         new Color(.30f,.54f,.84f),dayF); // p194 deep azure zenith
+     if(WeatherSystem.I){ // p203 weather owns the sky too (was blue in rain)
+      skyTint=Color.Lerp(skyTint,new Color(.48f,.52f,.58f),WeatherSystem.I.CloudAmount*0.8f);
+      skyTint=Color.Lerp(skyTint,new Color(.74f,.67f,.57f),WeatherSystem.I.DustAmount*0.94f);
+      skyTint=Color.Lerp(skyTint,new Color(.44f,.47f,.52f),WeatherSystem.I.RainAmount*0.97f); }
+     sky.SetColor("_SkyTint",skyTint);
      sky.SetColor("_GroundColor",Color.Lerp(new Color(.17f,.19f,.28f),new Color(.62f,.55f,.45f),dayF)); // warm ground
-     sky.SetFloat("_Exposure",Mathf.Lerp(0.78f,1.06f,dayF)*Mathf.Lerp(0.75f,1f,weatherDim)
+     sky.SetFloat("_Exposure",Mathf.Lerp(0.78f,1.06f,dayF)*Mathf.Lerp(0.55f,1f,weatherDim)
          *Mathf.Lerp(1f,0.78f,nightW)); // p83 night sky was dusk-blue // p60 noon exposure down a touch
-     sky.SetFloat("_AtmosphereThickness",Mathf.Lerp(1.0f,0.76f,dayF)); // p194 gradient reads // p60 thicker noon haze pales zenith
+     float atmo=Mathf.Lerp(1.0f,0.76f,dayF);
+     if(WeatherSystem.I)atmo+=WeatherSystem.I.RainAmount*0.35f+WeatherSystem.I.DustAmount*0.8f+WeatherSystem.I.CloudAmount*0.5f; // p203 haze kills blue zenith in weather
+     sky.SetFloat("_AtmosphereThickness",atmo);
      if(sky.HasProperty("_SunSize")) sky.SetFloat("_SunSize",0.035f);
      if(sky.HasProperty("_SunSizeConvergence")) sky.SetFloat("_SunSizeConvergence",6f);
     }
@@ -149,19 +155,19 @@ namespace OjolEgypt.World {
      float alpha=Mathf.Lerp(0.70f,0.98f,dayF); // p198
      top=Color.Lerp(top,new Color(1.05f,.68f,.46f),golden*0.8f); // warm-lit
      baseC=Color.Lerp(baseC,new Color(.55f,.44f,.54f),golden*0.7f); // mauve base
-     if(WeatherSystem.I) switch(WeatherSystem.I.Current){
-      case WeatherKind.Cloudy:
-       top=Color.Lerp(top,new Color(.62f,.66f,.72f),0.75f);
-       baseC=Color.Lerp(baseC,new Color(.44f,.48f,.55f),0.75f); alpha=1f; break;
-      case WeatherKind.Rain:
-       top=new Color(.42f,.46f,.52f); baseC=new Color(.30f,.33f,.38f); alpha=1f; break;
-      case WeatherKind.Dust:
-       top=new Color(.88f,.74f,.54f); baseC=new Color(.72f,.60f,.44f); alpha=0.7f; break;
-     }
+     if(WeatherSystem.I){ // p203 blended cloud tint + faster drift in weather
+      top=Color.Lerp(top,new Color(.62f,.66f,.72f),WeatherSystem.I.CloudAmount*0.75f);
+      baseC=Color.Lerp(baseC,new Color(.44f,.48f,.55f),WeatherSystem.I.CloudAmount*0.75f);
+      top=Color.Lerp(top,new Color(.40f,.44f,.50f),WeatherSystem.I.RainAmount);
+      baseC=Color.Lerp(baseC,new Color(.28f,.31f,.36f),WeatherSystem.I.RainAmount);
+      top=Color.Lerp(top,new Color(.88f,.74f,.54f),WeatherSystem.I.DustAmount);
+      baseC=Color.Lerp(baseC,new Color(.72f,.60f,.44f),WeatherSystem.I.DustAmount);
+      alpha=Mathf.Max(alpha,Mathf.Max(WeatherSystem.I.RainAmount,WeatherSystem.I.CloudAmount));
+      alpha*=1f-0.3f*WeatherSystem.I.DustAmount; }
      top.a=alpha;
      cloudMat.SetColor("_TopColor",top);
      cloudMat.SetColor("_BaseColor",baseC);
-     cloudDrift=Mathf.Repeat(cloudDrift+Time.deltaTime*1.1f,380f);
+     cloudDrift=Mathf.Repeat(cloudDrift+Time.deltaTime*(1.1f+(WeatherSystem.I?WeatherSystem.I.RainAmount*2.2f+WeatherSystem.I.DustAmount*4.5f:0f)),380f); // p203 clouds race in dust
      cloudMat.SetFloat("_Drift",cloudDrift);
     }
     // p33 horizon tint follows the hour (fog does most of the blending)

@@ -2937,6 +2937,22 @@ namespace OjolEgypt.City {
     SetTex(m,4,vertical?3f:134f,vertical?134f:3f); // p103 ~4.7m tile: 7m tile + halved contrast read flat in p102
     if(vertical) roadMatV=m; else roadMatH=m; }
    return m; }
+  // p203 wet asphalt: rain darkens the road and raises smoothness so it
+  // mirrors sky/lamps; pavements darken less. Called by WeatherSystem as
+  // wetness eases in/out; dry values are the p196 originals.
+  public static void SetWetness(float w){
+   var dry=new Color(.172f,.174f,.186f);
+   var wet=new Color(.085f,.095f,.115f);
+   foreach(var m in new[]{roadMatV,roadMatH}){ if(!m)continue;
+    var c=Color.Lerp(dry,wet,w); m.color=c;
+    if(m.HasProperty("_BaseColor"))m.SetColor("_BaseColor",c);
+    if(m.HasProperty("_Smoothness"))m.SetFloat("_Smoothness",Mathf.Lerp(0.24f,0.88f,w));
+    if(m.HasProperty("_Metallic"))m.SetFloat("_Metallic",Mathf.Lerp(0f,0.25f,w)); }
+   foreach(var m in new[]{walkMatV,walkMatH}){ if(!m)continue;
+    var c=Color.Lerp(HPave,HPave*0.62f,w); m.color=c;
+    if(m.HasProperty("_BaseColor"))m.SetColor("_BaseColor",c);
+    if(m.HasProperty("_Smoothness"))m.SetFloat("_Smoothness",Mathf.Lerp(0.30f,0.62f,w)); }
+  }
   // p103 sidewalk material at world scale: shared HPave concrete repeated
   // 2x over a 64m walk box = 32m tiles, so pavements were pale flat slabs
   // in every shot. Dedicated mats repeat the 3m concrete tile along the
