@@ -117,6 +117,7 @@ namespace OjolEgypt.City {
  public static int Phase154Alley,Phase154Market,Phase154Corniche;
  public static int Phase155Alley,Phase155Market,Phase155Corniche;
  public static int Phase156Alley,Phase156Market,Phase156Corniche;
+ public static int Phase157Alley,Phase157Market,Phase157Corniche;
   static readonly Dictionary<Color,Material> Mats=new Dictionary<Color,Material>();
   static Material Mat(Color c){ if(!Mats.TryGetValue(c,out var m)){
     m=new Material(Shader.Find("Universal Render Pipeline/Lit")??Shader.Find("Standard")); m.color=c;
@@ -638,6 +639,7 @@ namespace OjolEgypt.City {
   Phase154Alley=0;Phase154Market=0;Phase154Corniche=0;
   Phase155Alley=0;Phase155Market=0;Phase155Corniche=0;
   Phase156Alley=0;Phase156Market=0;Phase156Corniche=0;
+  Phase157Alley=0;Phase157Market=0;Phase157Corniche=0;
    var rng=new System.Random(seed);
    float pitch=blockSize+roadWidth, totalX=blocksX*pitch, totalZ=blocksZ*pitch;
    roadsRoot=new GameObject("Roads").transform; roadsRoot.SetParent(transform,false);
@@ -1148,17 +1150,17 @@ namespace OjolEgypt.City {
       Box("StallEndString",new Vector3(side+hx,1.95f,z-1.82f),new Vector3(0.04f,0.8f,0.04f),HBlack,parent,false);
       for(int hb2=0;hb2<3;hb2++) Sph("StallEndGarlic",new Vector3(side+hx,1.72f-hb2*0.24f,z-1.84f),
           Vector3.one*0.17f,hb2%2==0?Canvas:Goods[(s+hb2)%Goods.Length],parent); }
-     Box("Crate",new Vector3(side-Mathf.Sign(side)*3.1f,0.45f,z+1.2f),Vector3.one*0.9f,
+     Box("Crate",new Vector3(side-Mathf.Sign(side)*3.1f,0.37f,z+1.2f),Vector3.one*0.72f,
          new Color(.55f,.4f,.25f),parent,false);
-     Phase122Market++; // p122 crate slats: p121 foreground crates plain tan cubes
-     foreach(float cy in new[]{0.18f,0.45f,0.72f})
-      Box("CrateSlat",new Vector3(side-Mathf.Sign(side)*3.57f,cy,z+1.2f),
-          new Vector3(0.04f,0.09f,0.86f),HWoodD,parent,false);
-     foreach(float cz in new[]{-0.36f,0.36f})
-      Box("CrateBatten",new Vector3(side-Mathf.Sign(side)*3.58f,0.45f,z+1.2f+cz),
-          new Vector3(0.04f,0.86f,0.10f),HWoodD,parent,false);
-     if(rng.NextDouble()<0.6) Box("Crate",new Vector3(side-Mathf.Sign(side)*3.1f,1.32f,z+1.2f),
-         Vector3.one*0.82f,new Color(.62f,.47f,.30f),parent,false); // stacked crate
+     Phase157Market++; Phase122Market++; // p157 crate fix: p156 0.90m crate + 0.82m stack read as tan blocks foreground; real-scale crates, same colours/geometry // p122 crate slats: p121 foreground crates plain tan cubes
+     foreach(float cy in new[]{0.16f,0.37f,0.58f})
+      Box("CrateSlat",new Vector3(side-Mathf.Sign(side)*3.48f,cy,z+1.2f),
+          new Vector3(0.04f,0.08f,0.68f),HWoodD,parent,false);
+     foreach(float cz in new[]{-0.28f,0.28f})
+      Box("CrateBatten",new Vector3(side-Mathf.Sign(side)*3.49f,0.37f,z+1.2f+cz),
+          new Vector3(0.04f,0.68f,0.09f),HWoodD,parent,false);
+     if(rng.NextDouble()<0.6) Box("Crate",new Vector3(side-Mathf.Sign(side)*3.1f,1.05f,z+1.2f),
+         Vector3.one*0.64f,new Color(.62f,.47f,.30f),parent,false); // stacked crate
      // p96 tied sack at real scale (was 0.85m boulder): body, neck, tie band
      Phase106Market++; // p106 sacks: p105 read as chess pawns (round body+centred neck)
      Sph("Sack",new Vector3(side-Mathf.Sign(side)*3.0f,0.30f,z-1.3f),new Vector3(0.88f,0.46f,0.72f),
@@ -1940,15 +1942,15 @@ namespace OjolEgypt.City {
           new Vector3(0.26f,0.20f,0.24f),md%2==0?Field:FieldD,parent);
       Sph("GrassMoundCap",new Vector3(mdx+0.16f,0.50f,mdz+0.14f),
           new Vector3(0.22f,0.22f,0.20f),md%2==0?FieldD:Field,parent);
-      Phase134Corniche++; Phase135Corniche++; // p135 clustered low blooms: p134 tall thin stems read as lollipops in foreground bed
+      Phase157Corniche++; Phase134Corniche++; Phase135Corniche++; // p157 bloom fix: p156 mound flower heads still candy dots foreground; smaller lower Canvas heads (renderer budget), same geometry // p135 clustered low blooms: p134 tall thin stems read as lollipops in foreground bed
       foreach(float flo in new[]{-0.14f,0.10f}){
-       Box("FlowerStem",new Vector3(mdx+flo,0.50f,mdz+0.04f),new Vector3(0.03f,0.10f,0.03f),FieldD,parent,false);
-       Sph("FlowerHead",new Vector3(mdx+flo,0.57f,mdz+0.04f),Vector3.one*0.085f,
-           flo<0?new Color(.85f,.35f,.30f):new Color(.95f,.80f,.25f),parent);
-       Sph("FlowerHead",new Vector3(mdx+flo+0.09f,0.52f,mdz+0.10f),Vector3.one*0.07f,
-           flo<0?new Color(.95f,.80f,.25f):new Color(.85f,.35f,.30f),parent);
-       Sph("FlowerHead",new Vector3(mdx+flo-0.08f,0.51f,mdz-0.03f),Vector3.one*0.06f,
-           flo<0?new Color(.85f,.35f,.30f):new Color(.95f,.80f,.25f),parent); } } }
+       Box("FlowerStem",new Vector3(mdx+flo,0.47f,mdz+0.04f),new Vector3(0.03f,0.07f,0.03f),FieldD,parent,false);
+       Sph("FlowerHead",new Vector3(mdx+flo,0.53f,mdz+0.04f),Vector3.one*0.055f,
+           Canvas,parent);
+       Sph("FlowerHead",new Vector3(mdx+flo+0.09f,0.50f,mdz+0.10f),Vector3.one*0.045f,
+           Canvas,parent);
+       Sph("FlowerHead",new Vector3(mdx+flo-0.08f,0.49f,mdz-0.03f),Vector3.one*0.04f,
+           Canvas,parent); } } }
     for(int seg82=0;seg82<3;seg82++) for(int ms=0;ms<4;ms++){
      var stripe=Box("GrassStripe",new Vector3(gx-6.35f+seg82*5.1f+ms*0.85f,0.208f,-13.85f+(ms%2==0?-0.18f:0.18f)),
         new Vector3(0.40f,0.010f,0.55f),ms%2==0?FieldD:new Color(.29f,.34f,.20f),parent,false); // p130 smaller/lower: p129 flat mats on bed top

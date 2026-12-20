@@ -2775,9 +2775,9 @@ namespace OjolEgypt.City {
       WB(0.035f,3.42f,tc,5.5f,0.11f,0.07f,HStoneD);
       WB(0.028f,3.31f,tc,5.5f,0.045f,0.055f,HStone);
       WB(0.035f,5.62f,tc,5.5f,0.10f,0.07f,HStoneD);
-      Phase96AlleyDetails++; CityGenerator.Phase118Alley++; // p118 slimmer sills/planter/sign: p117 protruding beige ledges + oversized green frame
-      WB(0.10f,3.05f,tc-2.78f,0.34f,6.10f,0.20f,seg%2==0?HStone:HStoneD);
-      WB(0.15f,3.05f,tc-2.78f,0.16f,5.72f,0.10f,HStreak);
+      Phase96AlleyDetails++; CityGenerator.Phase157Alley++; CityGenerator.Phase118Alley++; // p157 pilaster fix: p156 stone pilaster read as huge brown board foreground right; slimmer/flusher, same colours/geometry // p118 slimmer sills/planter/sign: p117 protruding beige ledges + oversized green frame
+      WB(0.07f,3.05f,tc-2.78f,0.17f,6.10f,0.11f,HStone); // p157b slimmer/lighter: first pass still brown board at frame edge
+      WB(0.10f,3.05f,tc-2.78f,0.07f,5.72f,0.05f,HStreak);
       float winT=tc+((seg+(side>0f?1:0))%2==0?1.55f:-0.35f);
       WB(0.09f,2.02f,winT,1.18f,1.42f,0.18f,HStone);
       WB(0.15f,2.02f,winT,0.88f,1.14f,0.10f,seg%6==0?HLit:HGlass); // p96 fewer lit panes: daytime yellow shutters read wrong
@@ -3144,9 +3144,10 @@ namespace OjolEgypt.City {
     HCyl("DripPuddle",P(0.78f,0.088f,0.45f),1.05f,0.004f,
          new Color(.10f,.10f,.11f),parent);
    } else if(r<0.95){ // bench against the wall + pot
+    CityGenerator.Phase157Alley++; // p157c bench fix: p156 bench back end read as huge brown board at alley frame edge; lower slimmer back, same colours/geometry
     Hit(0.56f,0.68f,2.45f,1.36f,0.85f);
     AB(0.55f,0.58f,0f,2.4f,0.14f,0.7f,HWood);
-    AB(0.22f,1.08f,0f,2.4f,0.65f,0.12f,HWood);
+    AB(0.20f,0.99f,0f,2.4f,0.48f,0.09f,HWood);
     foreach(float lx in new[]{-1.0f,1.0f}) AB(0.55f,0.33f,lx,0.16f,0.5f,0.6f,HMetal);
     PottedPlant(parent,rng,P(0.46f,0.08f,1.65f),A,district==3?HStoneD:HBrick,0.65f); // phase27: was 0.9
    } else { // hanging blade sign
