@@ -84,7 +84,7 @@ namespace OjolEgypt.World {
      Color warm=new Color(1f,0.60f,0.38f), noon=new Color(1f,0.90f,0.76f); // p32 warm noon
      sun.color=dayF<0.03f?new Color(0.62f,0.72f,0.95f) // moonlight blue
                           :Color.Lerp(warm,noon,Mathf.Clamp01(elev/45f));
-     sun.intensity=(dayF<0.03f?0.34f:Mathf.Lerp(0.62f,1.42f,dayF))*weatherDim; // p194 big leap: real sun key, ambient cut below // p83 moon grazes verticals, barely touches road: was blowing white rears // p32 stronger sun
+     sun.intensity=(dayF<0.03f?0.42f:Mathf.Lerp(0.62f,1.42f,dayF))*weatherDim; // p194 big leap: real sun key, ambient cut below // p83 moon grazes verticals, barely touches road: was blowing white rears // p32 stronger sun
      sun.shadowStrength=Mathf.Lerp(0.25f,0.84f,dayF)*(1f-golden*0.30f); // p194 grounding shadows // p98 golden bounce fills building shadow: p97 foreground road near-black at 4deg sun; p48 softer noon
     }
     // p83 trilight split by facing: sky ambient is what up-facing
@@ -97,12 +97,12 @@ namespace OjolEgypt.World {
     RenderSettings.ambientSkyColor=Color.Lerp(Color.Lerp(Color.Lerp(new Color(.30f,.38f,.58f),
         new Color(.34f,.50f,.72f),dayF), // p194 cooler sky fill
         new Color(1.22f,1.04f,.87f),golden*0.90f), // p98 sky ambient >1 golden-only: up-facing road was still dark brown in p97 despite p97 lift
-        new Color(.50f,.53f,.60f),nightW); // p96 night sky ambient up: p95 asphalt still near-black
+        new Color(.60f,.62f,.68f),nightW); // p198 night road lift: p197 asphalt still near-black
     RenderSettings.ambientEquatorColor=Color.Lerp(Color.Lerp(
         // night equator is warm sodium streetlight bounce, not blue
         Color.Lerp(new Color(.29f,.27f,.30f),new Color(.62f,.52f,.40f),dayF), // p194 less flat facade fill
         new Color(.88f,.58f,.38f),golden*0.50f), // p98 equator blend cut so facades don't blow while sky/road lift
-        new Color(.29f,.25f,.21f),nightW); // p96 sodium bounce up slightly, p83 anti-clip split kept
+        new Color(.38f,.32f,.24f),nightW); // p198 sodium streetlight bounce
     RenderSettings.ambientGroundColor=Color.Lerp(Color.Lerp(Color.Lerp(new Color(.18f,.16f,.18f),
         new Color(.44f,.36f,.27f),dayF), // p95 noon ground bounce cooled a touch
         new Color(.82f,.62f,.46f),golden*0.65f), // p98 warm ground bounce up at golden
@@ -144,9 +144,9 @@ namespace OjolEgypt.World {
      // Billboard puffs (Ojol/Clouds): sunlit top / shaded base tints,
      // apricot at golden hour, dark blue at night, grey in rain,
      // sandy in dust. Alpha is a global multiplier over per-puff alpha.
-     Color top=Color.Lerp(new Color(.20f,.24f,.34f),new Color(1.02f,1f,.96f),dayF);
-     Color baseC=Color.Lerp(new Color(.12f,.15f,.22f),new Color(.72f,.78f,.88f),dayF);
-     float alpha=Mathf.Lerp(0.60f,0.92f,dayF);
+     Color top=Color.Lerp(new Color(.24f,.29f,.42f),new Color(1.08f,1.04f,.98f),dayF); // p198
+     Color baseC=Color.Lerp(new Color(.14f,.18f,.28f),new Color(.56f,.64f,.80f),dayF); // p198 blue-grey cloud bases
+     float alpha=Mathf.Lerp(0.70f,0.98f,dayF); // p198
      top=Color.Lerp(top,new Color(1.05f,.68f,.46f),golden*0.8f); // warm-lit
      baseC=Color.Lerp(baseC,new Color(.55f,.44f,.54f),golden*0.7f); // mauve base
      if(WeatherSystem.I) switch(WeatherSystem.I.Current){
@@ -188,7 +188,7 @@ namespace OjolEgypt.World {
     if(!headlight){ var go=GameObject.Find("Headlight");
      if(go) headlight=go.GetComponent<Light>(); }
     if(headlight&&headlight.intensity>8.5f){ // p67 clamp keeps the two-layer beam shape
-     headlight.intensity=2.35f; headlight.range=46f; // p96 match MotorbikeController beam
+     headlight.intensity=2.90f; headlight.range=46f; // p198 // p96 match MotorbikeController beam
      headlight.spotAngle=92f; headlight.innerSpotAngle=12f; } // p82 edge out of frame
   }
   public bool IsNight => Hour<5.5f||Hour>19f;

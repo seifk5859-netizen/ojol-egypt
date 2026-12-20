@@ -69,7 +69,7 @@ Shader "Ojol/Clouds" {
     o.uv = float2(v.uv4.x + u * 0.5, v.uv3.y * 0.5 + 0.5);
     // Vertical shading: sunlit top, blue-grey base (tints from DayCycle).
     o.col = float4(lerp(_BaseColor.rgb, _TopColor.rgb,
-                        smoothstep(0.12, 0.85, o.uv.y)), v.uv3.z);
+                        smoothstep(0.05, 0.78, o.uv.y)), v.uv3.z);
     o.fade = 1.0 - smoothstep(150.0, 225.0, dist); // p33 puffs seeded to ~170m were faded out entirely
     return o;
    }
@@ -78,7 +78,7 @@ Shader "Ojol/Clouds" {
     float a = tex.a * i.col.a * i.fade * _TopColor.a;
     clip(a - 0.004);
     // p35: atlas R = internal density; cores bright, edges shaded
-    return fixed4(i.col.rgb * (0.72 + 0.38 * tex.r), a);
+    return fixed4(i.col.rgb * (0.55 + 0.58 * tex.r), a); // p198 shaded base, bright core
    }
    ENDCG
   }

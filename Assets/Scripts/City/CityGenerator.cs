@@ -230,7 +230,7 @@ namespace OjolEgypt.City {
     0.55f,1.1f,1.0f,0.5f,0f,0f,1.1f};
   static Texture2D SurfaceTex(int kind){
    if(TexCache.TryGetValue(kind,out var cached)) return cached;
-   int S=(kind<=4||kind==8||kind==13)?512:256, seed= // p194 hero surfaces 512
+   int S=(kind<=5||kind==8||kind==13)?512:256, seed= // p198 foliage 512 // p194 hero surfaces 512
    1407+kind*131;
    float k=S/256f;
    var tex=new Texture2D(S,S,TextureFormat.RGB24,true);
@@ -317,9 +317,9 @@ namespace OjolEgypt.City {
      case 5: // foliage two-tone: deep blue-green shade clusters, warm
       // yellow-green sun flecks on top -- discs read volumetric, not flat
       float clump=TexNoise(u,w,14,seed+5), leaf=TexNoise(u,w,5,seed+9);
-      n=0.46f+clump*0.48f+leaf*0.30f; // p194 foliage depth // p77 calmer foliage contrast
+      n=0.38f+clump*0.56f+leaf*0.36f; // p198 leaf-cluster depth, less broccoli
       float lf=(float)rng.NextDouble();
-      if(lf<0.12f) n-=0.12f; else if(lf>0.90f) n+=0.07f;
+      if(lf<0.16f) n-=0.16f; else if(lf>0.86f) n+=0.10f; // p198 shade/sun flecks
       float sun=Mathf.Clamp01((n-0.78f)*2.2f), shade=Mathf.Clamp01((0.62f-n)*1.8f);
       tr=0.96f+sun*0.16f-shade*0.04f; tg=0.99f+sun*0.04f; tb=0.90f+shade*0.10f-sun*0.04f; // p77 less yellow sun fleck
       hh=(clump-0.5f)*1.1f+(leaf-0.5f)*0.8f; break;
@@ -364,8 +364,8 @@ namespace OjolEgypt.City {
       // albedo barely moved and the Nile read as one flat cyan sheet)
       float rip=TexNoise(u,w,18,seed+5)*0.55f+TexNoise(u,w,7,seed+9)*0.30f
                +TexNoise(u,w,3,seed+13)*0.15f;
-      n=0.74f+rip*0.42f; // p194 Nile ripple contrast tr=0.94f; tg=1.0f; tb=1.0f;
-      if(rip>0.74f) n+=0.26f; // glitter flecks on ripple crests
+      n=0.66f+rip*0.52f; tr=0.82f; tg=1.02f; tb=1.06f; // p198 teal Nile (tint was commented out)
+      if(rip>0.70f) n+=0.34f; // p198 sun glitter crests
       hh=(rip-0.5f)*1.9f; break;
      default: // dirt / soil
       n=0.95f+blotch*0.18f+fine*0.12f+micro*0.06f+grain;
@@ -1656,7 +1656,7 @@ namespace OjolEgypt.City {
   // Shared landmark palette (quantized like the rest: a handful of materials).
   static readonly Color Stone=new Color(.88f,.80f,.66f), StoneD=new Color(.78f,.70f,.60f),
    DomeTeal=new Color(.15f,.45f,.38f), Gold=new Color(.95f,.75f,.25f),
-   WaterC=new Color(.015f,.12f,.15f), WaterL=new Color(.28f,.43f,.40f), // p78 grey-green Nile, p77 flat cyan
+   WaterC=new Color(.01f,.16f,.20f), WaterL=new Color(.38f,.58f,.55f), // p198 deeper teal Nile + bright current
    Paving=new Color(.465f,.445f,.405f), RailGreen=new Color(.20f,.35f,.32f), // p196 corniche stone down
    Field=new Color(.36f,.42f,.27f), FieldD=new Color(.26f,.34f,.22f), // p80 dry field greens, p79 saturated blobs
    Reed=new Color(.35f,.51f,.31f), DarkGlass=new Color(.30f,.40f,.47f), // p113 sky glass, p112 dark slabs
@@ -1815,24 +1815,24 @@ namespace OjolEgypt.City {
    // white planks floating on flat blue in the phase-33 corniche shot)
    // p36 depth bands: dark near bank, teal mid-river, pale far shore --
    // one flat blue sheet read as a swimming pool in the p35 shot
-   Box("WaterBand",new Vector3(0,0.055f,14f),new Vector3(78f,0.02f,26f),new Color(.01f,.10f,.13f),parent,false);
-   Box("WaterBand",new Vector3(0,0.06f,46f),new Vector3(78f,0.02f,38f),new Color(.018f,.135f,.155f),parent,false);
-   Box("WaterBand",new Vector3(0,0.065f,80f),new Vector3(78f,0.02f,30f),new Color(.03f,.17f,.18f),parent,false);
+   Box("WaterBand",new Vector3(0,0.055f,14f),new Vector3(78f,0.02f,26f),new Color(.008f,.13f,.17f),parent,false); // p198
+   Box("WaterBand",new Vector3(0,0.06f,46f),new Vector3(78f,0.02f,38f),new Color(.015f,.20f,.23f),parent,false); // p198
+   Box("WaterBand",new Vector3(0,0.065f,80f),new Vector3(78f,0.02f,30f),new Color(.03f,.26f,.27f),parent,false); // p198 pale far shore
    // p78 broken band edges: staggered overlap strips so the three depth
    // bands stop reading as three flat rectangles with ruler-straight seams
    for(int s=0;s<16;s++){ float bx=-36f+s*4.8f+(float)(rng.NextDouble()-.5)*2f;
     Box("WaterBandEdge",new Vector3(bx,0.062f,27f+(float)(rng.NextDouble()-.5)*3f),
-        new Vector3(3.4f+(float)rng.NextDouble()*2.4f,0.02f,2.6f),new Color(.018f,.135f,.155f),parent,false);
+        new Vector3(3.4f+(float)rng.NextDouble()*2.4f,0.02f,2.6f),new Color(.015f,.20f,.23f),parent,false); // p198
     Box("WaterBandEdge",new Vector3(bx+2f,0.068f,65f+(float)(rng.NextDouble()-.5)*3f),
-        new Vector3(3.4f+(float)rng.NextDouble()*2.4f,0.02f,2.6f),new Color(.03f,.17f,.18f),parent,false); }
-   for(int s=0;s<64;s++) Box("Current",new Vector3((float)(rng.NextDouble()-.5)*72f,0.08f,
+        new Vector3(3.4f+(float)rng.NextDouble()*2.4f,0.02f,2.6f),new Color(.03f,.26f,.27f),parent,false); } // p198
+   for(int s=0;s<90;s++) Box("Current",new Vector3((float)(rng.NextDouble()-.5)*72f,0.08f,
        5f+(float)rng.NextDouble()*82f),new Vector3(0.6f+(float)rng.NextDouble()*1.5f,0.025f,0.13f),WaterL,parent,false);
    // p78 dark current lanes: depth variation the pale streaks alone lacked
    for(int s=0;s<22;s++) Box("CurrentDark",new Vector3((float)(rng.NextDouble()-.5)*70f,0.078f,
        6f+(float)rng.NextDouble()*80f),new Vector3(1.6f+(float)rng.NextDouble()*3.2f,0.02f,0.5f),
        new Color(.01f,.09f,.11f),parent,false);
    for(int s=0;s<10;s++) Box("Foam",new Vector3(-35f+s*7.8f+(float)(rng.NextDouble()-.5)*2f,0.085f,2.6f),
-       new Vector3(2.2f+(float)rng.NextDouble()*1.8f,0.025f,0.28f),new Color(.60f,.72f,.68f),parent,false);
+       new Vector3(2.6f+(float)rng.NextDouble()*2.2f,0.025f,0.34f),new Color(.72f,.84f,.80f),parent,false); // p198 foam edge
    for(int s=0;s<7;s++) Box("Reflection",new Vector3(-30f+s*10f+(float)(rng.NextDouble()-.5)*3f,0.075f,84f),
        new Vector3(0.7f,0.025f,9f),new Color(.30f,.44f,.40f),parent,false); // p78 far-bank reflection darker
    // p55 sun-glitter lane: short bright dashes along a diagonal band
@@ -2412,7 +2412,7 @@ namespace OjolEgypt.City {
    var sA=new Vector3(-3.45f,8.95f,0.06f); var sB=new Vector3(3.75f,2.05f,0.06f);
    var sC=new Vector3(-2.7f,1.55f,0.06f);
    Phase128Corniche++; // p128 sail read: p127 sail plain brown triangle, seams invisible
-   Tri("Sail",sA,sB,sC,new Color(1.22f,1.18f,1.06f),t);
+   Tri("Sail",sA,sB,sC,new Color(1.50f,1.44f,1.28f),t); // p198 cream sail, was brown board in shade
    foreach(float sd in new[]{0.045f,-0.045f}){
     for(int sm=1;sm<=3;sm++){ float f=sm/4f; // 3 seams/side (renderer budget)
      Beam("SailSeam",Vector3.Lerp(sA,sC,f)+Vector3.forward*sd,

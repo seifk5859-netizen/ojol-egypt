@@ -364,7 +364,7 @@ namespace OjolEgypt.Vehicle {
     // with ambient+moon past 2x and clipped flat (phase82-night);
     // 1.7+1.05 keeps the road pool (close, grazing) while rears and
     // zebra stripes stay below clip. DayCycle clamp mirrors 1.7.
-    if(headlight) headlight.intensity=on?2.35f:0f; if(headFill) headFill.intensity=on?1.30f:0f; // p96 p95 night road near-black, pool invisible; wide cone + dip keep rears below clip // p82 fill carries edges // p80 night readability // p77 // p67 two-layer beam // p66 p65 pool barely read // p53 keep p52 feathered cone, was reset wide here // p47 wider feathered pool, p46 night triangle edge still hard // p43 soft wide pool, p42 oval still blew out
+    if(headlight) headlight.intensity=on?2.90f:0f; if(headFill) headFill.intensity=on?1.60f:0f; // p198 visible night pool // p96 p95 night road near-black, pool invisible; wide cone + dip keep rears below clip // p82 fill carries edges // p80 night readability // p77 // p67 two-layer beam // p66 p65 pool barely read // p53 keep p52 feathered cone, was reset wide here // p47 wider feathered pool, p46 night triangle edge still hard // p43 soft wide pool, p42 oval still blew out
     if(lensMat){ lensMat.color=on?new Color(1f,0.95f,0.7f)
                                  :new Color(0.85f,0.85f,0.75f);
       if(lensMat.HasProperty("_EmissionColor")){

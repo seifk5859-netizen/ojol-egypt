@@ -38,7 +38,7 @@ namespace OjolEgypt.World {
    // contrast lifts the asphalt shadows and compresses highlights.
    float exposure  = Mathf.Lerp(1.04f, 1.02f, dayF) + golden * 0.10f + nightW * 0.035f; // p98 golden exposure up: p97 road foreground still near-black
    float contrast  = Mathf.Lerp(0.06f, 0.22f, dayF) - golden * 0.07f - nightW * 0.12f; // p194 // p98 golden contrast down lifts shadowed asphalt, highlights compress
-   float satur     = Mathf.Lerp(0.92f, 1.12f, dayF) + golden * 0.06f; // p194 colour pop // p95 noon saturation down: p94 alley still orange
+   float satur     = Mathf.Lerp(0.98f, 1.12f, dayF) + golden * 0.06f; // p194 colour pop // p95 noon saturation down: p94 alley still orange
    float vibrance  = Mathf.Lerp(0.10f, 0.20f, dayF); // p194 dull facades wake up // p75
    float warmth    = Mathf.Lerp(-0.012f, 0.002f, dayF) + golden * 0.030f; // p95 less blue night / less warm noon
    float split     = Mathf.Lerp(0.70f, 1.00f, dayF);
@@ -66,7 +66,7 @@ namespace OjolEgypt.World {
    // asphalt without touching highlights (tint scales with (1-luma)^2)
    mat.SetVector("_ShadowTint", Vector4.Lerp(Vector4.Lerp(new Vector4(-0.012f, 0.010f, 0.016f, 0f),
        new Vector4(0.100f, 0.064f, 0.020f, 0f), golden), // p98b warm shadow lift up a touch more after first p98 shot review
-       new Vector4(0.020f, 0.021f, 0.016f, 0f), nightW)); // p96 stronger warm-neutral shadow lift: p95 road near-black, highlights untouched
+       new Vector4(0.034f, 0.034f, 0.030f, 0f), nightW)); // p198 night shadow lift: p197 road near-black
    mat.SetVector("_HighlightTint", new Vector4(0.034f, 0.014f, -0.028f, 0f)); // p194 warm highlights
    mat.SetFloat("_Glow", Mathf.Lerp(0.10f,0.22f,dayF)+golden*0.18f+nightW*0.25f); // p194 highlight bloom-ish
    mat.SetFloat("_Clarity", Mathf.Lerp(0.18f,0.34f,dayF)); // warm highlights

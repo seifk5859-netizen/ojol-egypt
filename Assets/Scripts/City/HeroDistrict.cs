@@ -42,7 +42,7 @@ namespace OjolEgypt.City {
    HAsphalt=new Color(.232f,.222f,.206f), HLine=new Color(.92f,.90f,.82f), // p98 hero asphalt up with CityGenerator road
    HBlack=new Color(.13f,.13f,.14f), HWhite=new Color(.94f,.93f,.90f),
    // leaf greens match PalmLeaf[0]/[1] exactly: ficus + palm share materials
-   HLeaf=new Color(.145f,.32f,.145f), HLeafL=new Color(.25f,.40f,.17f), HLeafD=new Color(.085f,.21f,.10f), // p196 deeper street-tree greens
+   HLeaf=new Color(.13f,.34f,.16f), HLeafL=new Color(.30f,.46f,.18f), HLeafD=new Color(.07f,.22f,.12f), // p198 varied canopy greens
    HGas=new Color(.72f,.42f,.22f), // rusty gas-bottle orange, not toy orange
    HSoil=new Color(.36f,.27f,.18f), HStreak=new Color(.45f,.40f,.34f);
   // District trim/paint/sign subsets (quantized; body colours come from
