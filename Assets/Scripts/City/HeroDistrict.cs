@@ -1450,7 +1450,92 @@ namespace OjolEgypt.City {
      HBeam("KerbRoll",new Vector3(-32.55f,0.30f,-32f),new Vector3(-32.55f,0.30f,32f),0.26f,HStoneD,parent);
      HBeam("KerbRoll",new Vector3(-32f,0.30f,-32.55f),new Vector3(32f,0.30f,-32.55f),0.26f,HStoneD,parent);
    }
+   if(pavement) AvenueDensity(parent,rng,district,hero);
    if(pavement) SidewalkClutter(parent,rng,district,hero,baysEastNorth);
+  }
+
+  // Phase 28 narrow avenues: the 13m carriageway still read as an empty
+  // slab between parked rows. Egyptian main streets are split by a planted
+  // median (جزيرة وسطى) with U-turn gaps, median lamps and festive banner
+  // strings overhead. Built on the east+north street of every block only,
+  // so each shared street gets exactly one median/string set. Lanes stay
+  // at 35.8/42.2 (vehicle half-width ~1m): the 1.5m median at road centre
+  // 39 leaves both lanes fully clear, and gaps at t~-18/+18 keep the
+  // speed-bump crossings and mid-block turns open. Segment ends get
+  // black/white noses + lit reflectors so the median reads at night.
+  void AvenueDensity(Transform parent,System.Random rng,int district,bool hero){
+   float[][] segs={new[]{-27f,-21f},new[]{-14f,-2f},new[]{2f,14f},new[]{21f,28f}};
+   foreach(bool east in new[]{true,false}){
+    Vector3 MP(float t,float y)=>east?new Vector3(39f,y,t):new Vector3(t,y,39f);
+    Vector3 MS(float w,float len,float h)=>east?new Vector3(w,h,len):new Vector3(len,h,w);
+    foreach(var seg in segs){
+     float len=seg[1]-seg[0], mid=(seg[0]+seg[1])/2f;
+     Box("AvenueMedian",MP(mid,0.17f),MS(1.9f,len,0.34f),
+         district==3?HPave:HPaveD,parent,true);
+     Box("MedianSoil",MP(mid,0.36f),MS(1.5f,len-0.5f,0.08f),HSoil,parent,false);
+     // painted noses at both ends (black/white, like the kerbs)
+     foreach(float end in seg){
+      Box("MedianNose",MP(end,0.20f),MS(1.96f,0.55f,0.40f),
+          end<mid?HBlack:HWhite,parent,false);
+      Box("MedianReflector",MP(end+(end<mid?-0.30f:0.30f),0.34f),
+          MS(0.5f,0.08f,0.18f),HLit,parent,false);
+     }
+     // trimmed hedge masses along the soil strip (district 3: neater,
+     // fewer, paler); jittered so no two segments repeat a silhouette
+     int hedges=district==3?2:3;
+     for(int i=0;i<hedges;i++){
+      float t=seg[0]+len*(i+0.5f)/hedges+(float)(rng.NextDouble()-0.5)*0.8f;
+      var hedge=HSph("MedianHedge",MP(t,0.62f),
+          east?new Vector3(1.55f,0.58f,2.6f):new Vector3(2.6f,0.58f,1.55f),
+          district==3?HLeaf:(i%2==0?HLeafD:HLeaf),parent);
+      hedge.transform.localRotation=Quaternion.Euler(0f,(float)rng.NextDouble()*40f,0f);
+      HSph("MedianHedgeTop",MP(t+0.6f,0.84f),
+          east?new Vector3(1.05f,0.42f,1.5f):new Vector3(1.5f,0.42f,1.05f),
+          HLeaf,parent);
+     }
+    }
+    // one date palm per avenue (not in new blocks), offset from the lamp
+    // so the median has vertical rhythm without closing the view
+    if(district!=3){ float palmT=east?8f:-8f;
+     if(east) Palm(parent,rng,39f,palmT); else Palm(parent,rng,palmT,39f); }
+    // one double-arm median lamp per street, arms over both lanes
+    float lampT=east?-8f:8f; var lp=MP(lampT,0f);
+    HCyl("MedianLampPost",lp+Vector3.up*2.9f,0.26f,2.9f,HMetal,parent);
+    HCyl("MedianLampBase",lp+Vector3.up*0.55f,0.6f,0.4f,HMetal,parent);
+    Vector3 across=east?Vector3.right:Vector3.forward;
+    foreach(float sd in new[]{-1f,1f}){
+     HBeam("MedianLampArm",lp+Vector3.up*5.75f,
+           lp+across*(sd*1.9f)+Vector3.up*6.15f,0.12f,HMetal,parent);
+     var head=Box("MedianLampHead",lp+across*(sd*2.05f)+Vector3.up*6.1f,
+         east?new Vector3(1.05f,0.2f,0.45f):new Vector3(0.45f,0.2f,1.05f),
+         HLit,parent,false);
+     HSph("MedianLampGlow",lp+across*(sd*2.05f)+Vector3.up*5.94f,
+         new Vector3(0.55f,0.24f,0.4f),HLit,parent);
+    }
+    // banner strings across the avenue (not in the neat new blocks):
+    // sagging wire + coloured flags overhead narrow the street visually
+    // and give the chase camera something to pass under, Ojol-style.
+    if(district!=3) foreach(float bt in new[]{-6f,15f}){
+     Vector3 a=east?new Vector3(32.9f,6.5f,bt):new Vector3(bt,6.5f,32.9f);
+     Vector3 b=east?new Vector3(45.1f,6.5f,bt):new Vector3(bt,6.5f,45.1f);
+     Vector3 prev=a;
+     for(int i=1;i<=6;i++){
+      float t=i/6f;
+      var p=Vector3.Lerp(a,b,t)+Vector3.down*(Mathf.Sin(t*Mathf.PI)*0.75f);
+      HBeam("AvenueString",prev,p,0.045f,HBlack,parent); prev=p;
+     }
+     int flags=hero?9:7;
+     for(int f=0;f<flags;f++){
+      float t=(f+0.5f)/flags;
+      var fp=Vector3.Lerp(a,b,t)+Vector3.down*(Mathf.Sin(t*Mathf.PI)*0.75f+0.52f);
+      var flag=Box("AvenueFlag",fp,
+          east?new Vector3(0.06f,0.95f,0.8f):new Vector3(0.8f,0.95f,0.06f),
+          Cloth[(f+(east?0:3))%Cloth.Length],parent,false);
+      flag.transform.localRotation=Quaternion.Euler(
+          east?8f:0f,0f,east?0f:-8f);
+     }
+    }
+   }
   }
 
   // Phase 14 street life on the pavement + one speed bump per block (east
