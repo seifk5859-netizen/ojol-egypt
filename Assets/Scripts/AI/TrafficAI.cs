@@ -34,7 +34,7 @@ namespace OjolEgypt.AI {
   // gaps from the player and each other), capped so the active
   // near fleet -- and its draw/physics cost -- stays bounded.
   static readonly List<TrafficAI> All=new List<TrafficAI>();
-  const int NearCap=32;            // max vehicles kept within 135m
+  const int NearCap=36;            // p57 max vehicles kept within 135m (was 32)
   float recycleTimer; bool started;
   void OnEnable(){ if(!All.Contains(this)) All.Add(this);
     // culler reactivating a far vehicle: pull it into the ring
@@ -125,7 +125,7 @@ namespace OjolEgypt.AI {
      return false;
    Vector3 cp=cam.transform.position;
    float d2=(transform.position-cp).sqrMagnitude;
-   if(!force&&d2<150f*150f) return false;
+   if(!force&&d2<132f*132f) return false; // p57 recycle sooner: streets stay populated
    if(force&&d2<135f*135f) return false; // already near: stay put
    int near=0;
    foreach(var o in All) if(o!=this&&o.isActiveAndEnabled&&
@@ -133,11 +133,11 @@ namespace OjolEgypt.AI {
    if(near>=NearCap) return false;
    Vector3 fwd=cam.transform.forward; fwd.y=0f;
    if(fwd.sqrMagnitude<0.01f) fwd=Vector3.forward; fwd.Normalize();
-   float minPlayer=kind==VehicleKind.Police?65f:42f; // phase18: nearer ring, avenue stays alive
+   float minPlayer=kind==VehicleKind.Police?60f:34f; // p57 nearer ring (was 42), avenue stays alive
    for(int tries=0;tries<8;tries++){
      // aim point ahead of the player, then snap onto a real lane
-     float ahead=45f+(float)rng.NextDouble()*60f;
-     float side=((float)rng.NextDouble()*2f-1f)*42f;
+     float ahead=38f+(float)rng.NextDouble()*55f; // p57 tighter ahead ring
+     float side=((float)rng.NextDouble()*2f-1f)*38f;
      Vector3 aim=cp+fwd*ahead+new Vector3(fwd.z,0f,-fwd.x)*side;
      bool ns=rng.NextDouble()<0.5;
      int sign=rng.NextDouble()<0.5?-1:1;
@@ -154,7 +154,7 @@ namespace OjolEgypt.AI {
      foreach(var o in All){ if(o==this||!o.isActiveAndEnabled) continue;
        Vector3 r=o.transform.position-pos; r.y=0f;
        float gap=(kind==VehicleKind.Trailer||o.kind==VehicleKind.Trailer)
-         ?26f:16f;
+         ?22f:13f; // p57 denser platoons, still queue-safe gaps
        if(r.sqrMagnitude<gap*gap){ clash=true; break; } }
      if(clash) continue;
      dirX=ns?0:sign; dirZ=ns?sign:0;

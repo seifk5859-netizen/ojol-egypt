@@ -70,17 +70,33 @@ namespace OjolEgypt.Core {
     // phase 18: first eight vehicles seed the spawn avenues (both
     // directions, 30-62m out) so the opening view is never an empty
     // boulevard; the rest spread over the grid and recycle in.
+    // phase 57: sixteen seeds (p56 hud shot: one taxi and an empty
+    // avenue by the time the camera settled -- the 8 seeds had all
+    // driven out of frame). Staggered 26-120m on both avenues and
+    // both directions so traffic is arriving, leaving and crossing
+    // at any moment in the first minute, with a hand-picked kind mix
+    // (no trailer/police/truck in the opening frame).
     (Vector3 pos,int dx,int dz)[] seedTraffic={
-      (new Vector3(3.2f,0.7f,34f),0,1),(new Vector3(-3.2f,0.7f,52f),0,-1),
-      (new Vector3(3.2f,0.7f,-46f),0,1),(new Vector3(-3.2f,0.7f,-30f),0,-1),
-      (new Vector3(38f,0.7f,-3.2f),1,0),(new Vector3(58f,0.7f,3.2f),-1,0),
-      (new Vector3(-42f,0.7f,-3.2f),1,0),(new Vector3(-62f,0.7f,3.2f),-1,0)};
-    for(int i=0;i<(Application.isBatchMode?20:48);i++){
+      (new Vector3(3.2f,0.7f,26f),0,1),(new Vector3(-3.2f,0.7f,44f),0,-1),
+      (new Vector3(3.2f,0.7f,62f),0,1),(new Vector3(-3.2f,0.7f,84f),0,-1),
+      (new Vector3(3.2f,0.7f,-34f),0,1),(new Vector3(-3.2f,0.7f,-58f),0,-1),
+      (new Vector3(3.2f,0.7f,-80f),0,1),(new Vector3(-3.2f,0.7f,-98f),0,-1),
+      (new Vector3(-36f,0.7f,-3.2f),1,0),(new Vector3(34f,0.7f,3.2f),-1,0),
+      (new Vector3(52f,0.7f,-3.2f),1,0),(new Vector3(-58f,0.7f,3.2f),-1,0),
+      (new Vector3(78f,0.7f,3.2f),-1,0),(new Vector3(-84f,0.7f,-3.2f),1,0),
+      (new Vector3(3.2f,0.7f,118f),0,1),(new Vector3(-3.2f,0.7f,122f),0,-1)};
+    VehicleKind[] seedKinds={VehicleKind.Microbus,VehicleKind.Taxi,
+      VehicleKind.Car,VehicleKind.TukTuk,VehicleKind.Pickup,VehicleKind.Car,
+      VehicleKind.Microbus,VehicleKind.Taxi,VehicleKind.TukTuk,VehicleKind.Car,
+      VehicleKind.Van,VehicleKind.Microbus,VehicleKind.Taxi,VehicleKind.Pickup,
+      VehicleKind.Car,VehicleKind.Microbus};
+    for(int i=0;i<(Application.isBatchMode?24:56);i++){
       var v=new GameObject("Traffic"+i); float lane=(i%9-4)*78f;
       float along=-290f+(i*53%580)+Random.Range(-12f,12f);
       v.transform.position=i<seedTraffic.Length?seedTraffic[i].pos
         :i%2==0?new Vector3(lane+3.2f,0.7f,along):new Vector3(along,0.7f,lane-3.2f);
-      var kind=i%17==8?VehicleKind.Trailer:i%13==6?VehicleKind.Police:i%9==3?VehicleKind.Truck
+      var kind=i<seedKinds.Length?seedKinds[i]
+        :i%17==8?VehicleKind.Trailer:i%13==6?VehicleKind.Police:i%9==3?VehicleKind.Truck
         :i%5==0?VehicleKind.Microbus:i%7==0?VehicleKind.TukTuk:i%11==5?VehicleKind.Van
         :i%4==1?VehicleKind.Taxi:i%6==2?VehicleKind.Pickup:VehicleKind.Car;
       var tm=LoadModel(VehicleVariants.ModelName(kind),
@@ -93,14 +109,18 @@ namespace OjolEgypt.Core {
       if(i<seedTraffic.Length) ai.SeedHeading(seedTraffic[i].dx,seedTraffic[i].dz);
     }
     // phase 18: first twelve peds seed the spawn sidewalks
+    // phase 57: eighteen -- p56 hud shot had no visible pedestrian
     Vector3[] seedPeds={
       new Vector3(8.5f,0.9f,18f),new Vector3(-8.5f,0.9f,27f),
       new Vector3(8.5f,0.9f,44f),new Vector3(-8.5f,0.9f,-20f),
       new Vector3(8.5f,0.9f,-34f),new Vector3(-8.5f,0.9f,-52f),
       new Vector3(20f,0.9f,8.5f),new Vector3(36f,0.9f,-8.5f),
       new Vector3(-24f,0.9f,-8.5f),new Vector3(-44f,0.9f,8.5f),
-      new Vector3(58f,0.9f,8.5f),new Vector3(-64f,0.9f,-8.5f)};
-    for(int i=0;i<(Application.isBatchMode?24:80);i++){
+      new Vector3(58f,0.9f,8.5f),new Vector3(-64f,0.9f,-8.5f),
+      new Vector3(8.5f,0.9f,12f),new Vector3(-8.5f,0.9f,36f),
+      new Vector3(8.5f,0.9f,-14f),new Vector3(-8.5f,0.9f,-42f),
+      new Vector3(28f,0.9f,8.5f),new Vector3(-34f,0.9f,8.5f)};
+    for(int i=0;i<(Application.isBatchMode?27:96);i++){
       var p=new GameObject("Ped"+i);
       // spawn on a sidewalk lane (road line +-8.5), not inside a building
       float road=(Random.Range(-4,5))*78f, side=Random.value<0.5f?-8.5f:8.5f;

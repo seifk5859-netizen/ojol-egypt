@@ -1487,6 +1487,23 @@ namespace OjolEgypt.AI {
     b56.Add(trim27,PrimitiveType.Cube,new Vector3(bodyHalf*0.3f,ground+(big27?1.30f:1.02f),min.z-0.016f),
       new Vector3(0.035f,0.42f,0.02f)); // rear wiper
     b56.Flush(root,"P56Trim"); }
+   if(!root.Find("P57Trim")){
+    // p57: roof rails (feet alone since p50), chrome bumper strip,
+    // high brake light, side crease line -- close-up grounding
+    var b57=new DetailBatch();
+    var chrome57=DetailMat(new Color(.78f,.80f,.82f),0.35f);
+    var red57=DetailMat(new Color(.78f,.12f,.12f),0.3f);
+    if(kind!=VehicleKind.TukTuk) foreach(float sx in new[]{ -1f,1f }){
+     b57.Add(trim27,PrimitiveType.Cube,new Vector3(sx*bodyHalf*0.78f,top+0.045f,0f),
+       new Vector3(0.055f,0.04f,halfL*0.82f)); // roof rail
+     b57.Add(trim27,PrimitiveType.Cube,new Vector3(sx*(bodyHalf+0.007f),ground+(big27?1.02f:0.84f),-halfL*0.02f),
+       new Vector3(0.015f,0.028f,halfL*1.18f)); } // side crease chrome
+    b57.Add(chrome57,PrimitiveType.Cube,new Vector3(0f,ground+0.55f,max.z+0.014f),
+      new Vector3(bodyHalf*1.30f,0.035f,0.02f)); // front bumper chrome
+    if(kind!=VehicleKind.TukTuk)
+     b57.Add(red57,PrimitiveType.Cube,new Vector3(0f,ground+(big27?1.82f:1.38f),min.z-0.014f),
+       new Vector3(bodyHalf*0.55f,0.045f,0.02f)); // high brake light
+    b57.Flush(root,"P57Trim"); }
    }
   }
   // ---- primitive fallback (phase 20) --------------------------------------

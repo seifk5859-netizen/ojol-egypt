@@ -791,8 +791,8 @@ namespace OjolEgypt.City {
        new Vector3(13.5f,0.006f,0.09f),HPaveD,parent,false);
    foreach(float lx in new[]{-3.4f,3.4f}) Box("LaneJoint",new Vector3(lx,0.146f,0),
        new Vector3(0.09f,0.006f,62f),HPaveD,parent,false);
-   for(int rs=0;rs<20;rs++) Box("LaneRunner",new Vector3(0,0.145f,-29.5f+rs*3.1f),
-       new Vector3(4.6f,0.005f,3.0f),rs%2==0?new Color(.50f,.43f,.345f):new Color(.47f,.40f,.325f),parent,false); // p52 runner deeper warm, p51 cart shot lane washed pale
+   for(int rs=0;rs<20;rs++) Box("LaneRunner",new Vector3(0,0.1505f,-29.5f+rs*3.1f),
+       new Vector3(3.9f,0.005f,3.0f),rs%2==0?new Color(.435f,.375f,.30f):new Color(.41f,.35f,.28f),parent,false); // p57 runner darker+narrower over slab field
    for(int d2=0;d2<14;d2++){ float dz=-28f+d2*4.3f+(float)rng.NextDouble()*2f;
     float dx=(d2%2==0?-1f:1f)*(3.8f+(float)rng.NextDouble()*1.8f); // p46 hug stall rows
     Cyl("LaneDust",new Vector3(dx,0.148f,dz),0.75f+(float)rng.NextDouble()*0.55f,0.004f,
@@ -804,9 +804,30 @@ namespace OjolEgypt.City {
    for(int ti=0;ti<40;ti++) foreach(float tx2 in new[]{-5.4f,5.4f})
     Box("LaneTile",new Vector3(tx2,0.149f,-30.2f+ti*1.55f),new Vector3(0.85f,0.006f,0.85f),
         ti%2==0?new Color(.72f,.58f,.42f):new Color(.55f,.42f,.30f),parent,false);
-   for(int ti=0;ti<20;ti++) Box("LaneDiamond",new Vector3(0,0.150f,-29.5f+ti*3.1f),
-       new Vector3(0.45f,0.006f,0.45f),new Color(.58f,.44f,.32f),parent,false)
-       .transform.localRotation=Quaternion.Euler(0f,45f,0f);
+   for(int ti=0;ti<20;ti++) Box("LaneDiamond",new Vector3(0,0.154f,-29.5f+ti*3.1f),
+       new Vector3(0.38f,0.006f,0.38f),new Color(.38f,.20f,.14f),parent,false)
+       .transform.localRotation=Quaternion.Euler(0f,45f,0f); // p57 deep terracotta, was pale peach squares
+   // p57 stone-slab field: p56 cart/npc shots still read as giant pale
+   // beige slabs -- the runner/tiles only dressed the edges. Full-width
+   // slabs (6 across x 40 rows, tonal checker with dark gaps showing
+   // the base between) give the lane a real paved-stone scale; tones
+   // stay warm grey-brown so produce/awnings keep the colour.
+   for(int row=0;row<40;row++) for(int col=0;col<8;col++){
+    float tone=((row+col)%2==0?0f:0.045f)+((row*7+col*13)%5)*0.009f;
+    Box("LaneSlab",new Vector3(-5.83f+col*1.665f,0.147f,-30.2f+row*1.55f),
+        new Vector3(1.53f,0.005f,1.41f),
+        new Color(.385f+tone,.345f+tone,.285f+tone*0.8f),parent,false); } // p57b darker: post-grade washed .455 to pale beige
+   // drain grates along the centre channel + worn stall-front strips
+   for(int gr=0;gr<10;gr++){
+    Box("LaneGrate",new Vector3(0,0.153f,-27.9f+gr*6.2f),
+        new Vector3(0.55f,0.006f,0.9f),new Color(.24f,.23f,.22f),parent,false);
+    foreach(float gs in new[]{-0.16f,0f,0.16f})
+     Box("LaneGrateSlot",new Vector3(gs,0.155f,-27.9f+gr*6.2f),
+         new Vector3(0.07f,0.004f,0.72f),new Color(.12f,.12f,.12f),parent,false); }
+   foreach(float ws in new[]{-4.35f,4.35f}) for(int wseg=0;wseg<10;wseg++)
+    Box("LaneWear",new Vector3(ws,0.151f,-27.9f+wseg*6.2f),
+        new Vector3(1.5f,0.004f,4.6f),
+        wseg%2==0?new Color(.42f,.37f,.30f):new Color(.445f,.395f,.325f),parent,false);
    // rows of stalls with coloured canopies/umbrellas + goods along a pedestrian lane
    for(int s=0;s<10;s++){ float z=-blockSize/2+4f+s*6.2f;
     foreach(float side in new[]{-9f,9f}){
