@@ -2930,11 +2930,11 @@ namespace OjolEgypt.City {
       // p99 plaster variation + damp skirting + flush wall props: p98
       // alley still had large flat peach planes between the windows.
       // All existing palette colours, <=0.22m proud, alley width intact.
-      Phase99Alley++;
+      Phase99Alley++; CityGenerator.Phase148Alley++; // p148 patch fix: p147 plaster patches still big flat grey/peach slabs foreground; smaller patches, same colours/count
       WB(0.045f,2.35f+((seg*37)%3)*0.55f,tc-1.9f+((seg*53)%3)*0.8f,
-         1.5f+((seg*29)%3)*0.45f,1.05f,0.03f,
+         0.95f+((seg*29)%3)*0.30f,0.72f,0.03f,
          housePaint[(seg+1+district)%4]); // repainted plaster patch
-      WB(0.045f,1.15f,tc+0.6f-((seg*41)%3)*0.7f,1.25f,0.85f,0.03f,
+      WB(0.045f,1.15f,tc+0.6f-((seg*41)%3)*0.7f,0.85f,0.60f,0.03f,
          seg%3==0?HStoneD:seg%2==0?HStone:housePaint[(seg+3)%4]); // patched lower plaster
       for(int db=0;db<3;db++) // segmented damp band over the skirting
        if((seg+db)%4!=0)

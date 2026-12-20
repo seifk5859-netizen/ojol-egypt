@@ -108,6 +108,7 @@ namespace OjolEgypt.City {
  public static int Phase145Alley,Phase145Market,Phase145Corniche;
  public static int Phase146Alley,Phase146Market,Phase146Corniche;
  public static int Phase147Alley,Phase147Market,Phase147Corniche;
+ public static int Phase148Alley,Phase148Market,Phase148Corniche;
   static readonly Dictionary<Color,Material> Mats=new Dictionary<Color,Material>();
   static Material Mat(Color c){ if(!Mats.TryGetValue(c,out var m)){
     m=new Material(Shader.Find("Universal Render Pipeline/Lit")??Shader.Find("Standard")); m.color=c;
@@ -620,6 +621,7 @@ namespace OjolEgypt.City {
   Phase145Alley=0;Phase145Market=0;Phase145Corniche=0;
   Phase146Alley=0;Phase146Market=0;Phase146Corniche=0;
   Phase147Alley=0;Phase147Market=0;Phase147Corniche=0;
+  Phase148Alley=0;Phase148Market=0;Phase148Corniche=0;
    var rng=new System.Random(seed);
    float pitch=blockSize+roadWidth, totalX=blocksX*pitch, totalZ=blocksZ*pitch;
    roadsRoot=new GameObject("Roads").transform; roadsRoot.SetParent(transform,false);
@@ -965,10 +967,10 @@ namespace OjolEgypt.City {
    // p135 market pigeons: p134 cart foreground lane was empty tile
    // between runner and stalls. Pecking flock hugging runner edges
    // (ride line stays clear), palette metal/teal already in chunk.
-   for(int pg=0;pg<14;pg++){ Phase135Market++; Phase136Market++; Phase137Market++; Phase147Market++; // p147 pigeon fix: p146 flock read as dark ducks in foreground; smaller body, pale wings/head, pecking pose, same colours
-    float pgx=(pg%2==0?-1f:1f)*(1.75f+(pg%3)*0.35f), pgz=-27f+pg*4.1f+(pg%3)*0.6f;
+   for(int pg=0;pg<14;pg++){ Phase135Market++; Phase136Market++; Phase137Market++; Phase147Market++; Phase148Market++; // p148 pigeon fix: p147 flock still scattered ducks mid-lane; narrower body, head down pecking, same colours. Was p147 pigeon fix: p146 flock read as dark ducks in foreground; smaller body, pale wings/head, pecking pose, same colours
+    float pgx=(pg%2==0?-1f:1f)*(1.80f+(pg%3)*0.30f), pgz=-27f+pg*4.1f+(pg%3)*0.6f;
     float hd=(pg%2==0?1f:-1f); // facing along lane, alternating
-    Sph("PigeonBody",new Vector3(pgx,0.28f,pgz),new Vector3(0.24f,0.21f,0.36f),HMetalL,parent);
+    Sph("PigeonBody",new Vector3(pgx,0.27f,pgz),new Vector3(0.21f,0.19f,0.34f),HMetalL,parent);
     foreach(float lg in new[]{-0.06f,0.06f}){ // thin legs+feet grounding the bird
      Box("PigeonLeg",new Vector3(pgx+lg,0.185f,pgz+hd*0.04f),new Vector3(0.025f,0.07f,0.025f),new Color(.47f,.35f,.27f),parent,false);
      Box("PigeonFoot",new Vector3(pgx+lg,0.155f,pgz+hd*0.07f),new Vector3(0.05f,0.012f,0.09f),new Color(.47f,.35f,.27f),parent,false); }
@@ -977,7 +979,7 @@ namespace OjolEgypt.City {
          new Vector3(0.09f,0.06f,0.28f),HMetalL,parent);
      wing.transform.localRotation=Quaternion.Euler(0f,wg*10f,0f); }
     Sph("PigeonNeck",new Vector3(pgx,0.36f,pgz+hd*0.17f),Vector3.one*0.11f,Goods[2],parent); // p147b neck on market green already in chunk (HTeal cost a Combined per market chunk, renderer budget)
-    Sph("PigeonHead",new Vector3(pgx,0.41f,pgz+hd*0.24f),Vector3.one*0.10f,HMetal,parent);
+    Sph("PigeonHead",new Vector3(pgx,0.36f,pgz+hd*0.25f),Vector3.one*0.09f,HMetal,parent);
     var tail=Box("PigeonTail",new Vector3(pgx,0.28f,pgz-hd*0.23f),
         new Vector3(0.15f,0.025f,0.22f),HMetal,parent,false);
     tail.transform.localRotation=Quaternion.Euler(hd*18f,0f,0f);
@@ -1909,8 +1911,8 @@ namespace OjolEgypt.City {
       Sph("GrassMound",new Vector3(mdx+0.20f,0.36f,mdz+0.12f),
           new Vector3(0.36f,0.52f,0.33f),md%2==0?Field:FieldD,parent);
       foreach(float spk in new[]{-0.18f,0.02f,0.20f}){
-       var spike=Sph("GrassSpike",new Vector3(mdx+spk,0.58f,mdz+(spk>0f?0.08f:-0.06f)),
-           new Vector3(0.07f,0.30f,0.07f),FieldD,parent);
+       var spike=Sph("GrassSpike",new Vector3(mdx+spk,0.50f,mdz+(spk>0f?0.08f:-0.06f)),
+           new Vector3(0.06f,0.18f,0.06f),FieldD,parent); // p148 shorter: p147 spikes read cactus
        spike.transform.localRotation=Quaternion.Euler(spk*40f,0f,spk*-55f); }
       Sph("GrassMound",new Vector3(mdx+0.01f,0.25f,mdz-0.24f),
           new Vector3(0.36f,0.30f,0.32f),new Color(.29f,.34f,.20f),parent);
@@ -1950,9 +1952,9 @@ namespace OjolEgypt.City {
      float tfz=-13.85f+(float)(rng.NextDouble()-.5)*1.15f;
      // p100 low clustered domes: p99 crossed thin boxes read as green
      // X/+ marks from the chase camera. Same palette, merged chunk.
-     Phase100Tufts++;
-     float ts2=0.20f+((tf*37)%10)*0.012f;
-     Sph("GrassTuft",new Vector3(tfx,0.25f,tfz),new Vector3(ts2,0.09f,ts2*0.82f), // p110 low tufts, p109 domes dotted the bed
+     Phase100Tufts++; Phase148Corniche++; // p148 tuft fix: p147 foreground bed still dotted lily discs + cactus spikes; smaller lower tufts, same colours
+     float ts2=0.155f+((tf*37)%10)*0.010f;
+     Sph("GrassTuft",new Vector3(tfx,0.24f,tfz),new Vector3(ts2,0.07f,ts2*0.82f), // p110 low tufts, p109 domes dotted the bed
          tf%3==0?Field:tf%3==1?FieldD:new Color(.29f,.34f,.20f),parent);
      Sph("GrassTuft",new Vector3(tfx+0.09f,0.26f,tfz+0.05f),new Vector3(ts2*0.62f,0.06f,ts2*0.55f),
          tf%3==0?FieldD:Field,parent);
