@@ -523,7 +523,9 @@ namespace OjolEgypt.City {
    "CityKenney_CommercialF","CityKenney_CommercialG","CityKenney_CommercialI",
    "CityKenney_CommercialJ","CityKenney_CommercialK","CityKenney_CommercialL",
    "CityKenney_CommercialM","CityKenney_CommercialN",
-   "CityKenney_CommercialA","CityKenney_CommercialB","CityKenney_CommercialC"}; // modular towers excluded: pre-fix salmon palette
+   "CityKenney_CommercialA","CityKenney_CommercialB","CityKenney_CommercialC",
+   "CityKenney_ModularTowerA","CityKenney_ModularTowerC","CityKenney_ModularTowerD",
+   "CityKenney_ModularHouseC"}; // phase71: salmon atlas strips recoloured to Egyptian palettes
   static readonly System.Collections.Generic.Dictionary<string,Material> CityPalettes=
     new System.Collections.Generic.Dictionary<string,Material>();
   void ReadyBuilding(Transform parent,System.Random rng,HeroSpec s){
@@ -536,25 +538,42 @@ namespace OjolEgypt.City {
    var holder=new GameObject("CityModel_"+model);
    holder.transform.SetParent(parent,false);
    holder.transform.localPosition=new Vector3(s.x,0f,s.z);
-   // front facade to alternating streets so plain party walls do not
-   // dominate the spawn avenue
-   holder.transform.localRotation=Quaternion.Euler(0f,
-     s.style%2==0?(nx>0?90f:-90f):(nz>0?0f:180f),0f);
+   // Front facade faces one of the two streets at the block corner.
+   // Converted Kenney FBX fronts face local -Z after the -90 X import
+   // rotation below; these yaws turn that front toward the street
+   // normal (verified in phase71 screenshots).
+   bool faceX=s.style%2==0;
+   float yaw=faceX?(nx>0?90f:-90f):(nz>0?0f:180f);
+   holder.transform.localRotation=Quaternion.Euler(0f,yaw,0f);
    var go=Object.Instantiate(prefab,holder.transform); go.name=model;
    go.transform.localPosition=Vector3.zero;
    go.transform.localRotation=Quaternion.Euler(-90f,0,0);
    go.transform.localScale=Vector3.one*100f;
    foreach(var col in go.GetComponentsInChildren<Collider>()) Object.Destroy(col);
-   // normalize model bounds to the spec footprint/height
+   // Normalize model bounds to the spec footprint/height. Bounds are
+   // world-axis aligned; when yawed 90 degrees holder local X/Z map to
+   // world Z/X, so the scale components must swap or w/d distort.
    Bounds b=new Bounds(); bool any=false;
    foreach(var r in go.GetComponentsInChildren<Renderer>(true)){
      if(!any){b=r.bounds;any=true;} else b.Encapsulate(r.bounds); }
-   if(any&&b.size.x>0.1f&&b.size.y>0.1f&&b.size.z>0.1f)
-     holder.transform.localScale=new Vector3(
-       s.w/b.size.x,h/b.size.y,s.d/b.size.z); // bounds are world-axis aligned
-   // Egyptian palette variant for Kenney atlas buildings
+   if(any&&b.size.x>0.1f&&b.size.y>0.1f&&b.size.z>0.1f){
+     holder.transform.localScale=faceX
+       ?new Vector3(s.d/b.size.z,h/b.size.y,s.w/b.size.x)
+       :new Vector3(s.w/b.size.x,h/b.size.y,s.d/b.size.z);
+     // Re-measure and centre/ground the model on the spec footprint,
+     // whatever the FBX origin is.
+     Bounds b2=new Bounds(); bool any2=false;
+     foreach(var r in go.GetComponentsInChildren<Renderer>(true)){
+       if(!any2){b2=r.bounds;any2=true;} else b2.Encapsulate(r.bounds); }
+     if(any2){ // b2 is world-space, holder position is chunk-local
+       Vector3 want=parent.TransformPoint(new Vector3(s.x,0f,s.z));
+       Vector3 delta=new Vector3(want.x-b2.center.x,-b2.min.y,want.z-b2.center.z);
+       holder.transform.localPosition+=parent.InverseTransformVector(delta); } }
+   // Egyptian palette variant for Kenney atlas buildings. Always swap,
+   // including "sand": the FBX-embedded atlas is the original salmon
+   // Kenney palette (phase71 pink-tower fix).
    string pal=new[]{"sand","brick","whitewash"}[rng.Next(3)];
-   if(model.StartsWith("CityKenney")&&pal!="sand"){
+   if(model.StartsWith("CityKenney")){
      foreach(var r in go.GetComponentsInChildren<Renderer>(true)){
        if(!r.sharedMaterial) continue;
        string key=r.sharedMaterial.GetInstanceID()+"|"+pal;
@@ -566,11 +585,44 @@ namespace OjolEgypt.City {
            if(m.HasProperty("_BaseMap"))m.SetTexture("_BaseMap",tex); }
          CityPalettes[key]=m; }
        r.sharedMaterial=m; } }
-   Box("CityHit",new Vector3(s.x,h/2f,s.z),new Vector3(s.w*0.98f,h,s.d*0.98f),
-       s.body,parent,true);
+   // Invisible collider only (phase71: phase70's visible CityHit box
+   // covered the ready-made model with a flat mint/sand slab). Built
+   // directly under the chunk with no mesh/renderer so CombineChunk
+   // neither merges it visible nor destroys it with the Sources root.
+   var hit=new GameObject("CityHit"); hit.transform.SetParent(parent,false);
+   hit.transform.localPosition=new Vector3(s.x,h/2f,s.z);
+   var hitCol=hit.AddComponent<BoxCollider>();
+   hitCol.size=new Vector3(s.w*0.98f,h,s.d*0.98f);
    var c=new Vector3(s.x,0f,s.z);
    if(s.textZ) FSign(parent,s.shopZ,c,new Vector3(0,0,nz),0f,3.7f,s.d/2f+0.18f,1.05f,s.w*0.72f);
    if(s.textX) FSign(parent,s.shopX,c,new Vector3(nx,0,0),0f,3.7f,s.w/2f+0.18f,1.05f,s.d*0.72f);
+  }
+  // Phase 71: ready-made CC0 city props (Kenney/KayKit, reconverted in
+  // ArtSource/convert_city_props.py). Normalized to a target height and
+  // grounded/centred on the sidewalk spot; CombineChunk merges them.
+  void CityProp(Transform parent,string model,Vector3 pos,float yaw,float targetH){
+   var prefab=Resources.Load<GameObject>("Models/City/"+model);
+   if(!prefab) return;
+   var holder=new GameObject("CityProp_"+model);
+   holder.transform.SetParent(parent,false);
+   holder.transform.localPosition=pos;
+   holder.transform.localRotation=Quaternion.Euler(0f,yaw,0f);
+   var go=Object.Instantiate(prefab,holder.transform); go.name=model;
+   go.transform.localPosition=Vector3.zero;
+   go.transform.localRotation=Quaternion.Euler(-90f,0,0);
+   go.transform.localScale=Vector3.one*100f;
+   foreach(var col in go.GetComponentsInChildren<Collider>()) Object.Destroy(col);
+   Bounds b=new Bounds(); bool any=false;
+   foreach(var r in go.GetComponentsInChildren<Renderer>(true)){
+     if(!any){b=r.bounds;any=true;} else b.Encapsulate(r.bounds); }
+   if(any&&b.size.y>0.01f){
+     holder.transform.localScale=Vector3.one*(targetH/b.size.y);
+     Bounds b2=new Bounds(); bool any2=false;
+     foreach(var r in go.GetComponentsInChildren<Renderer>(true)){
+       if(!any2){b2=r.bounds;any2=true;} else b2.Encapsulate(r.bounds); }
+     if(any2){ Vector3 want=parent.TransformPoint(pos);
+       Vector3 delta=new Vector3(want.x-b2.center.x,-b2.min.y,want.z-b2.center.z);
+       holder.transform.localPosition+=parent.InverseTransformVector(delta); } }
   }
   void HeroBuilding(Transform parent,System.Random rng,HeroSpec s){
    float h=s.floors*s.floorH;
@@ -1709,6 +1761,15 @@ namespace OjolEgypt.City {
   }
 
   void HeroStreetProps(Transform parent,System.Random rng){
+   // phase71 ready-made props on the spawn-corner sidewalks
+   CityProp(parent,"PropKayKit_Bench",new Vector3(30.2f,0f,8f),-90f,0.9f);
+   CityProp(parent,"PropKenney_Planter",new Vector3(30.2f,0f,14f),0f,0.8f);
+   CityProp(parent,"PropKenney_ParasolA",new Vector3(26.5f,0f,30.2f),0f,2.6f);
+   CityProp(parent,"PropKenney_ConstructionCone",new Vector3(31f,0f,-8f),0f,0.75f);
+   CityProp(parent,"PropKayKit_BoxA",new Vector3(29.8f,0f,-14f),20f,0.8f);
+   CityProp(parent,"PropKayKit_Bush",new Vector3(8f,0f,30.2f),0f,0.9f);
+   CityProp(parent,"PropKenney_Dumpster",new Vector3(-14f,0f,30.4f),90f,1.3f);
+   CityProp(parent,"PropKenney_TreeSmall",new Vector3(-8f,0f,30.2f),0f,3.2f);
    // double-arm lamps on the spawn corner + mid-block
    foreach(var lp in new[]{new Vector3(30.8f,0f,30.8f),new Vector3(30.8f,0f,-2f),
                            new Vector3(-2f,0f,30.8f)}){
@@ -1876,6 +1937,13 @@ namespace OjolEgypt.City {
   void DistrictProps(Transform parent,System.Random rng,int district,int clothOff,int goodsOff){
    int sx=rng.NextDouble()<0.5?-1:1, sz=rng.NextDouble()<0.5?-1:1;
    Vector3 P(float x,float z)=>new Vector3(sx*x,0f,sz*z);
+   // phase71 ready-made props, mirrored with the district corner
+   CityProp(parent,"PropKayKit_Bench",P(30.2f,8f),sx>0?-90f:90f,0.9f);
+   CityProp(parent,"PropKenney_Planter",P(30.2f,14f),0f,0.8f);
+   CityProp(parent,"PropKayKit_Bush",P(8f,30.2f),0f,0.9f);
+   CityProp(parent,"PropKenney_ConstructionCone",P(31f,-8f),0f,0.75f);
+   CityProp(parent,district==1?"PropKenney_ParasolB":"PropKayKit_BoxB",
+       P(26.5f,30.2f),rng.Next(360),district==1?2.6f:0.8f);
    Color lampCol=district==3?HMetalL:HMetal;
    foreach(var lp in new[]{P(30.8f,30.8f),P(30.8f,-2f),P(-2f,30.8f)}){
     HCyl("LampPost",lp+Vector3.up*3.1f,0.3f,3.1f,lampCol,parent);

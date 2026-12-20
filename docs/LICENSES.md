@@ -94,3 +94,38 @@ models; procedural people/vehicles/building bodies were removed.
 - Roads/asphalt/markings, landmarks (mosque, corniche, bridge),
   interiors, signage text and street dressing remain the game's own
   procedural work, as no CC0 pack matches the existing lane layout.
+
+## Phase 71 (2026-12-20): city props reconverted
+
+The 20 street props shown in `Screenshots/ready-city-lineup.png` (PROPS
+section) were reconverted from the official free CC0 packs (the original
+source packs were not in the repo). Conversion script:
+`ArtSource/convert_city_props.py` (join/rescale/recentre/UV-remap only;
+geometry is the packs' own). Files: `Assets/Resources/Models/City/Prop*.fbx`.
+No new textures: Kenney props reuse the Egyptian `CityKenney_sand.png`
+atlas (UVs remapped into each pack's quadrant of that 2x2 atlas, as the
+buildings were) and KayKit props reuse `CityKayKit.png`.
+
+- **Kenney City Kit Commercial 2.1** — https://kenney.nl/assets/city-kit-commercial
+  (CC0 1.0, `License.txt` in the pack zip): `detail-awning`,
+  `detail-awning-wide`, `detail-parasol-a`, `detail-parasol-b`
+  -> `PropKenney_Awning`, `PropKenney_AwningWide`, `PropKenney_ParasolA`,
+  `PropKenney_ParasolB`.
+- **Kenney City Kit Roads 2.2** — https://kenney.nl/assets/city-kit-roads
+  (CC0 1.0, `License.txt` in the pack zip): `traffic-light`,
+  `light-curved`, `electricity-pole`, `dumpster`, `construction-cone`,
+  `construction-barrier` -> `PropKenney_TrafficLight`,
+  `PropKenney_LightCurved`, `PropKenney_ElectricityPole`,
+  `PropKenney_Dumpster`, `PropKenney_ConstructionCone`,
+  `PropKenney_ConstructionBarrier`.
+- **Kenney City Kit Suburban 2.0** — https://kenney.nl/assets/city-kit-suburban
+  (CC0 1.0, `License.txt` in the pack zip): `tree-large`, `tree-small`,
+  `planter` -> `PropKenney_TreeLarge`, `PropKenney_TreeSmall`,
+  `PropKenney_Planter`.
+- **KayKit City Builder Bits 1.0 (FREE tier)** by Kay Lousberg —
+  https://kaylousberg.itch.io/city-builder-bits (CC0 1.0, `License.txt`
+  in the pack zip; the paid EXTRA/SOURCE tiers were not used): `bench`,
+  `bush`, `dumpster`, `streetlight`, `trafficlight_A`, `box_A`, `box_B`
+  -> `PropKayKit_Bench`, `PropKayKit_Bush`, `PropKayKit_Dumpster`,
+  `PropKayKit_Streetlight`, `PropKayKit_TrafficLightA`, `PropKayKit_BoxA`,
+  `PropKayKit_BoxB`.
