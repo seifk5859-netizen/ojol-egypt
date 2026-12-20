@@ -2854,19 +2854,19 @@ namespace OjolEgypt.City {
       // p139 hanging birdcage: p138 alley walls between poster and window
       // were still blank plaster slabs in the foreground. Bracket + domed
       // barred cage + perch + songbird, proud of the wall, palette only.
-      if(seg%2==0){ CityGenerator.Phase139Alley++;
+      if(seg%2==0){ CityGenerator.Phase179Alley++; CityGenerator.Phase139Alley++; // p179 birdcage fix: p178 cage/bracket oversized proud of alley wall; smaller cage/bird, bracket pulled in, same colours/geometry
        float cgT=tc-1.95f;
-       HBeam("CageBracket",P(0.05f,3.12f,cgT),P(0.78f,3.12f,cgT),0.06f,HBlack,parent); // p139b bigger/prouder: first pass cropped tiny at frame edge
-       HBeam("CageBrace",P(0.05f,2.74f,cgT),P(0.70f,3.10f,cgT),0.045f,HBlack,parent);
-       HBeam("CageHook",P(0.78f,3.12f,cgT),P(0.78f,2.92f,cgT),0.035f,HBlack,parent);
-       WS(0.78f,2.82f,cgT,new Vector3(0.56f,0.32f,0.56f),HMetalL); // domed top
-       WB(0.78f,2.18f,cgT,0.60f,0.08f,0.60f,HWoodD); // tray base
+       HBeam("CageBracket",P(0.05f,3.08f,cgT),P(0.58f,3.08f,cgT),0.05f,HBlack,parent);
+       HBeam("CageBrace",P(0.05f,2.76f,cgT),P(0.52f,3.06f,cgT),0.04f,HBlack,parent);
+       HBeam("CageHook",P(0.58f,3.08f,cgT),P(0.58f,2.92f,cgT),0.03f,HBlack,parent);
+       WS(0.58f,2.84f,cgT,new Vector3(0.44f,0.26f,0.44f),HMetalL); // domed top
+       WB(0.58f,2.30f,cgT,0.47f,0.07f,0.47f,HWoodD); // tray base
        for(int cb=0;cb<8;cb++){ float ca=cb/8f*Mathf.PI*2f;
-        WB(0.78f+Mathf.Cos(ca)*0.26f,2.50f,cgT+Mathf.Sin(ca)*0.26f,0.03f,0.58f,0.03f,HMetal); }
-       WB(0.78f,2.76f,cgT,0.58f,0.045f,0.58f,HMetal); // top ring band
-       WB(0.78f,2.40f,cgT,0.42f,0.04f,0.04f,HWood); // perch
-       WS(0.78f,2.54f,cgT,new Vector3(0.19f,0.24f,0.19f),HLit); // songbird body
-       WS(0.78f,2.69f,cgT+0.06f,new Vector3(0.13f,0.13f,0.13f),HTeal); } // head
+        WB(0.58f+Mathf.Cos(ca)*0.20f,2.58f,cgT+Mathf.Sin(ca)*0.20f,0.025f,0.48f,0.025f,HMetal); }
+       WB(0.58f,2.80f,cgT,0.45f,0.04f,0.45f,HMetal); // top ring band
+       WB(0.58f,2.50f,cgT,0.33f,0.035f,0.035f,HWood); // perch
+       WS(0.58f,2.62f,cgT,new Vector3(0.15f,0.19f,0.15f),HLit); // songbird body
+       WS(0.58f,2.74f,cgT+0.05f,new Vector3(0.10f,0.10f,0.10f),HTeal); } // head
       // p140 wall tap + bucket + hose coil: p139 alley wall base between
       // pots was bare plaster, birdcage cropped at frame edge. Existing
       // palette colours only (renderer budget), flush to wall.

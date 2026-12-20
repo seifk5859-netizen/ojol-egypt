@@ -139,6 +139,7 @@ namespace OjolEgypt.City {
  public static int Phase176Alley,Phase176Market,Phase176Corniche;
  public static int Phase177Alley,Phase177Market,Phase177Corniche;
  public static int Phase178Alley,Phase178Market,Phase178Corniche;
+ public static int Phase179Alley,Phase179Market,Phase179Corniche;
   static readonly Dictionary<Color,Material> Mats=new Dictionary<Color,Material>();
   static Material Mat(Color c){ if(!Mats.TryGetValue(c,out var m)){
     m=new Material(Shader.Find("Universal Render Pipeline/Lit")??Shader.Find("Standard")); m.color=c;
@@ -682,6 +683,7 @@ namespace OjolEgypt.City {
   Phase176Alley=0;Phase176Market=0;Phase176Corniche=0;
   Phase177Alley=0;Phase177Market=0;Phase177Corniche=0;
   Phase178Alley=0;Phase178Market=0;Phase178Corniche=0;
+  Phase179Alley=0;Phase179Market=0;Phase179Corniche=0;
    var rng=new System.Random(seed);
    float pitch=blockSize+roadWidth, totalX=blocksX*pitch, totalZ=blocksZ*pitch;
    roadsRoot=new GameObject("Roads").transform; roadsRoot.SetParent(transform,false);
@@ -1153,13 +1155,14 @@ namespace OjolEgypt.City {
            Goods[(s+c+g3)%Goods.Length],parent); }
       Phase96MarketDetails++;
      }
-     Sph("Lantern",new Vector3(side-Mathf.Sign(side)*2.5f,2.45f,z),Vector3.one*0.42f,
+     Phase179Market++; // p179 stall-lantern/price-board fix: p178 lantern ball + white board oversized over stall front; smaller lantern/board/lines, same colours/geometry
+     Sph("Lantern",new Vector3(side-Mathf.Sign(side)*2.5f,2.42f,z),Vector3.one*0.34f,
          new Color(.98f,.78f,.42f),parent); // فانوس over the counter
-     Box("PriceBoard",new Vector3(side-Mathf.Sign(side)*2.32f,1.75f,z-1.1f),new Vector3(0.08f,0.7f,1.0f),
+     Box("PriceBoard",new Vector3(side-Mathf.Sign(side)*2.32f,1.78f,z-1.1f),new Vector3(0.07f,0.58f,0.84f),
          Color.white,parent,false);
      Phase120Market++; // p120 price lines: p119 boards were blank white slabs
-     for(int pl2=0;pl2<3;pl2++) Box("PriceLine",new Vector3(side-Mathf.Sign(side)*2.37f,1.92f-pl2*0.17f,z-1.1f),
-         new Vector3(0.03f,0.045f,0.72f-pl2*0.14f),HWoodD,parent,false);
+     for(int pl2=0;pl2<3;pl2++) Box("PriceLine",new Vector3(side-Mathf.Sign(side)*2.37f,1.92f-pl2*0.14f,z-1.1f),
+         new Vector3(0.03f,0.04f,0.60f-pl2*0.12f),HWoodD,parent,false);
      Phase121Market++; // p121 stall end wall: p120 plain tan end slab facing the lane
      Box("StallEndBoard",new Vector3(side,1.62f,z-1.79f),new Vector3(1.7f,0.95f,0.06f),
          Cloth[(s+(side>0?1:4))%Cloth.Length],parent,false);
@@ -2303,13 +2306,13 @@ namespace OjolEgypt.City {
      Beam("BenchSideBrace",new Vector3(bx+ox,0.18f,-3.28f),new Vector3(bx+ox,0.74f,-4.14f),0.09f,RailGreen,parent);
      Box("BenchFoot",new Vector3(bx+ox,0.24f,-3.72f),new Vector3(0.20f,0.08f,1.02f),RailGreen,parent,false);
      Sph("BenchBolt",new Vector3(bx+ox+(ox<0?-0.09f:0.09f),0.78f,-3.65f),Vector3.one*0.09f,HMetal,parent); } }
-   foreach(float lx in new[]{-32f,0f,32f}){ // double-arm corniche lamps (p34 denser)
-    Cyl("LampBase",new Vector3(lx,0.35f,-6f),0.75f,0.35f,StoneD,parent);
-    Cyl("LampCollar",new Vector3(lx,1.15f,-6f),0.42f,0.16f,RailGreen,parent);
-    Box("LampPost",new Vector3(lx,3f,-6f),new Vector3(0.24f,6f,0.24f),RailGreen,parent,false);
-    Box("LampArm",new Vector3(lx,6.05f,-6f),new Vector3(3.4f,0.15f,0.15f),RailGreen,parent,false);
-    Sph("LampGlobe",new Vector3(lx-1.6f,5.85f,-6f),Vector3.one*0.55f,LitGlass,parent);
-    Sph("LampGlobe",new Vector3(lx+1.6f,5.85f,-6f),Vector3.one*0.55f,LitGlass,parent); }
+   foreach(float lx in new[]{-32f,0f,32f}){ Phase179Corniche++; // p179 corniche-lamp fix: p178 lamp post/arm/globes thick heavy foreground right; slimmer post/arm, smaller globes/base, same colours/geometry. Double-arm corniche lamps (p34 denser)
+    Cyl("LampBase",new Vector3(lx,0.30f,-6f),0.62f,0.30f,StoneD,parent);
+    Cyl("LampCollar",new Vector3(lx,1.05f,-6f),0.34f,0.14f,RailGreen,parent);
+    Box("LampPost",new Vector3(lx,2.9f,-6f),new Vector3(0.18f,5.8f,0.18f),RailGreen,parent,false);
+    Box("LampArm",new Vector3(lx,5.85f,-6f),new Vector3(2.8f,0.12f,0.12f),RailGreen,parent,false);
+    Sph("LampGlobe",new Vector3(lx-1.32f,5.68f,-6f),Vector3.one*0.44f,LitGlass,parent);
+    Sph("LampGlobe",new Vector3(lx+1.32f,5.68f,-6f),Vector3.one*0.44f,LitGlass,parent); }
    // p91 corniche life: corn/tea cart + crates + stools on every
    // segment (alternating side), birds over the Nile -- p90 corniche
    // read as empty paving + flat water despite benches/pergolas.
