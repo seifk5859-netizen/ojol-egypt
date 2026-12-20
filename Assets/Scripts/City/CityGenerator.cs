@@ -87,6 +87,7 @@ namespace OjolEgypt.City {
  public static int Phase124Alley,Phase124Market,Phase124Corniche;
  public static int Phase125Alley,Phase125Market,Phase125Corniche;
  public static int Phase126Alley,Phase126Market,Phase126Corniche;
+ public static int Phase127Alley,Phase127Market,Phase127Corniche;
   static readonly Dictionary<Color,Material> Mats=new Dictionary<Color,Material>();
   static Material Mat(Color c){ if(!Mats.TryGetValue(c,out var m)){
     m=new Material(Shader.Find("Universal Render Pipeline/Lit")??Shader.Find("Standard")); m.color=c;
@@ -578,6 +579,7 @@ namespace OjolEgypt.City {
   Phase124Alley=0;Phase124Market=0;Phase124Corniche=0;
   Phase125Alley=0;Phase125Market=0;Phase125Corniche=0;
   Phase126Alley=0;Phase126Market=0;Phase126Corniche=0;
+  Phase127Alley=0;Phase127Market=0;Phase127Corniche=0;
    var rng=new System.Random(seed);
    float pitch=blockSize+roadWidth, totalX=blocksX*pitch, totalZ=blocksZ*pitch;
    roadsRoot=new GameObject("Roads").transform; roadsRoot.SetParent(transform,false);
@@ -1117,6 +1119,11 @@ namespace OjolEgypt.City {
       foreach(float bz2 in new[]{-1.55f,1.55f}){
        Cyl("Basket",new Vector3(mx-Mathf.Sign(side)*0.55f,0.34f,z+bz2),0.66f,0.20f,HWood,parent);
        Cyl("BasketRim",new Vector3(mx-Mathf.Sign(side)*0.55f,0.55f,z+bz2),0.72f,0.045f,HWoodD,parent);
+       Phase127Market++; // p127 woven basket: p126 smooth brown barrels, identical domes
+       foreach(float wy in new[]{0.24f,0.38f,0.50f})
+        Cyl("BasketWeave",new Vector3(mx-Mathf.Sign(side)*0.55f,wy,z+bz2),0.685f,0.028f,HWoodD,parent);
+       Sph("BasketMound",new Vector3(mx-Mathf.Sign(side)*0.55f,0.74f,z+bz2),Vector3.one*0.30f,
+           Goods[(s+(bz2>0?3:1))%Goods.Length],parent);
        for(int g4=0;g4<5;g4++){
         float ba=g4/5f*Mathf.PI*2f;
         Sph("BasketProduce",new Vector3(mx-Mathf.Sign(side)*0.55f+Mathf.Cos(ba)*0.18f,
@@ -1140,6 +1147,11 @@ namespace OjolEgypt.City {
       foreach(float bz3 in new[]{-1.15f,0.15f,1.35f}){
        Cyl("BasketFront",new Vector3(mx2,0.32f,z+bz3),0.58f,0.18f,HWood,parent);
        Cyl("BasketFrontRim",new Vector3(mx2,0.51f,z+bz3),0.64f,0.04f,HWoodD,parent);
+       Phase127Market++;
+       foreach(float wy in new[]{0.23f,0.36f,0.47f})
+        Cyl("BasketFrontWeave",new Vector3(mx2,wy,z+bz3),0.605f,0.026f,HWoodD,parent);
+       Sph("BasketFrontMound",new Vector3(mx2,0.68f,z+bz3),Vector3.one*0.27f,
+           Goods[(s+2)%Goods.Length],parent);
        for(int g6=0;g6<5;g6++){ float ba2=g6/5f*Mathf.PI*2f;
         Sph("BasketFrontProduce",new Vector3(mx2+Mathf.Cos(ba2)*0.16f,0.61f,z+bz3+Mathf.Sin(ba2)*0.16f),
             Vector3.one*0.24f,Goods[(s+g6+1)%Goods.Length],parent); } }
@@ -1704,11 +1716,13 @@ namespace OjolEgypt.City {
      Sph("GrassShrub",new Vector3(shx+(sh%2==0?0.34f:-0.36f),0.33f,-14.10f),new Vector3(0.24f,0.13f,0.22f),Field,parent); }
     // p126 clipped hedge row on the bed front edge: p125 foreground bed
     // read as flat green slab with grey stones from the chase camera
-    for(int hg=0;hg<18;hg++){ Phase126Corniche++;
+    for(int hg=0;hg<18;hg++){ Phase126Corniche++; Phase127Corniche++; // p127 hedge continuous: p126 separated discs floating on tile
      float hgx=gx-6.8f+hg*0.80f;
-     Sph("BedHedge",new Vector3(hgx,0.30f+(hg%3)*0.02f,-13.20f),
-         new Vector3(0.58f,0.22f+(hg%2)*0.05f,0.34f),hg%2==0?FieldD:Field,parent);
-     if(hg%3==0) Sph("BedHedgeBloom",new Vector3(hgx,0.44f,-13.14f),Vector3.one*0.08f,
+     Sph("BedHedge",new Vector3(hgx,0.29f+(hg%3)*0.015f,-13.24f),
+         new Vector3(0.88f,0.24f+(hg%2)*0.04f,0.44f),hg%2==0?FieldD:Field,parent);
+     Sph("BedHedgeBack",new Vector3(hgx+0.40f,0.27f,-13.48f),
+         new Vector3(0.72f,0.20f,0.38f),hg%2==0?Field:FieldD,parent);
+     if(hg%3==0) Sph("BedHedgeBloom",new Vector3(hgx,0.42f,-13.16f),Vector3.one*0.07f,
          hg%6==0?new Color(.80f,.34f,.38f):new Color(.85f,.62f,.25f),parent); }
     for(int fl=0;fl<10;fl++){ float flx=gx-6.4f+fl*1.42f, flz=-13.85f+(fl%3-1)*0.42f; // p95 denser flower clusters, smaller heads (p94 toy lollipops)
      Box("FlowerStem",new Vector3(flx,0.27f,flz),new Vector3(0.03f,0.10f,0.03f),FieldD,parent,false);
