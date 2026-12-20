@@ -49,7 +49,7 @@ namespace OjolEgypt.UI {
        roadLines[i]=lrt; } }
    var arrowText=playerArrow.GetComponent<Text>();
    if(arrowText){ arrowText.fontSize=20;
-     arrowText.color=new Color(1f,1f,1f,.92f); }
+     arrowText.color=new Color(1f,.72f,.18f,.98f); } // p47 amber arrow readable on pale roads
    playerArrow.sizeDelta=new Vector2(30f,30f);
    if(jobMarker){ jobMarker.sizeDelta=new Vector2(26f,26f);
      markerText=jobMarker.GetComponent<Text>();

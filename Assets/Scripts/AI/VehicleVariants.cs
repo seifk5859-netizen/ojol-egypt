@@ -497,7 +497,7 @@ namespace OjolEgypt.AI {
        new Vector3(0.02f,0.04f,0.18f)); }
   }
   public static void AddCloseUpDetail(GameObject v,VehicleKind kind){
-   if(v.transform.Find("P46Trim")) return; // once per vehicle
+   if(v.transform.Find("P47Trim")) return; // once per vehicle
    if(v.transform.Find("P19Trim")||v.transform.Find("P27Trim")){
     // p40 upgrade path: pooled/scene vehicles already carry P19-P39;
     // add only the new trim instead of duplicating every batch
@@ -588,7 +588,18 @@ namespace OjolEgypt.AI {
        new Vector3(0.02f,0.14f,hl*1.45f)); } // side skirt
     up46.Add(drk,PrimitiveType.Cube,new Vector3(0f,mn.y+0.42f,mx.z+0.008f),new Vector3(bh*1.55f,0.07f,0.02f));
     up46.Add(drk,PrimitiveType.Cube,new Vector3(0f,mn.y+0.42f,mn.z-0.008f),new Vector3(bh*1.55f,0.07f,0.02f));
-    up46.Flush(r40,"P46Trim"); return; }
+    if(!v.transform.Find("P46Trim")) up46.Flush(r40,"P46Trim");
+    // p47: wheel-arch lips + front mudflaps + plate lamp break the
+    // slab side / plain rear seen in p46 closeup and night shots
+    var up47=new DetailBatch();
+    foreach(float sx in new[]{ -1f,1f }) foreach(float wz in new[]{ hl*0.62f,-hl*0.62f }){
+     up47.Add(drk,PrimitiveType.Cube,new Vector3(sx*(bh+0.006f),mn.y+0.72f,wz),
+       new Vector3(0.018f,0.07f,0.92f)); // arch lip
+     up47.Add(drk,PrimitiveType.Cube,new Vector3(sx*bh*0.80f,mn.y+0.20f,wz-0.52f),
+       new Vector3(0.32f,0.38f,0.03f)); } // mudflap behind wheel
+    up47.Add(chr,PrimitiveType.Cube,new Vector3(0f,mn.y+0.60f,mn.z-0.012f),
+      new Vector3(0.34f,0.045f,0.02f)); // rear plate lamp
+    up47.Flush(r40,"P47Trim"); return; }
    var rng=new System.Random(v.GetInstanceID()*31+(int)kind);
    Transform root=v.transform;
    Vector3 min=new Vector3(1e9f,1e9f,1e9f),max=-min;
@@ -1300,6 +1311,16 @@ namespace OjolEgypt.AI {
     b46.Add(trim27,PrimitiveType.Cube,new Vector3(0f,ground+0.42f,max.z+0.008f),new Vector3(bodyHalf*1.55f,0.07f,0.02f));
     b46.Add(trim27,PrimitiveType.Cube,new Vector3(0f,ground+0.42f,min.z-0.008f),new Vector3(bodyHalf*1.55f,0.07f,0.02f));
     b46.Flush(root,"P46Trim"); }
+   if(!root.Find("P47Trim")){
+    var b47=new DetailBatch();
+    foreach(float sx in new[]{ -1f,1f }) foreach(float wz in new[]{ halfL*0.62f,-halfL*0.62f }){
+     b47.Add(trim27,PrimitiveType.Cube,new Vector3(sx*(bodyHalf+0.006f),ground+0.72f,wz),
+       new Vector3(0.018f,0.07f,0.92f));
+     b47.Add(trim27,PrimitiveType.Cube,new Vector3(sx*bodyHalf*0.80f,ground+0.20f,wz-0.52f),
+       new Vector3(0.32f,0.38f,0.03f)); }
+    b47.Add(chrome,PrimitiveType.Cube,new Vector3(0f,ground+0.60f,min.z-0.012f),
+      new Vector3(0.34f,0.045f,0.02f));
+    b47.Flush(root,"P47Trim"); }
    }
   }
   // ---- primitive fallback (phase 20) --------------------------------------

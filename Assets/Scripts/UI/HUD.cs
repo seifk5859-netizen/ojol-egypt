@@ -199,7 +199,7 @@ namespace OjolEgypt.UI {
     // Darker + wider card, rows re-spaced, icons fully inside.
     statusCard=MakePanel(root,"HudStatusCard",new Vector2(0f,1f),
                        new Vector2(94f,-59f),new Vector2(168f,98f),
-                       new Color(0.03f,0.06f,0.10f,0.74f));
+                       new Color(0.03f,0.06f,0.10f,0.84f)); // p47 readable over bright facade
     PlaceText(clockText,statusCard.transform,new Vector2(.5f,1f),
               new Vector2(0f,-14f),new Vector2(132f,22f),15,Color.white,12);
     PlaceBar(fuelBar,statusCard.transform,-31f,new Color(.95f,.55f,.1f),out fuelFill);
@@ -338,7 +338,7 @@ namespace OjolEgypt.UI {
         portrait?new Vector2(70f,-372f):new Vector2(196f,-168f), // p44 clear of minimap + edge
         portrait?new Vector2(88f,44f):new Vector2(72f,40f));
       var timg=toggle.GetComponent<Image>();
-      if(timg){ Color c=timg.color; c.a=0.50f; timg.color=c; }
+      if(timg){ Color c=timg.color; c.a=0.84f; timg.color=c; } // p47 menu pill opaque, was ghost over minimap/buildings
       var tlbl=toggle.GetComponentInChildren<Text>();
       if(tlbl){ tlbl.text=ArabicShaper.Shape("☰ القائمة");
         tlbl.fontSize=16; tlbl.horizontalOverflow=HorizontalWrapMode.Wrap;

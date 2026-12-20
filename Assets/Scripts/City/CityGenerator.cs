@@ -687,7 +687,7 @@ namespace OjolEgypt.City {
    int seg=8,stations=15; var verts=new List<Vector3>(); var tris=new List<int>();
    var uvs=new List<Vector2>();
    for(int i=0;i<stations;i++){ float t=i/(stations-1f);
-    float r=(0.44f-0.19f*t+0.14f*Mathf.Exp(-t*9f))*(i%2==0?1.09f:0.92f); // p26 thicker ringed trunk
+    float r=(0.335f-0.145f*t+0.10f*Mathf.Exp(-t*9f))*(i%2==0?1.07f:0.94f); // p47 slimmer trunk, p46 foreground palms blocked street
     for(int j=0;j<=seg;j++){ float th=2f*Mathf.PI*j/seg;
      verts.Add(new Vector3(Mathf.Cos(th)*r,t,Mathf.Sin(th)*r));
      uvs.Add(new Vector2(j/(float)seg,t)); } }
@@ -742,7 +742,7 @@ namespace OjolEgypt.City {
        new Vector3(dir.z,0f,-dir.x));
    var crown=new Vector3(x,0f,z)+dir*(Mathf.Sin(tilt)*h)
        +Vector3.up*(Mathf.Cos(tilt)*h-0.15f);
-   Sph("PalmCrown",crown+Vector3.down*0.18f,new Vector3(1.25f,1.0f,1.25f),PalmCrownC,parent);
+   Sph("PalmCrown",crown+Vector3.down*0.18f,new Vector3(1.02f,0.86f,1.02f),PalmCrownC,parent); // p47 smaller crown ball
    float phase=(float)rng.NextDouble()*Mathf.PI*2f;
    void Frond(float a,float pitch,float len,Color col,float yOff){
     var f=HPrim("Frond",PalmFrondMesh,crown+Vector3.up*yOff,
@@ -781,9 +781,9 @@ namespace OjolEgypt.City {
    // with no shadow line and read pasted on (phase 16 grounding)
    foreach(float sd in new[]{-1f,1f})
     Box("StallShadow",new Vector3(sd*9f,0.03f,0f),new Vector3(5.6f,0.06f,62f),
-        new Color(.34f,.29f,.23f),parent,false); // p46 warm contact, was black-navy slab
+        new Color(.43f,.38f,.30f),parent,false); // p47 lighter warm contact, p46 still dark strip in cart shot
    for(int i=0;i<8;i++) Box("LaneBand",new Vector3(0,0.144f,-28f+i*8f),
-       new Vector3(13.5f,0.008f,0.55f),HPave,parent,false); // p40 muted band, was orange stripes
+       new Vector3(13.5f,0.008f,0.30f),new Color(.60f,.53f,.43f),parent,false); // p47 narrow close-tone band, p46 read as dark painted stripe
    Box("LaneDrain",new Vector3(0,0.144f,0),new Vector3(0.5f,0.008f,62f),HMetal,parent,false);
    // p40: break the giant pale slab -- slab joints every 3.1m, worn
    // centre runner, dusty patches (flush skins, existing palette)
@@ -1236,11 +1236,11 @@ namespace OjolEgypt.City {
        new Vector3(0.55f,0.03f,0.55f),DomeTeal,parent,false);
     dia.transform.localRotation=Quaternion.Euler(0f,45f,0f); }
    for(int s=0;s<6;s++) Box("PavingBand",new Vector3(-32.5f+s*13f,0.21f,-8f),
-       new Vector3(0.35f,0.03f,16f),StoneD,parent,false);
+       new Vector3(0.20f,0.03f,16f),new Color(.42f,.38f,.31f),parent,false); // p47 band not pale stripe across promenade
    // p44 foreground grout: p43 paving read as empty brown slabs in the
    // lower half of the shot -- fine dark joints both ways + worn patches
    // + fallen leaves give the near ground scale and wear.
-   var grout=new Color(.24f,.21f,.17f);
+   var grout=new Color(.30f,.27f,.22f); // p47 grout close to tile, p46 white grid lines
    for(int gz=0;gz<9;gz++) Box("PavingGrout",new Vector3(0,0.195f,-16f+gz*2f),
        new Vector3(78f,0.02f,0.07f),grout,parent,false);
    for(int gx2=0;gx2<25;gx2++) Box("PavingGrout",new Vector3(-39f+gx2*3.25f,0.195f,-8f),
