@@ -797,6 +797,16 @@ namespace OjolEgypt.City {
     float dx=(d2%2==0?-1f:1f)*(3.8f+(float)rng.NextDouble()*1.8f); // p46 hug stall rows
     Cyl("LaneDust",new Vector3(dx,0.148f,dz),0.75f+(float)rng.NextDouble()*0.55f,0.004f,
         d2%2==0?new Color(.50f,.44f,.36f):new Color(.54f,.47f,.39f),parent); } // p46 small close-tone, was 3.2m beige polygons
+   // p56: checker tile inlay + terracotta borders -- p55 npc shot lane
+   // read as giant bare beige slabs despite joints/runner
+   foreach(float bx2 in new[]{-6.35f,6.35f}) Box("LaneBorder",new Vector3(bx2,0.149f,0),
+       new Vector3(0.55f,0.006f,62f),new Color(.62f,.36f,.24f),parent,false);
+   for(int ti=0;ti<40;ti++) foreach(float tx2 in new[]{-5.4f,5.4f})
+    Box("LaneTile",new Vector3(tx2,0.149f,-30.2f+ti*1.55f),new Vector3(0.85f,0.006f,0.85f),
+        ti%2==0?new Color(.72f,.58f,.42f):new Color(.55f,.42f,.30f),parent,false);
+   for(int ti=0;ti<20;ti++) Box("LaneDiamond",new Vector3(0,0.150f,-29.5f+ti*3.1f),
+       new Vector3(0.45f,0.006f,0.45f),new Color(.58f,.44f,.32f),parent,false)
+       .transform.localRotation=Quaternion.Euler(0f,45f,0f);
    // rows of stalls with coloured canopies/umbrellas + goods along a pedestrian lane
    for(int s=0;s<10;s++){ float z=-blockSize/2+4f+s*6.2f;
     foreach(float side in new[]{-9f,9f}){

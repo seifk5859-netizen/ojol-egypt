@@ -419,7 +419,7 @@ namespace OjolEgypt.Player {
     // HERE (not in the boom cast, so a car passing behind does not
     // yank the boom) -- the camera steps out of a pickup body
     // instead of framing its interior. Peds stay ignored.
-    for (int step = 0; step < 4; step++) {
+    for (int step = 0; step < 14; step++) { // p56: 4x0.22m left camera inside a police car behind player (p55 hud shot)
       int m = Physics.OverlapSphereNonAlloc(pos, 0.22f, overlap,
                                             ~0, QueryTriggerInteraction.Ignore);
       bool inside = false;
@@ -433,7 +433,7 @@ namespace OjolEgypt.Player {
         if (overlap[i].bounds.max.y < pivot.y - 0.8f) continue; // street
         inside = true; break; }
       if (!inside) break;
-      pos = Vector3.MoveTowards(pos, pivot, 0.22f);
+      pos = Vector3.MoveTowards(pos, pivot, 0.35f);
     }
     return pos;
   }

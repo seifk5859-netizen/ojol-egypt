@@ -1471,6 +1471,22 @@ namespace OjolEgypt.AI {
       b55.Add(trim27,PrimitiveType.Cube,new Vector3(sx*(bodyHalf+0.006f),ground+(big27?1.56f:1.19f),-halfL*0.02f),
         new Vector3(0.018f,big27?0.52f:0.42f,0.07f)); } // B-pillar
     b55.Flush(root,"P55Trim"); }
+   if(!root.Find("P56Trim")){
+    // p56: door shut-lines, fuel flap, roof antenna fin, rear wiper
+    var b56=new DetailBatch();
+    foreach(float sx in new[]{ -1f,1f }){
+     if(kind!=VehicleKind.TukTuk){
+      foreach(float dz in new[]{halfL*0.28f,-halfL*0.30f})
+       b56.Add(trim27,PrimitiveType.Cube,new Vector3(sx*(bodyHalf+0.006f),ground+(big27?0.95f:0.78f),dz),
+         new Vector3(0.016f,big27?0.85f:0.62f,0.035f)); // door shut-line
+      b56.Add(trim27,PrimitiveType.Cube,new Vector3(sx*(bodyHalf+0.006f),ground+(big27?1.18f:0.94f),-halfL*0.62f),
+        new Vector3(0.016f,0.20f,0.20f)); } } // fuel flap
+    if(kind!=VehicleKind.TukTuk&&!big27)
+     b56.Add(trim27,PrimitiveType.Cube,new Vector3(0f,ground+1.52f,-halfL*0.42f),
+       new Vector3(0.05f,0.12f,0.30f)); // shark-fin antenna
+    b56.Add(trim27,PrimitiveType.Cube,new Vector3(bodyHalf*0.3f,ground+(big27?1.30f:1.02f),min.z-0.016f),
+      new Vector3(0.035f,0.42f,0.02f)); // rear wiper
+    b56.Flush(root,"P56Trim"); }
    }
   }
   // ---- primitive fallback (phase 20) --------------------------------------
