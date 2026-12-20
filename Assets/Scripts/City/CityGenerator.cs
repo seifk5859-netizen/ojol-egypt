@@ -69,6 +69,7 @@ namespace OjolEgypt.City {
  public static int Phase106Market;
  public static int Phase107Corniche,Phase107Market,Phase107Alley;
  public static int Phase108Road,Phase108Median;
+ public static int Phase109Road,Phase109Median,Phase109Corniche;
   static readonly Dictionary<Color,Material> Mats=new Dictionary<Color,Material>();
   static Material Mat(Color c){ if(!Mats.TryGetValue(c,out var m)){
     m=new Material(Shader.Find("Universal Render Pipeline/Lit")??Shader.Find("Standard")); m.color=c;
@@ -542,7 +543,7 @@ namespace OjolEgypt.City {
   Phase104Market=0;Phase104Corniche=0;
   Phase105Plaster=0;Phase105Ground=0;Phase105Alley=0;Phase106Market=0;
   Phase107Corniche=0;Phase107Market=0;Phase107Alley=0;
-  Phase108Road=0;Phase108Median=0;
+  Phase108Road=0;Phase108Median=0;Phase109Road=0;Phase109Median=0;Phase109Corniche=0;
    var rng=new System.Random(seed);
    float pitch=blockSize+roadWidth, totalX=blocksX*pitch, totalZ=blocksZ*pitch;
    roadsRoot=new GameObject("Roads").transform; roadsRoot.SetParent(transform,false);
@@ -1560,9 +1561,13 @@ namespace OjolEgypt.City {
       Box("BedSoilEdge",new Vector3(gx-5.1f+seg82*5.1f,0.20f,ez3),new Vector3(3.5f,0.04f,0.13f),new Color(.32f,.24f,.17f),parent,false);
      foreach(float ex3 in new[]{-1.66f,1.66f})
       Box("BedSoilEdge",new Vector3(gx-5.1f+seg82*5.1f+ex3,0.20f,-13.85f),new Vector3(0.13f,0.04f,1.55f),new Color(.32f,.24f,.17f),parent,false);
-     for(int md=0;md<3;md++)
-      Sph("GrassMound",new Vector3(gx-6.2f+seg82*5.1f+md*1.1f,0.20f,-13.85f+(md%2==0?-0.22f:0.22f)),
-          new Vector3(1.15f,0.20f,0.95f),md%2==0?FieldD:new Color(.29f,.34f,.20f),parent); }
+     Phase109Corniche++; // p109 bed: p108 mounds 1.15x0.20 flat discs =
+     // lily pads on a green board. Narrower, taller, offset pairs.
+     for(int md=0;md<3;md++){
+      Sph("GrassMound",new Vector3(gx-6.2f+seg82*5.1f+md*1.1f,0.26f,-13.85f+(md%2==0?-0.22f:0.22f)),
+          new Vector3(0.82f,0.34f,0.68f),md%2==0?FieldD:new Color(.29f,.34f,.20f),parent);
+      Sph("GrassMound",new Vector3(gx-5.85f+seg82*5.1f+md*1.1f,0.24f,-13.85f+(md%2==0?0.18f:-0.18f)),
+          new Vector3(0.55f,0.26f,0.48f),md%2==0?Field:FieldD,parent); } }
     for(int seg82=0;seg82<3;seg82++) for(int ms=0;ms<4;ms++){
      var stripe=Box("GrassStripe",new Vector3(gx-6.35f+seg82*5.1f+ms*0.85f,0.215f,-13.85f+(ms%2==0?-0.18f:0.18f)),
         new Vector3(0.62f,0.015f,0.92f),ms%2==0?FieldD:new Color(.29f,.34f,.20f),parent,false); // p95b bed-tone patch, Field read as pale mats
@@ -1585,7 +1590,7 @@ namespace OjolEgypt.City {
      // X/+ marks from the chase camera. Same palette, merged chunk.
      Phase100Tufts++;
      float ts2=0.20f+((tf*37)%10)*0.012f;
-     Sph("GrassTuft",new Vector3(tfx,0.25f,tfz),new Vector3(ts2,0.075f,ts2*0.82f),
+     Sph("GrassTuft",new Vector3(tfx,0.28f,tfz),new Vector3(ts2,0.14f,ts2*0.82f), // p109 taller tuft domes
          tf%3==0?Field:tf%3==1?FieldD:new Color(.29f,.34f,.20f),parent);
      Sph("GrassTuft",new Vector3(tfx+0.09f,0.26f,tfz+0.05f),new Vector3(ts2*0.62f,0.06f,ts2*0.55f),
          tf%3==0?FieldD:Field,parent);
@@ -2319,8 +2324,8 @@ namespace OjolEgypt.City {
       // roads gain no new material groups / renderers
       // p108b: .25 skins rendered pale grey vs textured asphalt;
       // crack/grate tones (.188/.190) sit on the road surface
-      Color pc=ps2==1?new Color(.190f,.195f,.205f)
-             :(h2<0.5f?new Color(.188f,.192f,.204f):new Color(.190f,.195f,.205f));
+      Color pc=ps2==1?new Color(.252f,.254f,.262f) // p109b flat skins render far darker than textured asphalt: .19 = black plank
+             :(h2<0.5f?new Color(.238f,.240f,.248f):new Color(.252f,.254f,.262f)); // scuff tones reused
       var patch=Box("RoadPatch",pq+Vector3.up*(0.024f+ps2*0.0015f),
           vertical?new Vector3(segW,0.007f,segL):new Vector3(segL,0.007f,segW),
           pc,roadsRoot,false);
@@ -2331,7 +2336,7 @@ namespace OjolEgypt.City {
                              :new Vector3((h2-0.5f)*pl2*0.4f,0f,sd2*pw2*0.52f));
       Box("RoadPatchSeam",sq+Vector3.up*0.023f,
           vertical?new Vector3(0.07f,0.006f,pl2*0.55f):new Vector3(pl2*0.55f,0.006f,0.07f),
-          new Color(.188f,.192f,.204f),roadsRoot,false); } // crack tone, reused
+          new Color(.208f,.202f,.192f),roadsRoot,false); } // p109b tar edge a shade under patch, not black frame
     } else if(h1<0.62f){ // tar snake: two thin angled segments, not a plank
      for(int cs=0;cs<2;cs++){
       var cq=q+(vertical?new Vector3((cs-0.5f)*0.5f,0f,(cs-0.5f)*1.9f)
@@ -2351,11 +2356,11 @@ namespace OjolEgypt.City {
      Phase108Road++; // p108 drain: p107 pale grey plank; darker/smaller
      Box("GutterDrain",dp+Vector3.up*0.024f,
          vertical?new Vector3(0.68f,0.008f,1.30f):new Vector3(1.30f,0.008f,0.68f),
-         new Color(.188f,.192f,.204f),roadsRoot,false); // crack tone reused, sits on asphalt
+         new Color(.232f,.234f,.240f),roadsRoot,false); // p109b oil tone: .188 rendered black plank
      foreach(float ds in new[]{-0.40f,0f,0.40f}) // grate slots, flush on top
       Box("DrainSlot",dp+(vertical?new Vector3(0f,0.029f,ds):new Vector3(ds,0.029f,0f)),
           vertical?new Vector3(0.48f,0.004f,0.13f):new Vector3(0.13f,0.004f,0.48f),
-          new Color(.16f,.16f,.17f),roadsRoot,false); } // kerb-black tone reused
+          new Color(.188f,.192f,.204f),roadsRoot,false); } // p109b slot shade under drain
    }
    // Sidewalks in per-block segments: the old full-length slabs ran straight
    // across every intersection mouth (pale strips over the carriageway in
@@ -2392,17 +2397,20 @@ namespace OjolEgypt.City {
     // (the old alternate read as yellow slabs). Stripes stay elongated
     // along the road they cross, centred on each arm.
     foreach(int s in new[]{-1,1}){
-     for(int i=0;i<8;i++){ // p84 each stripe in 3 chipped segments
+     Phase109Road++; // p109 zebra: p108 stripes 0.50 wide at 1.7 pitch in
+     // 0.58-0.66 chips read as a dashed grid, not a crossing. Now 0.88
+     // wide stripes, 0.74-long segments over a 2.4m band, wear contrast
+     // gentler (middle tyre-path segment only slightly dimmer).
+     for(int i=0;i<8;i++){
       for(int seg=0;seg<3;seg++){
-       float off=-0.76f+seg*0.76f;
-       // middle segment sits in the tyre path: darker, shorter
-       Color zc=seg==1?new Color(.62f,.61f,.55f)
-         :(i%2==0?white:new Color(.74f,.72f,.65f)); // p95
-       float slen=seg==1?0.58f:0.66f;
+       float off=-0.80f+seg*0.80f;
+       Color zc=seg==1?new Color(.70f,.68f,.60f)
+         :(i%2==0?white:new Color(.78f,.76f,.68f));
+       float slen=seg==1?0.68f:0.74f;
        Box("Zebra",new Vector3(cx-5.95f+i*1.7f,0.036f,cz+s*9.6f+off),
-           new Vector3(0.50f,0.008f,slen),zc,roadsRoot,false);
+           new Vector3(0.88f,0.008f,slen),zc,roadsRoot,false);
        Box("Zebra",new Vector3(cx+s*9.6f+off,0.036f,cz-5.95f+i*1.7f),
-           new Vector3(slen,0.008f,0.50f),zc,roadsRoot,false); }
+           new Vector3(slen,0.008f,0.88f),zc,roadsRoot,false); }
      }
      // p84 stop lines chipped into four segments (approach lane only)
      for(int seg=0;seg<4;seg++){ float off=-2.1f+seg*1.4f;
@@ -2417,7 +2425,7 @@ namespace OjolEgypt.City {
     // traffic paths are untouched): worn centre diamond, turning-guide
     // dashes, corner hatching, gutter drains, a second manhole and a street
     // sign pole on the corner the traffic lights/police lamps do not use.
-    var worn=new Color(.72f,.68f,.52f); var drainC=new Color(.188f,.192f,.204f); // p108 crack tone, sits on asphalt
+    var worn=new Color(.72f,.68f,.52f); var drainC=new Color(.232f,.234f,.240f); // p109b oil tone, .188 black plank
     // 20A: rotated centre diamond + diagonal corner hatches deleted --
     // they were the angled light polygons floating over the junction.
     // Turn guides stay as small flush tangent dashes on the turning arc.
@@ -2518,19 +2526,19 @@ namespace OjolEgypt.City {
     // patched segments with gaps, hairline seams, small dark valves.
     bool trenchNS=((ix+iz)%2==0);
     float tOff=((ix*3+iz)%3-1)*1.35f;
-    var trenchC=new Color(.190f,.195f,.205f); var seamC=new Color(.16f,.16f,.17f); // p108 trench/seam at asphalt tone: p107 pale grey runway strip in foreground
+    var trenchC=new Color(.248f,.250f,.258f); var seamC=new Color(.214f,.216f,.224f); // p109b trench at rendered-asphalt tone: p108 .19 flat skin = black plank foreground
     foreach(float segC in new[]{-4.35f,0f,4.35f}){
      float segL=segC==0f?3.1f:3.3f; // p89 bigger gaps
      Box("UtilityTrench",new Vector3(cx+(trenchNS?tOff:segC),0.035f,cz+(trenchNS?segC:tOff)),
-         trenchNS?new Vector3(0.32f,0.007f,segL):new Vector3(segL,0.007f,0.32f), // p89 narrower
+         trenchNS?new Vector3(0.28f,0.007f,segL):new Vector3(segL,0.007f,0.28f), // p109b narrower
          trenchC,roadsRoot,false);
      foreach(float sd in new[]{-1f,1f})
-      Box("TrenchSeam",new Vector3(cx+(trenchNS?tOff+sd*0.19f:segC),0.036f,cz+(trenchNS?segC:tOff+sd*0.19f)),
+      Box("TrenchSeam",new Vector3(cx+(trenchNS?tOff+sd*0.165f:segC),0.036f,cz+(trenchNS?segC:tOff+sd*0.165f)),
           trenchNS?new Vector3(0.05f,0.008f,segL):new Vector3(segL,0.008f,0.05f),
           seamC,roadsRoot,false); }
     for(int v=0;v<3;v++){ float vo=-4.4f+v*4.4f; // square valve covers on the trench
      Box("ValveCover",new Vector3(cx+(trenchNS?tOff:vo),0.038f,cz+(trenchNS?vo:tOff)),
-         new Vector3(0.36f,0.008f,0.36f),new Color(.188f,.192f,.204f),roadsRoot,false); } // p108 valve at asphalt tone
+         new Vector3(0.34f,0.008f,0.34f),new Color(.232f,.234f,.240f),roadsRoot,false); } // p109b valve oil tone
     var oil=new Color(.232f,.234f,.240f); // p97 oil up
     // idle oil stains just inside each stop line, flattened discs
     foreach(int s in new[]{-1,1}){
@@ -2544,7 +2552,7 @@ namespace OjolEgypt.City {
      for(int sl=0;sl<3;sl++){ float so=-0.5f+sl*0.5f;
       Box("GrateSlot",new Vector3(cx+gp.x+(nsGrate?0f:so),0.040f,cz+gp.y+(nsGrate?so:0f)),
           nsGrate?new Vector3(0.58f,0.005f,0.15f):new Vector3(0.15f,0.005f,0.58f),
-          new Color(.16f,.16f,.17f),roadsRoot,false); } }
+          new Color(.188f,.192f,.204f),roadsRoot,false); } } // p109b grate slot shade
    }
   }
   static Mesh cubeMesh;

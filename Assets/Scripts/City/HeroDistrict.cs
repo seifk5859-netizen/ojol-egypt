@@ -1747,12 +1747,25 @@ namespace OjolEgypt.City {
      float h1=Hash27(seed27+sideIdx*41f,k*7.3f+1f);
      float h2=Hash27(seed27+sideIdx*53f,k*9.1f+2f);
      float h3=Hash27(seed27+sideIdx*67f,k*11.7f+3f);
-     float pw=1.3f+h2*1.4f, pl=1.8f+h3*2.0f;
+     float pw=1.0f+h2*0.9f, pl=1.4f+h3*1.3f; // p109 smaller patch footprint
      float prad=34.9f+h3*3.4f, pt=(h1-0.5f)*44f;
-     Box("RoadPatchSeam",RP(prad,pt,0.0355f),RS(pw+0.24f,pl+0.24f,0.005f),
-         new Color(.266f,.262f,.254f),parent,false); // p97 seam up
-     Box("RoadPatch",RP(prad,pt,0.038f),RS(pw,pl,0.006f),
-         h2<0.5f?new Color(.292f,.292f,.298f):new Color(.272f,.268f,.262f),parent,false); // p97 patch up
+     Phase109Road++; // p109 hero patch: p108 single 2.7x3.8 rectangle +
+     // full seam frame = dark plank in hud/lineup foreground. Three
+     // offset rotated sub-slabs in existing chunk tones, partial tar
+     // edge only, no frame.
+     for(int ps3=0;ps3<3;ps3++){
+      float f3=ps3/3f, lat3=(Hash27(seed27+ps3*3.7f,pt)-0.5f)*pw*0.55f;
+      float segL3=pl*(0.42f+Hash27(seed27+ps3,pt+5f)*0.22f);
+      float segW3=pw*(0.72f+Hash27(seed27+ps3*2f,pt*2f)*0.38f);
+      Color pc3=ps3==1?new Color(.272f,.268f,.262f)
+        :(h2<0.5f?new Color(.292f,.292f,.298f):new Color(.266f,.262f,.254f));
+      var sub3=Box("RoadPatch",RP(prad+lat3,pt+(f3-0.33f)*pl,0.036f+ps3*0.0015f),
+          RS(segW3,segL3,0.006f),pc3,parent,false);
+      sub3.transform.localRotation=Quaternion.Euler(0f,(Hash27(seed27+ps3*7f,pt)-0.5f)*10f,0f); }
+     foreach(float sd3 in new[]{-1f,1f}){
+      if(sd3<0f&&h2<0.35f) continue;
+      Box("RoadPatchSeam",RP(prad+sd3*pw*0.52f,pt+(h2-0.5f)*pl*0.4f,0.0355f),
+          RS(0.07f,pl*0.55f,0.005f),new Color(.16f,.155f,.15f),parent,false); } // crack tone reused
      var crack=Box("RoadCrack",RP(37.6f+h1*1.1f,(h3-0.5f)*46f,0.039f),
          RS(0.09f,1.9f+h2*1.1f,0.004f),new Color(.16f,.155f,.15f),parent,false);
      crack.transform.localRotation=Quaternion.Euler(0f,(h2-0.5f)*50f,0f);
@@ -1896,10 +1909,10 @@ namespace OjolEgypt.City {
      Phase108Median++; // p108 median: p107 dark tray + flat green top
      Box("AvenueMedian",MP(mid,0.14f),MS(1.55f,len,0.28f),
          HPave,parent,true); // pale kerb concrete all districts, not dark tray
-     Box("MedianSoil",MP(mid,0.30f),MS(1.32f,len-0.5f,0.07f),HSoil,parent,false); // p108 thin kerb rim only
+     Box("MedianSoil",MP(mid,0.30f),MS(1.12f,len-0.5f,0.07f),HSoil,parent,false); // p109 soil hidden under hedge overhang, p108 dark tray rim
      // painted noses at both ends (black/white, like the kerbs)
      foreach(float end in seg){
-      Box("MedianNose",MP(end,0.20f),MS(1.96f,0.55f,0.40f),
+      Box("MedianNose",MP(end,0.18f),MS(1.62f,0.50f,0.36f), // p109 nose flush with kerb, p108 tray ends
           end<mid?new Color(.22f,.22f,.22f):new Color(.62f,.60f,.55f),parent,false); // p31 soft nose paint
       Box("MedianReflector",MP(end+(end<mid?-0.30f:0.30f),0.34f),
           MS(0.5f,0.08f,0.18f),HLit,parent,false);
@@ -1927,23 +1940,25 @@ namespace OjolEgypt.City {
       // flecks. Same registered HLeafD/HLeaf/HLeafL (foliage texture,
       // already merged in chunk) but a lighter dry-olive mix: half the
       // clumps and every fleck are HLeafL.
-      Box("MedianHedgeSkirt",MP(t,0.36f),MS(1.16f,1.66f,0.12f),HLeafD,parent,false); // p108 fills soil width
+      Phase109Median++; // p109 hedge: p108 skirt box + soil rim = green
+      // tray with red dots. No skirt; 8 wider overlapping clumps
+      // overhang the soil, staggered across, varied tops.
       Vector3 hedgeAcross=east?Vector3.right:Vector3.forward;
-      for(int hs=0;hs<6;hs++){
-       float ht=t-0.66f+hs*0.27f+(((hs*7+i)%3)-1)*0.03f;
-       float hh=0.30f+((hs*5+i)%4)*0.045f; // p108 varied tops, not flat tray lid
-       float hwid=1.12f+((hs*3+i)%3)*0.05f, hlen=0.32f+((hs+i)%3)*0.03f;
-       float side=hs%2==0?-0.05f:0.05f; // break the straight sides
+      for(int hs=0;hs<8;hs++){
+       float ht=t-0.77f+hs*0.22f+(((hs*7+i)%3)-1)*0.03f;
+       float hh=0.34f+((hs*5+i)%4)*0.05f;
+       float hwid=1.22f+((hs*3+i)%3)*0.06f, hlen=0.34f+((hs+i)%3)*0.03f;
+       float side=(hs%3-1)*0.07f; // stagger across the soil strip
        HSph("MedianHedgeClump",
-           MP(ht,0.63f-hh/2f+(hs+i)%2*0.02f)+hedgeAcross*side, // p108 tops ~0.66-0.80 varied
+           MP(ht,0.66f-hh/2f+(hs+i)%2*0.02f)+hedgeAcross*side,
            east?new Vector3(hwid,hh,hlen):new Vector3(hlen,hh,hwid),
-           (hs+i)%2==0?HLeafL:HLeaf,parent);
-       if(hs%2==1) HSph("MedianHedgeFleck",MP(ht+0.06f,0.66f)-hedgeAcross*side,
-           east?new Vector3(0.55f,0.13f,0.30f):new Vector3(0.30f,0.13f,0.55f),
-           HLeafL,parent); } // thin dry highlight, not a cone
+           hs%3==0?HLeafD:(hs+i)%2==0?HLeafL:HLeaf,parent);
+       if(hs%2==1) HSph("MedianHedgeFleck",MP(ht+0.05f,0.70f)-hedgeAcross*side,
+           east?new Vector3(0.48f,0.11f,0.26f):new Vector3(0.26f,0.11f,0.48f),
+           HLeafL,parent); }
       // p29 bougainvillea dots so hedges stop reading as green blobs
       for(int fl=0;fl<3;fl++){ float ft=t-0.55f+fl*0.55f;
-       HSph("MedianFlower",MP(ft,0.68f),new Vector3(0.12f,0.09f,0.12f),
+       HSph("MedianFlower",MP(ft,0.72f),new Vector3(0.09f,0.07f,0.09f), // p109 smaller dots
            fl%2==0?new Color(.66f,.30f,.34f):new Color(.80f,.58f,.28f),parent); } // p83 lower/smaller on the clipped band
      }
     }
