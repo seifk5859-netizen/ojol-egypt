@@ -3144,12 +3144,12 @@ namespace OjolEgypt.City {
     AB(0.68f,0.54f,0.55f,0.42f,0.38f,0.08f,HWoodD);                    // chair legs slab
     // p126 stoop lamp bracket: p125 single diagonal stick + square cage
     // read as a black sign on a pole; wall plate + level arm + brace + drop
-    CityGenerator.Phase126Alley++;
-    AB(0.06f,2.42f,0.85f,0.12f,0.58f,0.10f,HMetal);
-    HBeam("StoopLampArm",P(0.08f,2.68f,0.85f),P(0.52f,2.68f,0.85f),0.045f,HMetal,parent);
-    HBeam("StoopLampBrace",P(0.08f,2.30f,0.85f),P(0.44f,2.66f,0.85f),0.03f,HMetal,parent);
-    HBeam("StoopLampDrop",P(0.52f,2.68f,0.85f),P(0.52f,2.60f,0.85f),0.03f,HMetal,parent);
-    HSph("StoopLamp",P(0.52f,2.50f,0.85f),Vector3.one*0.26f,HLit,parent); LanternCage(parent,P(0.52f,2.50f,0.85f),0.13f);
+    CityGenerator.Phase175Alley++; CityGenerator.Phase126Alley++; // p175 stoop-lamp fix: p174 bracket/globe prominent foreground left; shorter arm, slimmer plate, smaller globe/cage, same colours/geometry
+    AB(0.05f,2.42f,0.85f,0.10f,0.50f,0.09f,HMetal);
+    HBeam("StoopLampArm",P(0.07f,2.64f,0.85f),P(0.44f,2.64f,0.85f),0.040f,HMetal,parent);
+    HBeam("StoopLampBrace",P(0.07f,2.32f,0.85f),P(0.38f,2.62f,0.85f),0.027f,HMetal,parent);
+    HBeam("StoopLampDrop",P(0.44f,2.64f,0.85f),P(0.44f,2.57f,0.85f),0.027f,HMetal,parent);
+    HSph("StoopLamp",P(0.44f,2.48f,0.85f),Vector3.one*0.22f,HLit,parent); LanternCage(parent,P(0.44f,2.48f,0.85f),0.11f);
    } else if(r<0.90){ // AC unit dripping into a bucket over a puddle
     Phase117Alley++; // p117 real AC scale + grille slats: p116 beige slabs at frame top
     AB(0.30f,2.75f,0f,0.86f,0.60f,0.50f,HWhite);

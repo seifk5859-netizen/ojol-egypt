@@ -135,6 +135,7 @@ namespace OjolEgypt.City {
  public static int Phase172Alley,Phase172Market,Phase172Corniche;
  public static int Phase173Alley,Phase173Market,Phase173Corniche;
  public static int Phase174Alley,Phase174Market,Phase174Corniche;
+ public static int Phase175Alley,Phase175Market,Phase175Corniche;
   static readonly Dictionary<Color,Material> Mats=new Dictionary<Color,Material>();
   static Material Mat(Color c){ if(!Mats.TryGetValue(c,out var m)){
     m=new Material(Shader.Find("Universal Render Pipeline/Lit")??Shader.Find("Standard")); m.color=c;
@@ -674,6 +675,7 @@ namespace OjolEgypt.City {
   Phase172Alley=0;Phase172Market=0;Phase172Corniche=0;
   Phase173Alley=0;Phase173Market=0;Phase173Corniche=0;
   Phase174Alley=0;Phase174Market=0;Phase174Corniche=0;
+  Phase175Alley=0;Phase175Market=0;Phase175Corniche=0;
    var rng=new System.Random(seed);
    float pitch=blockSize+roadWidth, totalX=blocksX*pitch, totalZ=blocksZ*pitch;
    roadsRoot=new GameObject("Roads").transform; roadsRoot.SetParent(transform,false);
@@ -1412,22 +1414,22 @@ namespace OjolEgypt.City {
            new Vector3(1.15f,0.018f,0.44f),
            ms%2==0?Color.Lerp(Cloth[mat2],Canvas,0.22f):new Color(.515f,.445f,.345f),parent,false);
       foreach(float bz3 in new[]{-1.15f,0.15f,1.35f}){
-       Phase163Market++;
-       Cyl("BasketFront",new Vector3(mx2,0.27f,z+bz3),0.48f,0.15f,HWood,parent);
-       Cyl("BasketFrontRim",new Vector3(mx2,0.43f,z+bz3),0.54f,0.035f,HWoodD,parent);
+       Phase175Market++; Phase163Market++; // p175 front-basket fix: p174 foreground baskets brown barrels; smaller lower baskets/produce, same colours/geometry
+       Cyl("BasketFront",new Vector3(mx2,0.25f,z+bz3),0.42f,0.13f,HWood,parent);
+       Cyl("BasketFrontRim",new Vector3(mx2,0.39f,z+bz3),0.47f,0.032f,HWoodD,parent);
        Phase127Market++;
-       foreach(float wy in new[]{0.19f,0.30f,0.39f})
-        Cyl("BasketFrontWeave",new Vector3(mx2,wy,z+bz3),0.505f,0.022f,HWoodD,parent);
+       foreach(float wy in new[]{0.18f,0.27f,0.35f})
+        Cyl("BasketFrontWeave",new Vector3(mx2,wy,z+bz3),0.445f,0.020f,HWoodD,parent);
        Phase133Market++;
        for(int stk=0;stk<10;stk++){ float sa=stk/10f*Mathf.PI*2f+0.31f;
-        var stake=Box("BasketFrontStake",new Vector3(mx2+Mathf.Cos(sa)*0.235f,0.30f,z+bz3+Mathf.Sin(sa)*0.235f),
-            new Vector3(0.038f,0.28f,0.038f),HWoodD,parent,false);
+        var stake=Box("BasketFrontStake",new Vector3(mx2+Mathf.Cos(sa)*0.205f,0.27f,z+bz3+Mathf.Sin(sa)*0.205f),
+            new Vector3(0.034f,0.24f,0.034f),HWoodD,parent,false);
         stake.transform.localRotation=Quaternion.Euler(0f,-sa*Mathf.Rad2Deg,0f); }
-       Sph("BasketFrontMound",new Vector3(mx2,0.57f,z+bz3),Vector3.one*0.23f,
+       Sph("BasketFrontMound",new Vector3(mx2,0.50f,z+bz3),Vector3.one*0.20f,
            Goods[(s+2)%Goods.Length],parent);
        for(int g6=0;g6<5;g6++){ float ba2=g6/5f*Mathf.PI*2f;
-        Sph("BasketFrontProduce",new Vector3(mx2+Mathf.Cos(ba2)*0.135f,0.51f,z+bz3+Mathf.Sin(ba2)*0.135f),
-            Vector3.one*0.20f,Goods[(s+g6+1)%Goods.Length],parent); } }
+        Sph("BasketFrontProduce",new Vector3(mx2+Mathf.Cos(ba2)*0.12f,0.45f,z+bz3+Mathf.Sin(ba2)*0.12f),
+            Vector3.one*0.17f,Goods[(s+g6+1)%Goods.Length],parent); } }
       Box("FrontCrate",new Vector3(mx2-Mathf.Sign(side)*0.1f,0.40f,z+2.05f),Vector3.one*0.58f,
           new Color(.55f,.4f,.25f),parent,false);
       Phase164Market++; Phase106Market++; // p164 front sack smaller
@@ -2270,12 +2272,13 @@ namespace OjolEgypt.City {
          ox>0?new Color(.85f,.35f,.40f):Canvas,parent); } // p144 Canvas already in corniche chunk; Gold bloom cost renderers
     Palm(parent,rng,px,-12.5f); }
    foreach(float bx in new[]{-19.5f,-13f,0f,13f,19.5f}){ // p36 slatted benches facing the water
-    Box("BenchPad",new Vector3(bx,0.205f,-3.85f),new Vector3(3.7f,0.025f,1.7f),
+    Phase175Corniche++; // p175 bench fix: p174 bench slats thick/heavy on promenade; slimmer shorter seat/back slats, same colours/geometry
+    Box("BenchPad",new Vector3(bx,0.205f,-3.85f),new Vector3(3.4f,0.025f,1.6f),
         new Color(.46f,.42f,.36f),parent,false); // p38 contact pad grounds bench
-    for(int sl=0;sl<3;sl++) Box("BenchSeat",new Vector3(bx,0.55f,-3.85f+sl*0.27f),
-        new Vector3(3f,0.09f,0.22f),sl%2==0?Wood:WoodD,parent,false);
-    for(int sl=0;sl<3;sl++){ var bk=Box("BenchBack",new Vector3(bx,0.72f+sl*0.19f,-4.18f-sl*0.04f), // p107 real back height
-        new Vector3(3f,0.16f,0.08f),sl%2==0?WoodD:Wood,parent,false);
+    for(int sl=0;sl<3;sl++) Box("BenchSeat",new Vector3(bx,0.55f,-3.85f+sl*0.25f),
+        new Vector3(2.8f,0.07f,0.20f),sl%2==0?Wood:WoodD,parent,false);
+    for(int sl=0;sl<3;sl++){ var bk=Box("BenchBack",new Vector3(bx,0.72f+sl*0.17f,-4.18f-sl*0.04f), // p107 real back height
+        new Vector3(2.8f,0.13f,0.07f),sl%2==0?WoodD:Wood,parent,false);
      bk.transform.localRotation=Quaternion.Euler(-14f,0f,0f); }
     // p132 bench back stiles: p131 corniche bench backs were three plain
     // floating slats. Iron verticals on the camera face tie them into a
