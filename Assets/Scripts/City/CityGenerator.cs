@@ -12,6 +12,14 @@ namespace OjolEgypt.City {
  // colours -> no material explosion), static meshes are combined per chunk by
  // material and the source objects destroyed, roads combine into one root, and
  // traffic-light groups join the chunk list so ChunkCuller distance-culls them.
+ // Phase 7A landmarks: mosque (dome+minaret) replacing one central-north block,
+ // corniche + Nile along the north edge (promenade, railing, palms, bobbing
+ // feluccas, far bank), a canal down the east edge with an arched road bridge
+ // on the z=0 road and a footbridge over the canal mouth, and a richer market
+ // (striped sloped awnings, lanterns, produce, handcarts, ahwa corner, shade
+ // cloth, entrance arches). Landmarks are ordinary chunks in `chunks`, built
+ // from the same shared palette and mesh-combined like every block; only the
+ // feluccas stay dynamic (excluded in CombineChunk, bobbed by FeluccaRig).
  public class CityGenerator : MonoBehaviour {
   public int blocksX=8, blocksZ=8; public float blockSize=64f, roadWidth=14f; public int seed=1407;
   public List<Transform> chunks=new List<Transform>();
@@ -57,9 +65,11 @@ namespace OjolEgypt.City {
     int district=(bx>=blocksX/2?1:0)+(bz>=blocksZ/2?2:0); if(bx==blocksX/2) district=1; // market column
     var chunk=new GameObject($"Chunk_{bx}_{bz}"); chunk.transform.SetParent(transform,false);
     chunk.transform.position=new Vector3(cx,0,cz); chunks.Add(chunk.transform);
-    if(bx==blocksX/2) MarketStreet(chunk.transform,rng);
+    if(bx==3&&bz==5) Mosque(chunk.transform,rng); // landmark block, west of the market
+    else if(bx==blocksX/2) MarketStreet(chunk.transform,rng,bz);
     else Block(chunk.transform,district,rng);
    }
+   Landmarks(rng,pitch,totalX,totalZ);
    Places(rng);
    TrafficLightGrid(pitch,totalX,totalZ);
    CombineChunk(roadsRoot,false); // flat ground/roads cast no shadows
@@ -262,7 +272,7 @@ namespace OjolEgypt.City {
    Sph("Dates",new Vector3(tx,6.7f,z),new Vector3(0.7f,0.9f,0.7f),new Color(.85f,.55f,.15f),parent);
   }
 
-  void MarketStreet(Transform parent,System.Random rng){
+  void MarketStreet(Transform parent,System.Random rng,int bz){
    // rows of stalls with coloured canopies/umbrellas + goods along a pedestrian lane
    for(int s=0;s<10;s++){ float z=-blockSize/2+4f+s*6.2f;
     foreach(float side in new[]{-9f,9f}){
@@ -270,12 +280,30 @@ namespace OjolEgypt.City {
      if(rng.NextDouble()<0.4){ // market umbrella
       Box("UmbPole",new Vector3(side,2.2f,z),new Vector3(0.14f,2.6f,0.14f),new Color(.4f,.3f,.2f),parent,false);
       Cyl("Umbrella",new Vector3(side,3.55f,z),5.6f,0.35f,ShopSign[rng.Next(ShopSign.Length)],parent);
-     } else Box("Canopy",new Vector3(side,2.9f,z),new Vector3(5.2f,0.18f,4.2f),
-         ShopSign[rng.Next(ShopSign.Length)],parent,false);
+     } else { // striped awning sloping down toward the lane
+      Color awn=ShopSign[rng.Next(ShopSign.Length)];
+      for(int st=0;st<5;st++){ var strip=Box("Awning",new Vector3(side,3.05f,z-1.68f+st*0.84f),
+          new Vector3(5.4f,0.13f,0.84f),st%2==0?awn:Color.white,parent,false);
+       strip.transform.localRotation=Quaternion.Euler(0f,0f,Mathf.Sign(side)*13f); }
+      Box("AwningPole",new Vector3(side-Mathf.Sign(side)*2.45f,1.35f,z-1.8f),new Vector3(0.12f,2.7f,0.12f),
+          new Color(.4f,.3f,.2f),parent,false);
+      Box("AwningPole",new Vector3(side-Mathf.Sign(side)*2.45f,1.35f,z+1.8f),new Vector3(0.12f,2.7f,0.12f),
+          new Color(.4f,.3f,.2f),parent,false);
+     }
      for(int c=0;c<3;c++) Box("Goods",new Vector3(side+(c-1)*1.4f,2.35f,z),new Vector3(1.1f,0.35f,2.6f),
        Goods[rng.Next(Goods.Length)],parent,false);
+     for(int c=0;c<2;c++) Sph("Produce",new Vector3(side+(c-0.5f)*2.2f,2.62f,z+(c==0?-0.7f:0.7f)),
+         new Vector3(1.15f,0.55f,1.15f),Goods[rng.Next(Goods.Length)],parent); // piled fruit/veg
+     Sph("Lantern",new Vector3(side-Mathf.Sign(side)*2.5f,2.45f,z),Vector3.one*0.42f,
+         new Color(.98f,.78f,.42f),parent); // فانوس over the counter
+     Box("PriceBoard",new Vector3(side-Mathf.Sign(side)*2.32f,1.75f,z-1.1f),new Vector3(0.08f,0.7f,1.0f),
+         Color.white,parent,false);
      Box("Crate",new Vector3(side-Mathf.Sign(side)*3.1f,0.45f,z+1.2f),Vector3.one*0.9f,
          new Color(.55f,.4f,.25f),parent,false);
+     if(rng.NextDouble()<0.6) Box("Crate",new Vector3(side-Mathf.Sign(side)*3.1f,1.32f,z+1.2f),
+         Vector3.one*0.82f,new Color(.62f,.47f,.30f),parent,false); // stacked crate
+     Sph("Sack",new Vector3(side-Mathf.Sign(side)*3.0f,0.42f,z-1.3f),new Vector3(0.85f,0.8f,0.85f),
+         new Color(.78f,.68f,.50f),parent); // grain/spice sack
     } }
    // string lights + banner flags across the lane
    for(int s=0;s<4;s++){ float z=-blockSize/2+8f+s*16f;
@@ -286,11 +314,406 @@ namespace OjolEgypt.City {
         new Vector3(0.9f,1.1f,0.06f),Cloth[(f+s)%Cloth.Length],parent,false);
      flag.transform.localRotation=Quaternion.Euler(0f,0f,12f); }
    }
+   // handcarts (عربية يد) parked in the lane, loaded with produce
+   for(int c=0;c<5;c++){ float z=-24f+c*12f, x=(c%2==0?-4.6f:4.6f);
+    Box("Cart",new Vector3(x,0.95f,z),new Vector3(1.9f,0.18f,2.9f),new Color(.55f,.4f,.25f),parent,true);
+    Box("CartSide",new Vector3(x-0.9f,1.25f,z),new Vector3(0.1f,0.55f,2.9f),new Color(.48f,.34f,.20f),parent,false);
+    Box("CartSide",new Vector3(x+0.9f,1.25f,z),new Vector3(0.1f,0.55f,2.9f),new Color(.48f,.34f,.20f),parent,false);
+    foreach(float wside in new[]{-1f,1f}){ var wheel=Cyl("CartWheel",new Vector3(x+wside*1.02f,0.5f,z),
+        1.0f,0.09f,new Color(.25f,.22f,.20f),parent);
+     wheel.transform.localRotation=Quaternion.Euler(0f,0f,90f); }
+    Beam("CartHandle",new Vector3(x-0.7f,0.95f,z+1.4f),new Vector3(x-0.7f,0.25f,z+2.5f),0.09f,
+        new Color(.4f,.3f,.2f),parent);
+    Beam("CartHandle",new Vector3(x+0.7f,0.95f,z+1.4f),new Vector3(x+0.7f,0.25f,z+2.5f),0.09f,
+        new Color(.4f,.3f,.2f),parent);
+    for(int g=0;g<3;g++) Sph("Produce",new Vector3(x,1.32f,z-0.9f+g*0.9f),
+        new Vector3(1.5f,0.6f,0.85f),Goods[rng.Next(Goods.Length)],parent);
+    if(c%2==0){ Box("UmbPole",new Vector3(x,2.0f,z),new Vector3(0.12f,2.4f,0.12f),
+        new Color(.4f,.3f,.2f),parent,false);
+     Cyl("Umbrella",new Vector3(x,3.3f,z),4.2f,0.3f,ShopSign[rng.Next(ShopSign.Length)],parent); }
+   }
+   // shade cloth strips strung over the lane between the light strings
+   for(int s2=0;s2<4;s2++){ float z=-16f+s2*16f;
+    for(int st=0;st<3;st++){ var cloth=Box("ShadeCloth",new Vector3(0,6.4f,z-3.2f+st*3.2f),
+        new Vector3(13f,0.07f,1.35f),Cloth[(st+s2*2)%Cloth.Length],parent,false);
+     cloth.transform.localRotation=Quaternion.Euler(st%2==0?5f:-5f,0f,0f); } }
+   // ahwa corner at the north end of the lane: tables, stools, big umbrella
+   Cyl("AhwaUmbrella",new Vector3(0,3.1f,27.5f),7.5f,0.35f,new Color(0,.55f,.25f),parent);
+   Box("UmbPole",new Vector3(0,1.55f,27.5f),new Vector3(0.14f,3.1f,0.14f),new Color(.4f,.3f,.2f),parent,false);
+   foreach(float tx in new[]{-4.2f,0f,4.2f}){
+    Cyl("AhwaTable",new Vector3(tx,0.78f,27.5f),1.15f,0.07f,new Color(.75f,.75f,.72f),parent);
+    Cyl("AhwaLeg",new Vector3(tx,0.38f,27.5f),0.14f,0.38f,new Color(.35f,.35f,.37f),parent);
+    foreach(float sx in new[]{-1.05f,1.05f})
+     Box("Stool",new Vector3(tx+sx,0.28f,27.5f),new Vector3(0.55f,0.56f,0.55f),new Color(.55f,.4f,.25f),parent,false);
+    Sph("Teapot",new Vector3(tx,0.98f,27.5f),Vector3.one*0.34f,new Color(.85f,.85f,.87f),parent);
+   }
+   // entrance arch where the market street meets the city (both ends)
+   if(bz==0||bz==blocksZ-1){ float gz=bz==0?-30f:30f; int outDir=bz==0?-1:1;
+    foreach(float px in new[]{-7.5f,7.5f}){
+     Box("ArchPost",new Vector3(px,3.4f,gz),new Vector3(1.1f,6.8f,1.1f),new Color(.88f,.80f,.66f),parent,true);
+     Box("ArchCap",new Vector3(px,7.05f,gz),new Vector3(1.6f,0.5f,1.6f),new Color(0,.55f,.25f),parent,false);
+     Sph("Lantern",new Vector3(px,5.9f,gz+outDir*0.8f),Vector3.one*0.5f,new Color(.98f,.78f,.42f),parent); }
+    Box("ArchBeam",new Vector3(0,6.9f,gz),new Vector3(17f,1.5f,0.9f),new Color(0,.55f,.25f),parent,false);
+    Box("ArchSign",new Vector3(0,6.9f,gz+outDir*0.5f),new Vector3(9f,1.25f,0.14f),Color.white,parent,false);
+    SignText(parent,"سوق الحارة",new Vector3(0,6.9f,gz+outDir*0.62f),outDir<0?0f:180f,0.85f);
+    for(int f=0;f<7;f++){ var flag=Box("Flag",new Vector3(-6f+f*2f,5.85f,gz),
+        new Vector3(0.85f,1.05f,0.06f),Cloth[f%Cloth.Length],parent,false);
+     flag.transform.localRotation=Quaternion.Euler(0f,0f,10f); }
+   }
    for(int i=0;i<2;i++) for(int j=0;j<2;j++){
     float x=(i-0.5f)*44f,z=(j-0.5f)*44f;
     Building(parent,1,rng,x,z,16f,16f,4+rng.Next(0,4),i==0?-1:1,j==0?-1:1,i==j);
    }
    StreetProps(parent,1,rng);
+  }
+
+  // ---- landmarks (Phase 7A) ---------------------------------------------------
+  // Shared landmark palette (quantized like the rest: a handful of materials).
+  static readonly Color Stone=new Color(.88f,.80f,.66f), StoneD=new Color(.78f,.70f,.60f),
+   DomeTeal=new Color(.15f,.45f,.38f), Gold=new Color(.95f,.75f,.25f),
+   WaterC=new Color(.04f,.27f,.36f), WaterL=new Color(.14f,.45f,.50f),
+   Paving=new Color(.54f,.51f,.47f), RailGreen=new Color(.20f,.35f,.32f),
+   Field=new Color(.35f,.60f,.28f), FieldD=new Color(.25f,.48f,.22f),
+   Reed=new Color(.30f,.55f,.30f), DarkGlass=new Color(.16f,.22f,.28f),
+   LitGlass=new Color(.98f,.78f,.42f), Wood=new Color(.55f,.40f,.25f),
+   WoodD=new Color(.42f,.30f,.19f), Canvas=new Color(.96f,.93f,.85f);
+
+  // Mosque on its own block: walled courtyard (south gate), prayer hall with
+  // arched windows, teal dome on a windowed drum, corner turrets, ablution
+  // fountain, and a ~36m minaret with two balconies as the skyline marker.
+  void Mosque(Transform parent,System.Random rng){
+   float e=blockSize/2f;
+   Box("Court",new Vector3(0,0.06f,0),new Vector3(blockSize-2f,0.12f,blockSize-2f),
+       new Color(.72f,.66f,.56f),parent,false);
+   for(int i=0;i<7;i++) Box("CourtBand",new Vector3(-27f+i*9f,0.13f,0),
+       new Vector3(0.5f,0.03f,blockSize-4f),StoneD,parent,false);
+   // perimeter wall with stepped merlons; south side leaves an 8m gate gap
+   void Wall(Vector3 pos,Vector3 size){ Box("CourtWall",pos,size,Stone,parent,true);
+    Box("WallCoping",pos+Vector3.up*(size.y/2f+0.12f),new Vector3(size.x+0.3f,0.24f,size.z+0.3f),StoneD,parent,false); }
+   Wall(new Vector3(0,1.1f,e-0.4f),new Vector3(blockSize,2.2f,0.8f));
+   Wall(new Vector3(-e+0.4f,1.1f,0),new Vector3(0.8f,2.2f,blockSize));
+   Wall(new Vector3(e-0.4f,1.1f,0),new Vector3(0.8f,2.2f,blockSize));
+   Wall(new Vector3(-(4f+(e-4f)/2f),1.1f,-e+0.4f),new Vector3(e-4f,2.2f,0.8f));
+   Wall(new Vector3(4f+(e-4f)/2f,1.1f,-e+0.4f),new Vector3(e-4f,2.2f,0.8f));
+   for(int i=0;i<15;i++){ float t=-28f+i*4f; // merlons (شرفات) north + south walls
+    Box("Merlon",new Vector3(t,2.75f,e-0.4f),new Vector3(1.1f,0.85f,0.7f),Stone,parent,false);
+    if(Mathf.Abs(t)>5f) Box("Merlon",new Vector3(t,2.75f,-e+0.4f),new Vector3(1.1f,0.85f,0.7f),Stone,parent,false); }
+   // gate portal + name sign, facing the street to the south
+   foreach(float px in new[]{-4.6f,4.6f}){
+    Box("GatePylon",new Vector3(px,3.1f,-e+0.4f),new Vector3(1.8f,6.2f,1.6f),Stone,parent,true);
+    Sph("GateDome",new Vector3(px,6.7f,-e+0.4f),new Vector3(1.9f,1.5f,1.9f),DomeTeal,parent);
+    Sph("Lantern",new Vector3(px*0.72f,4.6f,-e-0.5f),Vector3.one*0.55f,LitGlass,parent); }
+   Box("GateLintel",new Vector3(0,5.9f,-e+0.4f),new Vector3(11f,1.3f,1.3f),DomeTeal,parent,false);
+   Box("GateSign",new Vector3(0,5.9f,-e-0.32f),new Vector3(7.5f,1.05f,0.14f),Color.white,parent,false);
+   SignText(parent,"مسجد النور",new Vector3(0,5.9f,-e-0.45f),0f,0.72f);
+   // prayer hall
+   float hz=9f, hh=11f;
+   Box("Hall",new Vector3(0,hh/2f,hz),new Vector3(36f,hh,24f),Stone,parent,true);
+   Box("HallPlinth",new Vector3(0,0.5f,hz),new Vector3(36.6f,1f,24.6f),StoneD,parent,false);
+   Box("HallCornice",new Vector3(0,hh+0.25f,hz),new Vector3(37.2f,0.5f,25.2f),StoneD,parent,false);
+   Box("HallRoof",new Vector3(0,hh+0.55f,hz),new Vector3(35f,0.18f,23f),new Color(.48f,.44f,.40f),parent,false);
+   for(int i=0;i<9;i++){ float t=-16f+i*4f;
+    Box("Merlon",new Vector3(t,hh+1.05f,hz-11.6f),new Vector3(1.2f,0.9f,0.7f),Stone,parent,false);
+    Box("Merlon",new Vector3(t,hh+1.05f,hz+11.6f),new Vector3(1.2f,0.9f,0.7f),Stone,parent,false); }
+   // arched windows: frame + tall glass + arch cap, some lit
+   void ArchWin(Vector3 pos,bool side){
+    var frame=side?new Vector3(0.18f,5.2f,2.1f):new Vector3(2.1f,5.2f,0.18f);
+    Box("WinFrame",pos,frame,StoneD,parent,false);
+    Color glass=rng.NextDouble()<0.35?LitGlass:DarkGlass;
+    Box("ArchWindow",pos+(side?new Vector3(Mathf.Sign(pos.x)*0.08f,0,0):new Vector3(0,0,-0.08f)),
+        side?new Vector3(0.18f,4.6f,1.6f):new Vector3(1.6f,4.6f,0.18f),glass,parent,false);
+    Sph("WinArch",pos+Vector3.up*2.6f,side?new Vector3(0.3f,1.6f,1.6f):new Vector3(1.6f,1.6f,0.3f),glass,parent); }
+   foreach(float wx in new[]{-14f,-7f,7f,14f}) ArchWin(new Vector3(wx,5.6f,hz-12.05f),false);
+   foreach(float wz in new[]{hz-7f,hz,hz+7f}){
+    ArchWin(new Vector3(-18.05f,5.6f,wz),true); ArchWin(new Vector3(18.05f,5.6f,wz),true); }
+   // entrance portal (pishtaq) on the south face
+   Box("Portal",new Vector3(0,4.6f,hz-12.7f),new Vector3(8.5f,9.2f,1.6f),StoneD,parent,true);
+   Box("PortalArch",new Vector3(0,4.1f,hz-13.55f),new Vector3(4.6f,7.4f,0.2f),DomeTeal,parent,false);
+   Sph("PortalArchTop",new Vector3(0,7.8f,hz-13.55f),new Vector3(4.6f,2.6f,0.35f),DomeTeal,parent);
+   Box("MosqueDoor",new Vector3(0,2.6f,hz-13.68f),new Vector3(3.4f,5.2f,0.18f),WoodD,parent,false);
+   Box("DoorSplit",new Vector3(0,2.6f,hz-13.8f),new Vector3(0.14f,5.2f,0.06f),Gold,parent,false);
+   Box("PortalBand",new Vector3(0,9.55f,hz-13.2f),new Vector3(8.9f,0.7f,0.5f),DomeTeal,parent,false);
+   for(int i=0;i<5;i++) Box("BandBar",new Vector3(-3.2f+i*1.6f,9.55f,hz-13.5f),
+       new Vector3(0.9f,0.4f,0.06f),Gold,parent,false);
+   Box("ShoeRack",new Vector3(5.6f,0.55f,hz-13.2f),new Vector3(2.6f,1.1f,0.7f),Wood,parent,false);
+   // dome on a windowed drum + gold finial
+   Cyl("Drum",new Vector3(0,hh+2.0f,hz),17f,1.5f,Stone,parent);
+   for(int i=0;i<8;i++){ float a=i/8f*Mathf.PI*2f;
+    var dw=Box("DrumWindow",new Vector3(Mathf.Cos(a)*8.45f,hh+2.0f,hz+Mathf.Sin(a)*8.45f),
+        new Vector3(1.3f,2.0f,0.18f),i%3==0?LitGlass:DarkGlass,parent,false);
+    dw.transform.localRotation=Quaternion.Euler(0f,90f-a*Mathf.Rad2Deg,0f); }
+   Cyl("DrumRing",new Vector3(0,hh+3.6f,hz),18f,0.28f,StoneD,parent);
+   Sph("Dome",new Vector3(0,hh+4.6f,hz),new Vector3(17.5f,11f,17.5f),DomeTeal,parent);
+   Cyl("Finial",new Vector3(0,hh+10.6f,hz),0.22f,1.1f,Gold,parent);
+   Sph("FinialBall",new Vector3(0,hh+11.0f,hz),Vector3.one*0.85f,Gold,parent);
+   Sph("FinialBall",new Vector3(0,hh+11.9f,hz),Vector3.one*0.55f,Gold,parent);
+   // corner turrets with mini domes
+   foreach(float tx in new[]{-16.5f,16.5f}) foreach(float tz in new[]{hz-10.5f,hz+10.5f}){
+    Cyl("Turret",new Vector3(tx,hh+1.6f,tz),3.2f,1.6f,Stone,parent);
+    Sph("TurretDome",new Vector3(tx,hh+3.6f,tz),new Vector3(3.6f,2.8f,3.6f),DomeTeal,parent);
+    Sph("TurretBall",new Vector3(tx,hh+5.2f,tz),Vector3.one*0.45f,Gold,parent); }
+   // minaret (مئذنة): square base, two balconies, stacked conical cap
+   float mx=24.5f, mz=19f;
+   Box("MinaretBase",new Vector3(mx,7f,mz),new Vector3(5.2f,14f,5.2f),Stone,parent,true);
+   Box("MinaretPlinth",new Vector3(mx,0.6f,mz),new Vector3(6f,1.2f,6f),StoneD,parent,false);
+   for(int i=0;i<3;i++) Box("MinaretWin",new Vector3(mx,4f+i*4f,mz-2.68f),
+       new Vector3(0.9f,1.9f,0.16f),i==1?LitGlass:DarkGlass,parent,false);
+   Box("MinaretDoor",new Vector3(mx,1.5f,mz-2.68f),new Vector3(1.6f,3f,0.18f),WoodD,parent,false);
+   void Balcony(float y,float r){
+    Cyl("Balcony",new Vector3(mx,y,mz),r*2f,0.3f,StoneD,parent);
+    Cyl("BalconyRail",new Vector3(mx,y+1.15f,mz),r*2f,0.09f,RailGreen,parent);
+    for(int i=0;i<10;i++){ float a=i/10f*Mathf.PI*2f;
+     Box("RailPost",new Vector3(mx+Mathf.Cos(a)*(r-0.12f),y+0.6f,mz+Mathf.Sin(a)*(r-0.12f)),
+         new Vector3(0.13f,1.1f,0.13f),RailGreen,parent,false); } }
+   Balcony(14.3f,3.6f);
+   Cyl("MinaretShaft",new Vector3(mx,20.5f,mz),3.1f,6f,Stone,parent); // 14.5..26.5
+   Cyl("ShaftRing",new Vector3(mx,17.5f,mz),3.7f,0.22f,DomeTeal,parent);
+   for(int i=0;i<4;i++){ float a=i/4f*Mathf.PI*2f+0.4f;
+    Box("ShaftWin",new Vector3(mx+Mathf.Cos(a)*1.58f,22.5f,mz+Mathf.Sin(a)*1.58f),
+        new Vector3(0.7f,1.6f,0.14f),LitGlass,parent,false); }
+   Balcony(26.8f,2.7f);
+   Cyl("MinaretTop",new Vector3(mx,29.6f,mz),2.3f,2.4f,Stone,parent); // 27.2..32
+   Cyl("MinaretCap",new Vector3(mx,32.9f,mz),3.3f,0.85f,DomeTeal,parent);
+   Cyl("MinaretCap",new Vector3(mx,34.3f,mz),2.2f,0.8f,DomeTeal,parent);
+   Cyl("MinaretCap",new Vector3(mx,35.6f,mz),1.1f,0.75f,DomeTeal,parent);
+   Cyl("Finial",new Vector3(mx,36.9f,mz),0.16f,0.8f,Gold,parent);
+   Sph("FinialBall",new Vector3(mx,37.3f,mz),Vector3.one*0.6f,Gold,parent);
+   // ablution fountain (ميضأة) + courtyard palms, benches, lamps
+   float fx=-19f, fz=-15f;
+   Cyl("Fountain",new Vector3(fx,0.55f,fz),7.5f,0.55f,StoneD,parent);
+   Cyl("FountainWater",new Vector3(fx,1.12f,fz),6.6f,0.06f,WaterL,parent);
+   Cyl("FountainCol",new Vector3(fx,2.2f,fz),0.7f,1.1f,Stone,parent);
+   Sph("FountainDome",new Vector3(fx,4.1f,fz),new Vector3(4.6f,3f,4.6f),DomeTeal,parent);
+   Sph("FinialBall",new Vector3(fx,5.9f,fz),Vector3.one*0.45f,Gold,parent);
+   for(int i=0;i<6;i++){ float a=i/6f*Mathf.PI*2f;
+    Box("Tap",new Vector3(fx+Mathf.Cos(a)*3.85f,0.85f,fz+Mathf.Sin(a)*3.85f),
+        new Vector3(0.22f,0.5f,0.22f),Gold,parent,false); }
+   Palm(parent,rng,-26f,24f); Palm(parent,rng,26f,-24f);
+   Palm(parent,rng,-26f,-24f); Palm(parent,rng,13f,-20f);
+   foreach(float bx2 in new[]{-11f,11f}){
+    Box("Bench",new Vector3(bx2,0.5f,-19f),new Vector3(2.8f,0.16f,0.75f),Wood,parent,false);
+    Box("BenchLeg",new Vector3(bx2-1.2f,0.25f,-19f),new Vector3(0.16f,0.5f,0.65f),RailGreen,parent,false);
+    Box("BenchLeg",new Vector3(bx2+1.2f,0.25f,-19f),new Vector3(0.16f,0.5f,0.65f),RailGreen,parent,false); }
+   foreach(float lx in new[]{-14f,14f}){
+    Box("LampPost",new Vector3(lx,2.6f,-12f),new Vector3(0.22f,5.2f,0.22f),RailGreen,parent,false);
+    Sph("LampGlobe",new Vector3(lx,5.5f,-12f),Vector3.one*0.65f,LitGlass,parent); }
+  }
+
+  // Corniche + Nile (north edge), canal (east edge) and its bridge. Every
+  // segment is a chunk in `chunks`, so ChunkCuller + CombineChunk apply as-is.
+  void Landmarks(System.Random rng,float pitch,float totalX,float totalZ){
+   var rig=new GameObject("Feluccas").AddComponent<FeluccaRig>();
+   for(int i=0;i<=blocksX;i++){ // 8 corniche segments + canal-mouth corner
+    var chunk=new GameObject($"Corniche_{i}"); chunk.transform.SetParent(transform,false);
+    chunk.transform.position=new Vector3(-totalX/2+pitch/2+i*pitch,0,totalZ/2+24f);
+    chunks.Add(chunk.transform); CornicheChunk(chunk.transform,rng,i,rig);
+   }
+   for(int seg=0;seg<blocksZ;seg++){
+    var chunk=new GameObject($"Canal_{seg}"); chunk.transform.SetParent(transform,false);
+    chunk.transform.position=new Vector3(totalX/2+40f,0,-totalZ/2+pitch/2+seg*pitch);
+    chunks.Add(chunk.transform); CanalChunk(chunk.transform,rng,-totalZ/2+pitch/2+seg*pitch);
+   }
+   var bridge=new GameObject("Bridge"); bridge.transform.SetParent(transform,false);
+   bridge.transform.position=new Vector3(totalX/2+40f,0,0); chunks.Add(bridge.transform);
+   Bridge(bridge.transform,rng);
+  }
+
+  // One 78m corniche segment: promenade, railing over the embankment, Nile
+  // water with current streaks, far bank with palms/houses, feluccas.
+  // Segment 8 is the canal mouth: promenade interrupted, footbridge across.
+  void CornicheChunk(Transform parent,System.Random rng,int i,FeluccaRig rig){
+   bool mouth=i==blocksX;
+   Box("NileWater",new Vector3(0,0f,48f),new Vector3(78f,0.1f,92f),WaterC,parent,false);
+   for(int s=0;s<7;s++) Box("Current",new Vector3((float)(rng.NextDouble()-.5)*64f,0.07f,
+       12f+(float)rng.NextDouble()*66f),new Vector3(7f+(float)rng.NextDouble()*10f,0.03f,0.55f),WaterL,parent,false);
+   // far bank: green strip, palms, a few pale houses on the horizon
+   Box("FarBank",new Vector3(0,0.1f,97f),new Vector3(78f,1.2f,15f),Field,parent,false);
+   Palm(parent,rng,-24f,95f); Palm(parent,rng,18f,96f);
+   if(i%2==0){ Box("FarHouse",new Vector3(-6f,2.6f,100f),new Vector3(11f,4.2f,8f),Stone,parent,false);
+    Box("FarRoof",new Vector3(-6f,4.95f,100f),new Vector3(11.8f,0.5f,8.8f),StoneD,parent,false); }
+   if(mouth){ // canal flows through here into the Nile
+    Box("Promenade",new Vector3(-26f,0.09f,-8f),new Vector3(26f,0.18f,16f),Paving,parent,false);
+    Box("Promenade",new Vector3(26f,0.09f,-8f),new Vector3(26f,0.18f,16f),Paving,parent,false);
+    Box("CanalWater",new Vector3(0,0f,-13f),new Vector3(24f,0.1f,30f),WaterC,parent,false);
+    foreach(float bx in new[]{-12.8f,12.8f}) // canal bank walls up to the mouth
+     Box("BankWall",new Vector3(bx,0.35f,-15f),new Vector3(1.2f,1.1f,18f),StoneD,parent,true);
+    // arched footbridge over the canal mouth, deck segments rideable on foot
+    for(int s=0;s<7;s++){ float x=-15f+s*5f, y=0.55f+1.5f*(1f-Mathf.Pow(x/17.5f,2f));
+     var deck=Box("Footbridge",new Vector3(x,y,-8f),new Vector3(5.6f,0.35f,4.2f),Wood,parent,true);
+     deck.transform.localRotation=Quaternion.Euler(0f,0f,-Mathf.Atan(2f*1.5f*x/306f)*Mathf.Rad2Deg);
+     foreach(float rz in new[]{-9.9f,-6.1f})
+      Box("FootRail",new Vector3(x,y+0.75f,rz),new Vector3(5.4f,0.14f,0.14f),RailGreen,parent,false);
+     Box("FootPost",new Vector3(x,y+0.35f,-9.9f),new Vector3(0.14f,0.85f,0.14f),RailGreen,parent,false);
+     Box("FootPost",new Vector3(x,y+0.35f,-6.1f),new Vector3(0.14f,0.85f,0.14f),RailGreen,parent,false); }
+    Palm(parent,rng,-26f,-11f); Palm(parent,rng,27f,-11f);
+    Felucca(parent,rig,new Vector3(6f,0.02f,34f),1.15f,-18f,rng);
+    return;
+   }
+   // promenade slab + paving bands + planted palm row
+   Box("Promenade",new Vector3(0,0.09f,-8f),new Vector3(78f,0.18f,16f),Paving,parent,false);
+   for(int s=0;s<6;s++) Box("PavingBand",new Vector3(-32.5f+s*13f,0.19f,-8f),
+       new Vector3(0.6f,0.03f,16f),StoneD,parent,false);
+   Box("Embankment",new Vector3(0,-0.1f,1.2f),new Vector3(78f,1.0f,2.4f),StoneD,parent,false);
+   // railing: curb (collider, keeps the bike out of the Nile) + posts + rails
+   Box("RailCurb",new Vector3(0,0.38f,-0.3f),new Vector3(78f,0.55f,0.45f),StoneD,parent,true);
+   Box("RailTop",new Vector3(0,1.42f,-0.3f),new Vector3(78f,0.14f,0.14f),RailGreen,parent,false);
+   Box("RailMid",new Vector3(0,0.98f,-0.3f),new Vector3(78f,0.09f,0.09f),RailGreen,parent,false);
+   for(int p=0;p<13;p++) Box("RailPost",new Vector3(-36f+p*6f,0.95f,-0.3f),
+       new Vector3(0.16f,1.05f,0.16f),RailGreen,parent,false);
+   foreach(float px in new[]{-26f,0f,26f}){
+    Box("Planter",new Vector3(px,0.35f,-12.5f),new Vector3(3.4f,0.7f,3.4f),new Color(.62f,.45f,.35f),parent,false);
+    Palm(parent,rng,px,-12.5f); }
+   foreach(float bx in new[]{-13f,13f}){ // benches facing the water
+    Box("Bench",new Vector3(bx,0.55f,-3.6f),new Vector3(3f,0.16f,0.8f),Wood,parent,false);
+    Box("BenchBack",new Vector3(bx,1.05f,-4.15f),new Vector3(3f,0.7f,0.13f),Wood,parent,false);
+    Box("BenchLeg",new Vector3(bx-1.3f,0.28f,-3.6f),new Vector3(0.16f,0.55f,0.7f),RailGreen,parent,false);
+    Box("BenchLeg",new Vector3(bx+1.3f,0.28f,-3.6f),new Vector3(0.16f,0.55f,0.7f),RailGreen,parent,false); }
+   foreach(float lx in new[]{-32f,32f}){ // double-arm corniche lamps
+    Box("LampPost",new Vector3(lx,3f,-6f),new Vector3(0.24f,6f,0.24f),RailGreen,parent,false);
+    Box("LampArm",new Vector3(lx,6.05f,-6f),new Vector3(3.4f,0.15f,0.15f),RailGreen,parent,false);
+    Sph("LampGlobe",new Vector3(lx-1.6f,5.85f,-6f),Vector3.one*0.55f,LitGlass,parent);
+    Sph("LampGlobe",new Vector3(lx+1.6f,5.85f,-6f),Vector3.one*0.55f,LitGlass,parent); }
+   if(i%3==1){ // tea / corn cart on the promenade
+    Box("TeaCart",new Vector3(-19f,0.95f,-9f),new Vector3(2.6f,1.5f,1.6f),new Color(.15f,.4f,.7f),parent,true);
+    Cyl("CartUmbrella",new Vector3(-19f,3.0f,-9f),4.6f,0.3f,new Color(.9f,.3f,.3f),parent);
+    Box("UmbPole",new Vector3(-19f,1.9f,-9f),new Vector3(0.12f,2.2f,0.12f),WoodD,parent,false);
+    Sph("Teapot",new Vector3(-19.6f,1.9f,-9f),Vector3.one*0.42f,new Color(.85f,.85f,.87f),parent);
+    for(int st=0;st<3;st++) Box("Stool",new Vector3(-21.5f+st*1.4f,0.28f,-6.8f),
+        new Vector3(0.55f,0.56f,0.55f),Wood,parent,false);
+   }
+   if(i==1||i==3||i==5||i==6)
+    Felucca(parent,rig,new Vector3((float)(rng.NextDouble()-.5)*36f,0.02f,26f+(float)rng.NextDouble()*30f),
+        0.95f+(float)rng.NextDouble()*0.35f,(float)rng.NextDouble()*50f-25f,rng);
+  }
+
+  // Felucca (فلوكة): hull, lateen yard + triangular sail, crates, lantern.
+  // Parts stay uncombined under a "Felucca" root; FeluccaRig bobs the root.
+  void Felucca(Transform parent,FeluccaRig rig,Vector3 pos,float scale,float rotY,System.Random rng){
+   var root=new GameObject("Felucca"); root.transform.SetParent(parent,false);
+   root.transform.localPosition=pos; root.transform.localRotation=Quaternion.Euler(0f,rotY,0f);
+   root.transform.localScale=Vector3.one*scale;
+   var t=root.transform;
+   Box("Hull",new Vector3(0,0.35f,0),new Vector3(7.2f,0.85f,1.9f),WoodD,t,false);
+   var bow=Box("Bow",new Vector3(4.1f,0.75f,0),new Vector3(1.9f,0.7f,1.15f),WoodD,t,false);
+   bow.transform.localRotation=Quaternion.Euler(0f,0f,26f);
+   var stern=Box("Stern",new Vector3(-4.0f,0.7f,0),new Vector3(1.7f,0.7f,1.3f),WoodD,t,false);
+   stern.transform.localRotation=Quaternion.Euler(0f,0f,-22f);
+   Box("Deck",new Vector3(0,0.82f,0),new Vector3(6.6f,0.14f,1.55f),Wood,t,false);
+   Box("Gunwale",new Vector3(0,0.95f,0.85f),new Vector3(6.8f,0.16f,0.14f),DomeTeal,t,false);
+   Box("Gunwale",new Vector3(0,0.95f,-0.85f),new Vector3(6.8f,0.16f,0.14f),DomeTeal,t,false);
+   Box("Bench",new Vector3(-2.2f,1.05f,0),new Vector3(0.7f,0.14f,1.4f),Wood,t,false);
+   Box("Crate",new Vector3(2.4f,1.3f,0.2f),Vector3.one*0.85f,Wood,t,false);
+   Sph("Sack",new Vector3(1.4f,1.2f,-0.25f),new Vector3(0.8f,0.7f,0.8f),new Color(.78f,.68f,.50f),t);
+   Beam("Mast",new Vector3(0.4f,0.8f,0),new Vector3(0.9f,7.6f,0),0.2f,WoodD,t);
+   Beam("Yard",new Vector3(-3.6f,9.2f,0.06f),new Vector3(3.9f,1.9f,0.06f),0.15f,WoodD,t);
+   Tri("Sail",new Vector3(-3.45f,8.95f,0.06f),new Vector3(3.75f,2.05f,0.06f),
+       new Vector3(-2.7f,1.55f,0.06f),Canvas,t);
+   Beam("Rope",new Vector3(0.9f,7.6f,0),new Vector3(4.6f,1.3f,0),0.05f,WoodD,t);
+   Beam("Rope",new Vector3(0.9f,7.6f,0),new Vector3(-4.4f,1.2f,0),0.05f,WoodD,t);
+   Beam("Rope",new Vector3(-2.7f,1.55f,0.06f),new Vector3(-3.6f,1.0f,0),0.05f,WoodD,t);
+   Box("Flag",new Vector3(1.35f,7.45f,0),new Vector3(0.95f,0.5f,0.05f),DomeTeal,t,false);
+   Sph("Lantern",new Vector3(-3.7f,1.65f,0),Vector3.one*0.4f,LitGlass,t);
+   rig.Register(t,(float)rng.NextDouble()*6.28f);
+  }
+
+  // One 78m canal segment (ترعة) down the east edge: water, west towpath with
+  // railing, east fields with crop rows and palms, reeds along both banks.
+  void CanalChunk(Transform parent,System.Random rng,float segZ){
+   Box("CanalWater",new Vector3(0,0f,0),new Vector3(24f,0.1f,78f),WaterC,parent,false);
+   for(int s=0;s<6;s++) Box("Current",new Vector3((float)(rng.NextDouble()-.5)*16f,0.07f,
+       (float)(rng.NextDouble()-.5)*66f),new Vector3(0.55f,0.03f,8f+(float)rng.NextDouble()*10f),WaterL,parent,false);
+   Box("Towpath",new Vector3(-17f,0.09f,0),new Vector3(10f,0.18f,78f),Paving,parent,false);
+   Box("BankWall",new Vector3(-12.4f,-0.1f,0),new Vector3(1.6f,1.0f,78f),StoneD,parent,false);
+   // railing curb keeps the bike out; gap where the bridge crosses (z=0)
+   if(Mathf.Abs(Mathf.Abs(segZ)-39f)<1f){
+    float gz=segZ<0?1f:-1f; // gap at the end nearest z=0
+    Box("RailCurb",new Vector3(-12.6f,0.38f,-gz*4.5f),new Vector3(0.45f,0.55f,69f),StoneD,parent,true);
+   } else Box("RailCurb",new Vector3(-12.6f,0.38f,0),new Vector3(0.45f,0.55f,78f),StoneD,parent,true);
+   Box("RailTop",new Vector3(-12.6f,1.42f,0),new Vector3(0.14f,0.14f,78f),RailGreen,parent,false);
+   Box("RailMid",new Vector3(-12.6f,0.98f,0),new Vector3(0.09f,0.09f,78f),RailGreen,parent,false);
+   for(int p=0;p<13;p++) Box("RailPost",new Vector3(-12.6f,0.95f,-36f+p*6f),
+       new Vector3(0.16f,1.05f,0.16f),RailGreen,parent,false);
+   // east bank: fields with crop rows, palm line, dirt track
+   Box("Field",new Vector3(27f,0.05f,0),new Vector3(30f,0.5f,78f),Field,parent,false);
+   for(int r=0;r<5;r++) Box("CropRow",new Vector3(17f+r*5.5f,0.36f,0),
+       new Vector3(1.7f,0.22f,78f),r%2==0?FieldD:Reed,parent,false);
+   Box("DirtTrack",new Vector3(14.8f,0.32f,0),new Vector3(2.6f,0.06f,78f),
+       new Color(.66f,.55f,.42f),parent,false);
+   Palm(parent,rng,15.5f,-22f); Palm(parent,rng,15.5f,14f);
+   if(rng.NextDouble()<0.7) Palm(parent,rng,-19f,(float)(rng.NextDouble()-.5)*50f);
+   for(int r2=0;r2<9;r2++){ float rz=(float)(rng.NextDouble()-.5)*72f; // reeds (بوص)
+    float rx=(r2%2==0?-11.2f:11.2f)+(float)(rng.NextDouble()-.5)*1.2f;
+    Box("Reeds",new Vector3(rx,0.55f,rz),new Vector3(0.7f,1.7f,0.7f),Reed,parent,false);
+    Box("Reeds",new Vector3(rx+0.5f,0.4f,rz+0.6f),new Vector3(0.5f,1.3f,0.5f),FieldD,parent,false); }
+   foreach(float lz in new[]{-26f,26f}){
+    Box("LampPost",new Vector3(-20f,3f,lz),new Vector3(0.24f,6f,0.24f),RailGreen,parent,false);
+    Sph("LampGlobe",new Vector3(-20f,6.25f,lz),Vector3.one*0.55f,LitGlass,parent); }
+   Box("Bench",new Vector3(-15.5f,0.55f,0),new Vector3(0.8f,0.16f,3f),Wood,parent,false);
+   Box("BenchBack",new Vector3(-16.05f,1.05f,0),new Vector3(0.13f,0.7f,3f),Wood,parent,false);
+   if(segZ<-200f){ // sluice gate (هدّار) closing the south end of the canal
+    Box("SluiceDeck",new Vector3(0,2.6f,-36f),new Vector3(27f,0.5f,3.2f),StoneD,parent,true);
+    foreach(float px in new[]{-12f,-4f,4f,12f})
+     Box("SluicePier",new Vector3(px,1.1f,-36f),new Vector3(1.6f,3.2f,2.6f),Stone,parent,true);
+    foreach(float gx in new[]{-8f,0f,8f})
+     Box("SluiceGate",new Vector3(gx,0.9f,-36f),new Vector3(6.2f,2.4f,0.35f),RailGreen,parent,false);
+    foreach(float px in new[]{-12f,12f})
+     Sph("LampGlobe",new Vector3(px,3.6f,-36f),Vector3.one*0.55f,LitGlass,parent);
+   }
+   if(Mathf.Abs(segZ-39f)<1f){ // moored rowboat by the east bank, near the bridge
+    var boat=new GameObject("Rowboat"); boat.transform.SetParent(parent,false);
+    boat.transform.localPosition=new Vector3(8.5f,0.02f,20f);
+    boat.transform.localRotation=Quaternion.Euler(0f,14f,0f);
+    Box("Hull",new Vector3(0,0.3f,0),new Vector3(1.7f,0.7f,5.6f),new Color(.25f,.4f,.65f),boat.transform,false);
+    Box("Deck",new Vector3(0,0.68f,0),new Vector3(1.35f,0.12f,5.0f),Wood,boat.transform,false);
+    Box("Bench",new Vector3(0,0.85f,-1.2f),new Vector3(1.3f,0.12f,0.6f),Wood,boat.transform,false);
+    Box("Crate",new Vector3(0,1.1f,1.4f),Vector3.one*0.8f,Wood,boat.transform,false);
+    Beam("Oar",new Vector3(0.8f,0.9f,-0.6f),new Vector3(2.1f,0.15f,0.9f),0.09f,WoodD,boat.transform);
+   }
+  }
+
+  // Arched road bridge over the canal on the z=0 road: segmented deck the bike
+  // can ride, parapets, piers, arch ribs, lamps, east landing into the fields.
+  void Bridge(Transform parent,System.Random rng){
+   float DeckY(float x)=>0.45f+2.1f*(1f-Mathf.Pow(x/40f,2f));
+   for(int s=0;s<9;s++){ float x=-36f+s*9f, y=DeckY(x);
+    float slope=-Mathf.Atan(2f*2.1f*x/1600f)*Mathf.Rad2Deg;
+    var deck=Box("BridgeDeck",new Vector3(x,y,0),new Vector3(9.6f,0.55f,12f),StoneD,parent,true);
+    deck.transform.localRotation=Quaternion.Euler(0f,0f,slope);
+    var surf=Box("BridgeRoad",new Vector3(x,y+0.32f,0),new Vector3(9.6f,0.1f,10.6f),
+        new Color(.16f,.16f,.17f),parent,false);
+    surf.transform.localRotation=Quaternion.Euler(0f,0f,slope);
+    var dash=Box("Dash",new Vector3(x,y+0.4f,0),new Vector3(3.2f,0.04f,0.35f),
+        new Color(.9f,.85f,.6f),parent,false);
+    dash.transform.localRotation=Quaternion.Euler(0f,0f,slope);
+    foreach(float pz in new[]{-5.75f,5.75f}){
+     var par=Box("Parapet",new Vector3(x,y+0.95f,pz),new Vector3(9.6f,1.05f,0.45f),Stone,parent,true);
+     par.transform.localRotation=Quaternion.Euler(0f,0f,slope);
+     var cope=Box("ParapetTop",new Vector3(x,y+1.55f,pz),new Vector3(9.6f,0.18f,0.7f),DomeTeal,parent,false);
+     cope.transform.localRotation=Quaternion.Euler(0f,0f,slope);
+     // arch rib under the deck edge
+     Beam("ArchRib",new Vector3(x-4.5f,DeckY(x-4.5f)-0.7f,pz),new Vector3(x+4.5f,DeckY(x+4.5f)-0.7f,pz),
+         0.55f,StoneD,parent);
+    }
+   }
+   foreach(float rs in new[]{-1f,1f}){ // approach ramps: road level up to deck
+    var ramp=Box("BridgeRamp",new Vector3(rs*43.5f,0.28f,0),new Vector3(8f,0.4f,10.6f),
+        new Color(.16f,.16f,.17f),parent,true);
+    ramp.transform.localRotation=Quaternion.Euler(0f,0f,rs*4.5f); }
+   foreach(float px in new[]{-8f,8f}) // piers standing in the canal
+    Box("Pier",new Vector3(px,0.6f,0),new Vector3(2.6f,3.6f,10.5f),Stone,parent,true);
+   foreach(float lx in new[]{-27f,0f,27f}) foreach(float lz in new[]{-5.75f,5.75f}){
+    Box("BridgeLamp",new Vector3(lx,DeckY(lx)+3.4f,lz),new Vector3(0.22f,4.2f,0.22f),RailGreen,parent,false);
+    Sph("LampGlobe",new Vector3(lx,DeckY(lx)+5.75f,lz),Vector3.one*0.6f,LitGlass,parent); }
+   // name board on the south parapet, read from the towpath
+   Box("BridgeSign",new Vector3(0,DeckY(0)+0.95f,-6.05f),new Vector3(9f,1.0f,0.14f),Color.white,parent,false);
+   SignText(parent,"كوبري الترعة",new Vector3(0,DeckY(0)+0.95f,-6.2f),0f,0.68f);
+   // east landing: road stub into the fields + palms + crates
+   Box("LandingRoad",new Vector3(52f,0.22f,0),new Vector3(26f,0.44f,10.6f),new Color(.16f,.16f,.17f),parent,true);
+   Box("LandingDash",new Vector3(52f,0.47f,0),new Vector3(20f,0.04f,0.35f),new Color(.9f,.85f,.6f),parent,false);
+   Palm(parent,rng,46f,-9f); Palm(parent,rng,58f,9f); Palm(parent,rng,63f,-8f);
+   Box("Crate",new Vector3(44f,0.45f,7.5f),Vector3.one*0.9f,Wood,parent,false);
+   Box("Crate",new Vector3(44f,1.32f,7.5f),Vector3.one*0.82f,new Color(.62f,.47f,.30f),parent,false);
+   Cyl("Barrel",new Vector3(45.4f,0.55f,7.2f),0.75f,1.1f,new Color(.25f,.4f,.65f),parent);
   }
 
   // ---- traffic lights ---------------------------------------------------------
@@ -335,6 +758,9 @@ namespace OjolEgypt.City {
    foreach(var mf in chunk.GetComponentsInChildren<MeshFilter>()){
     var r=mf.GetComponent<Renderer>(); if(!r||!mf.sharedMesh||!r.enabled) continue;
     if(mf.name=="Lamp") continue; // dynamic traffic lamp, material swapped at runtime
+    bool dynamic=false; // felucca parts bob at runtime, never combined
+    for(var t=mf.transform;t&&t!=chunk;t=t.parent) if(t.name.StartsWith("Felucca")){ dynamic=true; break; }
+    if(dynamic) continue;
     if(!groups.TryGetValue(r.sharedMaterial,out var list)) groups[r.sharedMaterial]=list=new List<CombineInstance>();
     list.Add(new CombineInstance{mesh=mf.sharedMesh,transform=chunk.worldToLocalMatrix*mf.transform.localToWorldMatrix});
     sources.Add(mf);
@@ -418,7 +844,7 @@ namespace OjolEgypt.City {
    var go=GameObject.CreatePrimitive(PrimitiveType.Cube); go.name=name; go.transform.SetParent(parent,false);
    go.transform.localPosition=pos; go.transform.localScale=size;
    var r=go.GetComponent<Renderer>(); r.sharedMaterial=Mat(color);
-   if(!collide){ r.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off; Object.Destroy(go.GetComponent<Collider>()); }
+   if(!collide){ r.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off; Object.DestroyImmediate(go.GetComponent<Collider>()); /* immediate, not deferred: CombineChunk runs this frame */ }
    return go;
   }
   static GameObject Cyl(string name,Vector3 pos,float diameter,float height,Color color,Transform parent){
@@ -427,14 +853,29 @@ namespace OjolEgypt.City {
    go.transform.localScale=new Vector3(diameter,height,diameter);
    var r=go.GetComponent<Renderer>(); r.sharedMaterial=Mat(color);
    r.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
-   Object.Destroy(go.GetComponent<Collider>()); return go;
+   Object.DestroyImmediate(go.GetComponent<Collider>()); /* immediate, not deferred: CombineChunk runs this frame */ return go;
+  }
+  // Cylinder stretched between two points (ropes, handles, arch ribs).
+  // Primitive cylinder is 2 units tall, hence the /2 like Cyl's height scale.
+  static GameObject Beam(string name,Vector3 a,Vector3 b,float d,Color color,Transform parent){
+   var go=Cyl(name,(a+b)/2f,d,(b-a).magnitude/2f,color,parent);
+   go.transform.localRotation=Quaternion.FromToRotation(Vector3.up,(b-a).normalized); return go;
+  }
+  // Double-sided triangle (felucca sail): 2 tris, shared canvas material.
+  static GameObject Tri(string name,Vector3 a,Vector3 b,Vector3 c,Color color,Transform parent){
+   var go=new GameObject(name); go.transform.SetParent(parent,false);
+   var mesh=new Mesh(); mesh.vertices=new[]{a,b,c}; mesh.triangles=new[]{0,1,2,0,2,1};
+   mesh.normals=new[]{Vector3.forward,Vector3.forward,Vector3.forward}; /* canvas lit both sides */
+   go.AddComponent<MeshFilter>().sharedMesh=mesh;
+   var r=go.AddComponent<MeshRenderer>(); var m=Mat(color); m.SetFloat("_Cull",0f); // double-sided sail
+   r.sharedMaterial=m; r.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off; return go;
   }
   static GameObject Sph(string name,Vector3 pos,Vector3 scale,Color color,Transform parent){
    var go=GameObject.CreatePrimitive(PrimitiveType.Sphere); go.name=name;
    go.transform.SetParent(parent,false); go.transform.localPosition=pos; go.transform.localScale=scale;
    var r=go.GetComponent<Renderer>(); r.sharedMaterial=Mat(color);
    r.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
-   Object.Destroy(go.GetComponent<Collider>()); return go;
+   Object.DestroyImmediate(go.GetComponent<Collider>()); /* immediate, not deferred: CombineChunk runs this frame */ return go;
   }
  }
 
@@ -475,6 +916,23 @@ namespace OjolEgypt.City {
     l.rend.sharedMaterial=s==TrafficLights.State.Red?redMat:s==TrafficLights.State.Yellow?yellowMat:greenMat;
     float dy=s==TrafficLights.State.Red?0.48f:s==TrafficLights.State.Yellow?0f:-0.48f;
     l.rend.transform.localPosition=l.head+new Vector3(0,dy,0);
+   }
+  }
+ }
+ // Bobs/rolls the feluccas at anchor. Culled chunks skip the work entirely;
+ // a handful of boats, no per-boat Update.
+ public class FeluccaRig : MonoBehaviour {
+  struct Boat { public Transform t; public Vector3 pos; public Quaternion rot; public float phase; }
+  readonly List<Boat> boats=new List<Boat>();
+  public void Register(Transform t,float phase)=>
+   boats.Add(new Boat{t=t,pos=t.localPosition,rot=t.localRotation,phase=phase});
+  void Update(){
+   float time=Time.time;
+   for(int i=0;i<boats.Count;i++){ var b=boats[i];
+    if(!b.t||!b.t.gameObject.activeInHierarchy) continue;
+    b.t.localPosition=b.pos+Vector3.up*(Mathf.Sin(time*0.9f+b.phase)*0.12f);
+    b.t.localRotation=b.rot*Quaternion.Euler(Mathf.Sin(time*0.7f+b.phase)*1.6f,0f,
+        Mathf.Sin(time*0.55f+b.phase*1.7f)*2.4f);
    }
   }
  }
