@@ -1096,6 +1096,21 @@ namespace OjolEgypt.AI {
     b37.Add(chrome,PrimitiveType.Cylinder,new Vector3(bodyHalf*0.55f,ground+0.20f,min.z-0.06f),
       new Vector3(0.09f,0.14f,0.09f),new Vector3(90f,0f,0f)); // exhaust tip
     b37.Flush(root,"P37Trim"); }
+   if(!root.Find("P38Trim")){
+    // p38: amber front indicators, chrome window base rail, rear bumper
+    // step pad, mirror glass inset -- close-up read at rider height
+    var b38=new DetailBatch();
+    foreach(float sx in new[]{-1f,1f}){
+     if(kind!=VehicleKind.TukTuk)
+      b38.Add(amber,PrimitiveType.Cube,new Vector3(sx*bodyHalf*0.88f,ground+(big27?0.98f:0.72f),max.z+0.006f),
+        new Vector3(bodyHalf*0.20f,0.09f,0.025f)); // front indicator
+     b38.Add(chrome,PrimitiveType.Cube,new Vector3(sx*(bodyHalf+0.010f),ground+(kind==VehicleKind.TukTuk?1.02f:big27?1.52f:1.02f),0f),
+       new Vector3(0.02f,0.03f,halfL*1.02f)); // window base rail
+     b38.Add(trim27,PrimitiveType.Cube,new Vector3(sx*(bodyHalf+0.175f),mirrorY, mirrorZ),
+       new Vector3(0.02f,0.16f,0.26f)); } // mirror glass inset
+    b38.Add(trim27,PrimitiveType.Cube,new Vector3(0f,ground+0.36f,min.z-0.02f),
+      new Vector3(bodyHalf*1.30f,0.05f,0.10f)); // rear bumper step pad
+    b38.Flush(root,"P38Trim"); }
    }
   }
   // ---- primitive fallback (phase 20) --------------------------------------
