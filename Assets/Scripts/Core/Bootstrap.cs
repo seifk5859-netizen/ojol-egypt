@@ -233,17 +233,27 @@ namespace OjolEgypt.Core {
         1,5,6,1,6,2, 3,2,6,3,6,7}) tris.Add(b+idx);
    }
    float R(float a,float b)=>(float)(a+rng.NextDouble()*(b-a));
-   var near=new Color(.74f,.69f,.60f); var far=new Color(.80f,.76f,.68f); // p33 haze baked in (URP ignores CG fog here)
+   // p34: bluer haze + per-box tone jitter + gaps + roof parapets, and a
+   // lower nearer band -- the p33 ring read as one flat cardboard wall,
+   // worst over the Nile where it merged with the far bank.
+   Color Jit(Color c,float amt){ float j=R(-amt,amt);
+     return new Color(c.r+j,c.g+j*0.9f,c.b+j*0.6f); }
+   var near=new Color(.70f,.68f,.62f); var far=new Color(.76f,.75f,.70f);
    for(int i=0;i<120;i++){ // far rooftops
+    if(rng.NextDouble()<0.14) continue; // sky gaps between clusters
     float ang=i/120f*Mathf.PI*2f+R(-0.02f,0.02f);
     float cluster=0.5f+0.5f*Mathf.Sin(ang*3f+1.7f)*Mathf.Sin(ang*7f);
-    BoxAt(ang,R(395f,435f),R(16f,34f),R(9f,19f)+cluster*15f,R(12f,22f),far);
+    float rad=R(395f,435f), w=R(16f,34f), h=R(8f,16f)+cluster*13f;
+    BoxAt(ang,rad,w,h,R(12f,22f),Jit(far,0.045f));
+    if(rng.NextDouble()<0.55) // parapet / rooftop block breaks the slab top
+     BoxAt(ang+R(-0.012f,0.012f),rad,w*R(0.35f,0.6f),h+R(1.5f,3.5f),10f,Jit(far,0.03f));
     if(rng.NextDouble()<0.10) // minaret silhouette
-     BoxAt(ang+0.03f,410f,3.2f,R(34f,46f),3.2f,far);
+     BoxAt(ang+0.03f,410f,3.2f,R(30f,42f),3.2f,Jit(far,0.02f));
    }
    for(int i=0;i<70;i++){ // nearer, lower band (dunes / low blocks)
+    if(rng.NextDouble()<0.22) continue;
     float ang=i/70f*Mathf.PI*2f+R(-0.03f,0.03f);
-    BoxAt(ang,R(330f,365f),R(24f,48f),R(5f,11f),R(14f,24f),near);
+    BoxAt(ang,R(335f,370f),R(20f,42f),R(3.5f,7.5f),R(14f,24f),Jit(near,0.04f));
    }
    var mesh=new Mesh();
    mesh.SetVertices(verts); mesh.SetColors(cols); mesh.SetTriangles(tris,0);

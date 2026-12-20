@@ -843,7 +843,7 @@ namespace OjolEgypt.City {
    // string lights + banner flags across the lane
    for(int s=0;s<4;s++){ float z=-blockSize/2+8f+s*16f;
     Box("StringWire",new Vector3(0,5.4f,z),new Vector3(19f,0.05f,0.05f),new Color(.12f,.12f,.12f),parent,false);
-    for(int b=0;b<7;b++) Sph("Bulb",new Vector3(-8.4f+b*2.8f,5.15f,z),Vector3.one*0.34f,
+    for(int b=0;b<7;b++) Sph("Bulb",new Vector3(-8.4f+b*2.8f,5.15f,z),Vector3.one*0.26f,
         Cloth[b%Cloth.Length],parent);
     for(int f=0;f<5;f++){ var flag=Box("Flag",new Vector3(-6f+f*3f,4.75f,z+4f),
         new Vector3(0.9f,1.1f,0.06f),Cloth[(f+s)%Cloth.Length],parent,false);
@@ -884,7 +884,7 @@ namespace OjolEgypt.City {
     Cyl("AhwaLeg",new Vector3(tx,0.38f,27.5f),0.14f,0.38f,new Color(.35f,.35f,.37f),parent);
     foreach(float sx in new[]{-1.05f,1.05f})
      Box("Stool",new Vector3(tx+sx,0.28f,27.5f),new Vector3(0.55f,0.56f,0.55f),new Color(.55f,.4f,.25f),parent,false);
-    Sph("Teapot",new Vector3(tx,0.98f,27.5f),Vector3.one*0.34f,new Color(.85f,.85f,.87f),parent);
+    Sph("Teapot",new Vector3(tx,0.98f,27.5f),Vector3.one*0.26f,new Color(.85f,.85f,.87f),parent);
    }
    // entrance arch where the market street meets the city (both ends)
    if(bz==0||bz==blocksZ-1){ float gz=bz==0?-30f:30f; int outDir=bz==0?-1:1;
@@ -1083,13 +1083,46 @@ namespace OjolEgypt.City {
   void CornicheChunk(Transform parent,System.Random rng,int i,FeluccaRig rig){
    bool mouth=i==blocksX;
    Box("NileWater",new Vector3(0,0f,48f),new Vector3(78f,0.1f,92f),WaterC,parent,false);
-   for(int s=0;s<7;s++) Box("Current",new Vector3((float)(rng.NextDouble()-.5)*64f,0.07f,
-       12f+(float)rng.NextDouble()*66f),new Vector3(7f+(float)rng.NextDouble()*10f,0.03f,0.55f),WaterL,parent,false);
-   // far bank: green strip, palms, a few pale houses on the horizon
-   Box("FarBank",new Vector3(0,0.1f,97f),new Vector3(78f,1.2f,15f),Field,parent,false);
-   Palm(parent,rng,-24f,95f); Palm(parent,rng,18f,96f);
-   if(i%2==0){ Box("FarHouse",new Vector3(-6f,2.6f,100f),new Vector3(11f,4.2f,8f),Stone,parent,false);
-    Box("FarRoof",new Vector3(-6f,4.95f,100f),new Vector3(11.8f,0.5f,8.8f),StoneD,parent,false); }
+   // p34: denser, shorter current/sparkle streaks (7 long bars read as
+   // white planks floating on flat blue in the phase-33 corniche shot)
+   for(int s=0;s<22;s++) Box("Current",new Vector3((float)(rng.NextDouble()-.5)*70f,0.07f,
+       6f+(float)rng.NextDouble()*78f),new Vector3(2.5f+(float)rng.NextDouble()*5f,0.03f,0.32f),WaterL,parent,false);
+   // p34 far bank village: striped field plots, a dirt track, a palm
+   // grove and a row of varied houses with windows/roofs (was one flat
+   // green strip + 2 palms + a single pale box = cardboard horizon)
+   for(int f=0;f<6;f++) Box("FarField",new Vector3(-32.5f+f*13f,0.1f,97f),
+       new Vector3(13f,1.2f,15f),f%2==0?Field:FieldD,parent,false);
+   Box("FarTrack",new Vector3(0,0.72f,92.5f),new Vector3(78f,0.06f,2.2f),
+       new Color(.66f,.55f,.42f),parent,false);
+   for(int f=0;f<7;f++) Palm(parent,rng,-33f+f*11f+(float)(rng.NextDouble()-.5)*4f,
+       93.5f+(float)rng.NextDouble()*5f);
+   for(int h=0;h<5;h++){ float hx=-30f+h*15f+(float)(rng.NextDouble()-.5)*3f;
+    float hw=8f+(float)rng.NextDouble()*4f, hh=3.6f+(float)rng.NextDouble()*3.2f;
+    Color hc=h%3==0?Stone:h%3==1?Canvas:StoneD;
+    Box("FarHouse",new Vector3(hx,0.7f+hh/2f,101f),new Vector3(hw,hh,7f),hc,parent,false);
+    Box("FarRoof",new Vector3(hx,0.85f+hh,101f),new Vector3(hw+0.7f,0.35f,7.7f),
+        h%2==0?WoodD:DomeTeal,parent,false);
+    for(int w=0;w<3;w++) Box("FarWindow",new Vector3(hx-hw/3f+w*hw/3f,1.6f+hh*0.35f,97.4f),
+        new Vector3(1.0f,1.3f,0.15f),DarkGlass,parent,false);
+    Box("FarDoor",new Vector3(hx,1.7f,97.4f),new Vector3(1.1f,2.0f,0.15f),WoodD,parent,false); }
+   if(i%3==1){ // village minaret on the far bank
+    Box("FarMinaret",new Vector3(24f,7f,102f),new Vector3(1.8f,13f,1.8f),Stone,parent,false);
+    Cyl("FarMinaretTop",new Vector3(24f,14.6f,102f),2.2f,1.6f,DomeTeal,parent);
+    Sph("FarMinaretBall",new Vector3(24f,16.6f,102f),Vector3.one*0.5f,Gold,parent); }
+   // p34 reeds + moored rowboats along the near embankment
+   for(int r2=0;r2<8;r2++){ float rx=-34f+r2*9.5f+(float)(rng.NextDouble()-.5)*3f;
+    Box("Reeds",new Vector3(rx,0.55f,3.2f),new Vector3(0.8f,1.8f,0.8f),Reed,parent,false);
+    Box("Reeds",new Vector3(rx+0.7f,0.4f,3.8f),new Vector3(0.55f,1.3f,0.55f),FieldD,parent,false); }
+   for(int b=0;b<2;b++){ float bx2=-20f+b*38f+(float)(rng.NextDouble()-.5)*6f;
+    var boat=new GameObject("Rowboat"); boat.transform.SetParent(parent,false);
+    boat.transform.localPosition=new Vector3(bx2,0.12f,6.5f);
+    boat.transform.localRotation=Quaternion.Euler(0f,(float)(rng.NextDouble()-.5)*24f,0f);
+    var bt=boat.transform;
+    Box("RowHull",new Vector3(0,0.3f,0),new Vector3(4.6f,0.6f,1.5f),b==0?DomeTeal:WoodD,bt,false);
+    Box("RowDeck",new Vector3(0,0.62f,0),new Vector3(4.2f,0.12f,1.25f),Wood,bt,false);
+    Box("RowBench",new Vector3(-0.9f,0.78f,0),new Vector3(0.5f,0.12f,1.2f),Wood,bt,false);
+    Box("RowBench",new Vector3(1.1f,0.78f,0),new Vector3(0.5f,0.12f,1.2f),Wood,bt,false);
+    Beam("Oar",new Vector3(0.2f,0.8f,0.5f),new Vector3(1.8f,0.35f,2.2f),0.07f,WoodD,bt); }
    if(mouth){ // canal flows through here into the Nile
     Box("Promenade",new Vector3(-26f,0.09f,-8f),new Vector3(26f,0.18f,16f),Paving,parent,false);
     Box("Promenade",new Vector3(26f,0.09f,-8f),new Vector3(26f,0.18f,16f),Paving,parent,false);
@@ -1108,10 +1141,34 @@ namespace OjolEgypt.City {
     Felucca(parent,rig,new Vector3(6f,0.02f,34f),1.15f,-18f,rng);
     return;
    }
-   // promenade slab + paving bands + planted palm row
-   Box("Promenade",new Vector3(0,0.09f,-8f),new Vector3(78f,0.18f,16f),Paving,parent,false);
-   for(int s=0;s<6;s++) Box("PavingBand",new Vector3(-32.5f+s*13f,0.19f,-8f),
-       new Vector3(0.6f,0.03f,16f),StoneD,parent,false);
+   // p34 promenade: tiled 6.5x8m slabs in two close tones (one 78m box
+   // stretched its texture into giant beige planks), a darker central
+   // walk strip, grass/flower beds along the road edge, shade pergolas,
+   // bins and bollards -- the phase-33 shot was an empty beige slab.
+   for(int tx=0;tx<12;tx++) for(int tz=0;tz<2;tz++)
+    Box("Promenade",new Vector3(-35.75f+tx*6.5f,0.09f,-12f+tz*8f),
+        new Vector3(6.5f,0.18f,8f),(tx+tz)%2==0?HPave:Paving,parent,false);
+   for(int tx=0;tx<12;tx++) Box("WalkStrip",new Vector3(-35.75f+tx*6.5f,0.20f,-8f),
+       new Vector3(6.5f,0.04f,3.2f),HPaveD,parent,false); // segmented: no stretched texture
+   for(int s=0;s<6;s++) Box("PavingBand",new Vector3(-32.5f+s*13f,0.21f,-8f),
+       new Vector3(0.35f,0.03f,16f),StoneD,parent,false);
+   for(int g=0;g<4;g++){ float gx=-29.25f+g*19.5f; // grass + flower beds
+    Box("GrassBed",new Vector3(gx,0.26f,-14.6f),new Vector3(15f,0.22f,2.4f),FieldD,parent,false);
+    for(int fl=0;fl<9;fl++) Sph("Flower",new Vector3(gx-6.5f+fl*1.6f,0.48f,
+        -14.6f+(fl%2==0?-0.6f:0.6f)),Vector3.one*0.26f,
+        fl%3==0?new Color(.85f,.30f,.35f):fl%3==1?Gold:Canvas,parent); }
+   foreach(float px2 in new[]{-19.5f,19.5f}){ // shade pergola over benches
+    foreach(float ox in new[]{-2.6f,2.6f}) foreach(float oz in new[]{-1.6f,1.6f})
+     Box("PergolaPost",new Vector3(px2+ox,1.5f,-5.5f+oz),new Vector3(0.22f,3f,0.22f),WoodD,parent,false);
+    for(int sl=0;sl<6;sl++) Box("PergolaSlat",new Vector3(px2-2.75f+sl*1.1f,3.1f,-5.5f),
+        new Vector3(0.5f,0.12f,4.2f),Wood,parent,false);
+    Box("PergolaBeam",new Vector3(px2,2.95f,-7.1f),new Vector3(6f,0.2f,0.24f),WoodD,parent,false);
+    Box("PergolaBeam",new Vector3(px2,2.95f,-3.9f),new Vector3(6f,0.2f,0.24f),WoodD,parent,false); }
+   foreach(float bx3 in new[]{-32f,-6.5f,6.5f,32f}){ // bins + bollards
+    Cyl("CornicheBin",new Vector3(bx3,0.45f,-2.2f),0.62f,0.45f,RailGreen,parent);
+    Cyl("BinRim",new Vector3(bx3,0.92f,-2.2f),0.7f,0.07f,StoneD,parent); }
+   for(int bo=0;bo<7;bo++) Cyl("Bollard",new Vector3(-36f+bo*12f,0.4f,-15.4f),
+       0.34f,0.4f,StoneD,parent);
    Box("Embankment",new Vector3(0,-0.1f,1.2f),new Vector3(78f,1.0f,2.4f),StoneD,parent,false);
    // railing: curb (collider, keeps the bike out of the Nile) + posts + rails
    Box("RailCurb",new Vector3(0,0.38f,-0.3f),new Vector3(78f,0.55f,0.45f),StoneD,parent,true);
@@ -1122,12 +1179,12 @@ namespace OjolEgypt.City {
    foreach(float px in new[]{-26f,0f,26f}){
     Box("Planter",new Vector3(px,0.35f,-12.5f),new Vector3(3.4f,0.7f,3.4f),new Color(.62f,.45f,.35f),parent,false);
     Palm(parent,rng,px,-12.5f); }
-   foreach(float bx in new[]{-13f,13f}){ // benches facing the water
+   foreach(float bx in new[]{-19.5f,-13f,0f,13f,19.5f}){ // benches facing the water (p34 denser)
     Box("Bench",new Vector3(bx,0.55f,-3.6f),new Vector3(3f,0.16f,0.8f),Wood,parent,false);
     Box("BenchBack",new Vector3(bx,1.05f,-4.15f),new Vector3(3f,0.7f,0.13f),Wood,parent,false);
     Box("BenchLeg",new Vector3(bx-1.3f,0.28f,-3.6f),new Vector3(0.16f,0.55f,0.7f),RailGreen,parent,false);
     Box("BenchLeg",new Vector3(bx+1.3f,0.28f,-3.6f),new Vector3(0.16f,0.55f,0.7f),RailGreen,parent,false); }
-   foreach(float lx in new[]{-32f,32f}){ // double-arm corniche lamps
+   foreach(float lx in new[]{-32f,0f,32f}){ // double-arm corniche lamps (p34 denser)
     Box("LampPost",new Vector3(lx,3f,-6f),new Vector3(0.24f,6f,0.24f),RailGreen,parent,false);
     Box("LampArm",new Vector3(lx,6.05f,-6f),new Vector3(3.4f,0.15f,0.15f),RailGreen,parent,false);
     Sph("LampGlobe",new Vector3(lx-1.6f,5.85f,-6f),Vector3.one*0.55f,LitGlass,parent);
