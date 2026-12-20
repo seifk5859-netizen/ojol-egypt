@@ -497,7 +497,7 @@ namespace OjolEgypt.AI {
        new Vector3(0.02f,0.04f,0.18f)); }
   }
   public static void AddCloseUpDetail(GameObject v,VehicleKind kind){
-   if(v.transform.Find("P44Trim")) return; // once per vehicle
+   if(v.transform.Find("P45Trim")) return; // once per vehicle
    if(v.transform.Find("P19Trim")||v.transform.Find("P27Trim")){
     // p40 upgrade path: pooled/scene vehicles already carry P19-P39;
     // add only the new trim instead of duplicating every batch
@@ -564,7 +564,20 @@ namespace OjolEgypt.AI {
     foreach(float sx in new[]{ -1f,1f })
      up44.Add(drk,PrimitiveType.Cube,new Vector3(sx*(bh+0.008f),mn.y+(big?0.92f:0.72f),0f),
        new Vector3(0.018f,0.055f,hl*1.30f)); // side rub strip
-    up44.Flush(r40,"P44Trim"); return; }
+    if(!v.transform.Find("P44Trim")) up44.Flush(r40,"P44Trim");
+    // p45: door handles, fuel flap, front plate screws, mirror caps --
+    // close-up shot vehicles read as smooth slabs at door height
+    var up45=new DetailBatch();
+    foreach(float sx in new[]{ -1f,1f }){
+     up45.Add(chr,PrimitiveType.Cube,new Vector3(sx*(bh+0.010f),mn.y+(big?1.28f:0.98f),hl*0.22f),
+       new Vector3(0.02f,0.035f,0.20f)); // front door handle
+     up45.Add(chr,PrimitiveType.Cube,new Vector3(sx*(bh+0.010f),mn.y+(big?1.28f:0.98f),-hl*0.28f),
+       new Vector3(0.02f,0.035f,0.20f)); // rear door handle
+     up45.Add(drk,PrimitiveType.Cube,new Vector3(sx*(bh+0.012f),mn.y+(big?1.52f:1.22f),hl*0.72f),
+       new Vector3(0.05f,0.16f,0.26f)); } // mirror cap
+    up45.Add(drk,PrimitiveType.Cylinder,new Vector3(-(bh+0.008f),mn.y+(big?1.05f:0.88f),-hl*0.62f),
+      new Vector3(0.16f,0.015f,0.16f),new Vector3(0f,0f,90f)); // fuel flap
+    up45.Flush(r40,"P45Trim"); return; }
    var rng=new System.Random(v.GetInstanceID()*31+(int)kind);
    Transform root=v.transform;
    Vector3 min=new Vector3(1e9f,1e9f,1e9f),max=-min;
@@ -1254,6 +1267,18 @@ namespace OjolEgypt.AI {
      b44.Add(trim27,PrimitiveType.Cube,new Vector3(sx*(bodyHalf+0.008f),ground+(big27?0.92f:0.72f),0f),
        new Vector3(0.018f,0.055f,halfL*1.30f));
     b44.Flush(root,"P44Trim"); }
+   if(!root.Find("P45Trim")){
+    var b45=new DetailBatch();
+    foreach(float sx in new[]{ -1f,1f }){
+     b45.Add(chrome,PrimitiveType.Cube,new Vector3(sx*(bodyHalf+0.010f),ground+(big27?1.28f:0.98f),halfL*0.22f),
+       new Vector3(0.02f,0.035f,0.20f));
+     b45.Add(chrome,PrimitiveType.Cube,new Vector3(sx*(bodyHalf+0.010f),ground+(big27?1.28f:0.98f),-halfL*0.28f),
+       new Vector3(0.02f,0.035f,0.20f));
+     b45.Add(trim27,PrimitiveType.Cube,new Vector3(sx*(bodyHalf+0.012f),ground+(big27?1.52f:1.22f),halfL*0.72f),
+       new Vector3(0.05f,0.16f,0.26f)); }
+    b45.Add(trim27,PrimitiveType.Cylinder,new Vector3(-(bodyHalf+0.008f),ground+(big27?1.05f:0.88f),-halfL*0.62f),
+      new Vector3(0.16f,0.015f,0.16f),new Vector3(0f,0f,90f));
+    b45.Flush(root,"P45Trim"); }
    }
   }
   // ---- primitive fallback (phase 20) --------------------------------------

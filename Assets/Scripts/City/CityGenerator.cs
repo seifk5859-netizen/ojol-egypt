@@ -1284,7 +1284,7 @@ namespace OjolEgypt.City {
     foreach(float ox in new[]{-2.4f,0f,2.4f}){ // p41 clustered round vine, flat discs read as lily pads in p40
      foreach(var vo in new[]{new Vector3(-0.45f,0f,0f),new Vector3(0.1f,0.14f,0.25f),new Vector3(0.55f,-0.02f,-0.15f)})
       Sph("PergolaVine",new Vector3(px2+ox+vo.x,3.30f+vo.y,-6.95f+vo.z),
-          new Vector3(0.85f,0.62f,0.8f),new Color(.24f,.40f,.22f),parent);
+          new Vector3(0.72f,0.50f,0.68f),new Color(.32f,.50f,.27f),parent); // p45 lighter vine, p44 dark blobs
      foreach(var bo in new[]{new Vector3(-0.2f,0.28f,0.3f),new Vector3(0.45f,0.18f,0.1f)})
       Sph("PergolaBloom",new Vector3(px2+ox+bo.x,3.30f+bo.y,-6.95f+bo.z),
           Vector3.one*0.30f,new Color(.76f,.40f,.48f),parent); }
@@ -1298,8 +1298,8 @@ namespace OjolEgypt.City {
          vc%2==0?new Color(.30f,.48f,.26f):new Color(.35f,.53f,.29f),parent); // p43 lighter smaller vine, p42 dark blobs
      if(vc%2==0) Sph("PergolaBloomFront",new Vector3(vx+0.25f,3.42f,-3.85f),
          Vector3.one*0.28f,new Color(.76f,.40f,.48f),parent);
-     Sph("PergolaVineTop",new Vector3(vx,3.28f,-5.5f),new Vector3(0.9f,0.45f,1.6f),
-         new Color(.25f,.42f,.22f),parent); }
+     Sph("PergolaVineTop",new Vector3(vx,3.28f,-5.5f),new Vector3(0.78f,0.38f,1.35f),
+         new Color(.33f,.51f,.28f),parent); } // p45 thinner canopy
     // p42 seated couple on the pergola bench: corniche was empty of people
     foreach(float sx2 in new[]{-0.8f,0.55f}){
      Sph("BenchSitterHead",new Vector3(px2+sx2,1.52f,-3.88f),Vector3.one*0.36f,
@@ -1310,6 +1310,15 @@ namespace OjolEgypt.City {
          new Color(.25f,.25f,.30f),parent,false); }
     foreach(float ox in new[]{-1.6f,1.6f})
      Sph("PergolaLantern",new Vector3(px2+ox,2.55f,-5.5f),Vector3.one*0.34f,LitGlass,parent); }
+   // p45 foreground planters along promenade edge: near ground was
+   // empty slabs between camera and benches in p44 corniche shot
+   for(int pl=0;pl<6;pl++){ float plx=-32.5f+pl*13f;
+    Box("CornichePlanter",new Vector3(plx,0.42f,-11.8f),new Vector3(3.2f,0.55f,0.9f),StoneD,parent,false);
+    Box("PlanterSoil",new Vector3(plx,0.72f,-11.8f),new Vector3(3.0f,0.08f,0.72f),new Color(.30f,.22f,.15f),parent,false);
+    for(int ps=0;ps<4;ps++) Sph("PlanterShrub",new Vector3(plx-1.15f+ps*0.75f,0.95f,-11.8f+(ps%2==0?-0.14f:0.14f)),
+        new Vector3(0.62f,0.42f,0.55f),ps%2==0?Field:FieldD,parent);
+    for(int pf=0;pf<5;pf++) Sph("PlanterFlower",new Vector3(plx-1.3f+pf*0.65f,1.12f,-11.55f),
+        Vector3.one*0.10f,pf%2==0?new Color(.82f,.36f,.40f):new Color(.88f,.66f,.28f),parent); }
    foreach(float bx3 in new[]{-32f,-6.5f,6.5f,32f}){ // bins + bollards
     Cyl("CornicheBin",new Vector3(bx3,0.45f,-2.2f),0.62f,0.45f,RailGreen,parent);
     Cyl("BinRim",new Vector3(bx3,0.92f,-2.2f),0.7f,0.07f,StoneD,parent); }

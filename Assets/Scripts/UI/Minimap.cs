@@ -22,13 +22,13 @@ namespace OjolEgypt.UI {
    frame=playerArrow.parent as RectTransform;
    if(frame){
      var img=frame.GetComponent<Image>();
-     if(img) img.color=new Color(.10f,.13f,.11f,.88f); // p30 lighter map ground // phase23 near-opaque: was invisible over bright road
+     if(img) img.color=new Color(.13f,.17f,.14f,.94f); // p45 near-opaque: p44 hud shot map vanished over bright facade // phase23 near-opaque: was invisible over bright road
      if(!frame.GetComponent<RectMask2D>())
        frame.gameObject.AddComponent<RectMask2D>(); // clip roads/marker inside
      if(!frame.GetComponent<Outline>()){
        var ol=frame.gameObject.AddComponent<Outline>();
-       ol.effectColor=new Color(1f,1f,1f,.16f);
-       ol.effectDistance=new Vector2(1f,-1f); }
+       ol.effectColor=new Color(1f,.85f,.45f,.55f); // p45 warm border reads on sand walls
+       ol.effectDistance=new Vector2(2f,-2f); }
      var north=Bootstrap.Txt(frame,"ش",13,new Vector2(.5f,1f),
                              new Vector2(0f,-10f),new Color(1f,1f,1f,.65f));
      north.rectTransform.sizeDelta=new Vector2(20f,20f);
@@ -55,6 +55,7 @@ namespace OjolEgypt.UI {
      markerText=jobMarker.GetComponent<Text>();
      if(markerText) markerText.fontSize=18; }
    ApplyLayout(true);
+   if(frame) frame.SetAsLastSibling(); // p45 map above menu pill/drawer
   }
   void ApplyLayout(bool force=false){
    if(!frame) return;
