@@ -62,11 +62,16 @@ namespace OjolEgypt.AI {
    bool hijab=!kid&&!galabeya&&!worker&&Random.value<0.34f;
    bool woman=!kid&&!galabeya&&!worker&&!hijab&&Random.value<0.38f; // uncovered hair
    bool female=hijab||woman;
-   float hgt=kid?Random.Range(0.62f,0.76f):elderly?Random.Range(0.88f,0.97f)
-             :female?Random.Range(0.90f,1.04f):Random.Range(0.94f,1.10f);
-   float build=Random.Range(0.86f,1.18f);          // slim .. stocky
-   float headK=kid?Random.Range(1.08f,1.22f):Random.Range(0.94f,1.06f);
+   // p39 real scale: authored visual spans y -0.93..1.28 around a root
+   // at y=0.9, so scale 1.0 made 2.2m giants beside the bike (phase38
+   // golden/closeup). Adult 0.76-0.86 = 1.68-1.90m; visual offset keeps
+   // feet planted on the ground at the smaller scale.
+   float hgt=kid?Random.Range(0.52f,0.62f):elderly?Random.Range(0.72f,0.79f)
+             :female?Random.Range(0.74f,0.83f):Random.Range(0.76f,0.86f);
+   float build=Random.Range(0.74f,0.96f);          // slim .. stocky
+   float headK=kid?Random.Range(1.02f,1.14f):Random.Range(0.88f,1.0f);
    root.transform.localScale=new Vector3(build,hgt,build);
+   pv.transform.localPosition=new Vector3(0f,(0.93f*hgt-0.9f)/hgt,0f);
    if(elderly) pv.transform.localRotation=Quaternion.Euler(9f,0f,0f); // slight hunch
 
    Color robe=Pick(Galabeya), hijabC=Pick(Hijab), dress=Pick(Hijab);

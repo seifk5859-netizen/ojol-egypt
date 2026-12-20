@@ -1111,6 +1111,21 @@ namespace OjolEgypt.AI {
     b38.Add(trim27,PrimitiveType.Cube,new Vector3(0f,ground+0.36f,min.z-0.02f),
       new Vector3(bodyHalf*1.30f,0.05f,0.10f)); // rear bumper step pad
     b38.Flush(root,"P38Trim"); }
+   if(!root.Find("P39Trim")){
+    // p39: fuel flap, side repeater, roof drip rail, rear reflector
+    // strip -- small real-car cues at rider eye height
+    var b39=new DetailBatch();
+    foreach(float sx in new[]{-1f,1f}){
+     if(kind!=VehicleKind.TukTuk){
+      b39.Add(trim27,PrimitiveType.Cylinder,new Vector3(sx*(bodyHalf+0.008f),ground+(big27?1.05f:0.82f),-halfL*0.62f),
+        new Vector3(0.16f,0.018f,0.16f),new Vector3(0f,0f,90f)); // fuel flap
+      b39.Add(amber,PrimitiveType.Cube,new Vector3(sx*(bodyHalf+0.010f),ground+(big27?1.02f:0.80f),halfL*0.58f),
+        new Vector3(0.02f,0.06f,0.14f)); } // side repeater
+     b39.Add(chrome,PrimitiveType.Cube,new Vector3(sx*bodyHalf*0.88f,top-0.06f,0f),
+       new Vector3(0.025f,0.03f,halfL*0.92f)); } // roof drip rail
+    b39.Add(amber,PrimitiveType.Cube,new Vector3(0f,ground+0.44f,min.z-0.012f),
+      new Vector3(bodyHalf*1.15f,0.045f,0.02f)); // rear reflector strip
+    b39.Flush(root,"P39Trim"); }
    }
   }
   // ---- primitive fallback (phase 20) --------------------------------------
