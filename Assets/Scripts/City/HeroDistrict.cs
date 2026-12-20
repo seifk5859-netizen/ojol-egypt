@@ -2764,6 +2764,10 @@ namespace OjolEgypt.City {
       // window, an upper window with planter/AC rhythm, and a damp base
       // patch. All flush (<=0.24m proud), existing palette materials only,
       // so the merged renderer count stays flat.
+      CityGenerator.Phase128Alley++; // p128 string course: p127 alley walls blank beige planes between windows
+      WB(0.07f,3.42f,tc,5.5f,0.15f,0.14f,HStoneD);
+      WB(0.055f,3.28f,tc,5.5f,0.06f,0.11f,HStone);
+      WB(0.07f,5.62f,tc,5.5f,0.13f,0.14f,HStoneD);
       Phase96AlleyDetails++; CityGenerator.Phase118Alley++; // p118 slimmer sills/planter/sign: p117 protruding beige ledges + oversized green frame
       WB(0.10f,3.05f,tc-2.78f,0.34f,6.10f,0.20f,seg%2==0?HStone:HStoneD);
       WB(0.15f,3.05f,tc-2.78f,0.16f,5.72f,0.10f,HStreak);

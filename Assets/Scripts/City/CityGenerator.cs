@@ -88,6 +88,7 @@ namespace OjolEgypt.City {
  public static int Phase125Alley,Phase125Market,Phase125Corniche;
  public static int Phase126Alley,Phase126Market,Phase126Corniche;
  public static int Phase127Alley,Phase127Market,Phase127Corniche;
+ public static int Phase128Alley,Phase128Market,Phase128Corniche;
   static readonly Dictionary<Color,Material> Mats=new Dictionary<Color,Material>();
   static Material Mat(Color c){ if(!Mats.TryGetValue(c,out var m)){
     m=new Material(Shader.Find("Universal Render Pipeline/Lit")??Shader.Find("Standard")); m.color=c;
@@ -580,6 +581,7 @@ namespace OjolEgypt.City {
   Phase125Alley=0;Phase125Market=0;Phase125Corniche=0;
   Phase126Alley=0;Phase126Market=0;Phase126Corniche=0;
   Phase127Alley=0;Phase127Market=0;Phase127Corniche=0;
+  Phase128Alley=0;Phase128Market=0;Phase128Corniche=0;
    var rng=new System.Random(seed);
    float pitch=blockSize+roadWidth, totalX=blocksX*pitch, totalZ=blocksZ*pitch;
    roadsRoot=new GameObject("Roads").transform; roadsRoot.SetParent(transform,false);
@@ -1065,6 +1067,10 @@ namespace OjolEgypt.City {
          Cloth[(s+(side>0?3:0))%Cloth.Length],parent,false);
      Box("StallClothTrim",new Vector3(fx-Mathf.Sign(side)*0.02f,2.08f,z),
          new Vector3(0.09f,0.14f,3.3f),Canvas,parent,false);
+     Phase128Market++; // p128 cloth folds: p127 stall front flat coloured slab
+     for(int cf2=0;cf2<7;cf2++)
+      Box("StallClothFold",new Vector3(fx-Mathf.Sign(side)*0.045f,1.52f,z-1.44f+cf2*0.48f),
+          new Vector3(0.03f,1.08f,0.13f),cf2%2==0?Canvas:HWoodD,parent,false);
      foreach(float pz in new[]{-1.65f,1.65f})
       Box("StallPost",new Vector3(fx,1.35f,z+pz),new Vector3(0.14f,2.7f,0.14f),
           new Color(.4f,.3f,.2f),parent,false);
@@ -1953,14 +1959,15 @@ namespace OjolEgypt.City {
    // the lateen triangle A(peak) B(clew) C(tack).
    var sA=new Vector3(-3.45f,8.95f,0.06f); var sB=new Vector3(3.75f,2.05f,0.06f);
    var sC=new Vector3(-2.7f,1.55f,0.06f);
-   Tri("Sail",sA,sB,sC,new Color(1.12f,1.08f,.98f),t);
+   Phase128Corniche++; // p128 sail read: p127 sail plain brown triangle, seams invisible
+   Tri("Sail",sA,sB,sC,new Color(1.22f,1.18f,1.06f),t);
    foreach(float sd in new[]{0.045f,-0.045f}){
     for(int sm=1;sm<=3;sm++){ float f=sm/4f; // 3 seams/side (renderer budget)
      Beam("SailSeam",Vector3.Lerp(sA,sC,f)+Vector3.forward*sd,
-          Vector3.Lerp(sA,sB,f)+Vector3.forward*sd,0.035f,
-          new Color(.82f,.78f,.68f),t); }
+          Vector3.Lerp(sA,sB,f)+Vector3.forward*sd,0.07f,
+          new Color(.60f,.55f,.44f),t); }
     Beam("SailFootBand",Vector3.Lerp(sC,sB,0.02f)+Vector3.up*0.22f+Vector3.forward*sd,
-         Vector3.Lerp(sC,sB,0.92f)+Vector3.up*0.22f+Vector3.forward*sd,0.16f,DomeTeal,t);
+         Vector3.Lerp(sC,sB,0.92f)+Vector3.up*0.22f+Vector3.forward*sd,0.26f,DomeTeal,t);
     Beam("SailBoltRope",sA+Vector3.forward*sd,sC+Vector3.forward*sd,0.05f,WoodD,t);
     Beam("SailBoltRope",sC+Vector3.forward*sd,sB+Vector3.forward*sd,0.05f,WoodD,t); }
    var patch=Box("SailPatch",new Vector3(-1.15f,4.35f,0.11f),
