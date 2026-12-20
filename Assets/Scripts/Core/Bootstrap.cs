@@ -179,14 +179,24 @@ namespace OjolEgypt.Core {
     tris.AddRange(new[]{b,b+1,b+2,b,b+2,b+3});
    }
    float R(float a,float b)=>(float)(a+rng.NextDouble()*(b-a));
-   for(int i=0;i<8;i++) // seeded ahead of spawn, above the skyline (p33 closer/lower: was faded out)
-    Puff(R(-0.7f,0.7f),R(85f,140f),R(36f,56f),R(10f,16f),R(2.8f,4.2f),R(0.7f,0.95f));
-   for(int i=0;i<38;i++) // low cumulus ring
-    Puff(R(0f,Mathf.PI*2f),58f+Mathf.Pow((float)rng.NextDouble(),0.7f)*105f,
-         R(34f,60f),R(9f,17f),R(2.6f,4.4f),R(0.6f,0.92f));
-   for(int i=0;i<18;i++) // high wispy layer
-    Puff(R(0f,Mathf.PI*2f),R(35f,165f),R(105f,160f),R(14f,26f),
-         R(3.5f,6f),R(0.26f,0.48f));
+   // p35: one huge wide puff read as a solid white ellipse (phase34
+   // corniche). Clouds are now clusters of 3-4 smaller overlapping
+   // puffs with sky gaps between clusters, lower alpha, rounder aspect.
+   void Cluster(float ang,float radius,float y,float s){
+    int n=3+(rng.NextDouble()<0.5f?1:0);
+    for(int k=0;k<n;k++){
+     float dx=(k-(n-1)/2f)*s*R(0.85f,1.25f);
+     Puff(ang+dx/Mathf.Max(radius,1f),radius+R(-6f,6f),
+          y+R(-1.5f,2.5f)+(k%2)*s*0.22f,s*R(0.42f,0.62f),
+          R(1.6f,2.4f),R(0.62f,0.88f)); } }
+   for(int i=0;i<8;i++) // seeded ahead of spawn, above the skyline
+    Cluster(R(-0.85f,0.85f),R(90f,145f),R(37f,53f),R(16f,23f));
+   for(int i=0;i<32;i++) // low cumulus ring
+    Cluster(R(0f,Mathf.PI*2f),68f+Mathf.Pow((float)rng.NextDouble(),0.7f)*92f,
+         R(35f,57f),R(14f,21f));
+   for(int i=0;i<16;i++) // high wispy layer
+    Puff(R(0f,Mathf.PI*2f),R(45f,165f),R(110f,165f),R(9f,17f),
+         R(3.2f,5.2f),R(0.16f,0.34f));
    var mesh=new Mesh();
    mesh.SetVertices(verts); mesh.SetUVs(1,uv2); mesh.SetUVs(2,uv3);
    mesh.SetUVs(3,uv4); mesh.SetTriangles(tris,0);
@@ -278,12 +288,12 @@ namespace OjolEgypt.Core {
    for(int variant=0;variant<2;variant++){
     var rng=new System.Random(1234+variant*999);
     var blobs=new System.Collections.Generic.List<(float x,float y,float r,float w)>();
-    for(int i=0;i<18;i++){
-     float bx=0.16f+(float)rng.NextDouble()*0.68f;
+    for(int i=0;i<13;i++){ // p35 fewer, tighter blobs: gaps stay sky
+     float bx=0.14f+(float)rng.NextDouble()*0.72f;
      float dome=1f-Mathf.Abs(bx-0.5f)*1.5f; // taller in the middle
-     float by=0.40f+(float)rng.NextDouble()*0.30f*Mathf.Max(dome,0.25f);
-     blobs.Add((bx,by,0.09f+(float)rng.NextDouble()*0.13f,
-                0.7f+(float)rng.NextDouble()*0.6f));
+     float by=0.38f+(float)rng.NextDouble()*0.34f*Mathf.Max(dome,0.25f);
+     blobs.Add((bx,by,0.07f+(float)rng.NextDouble()*0.10f,
+                0.55f+(float)rng.NextDouble()*0.55f));
     }
     for(int y=0;y<H;y++) for(int x=0;x<W/2;x++){
      float u=x/(W/2f), v=y/(float)H;
@@ -292,11 +302,16 @@ namespace OjolEgypt.Core {
       float dx=(u-b.x)*1.55f, dy=v-b.y; // blobs wider than tall
       density+=b.w*Mathf.Exp(-(dx*dx+dy*dy)/(b.r*b.r));
      }
-     float noise=Fbm(u*5f+variant*13.7f,v*5f);
-     float a=SStep(0.40f,0.92f,density*(0.70f+0.58f*noise));
-     a*=SStep(0.16f,0.36f,v);       // flat-ish cumulus base
-     a*=1f-SStep(0.88f,1f,v);       // never touch atlas edge
-     px[y*W+x+variant*(W/2)]=new Color(1f,1f,1f,Mathf.Clamp01(a));
+     float noise=Fbm(u*6f+variant*13.7f,v*6f);
+     float d=density*(0.55f+0.75f*noise); // p35 stronger erosion
+     float a=SStep(0.44f,0.95f,d)*0.92f;  // never fully solid
+     a*=SStep(0.14f,0.34f,v);       // flat-ish cumulus base
+     a*=1f-SStep(0.86f,1f,v);       // never touch atlas edge
+     a*=SStep(0f,0.10f,u)*(1f-SStep(0.90f,1f,u));
+     // R carries internal density shading for the shader (puff cores
+     // bright, eroded edges darker) instead of a flat white fill.
+     float shade=Mathf.Clamp01(0.35f+d*0.55f);
+     px[y*W+x+variant*(W/2)]=new Color(shade,shade,shade,Mathf.Clamp01(a));
     }
    }
    tex.SetPixels(px); tex.Apply(true);

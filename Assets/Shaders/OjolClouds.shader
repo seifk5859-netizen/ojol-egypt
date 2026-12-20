@@ -74,9 +74,11 @@ Shader "Ojol/Clouds" {
     return o;
    }
    fixed4 frag(v2f i) : SV_Target {
-    float a = tex2D(_MainTex, i.uv).a * i.col.a * i.fade * _TopColor.a;
+    float4 tex = tex2D(_MainTex, i.uv);
+    float a = tex.a * i.col.a * i.fade * _TopColor.a;
     clip(a - 0.004);
-    return fixed4(i.col.rgb, a);
+    // p35: atlas R = internal density; cores bright, edges shaded
+    return fixed4(i.col.rgb * (0.72 + 0.38 * tex.r), a);
    }
    ENDCG
   }

@@ -42,7 +42,7 @@ namespace OjolEgypt.City {
    HAsphalt=new Color(.215f,.205f,.19f), HLine=new Color(.92f,.90f,.82f),
    HBlack=new Color(.13f,.13f,.14f), HWhite=new Color(.94f,.93f,.90f),
    // leaf greens match PalmLeaf[0]/[1] exactly: ficus + palm share materials
-   HLeaf=new Color(.12f,.33f,.15f), HLeafL=new Color(.19f,.43f,.18f), HLeafD=new Color(.07f,.22f,.10f),
+   HLeaf=new Color(.15f,.35f,.15f), HLeafL=new Color(.26f,.47f,.19f), HLeafD=new Color(.08f,.23f,.10f), // p35 warmer/less saturated
    HGas=new Color(.72f,.42f,.22f), // rusty gas-bottle orange, not toy orange
    HSoil=new Color(.36f,.27f,.18f), HStreak=new Color(.45f,.40f,.34f);
   // District trim/paint/sign subsets (quantized; body colours come from
@@ -160,18 +160,21 @@ namespace OjolEgypt.City {
    Box("Soil",tp+Vector3.up*0.86f,new Vector3(1.8f,0.08f,1.8f),HSoil,parent,false);
    float lean=(float)(rng.NextDouble()-0.5)*0.5f;
    var top=tp+new Vector3(lean,3.1f,(float)(rng.NextDouble()-0.5)*0.5f);
-   HBeam("Trunk",tp+Vector3.up*0.7f,top,0.52f,HWoodD,parent);
+   HBeam("Trunk",tp+Vector3.up*0.7f,top,0.64f,HWoodD,parent); // p35 stouter trunk
    HCyl("TrunkBase",tp+Vector3.up*1.0f,0.78f,0.55f,HWoodD,parent);
    float phase=(float)rng.NextDouble()*Mathf.PI*2f;
    for(int i=0;i<4;i++){ float a=phase+i/4f*Mathf.PI*2f;
     var tip=top+new Vector3(Mathf.Cos(a)*1.5f,1.15f,Mathf.Sin(a)*1.5f);
-    HBeam("Branch",top-Vector3.up*0.35f,tip,0.22f,HWoodD,parent); }
+    HBeam("Branch",top-Vector3.up*0.35f,tip,0.28f,HWoodD,parent); }
    void Blob(Vector3 off,Vector3 scale,Color col){
     // non-uniform jitter: no two canopy masses share a silhouette.
     // 20A wider + flatter (x/z x1.14, y x0.80): layered ficus crown
     // instead of stacked spheres on a stick (lollipop in the shots).
-    scale=new Vector3(scale.x*1.14f*(0.88f+(float)rng.NextDouble()*0.24f),scale.y*0.80f,
-                      scale.z*1.14f*(0.88f+(float)rng.NextDouble()*0.24f));
+    // p35: was x1.14/y0.80 = stacked green plates (phase34 closeup);
+    // rounder masses with per-axis jitter read as a real ficus crown.
+    scale=new Vector3(scale.x*1.02f*(0.82f+(float)rng.NextDouble()*0.36f),
+                      scale.y*1.02f*(0.85f+(float)rng.NextDouble()*0.30f),
+                      scale.z*1.02f*(0.82f+(float)rng.NextDouble()*0.36f));
     var b=HPrim("Canopy",HCanopyMesh,top+off,scale,col,parent);
     b.transform.localRotation=Quaternion.Euler((float)rng.NextDouble()*40f,
         (float)rng.NextDouble()*360f,(float)rng.NextDouble()*40f); }
@@ -199,10 +202,11 @@ namespace OjolEgypt.City {
      HBeam("Branchlet",tip,tip+new Vector3(Mathf.Cos(a2)*0.95f,0.55f,Mathf.Sin(a2)*0.95f),0.11f,HWoodD,parent); }
     HBeam("AerialRoot",tip+Vector3.down*0.2f,
       new Vector3(tip.x,1.15f,tip.z),0.045f,HWood,parent); }
-   for(int i=0;i<16;i++){ float a=phase+i/16f*Mathf.PI*2f+(float)rng.NextDouble()*0.3f;
-    float rr=2.35f+(float)rng.NextDouble()*0.55f;
-    Blob(new Vector3(Mathf.Cos(a)*rr,0.95f+(float)rng.NextDouble()*1.5f,Mathf.Sin(a)*rr),
-         new Vector3(1.15f,0.9f,1.15f),i%3==0?HLeafD:i%3==1?HLeaf:HLeafL); }
+   for(int i=0;i<24;i++){ float a=phase+i/24f*Mathf.PI*2f+(float)rng.NextDouble()*0.35f;
+    float rr=2.15f+(float)rng.NextDouble()*0.75f; // p35 denser, smaller, varied tufts
+    float ts=0.72f+(float)rng.NextDouble()*0.5f;
+    Blob(new Vector3(Mathf.Cos(a)*rr,0.85f+(float)rng.NextDouble()*1.9f,Mathf.Sin(a)*rr),
+         new Vector3(ts,ts*0.85f,ts),i%3==0?HLeafD:i%3==1?HLeaf:HLeafL); }
    for(int i=0;i<5;i++){ float a=phase+0.8f+i/5f*Mathf.PI*2f;
     Blob(new Vector3(Mathf.Cos(a)*1.7f,0.35f,Mathf.Sin(a)*1.7f),
          new Vector3(1.5f,0.85f,1.5f),HLeafD); } // shaded underside

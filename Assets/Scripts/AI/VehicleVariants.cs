@@ -1035,6 +1035,51 @@ namespace OjolEgypt.AI {
      b31.Add(redLens,PrimitiveType.Cube,new Vector3(sx*(bodyHalf+0.016f),ground+0.78f,halfL*0.82f),
        new Vector3(0.03f,0.06f,0.14f)); }
     b31.Flush(root,"P31Trim"); }
+   if(!root.Find("P35Trim")){
+    // p35 close-up panel read: vertical door seams + black B-pillar
+    // band on cars, chrome grille slats, trunk/tailgate seam, hub lug
+    // nuts + dark arch liner discs behind side wheels.
+    var b35=new DetailBatch();
+    if(car23||kind==VehicleKind.Microbus||kind==VehicleKind.Van){
+     float seamTop=ground+(kind==VehicleKind.Microbus?1.86f:kind==VehicleKind.Van?1.62f:1.28f);
+     float seamBot=ground+0.34f;
+     float[] seamZ35=car23?new[]{halfL*0.34f,-halfL*0.06f,-halfL*0.52f}
+       :new[]{halfL*0.42f,-halfL*0.30f};
+     foreach(float sx in new[]{-1f,1f}){
+      foreach(float sz in seamZ35)
+       b35.Add(trim27,PrimitiveType.Cube,
+         new Vector3(sx*(bodyHalf+0.010f),(seamTop+seamBot)/2f,sz),
+         new Vector3(0.018f,seamTop-seamBot,0.022f));
+      if(car23) // B-pillar: black band between front/rear glass
+       b35.Add(trim27,PrimitiveType.Cube,
+         new Vector3(sx*(bodyHalf+0.012f),ground+1.22f,-halfL*0.06f),
+         new Vector3(0.02f,0.44f,0.11f)); } }
+    if(kind!=VehicleKind.TukTuk){ // grille slats over the dark recess
+     float gy=ground+(kind==VehicleKind.Microbus?0.97f:kind==VehicleKind.Pickup?0.90f
+       :kind==VehicleKind.Van?1.00f:big27?1.02f:0.66f);
+     for(int i=0;i<3;i++)
+      b35.Add(chrome,PrimitiveType.Cube,
+        new Vector3(0f,gy-0.07f+i*0.07f,max.z-0.002f),
+        new Vector3(bodyHalf*0.86f,0.022f,0.02f)); }
+    // trunk / tailgate horizontal seam + centre badge
+    float trunkY=ground+(car23?0.98f:kind==VehicleKind.Pickup?1.06f:1.30f);
+    b35.Add(trim27,PrimitiveType.Cube,new Vector3(0f,trunkY,min.z+0.012f),
+      new Vector3(bodyHalf*1.55f,0.022f,0.02f));
+    b35.Add(chrome,PrimitiveType.Cylinder,new Vector3(0f,trunkY+0.12f,min.z+0.01f),
+      new Vector3(0.13f,0.02f,0.13f),new Vector3(90f,0f,0f));
+    foreach(var (wc,wr) in wheelInfo){
+     if(Mathf.Abs(wc.x)<0.15f) continue;
+     float side=Mathf.Sign(wc.x);
+     // dark arch liner just inboard of the tyre: kills see-through gap
+     b35.Add(trim27,PrimitiveType.Cylinder,
+       new Vector3(wc.x-side*0.10f,wc.y,wc.z),
+       new Vector3(wr*1.92f,0.03f,wr*1.92f),new Vector3(0f,0f,90f));
+     for(int i=0;i<5;i++){ float a=i/5f*Mathf.PI*2f+0.5f; // lug nuts
+      b35.Add(chrome,PrimitiveType.Cube,
+        new Vector3(wc.x+side*0.13f,wc.y+Mathf.Sin(a)*wr*0.34f,
+                    wc.z+Mathf.Cos(a)*wr*0.34f),
+        new Vector3(0.035f,0.045f,0.045f)); } }
+    b35.Flush(root,"P35Trim"); }
    }
   }
   // ---- primitive fallback (phase 20) --------------------------------------

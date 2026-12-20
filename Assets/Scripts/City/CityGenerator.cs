@@ -424,7 +424,7 @@ namespace OjolEgypt.City {
   static readonly Color PalmTrunkC=new Color(.47f,.36f,.24f), PalmCrownC=new Color(.36f,.28f,.18f),
    PalmDry=new Color(.52f,.48f,.26f), PalmDate=new Color(.82f,.52f,.16f),
    PalmDateD=new Color(.60f,.33f,.13f);
-  static readonly Color[] PalmLeaf={ new Color(.12f,.33f,.15f),new Color(.19f,.43f,.18f),
+  static readonly Color[] PalmLeaf={ new Color(.15f,.35f,.15f),new Color(.26f,.47f,.19f),
    new Color(.27f,.50f,.21f) };
   // Quantized palettes: shared materials keep CombineChunk groups (draw calls) low.
   // Phase 14: laundry/goods desaturated to sun-faded Egyptian tones; the old
