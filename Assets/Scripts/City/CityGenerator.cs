@@ -30,18 +30,18 @@ namespace OjolEgypt.City {
       float x=cx+(i-0.5f)*30f, z=cz+(j-0.5f)*30f;
       var b=Box("Building",new Vector3(x,h/2,z),new Vector3(w,h,d),Facade[rng.Next(Facade.Length)],transform);
       // roof water tank + parapet
-      Box("Tank",new Vector3(x+w*0.25f,h+0.9f,z),new Vector3(2.2f,1.8f,2.2f),new Color(.15f,.15f,.18f),b.transform);
+      Box("Tank",new Vector3(x+w*0.25f,h+0.9f,z),new Vector3(2.2f,1.8f,2.2f),new Color(.15f,.15f,.18f),transform);
       // balconies + AC units on street face
       for(int f=1;f<floors;f++){
-        Box("Balcony",new Vector3(x,f*3.1f,z-d/2-0.7f),new Vector3(w*0.55f,0.25f,1.4f),new Color(.6f,.55f,.5f),b.transform);
-        if(rng.NextDouble()<0.7) Box("AC",new Vector3(x+(float)(rng.NextDouble()-.5)*w*0.7f,f*3.1f+1.2f,z-d/2-0.35f),new Vector3(1.1f,0.8f,0.5f),new Color(.85f,.85f,.85f),b.transform);
+        Box("Balcony",new Vector3(x,f*3.1f,z-d/2-0.7f),new Vector3(w*0.55f,0.25f,1.4f),new Color(.6f,.55f,.5f),transform);
+        if(rng.NextDouble()<0.7) Box("AC",new Vector3(x+(float)(rng.NextDouble()-.5)*w*0.7f,f*3.1f+1.2f,z-d/2-0.35f),new Vector3(1.1f,0.8f,0.5f),new Color(.85f,.85f,.85f),transform);
         // windows (dark insets)
-        for(int wn=0;wn<3;wn++) Box("Window",new Vector3(x-w/3+wn*w/3,f*3.1f+1.5f,z-d/2-0.06f),new Vector3(1.4f,1.7f,0.12f),new Color(.12f,.16f,.22f),b.transform);
+        for(int wn=0;wn<3;wn++) Box("Window",new Vector3(x-w/3+wn*w/3,f*3.1f+1.5f,z-d/2-0.06f),new Vector3(1.4f,1.7f,0.12f),new Color(.12f,.16f,.22f),transform);
       }
       // ground-floor shop: sign band + awning + shutter
-      Box("ShopSign",new Vector3(x,3.6f,z-d/2-0.25f),new Vector3(w*0.9f,1.1f,0.4f),ShopSign[rng.Next(ShopSign.Length)],b.transform);
-      Box("Awning",new Vector3(x,2.9f,z-d/2-1.1f),new Vector3(w*0.85f,0.15f,2.0f),new Color(.75f,.25f,.2f),b.transform);
-      Box("ShopFront",new Vector3(x,1.4f,z-d/2-0.1f),new Vector3(w*0.8f,2.8f,0.2f),new Color(.2f,.22f,.25f),b.transform);
+      Box("ShopSign",new Vector3(x,3.6f,z-d/2-0.25f),new Vector3(w*0.9f,1.1f,0.4f),ShopSign[rng.Next(ShopSign.Length)],transform);
+      Box("Awning",new Vector3(x,2.9f,z-d/2-1.1f),new Vector3(w*0.85f,0.15f,2.0f),new Color(.75f,.25f,.2f),transform);
+      Box("ShopFront",new Vector3(x,1.4f,z-d/2-0.1f),new Vector3(w*0.8f,2.8f,0.2f),new Color(.2f,.22f,.25f),transform);
     }
     // street props: lamp posts, bins, parked crates
     for(int p=0;p<4;p++){
