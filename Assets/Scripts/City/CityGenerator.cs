@@ -831,7 +831,7 @@ namespace OjolEgypt.City {
     Box("LaneTile",new Vector3(tx2,0.149f,-30.2f+ti*1.55f),new Vector3(0.85f,0.006f,0.85f),
         ti%2==0?new Color(.60f,.50f,.38f):new Color(.50f,.41f,.32f),parent,false); // p60 tile checker calmed
    for(int ti=0;ti<20;ti++) Box("LaneDiamond",new Vector3(0,0.154f,-29.5f+ti*3.1f),
-       new Vector3(0.30f,0.006f,0.30f),new Color(.45f,.27f,.19f),parent,false) // p60 smaller/softer inlay
+       new Vector3(0.22f,0.006f,0.22f),new Color(.47f,.35f,.27f),parent,false) // p94 smaller/desaturated: p93 red diamonds scattered foreground
        .transform.localRotation=Quaternion.Euler(0f,45f,0f); // p57 deep terracotta, was pale peach squares
    // p57 stone-slab field: p56 cart/npc shots still read as giant pale
    // beige slabs -- the runner/tiles only dressed the edges. Full-width
@@ -967,9 +967,11 @@ namespace OjolEgypt.City {
     Box("StringWire",new Vector3(0,5.4f,z),new Vector3(19f,0.05f,0.05f),new Color(.12f,.12f,.12f),parent,false);
     for(int b=0;b<7;b++) Sph("Bulb",new Vector3(-8.4f+b*2.8f,5.15f,z),Vector3.one*0.16f,
         Cloth[b%Cloth.Length],parent);
-    for(int f=0;f<5;f++){ var flag=Box("Flag",new Vector3(-6f+f*3f,4.75f,z+4f),
-        new Vector3(0.9f,1.1f,0.06f),Cloth[(f+s)%Cloth.Length],parent,false);
-     flag.transform.localRotation=Quaternion.Euler(0f,0f,12f); }
+    for(int f=0;f<5;f++) for(int fs=0;fs<2;fs++){ // p94 faded split pennants, was flat saturated slabs
+     var flag=Box("Flag",new Vector3(-6f+f*3f-0.19f+fs*0.38f,4.82f-fs*0.09f,z+4f+(fs%2)*0.04f),
+        new Vector3(0.36f,0.78f-fs*0.16f,0.05f),
+        Color.Lerp(Cloth[(f+s)%Cloth.Length],Canvas,0.32f),parent,false);
+     flag.transform.localRotation=Quaternion.Euler(0f,0f,10f+(fs%2)*6f); }
    }
    // handcarts (عربية يد) parked in the lane, loaded with produce
    for(int c=0;c<5;c++){ float z=-24f+c*12f, x=(c%2==0?-4.6f:4.6f);
@@ -997,7 +999,7 @@ namespace OjolEgypt.City {
      for(int fs=0;fs<3;fs++){
       var cloth=Box("LaneLaundry",lp+new Vector3(-0.38f+fs*0.38f,-fs*0.07f,(fs%2)*0.05f),
           new Vector3(0.36f,1.15f-fs*0.14f,0.05f),
-          Cloth[(cl+(lz>0?3:0))%Cloth.Length],parent,false);
+          Color.Lerp(Cloth[(cl+(lz>0?3:0))%Cloth.Length],Canvas,0.30f),parent,false); // p94 sun-faded
       cloth.transform.localRotation=Quaternion.Euler((fs-1)*5f,0f,(cl%2==0?4f:-4f)+(fs-1)*3f); }
     }
    }
@@ -1021,9 +1023,11 @@ namespace OjolEgypt.City {
     Box("ArchSign",new Vector3(0,6.9f,gz+outDir*0.5f),new Vector3(9f,1.25f,0.14f),Color.white,parent,false);
     SignText(parent,"سوق الحارة",new Vector3(0,6.9f,gz+outDir*0.62f),outDir<0?0f:180f,0.85f,8.6f);
     SignText(parent,"سوق الحارة",new Vector3(0,6.9f,gz-outDir*0.62f),outDir<0?180f:0f,0.85f,8.6f); // 20A inner face too
-    for(int f=0;f<7;f++){ var flag=Box("Flag",new Vector3(-6f+f*2f,5.85f,gz),
-        new Vector3(0.85f,1.05f,0.06f),Cloth[f%Cloth.Length],parent,false);
-     flag.transform.localRotation=Quaternion.Euler(0f,0f,10f); }
+    for(int f=0;f<7;f++) for(int fs=0;fs<2;fs++){ // p94 faded split pennants
+     var flag=Box("Flag",new Vector3(-6f+f*2f-0.17f+fs*0.34f,5.92f-fs*0.08f,gz+(fs%2)*0.04f),
+        new Vector3(0.32f,0.72f-fs*0.14f,0.05f),
+        Color.Lerp(Cloth[f%Cloth.Length],Canvas,0.32f),parent,false);
+     flag.transform.localRotation=Quaternion.Euler(0f,0f,9f+(fs%2)*6f); }
    }
    // corner buildings at hero quality: shops face the lane and the street
    int mCloth=rng.Next(Cloth.Length), mGoods=rng.Next(Goods.Length), mShut=rng.Next(Shutter.Length);

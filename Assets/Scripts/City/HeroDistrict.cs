@@ -242,7 +242,14 @@ namespace OjolEgypt.City {
    Box("Crate",pos,Vector3.one*size,col,parent,false);
    foreach(float sd in new[]{-1f,1f})
     Box("CrateBatten",pos+new Vector3(0f,size/2f+0.03f,sd*size*0.32f),
-        new Vector3(size+0.04f,0.07f,size*0.2f),HWoodD,parent,false); }
+        new Vector3(size+0.04f,0.07f,size*0.2f),HWoodD,parent,false);
+   // p94 horizontal slat shadow-lines on all four faces: p93 alley
+   // crates read as plain giant wood cubes blocking the حارة
+   foreach(float fy in new[]{-0.22f,0.08f}) foreach(float sd in new[]{-1f,1f}){
+    Box("CrateSlat",pos+new Vector3(0f,size*fy,sd*(size/2f+0.012f)),
+        new Vector3(size*0.96f,size*0.09f,0.025f),HWoodD,parent,false);
+    Box("CrateSlat",pos+new Vector3(sd*(size/2f+0.012f),size*fy,0f),
+        new Vector3(0.025f,size*0.09f,size*0.96f),HWoodD,parent,false); } }
   // Potted plant (phase 17A helper, shared pavement/alley/hero street):
   // tapered pot + rim roll + two offset canopy blobs. `axis` orients the
   // second blob so rows against a wall do not repeat the same silhouette.
@@ -2578,7 +2585,7 @@ namespace OjolEgypt.City {
            +Vector3.down*(Mathf.Sin(f*Mathf.PI)*0.32f+hh/2f);
     // p81: p80 alley laundry read as flat grey/red slabs overhead.
     // Three folded strips per item with hem offsets break the slab.
-    Color clothC=Cloth[(clothOff+rng.Next(hero?Cloth.Length:4))%Cloth.Length];
+    Color clothC=Color.Lerp(Cloth[(clothOff+rng.Next(hero?Cloth.Length:4))%Cloth.Length],Canvas,0.30f); // p94 sun-faded: p93 laundry read saturated flags
     for(int fs=0;fs<3;fs++){
      float off=-w/3f+fs*(w/3f);
      var sp=lp+(armZ?new Vector3(off,-(fs%2)*0.08f,(fs%2)*0.05f)
@@ -2732,12 +2739,15 @@ namespace OjolEgypt.City {
    ContactShadow(parent,P(0.62f,0f),2.0f,0.088f);
    double r=rng.NextDouble();
    if(r<0.20){ // crate stack with goods on top
-    Hit(0.52f,0.95f,1.05f,1.9f,0.95f);
-    Crate(parent,P(0.58f,0.58f),1.0f,HWood);
-    if(rng.NextDouble()<0.7) Crate(parent,P(0.58f,1.45f,-0.08f),0.85f,
+    // p94 real produce-crate scale (0.62/0.54m, stack ~1.25m): p93
+    // 1.0+0.85m cubes stacked 1.9m tall walled off the 3.8m حارة
+    Hit(0.42f,0.62f,0.85f,1.25f,0.72f);
+    Crate(parent,P(0.40f,0.39f),0.62f,HWood);
+    Crate(parent,P(0.40f,0.39f,0.72f),0.58f,new Color(.58f,.44f,.28f));
+    if(rng.NextDouble()<0.7) Crate(parent,P(0.40f,0.96f,0.10f),0.54f,
         new Color(.62f,.47f,.30f));
-    if(rng.NextDouble()<0.6) HSph("AlleyGoods",P(0.58f,1.98f),
-        new Vector3(0.85f,0.4f,0.85f),Goods[(clothOff+rng.Next(4))%Goods.Length],parent);
+    if(rng.NextDouble()<0.6) HSph("AlleyGoods",P(0.40f,1.32f,0.10f),
+        new Vector3(0.55f,0.30f,0.55f),Goods[(clothOff+rng.Next(4))%Goods.Length],parent);
    } else if(r<0.36){ // parked scooter / bicycle against the wall
     Hit(0.60f,0.70f,2.0f,1.4f,0.70f);
     if(rng.NextDouble()<0.65)
