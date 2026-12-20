@@ -1887,19 +1887,23 @@ namespace OjolEgypt.City {
       // flat colour vertex-baked to a solid neon-green slab. Three
       // jittered segments with shadow gaps, a dark skirt at the soil
       // line and flattened leaf clumps breaking the straight top edge.
-      Box("MedianHedgeSkirt",MP(t,0.36f),MS(1.02f,2.3f,0.14f),HLeafD,parent,false);
-      for(int hs=0;hs<3;hs++){
-       float ht=t-0.74f+hs*0.74f, hh=0.56f+((hs*7+i*3)%3)*0.07f;
-       Box("MedianHedge",MP(ht,0.34f+hh/2f),MS(0.92f-((hs+i)%2)*0.08f,0.68f,hh),
-           hs%2==0?HLeaf:HLeafD,parent,false);
-       Box("MedianHedgeTop",MP(ht,0.37f+hh),MS(0.80f,0.62f,0.09f),
-           hs%2==0?HLeafL:HLeaf,parent,false);
-       HSph("MedianHedgeClump",MP(ht+0.18f,0.42f+hh),
-           east?new Vector3(0.62f,0.30f,0.55f):new Vector3(0.55f,0.30f,0.62f),
-           hs%2==0?HLeafL:HLeaf,parent); }
+      // p80 organic hedge: p79 clipped boxes still read as green
+      // Minecraft blocks down the avenue. Overlapping flattened leaf
+      // masses, lower and narrower, with soil gaps and no top slab.
+      Box("MedianHedgeSkirt",MP(t,0.34f),MS(0.96f,2.25f,0.10f),HLeafD,parent,false);
+      for(int hs=0;hs<6;hs++){
+       float ht=t-0.95f+hs*0.38f+((hs+i)%2)*0.04f;
+       float hh=0.54f+((hs*5+i*2)%3)*0.08f;
+       HSph("MedianHedgeClump",MP(ht,0.34f+hh*0.62f),
+           east?new Vector3(0.94f-((hs+i)%2)*0.10f,hh,0.62f)
+               :new Vector3(0.62f,hh,0.94f-((hs+i)%2)*0.10f),
+           hs%3==0?HLeaf:hs%3==1?HLeafL:HLeaf,parent); // p80 no near-black caterpillar segments
+       if(hs%2==0) HSph("MedianHedgeClump",MP(ht+0.16f,0.42f+hh),
+           east?new Vector3(0.58f,0.28f,0.48f):new Vector3(0.48f,0.28f,0.58f),
+           HLeafL,parent); }
       // p29 bougainvillea dots so hedges stop reading as green blobs
       for(int fl=0;fl<4;fl++){ float ft=t-0.8f+fl*0.55f;
-       HSph("MedianFlower",MP(ft,0.74f),new Vector3(0.17f,0.13f,0.17f),
+       HSph("MedianFlower",MP(ft,0.68f),new Vector3(0.14f,0.11f,0.14f),
            fl%2==0?new Color(.66f,.30f,.34f):new Color(.80f,.58f,.28f),parent); } // p75 smaller muted bougainvillea
      }
     }

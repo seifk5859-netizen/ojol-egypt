@@ -72,18 +72,18 @@ namespace OjolEgypt.World {
      Color warm=new Color(1f,0.60f,0.38f), noon=new Color(1f,0.90f,0.76f); // p32 warm noon
      sun.color=dayF<0.03f?new Color(0.62f,0.72f,0.95f) // moonlight blue
                           :Color.Lerp(warm,noon,Mathf.Clamp01(elev/45f));
-     sun.intensity=(dayF<0.03f?0.62f:Mathf.Lerp(0.55f,1.16f,dayF))*weatherDim; // p32 stronger sun
+     sun.intensity=(dayF<0.03f?0.80f:Mathf.Lerp(0.55f,1.16f,dayF))*weatherDim; // p80 night road was near-black // p32 stronger sun
      sun.shadowStrength=Mathf.Lerp(0.25f,0.68f,dayF); // p48 softer noon shadow, market band was navy slab
     }
     float golden=(hour>16f&&hour<20f)?Mathf.Sin((hour-16f)/4f*Mathf.PI)
                :(hour>5f&&hour<8f)?Mathf.Sin((hour-5f)/3f*Mathf.PI):0f;
-    RenderSettings.ambientSkyColor=Color.Lerp(new Color(.30f,.38f,.58f),
+    RenderSettings.ambientSkyColor=Color.Lerp(new Color(.36f,.44f,.64f), // p80 readable night hemisphere
         new Color(.48f,.57f,.68f),dayF); // p60 noon hemisphere warmer/paler
     RenderSettings.ambientEquatorColor=Color.Lerp(
         // night equator is warm sodium streetlight bounce, not blue
-        Color.Lerp(new Color(.30f,.28f,.30f),new Color(.78f,.64f,.46f),dayF), // p48 warmer equator fill in shade
+        Color.Lerp(new Color(.38f,.34f,.34f),new Color(.78f,.64f,.46f),dayF), // p80 sodium bounce lift // p48 warmer equator fill in shade
         new Color(.94f,.60f,.38f),golden*0.65f); // warm golden bounce
-    RenderSettings.ambientGroundColor=Color.Lerp(new Color(.16f,.14f,.16f),
+    RenderSettings.ambientGroundColor=Color.Lerp(new Color(.22f,.19f,.20f), // p80 ground bounce
         new Color(.55f,.43f,.30f),dayF); // p48 warm sand bounce lifts shadows
     RenderSettings.ambientIntensity=Mathf.Lerp(1.55f,0.95f,dayF); // p48 shade fill, market shadow band was navy // p30 night lift; p32 less noon fill, sun does the work
     Color horizon=Color.Lerp(new Color(.32f,.38f,.55f),new Color(.88f,.79f,.62f),dayF); // p32 warm sand haze
@@ -100,7 +100,7 @@ namespace OjolEgypt.World {
      // Soft midday haze: skyline chunks (~240m cull radius) sit ~30% into
      // the fog and melt into the warm horizon instead of ending on a line.
      // nearer at night so the brighter horizon still gives depth
-     RenderSettings.fogStartDistance=Mathf.Lerp(100f,165f,dayF); // p32 less noon wash
+     RenderSettings.fogStartDistance=Mathf.Lerp(128f,165f,dayF); // p80 night depth // p32 less noon wash
      RenderSettings.fogEndDistance=Mathf.Lerp(430f,560f,dayF);
     }
     if(sky){
@@ -163,7 +163,7 @@ namespace OjolEgypt.World {
     if(!headlight){ var go=GameObject.Find("Headlight");
      if(go) headlight=go.GetComponent<Light>(); }
     if(headlight&&headlight.intensity>8.5f){ // p67 clamp keeps the two-layer beam shape
-     headlight.intensity=4.2f; headlight.range=48f;
+     headlight.intensity=4.8f; headlight.range=52f; // p80
      headlight.spotAngle=72f; headlight.innerSpotAngle=10f; } // p77
   }
   public bool IsNight => Hour<5.5f||Hour>19f;

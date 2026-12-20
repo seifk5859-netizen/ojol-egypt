@@ -405,7 +405,7 @@ namespace OjolEgypt.City {
    if(c==new Color(.58f,.49f,.37f)||c==new Color(.565f,.475f,.355f)||
       c==new Color(.50f,.46f,.41f)||c==new Color(.485f,.445f,.395f)){ // p78 tiles concrete tex; runner/border/grout flat vertex (budget)
     SetTex(m,3,1f,1f); return; }
-   if(c==new Color(.26f,.34f,.22f)){ SetTex(m,5,10f,3f); return; } // p78 grass bed leaf tex; stripes flat (budget)
+   if(c==new Color(.33f,.36f,.24f)){ SetTex(m,5,10f,3f); return; } // p78 grass bed leaf tex; stripes flat (budget)
    if(c==new Color(1.12f,1.08f,.98f)){ SetTex(m,7,3f,3f); return; } // p78 sail cloth weave, >1 albedo vs shade
    float warm=c.r-c.b;
    // p75 U-only repeat: alley house panels are 5.66m wide, brick courses
@@ -1049,7 +1049,7 @@ namespace OjolEgypt.City {
    DomeTeal=new Color(.15f,.45f,.38f), Gold=new Color(.95f,.75f,.25f),
    WaterC=new Color(.015f,.12f,.15f), WaterL=new Color(.28f,.43f,.40f), // p78 grey-green Nile, p77 flat cyan
    Paving=new Color(.54f,.51f,.47f), RailGreen=new Color(.20f,.35f,.32f),
-   Field=new Color(.33f,.47f,.27f), FieldD=new Color(.22f,.36f,.21f), // p49 corniche greens muted, p48 foreground shrubs lime
+   Field=new Color(.36f,.42f,.27f), FieldD=new Color(.26f,.34f,.22f), // p80 dry field greens, p79 saturated blobs
    Reed=new Color(.35f,.51f,.31f), DarkGlass=new Color(.16f,.22f,.28f),
    LitGlass=new Color(.98f,.78f,.42f), Wood=new Color(.55f,.40f,.25f),
    WoodD=new Color(.42f,.30f,.19f), Canvas=new Color(.96f,.93f,.85f);
@@ -1358,11 +1358,11 @@ namespace OjolEgypt.City {
        lf%3==0?new Color(.55f,.42f,.20f):lf%3==1?new Color(.35f,.45f,.22f):new Color(.62f,.50f,.28f),parent,false);
     leaf.transform.localRotation=Quaternion.Euler(0f,(float)rng.NextDouble()*180f,0f); }
    for(int g=0;g<4;g++){ float gx=-29.25f+g*19.5f; // grass + flower beds
-    Box("GrassBed",new Vector3(gx,0.26f,-14.6f),new Vector3(15f,0.22f,2.4f),new Color(.26f,.34f,.22f),parent,false); // p78 dusty olive + leaf tex
+    Box("GrassBed",new Vector3(gx,0.26f,-14.6f),new Vector3(15f,0.22f,2.4f),new Color(.33f,.36f,.24f),parent,false); // p80 dry olive, p79 foreground neon-dark
     // p44 mow stripes + soil border both sides: flat green strip with two
     // cut-off blobs filled the p43 foreground
     for(int ms=0;ms<10;ms++) Box("GrassStripe",new Vector3(gx-6.75f+ms*1.5f,0.375f,-14.6f),
-        new Vector3(1.5f,0.015f,2.3f),ms%2==0?new Color(.29f,.37f,.24f):new Color(.24f,.32f,.21f),parent,false); // p78 mow stripes olive
+        new Vector3(1.5f,0.015f,2.3f),ms%2==0?new Color(.36f,.39f,.26f):new Color(.30f,.34f,.23f),parent,false); // p78 mow stripes olive
     Box("GrassEdge",new Vector3(gx,0.30f,-13.32f),new Vector3(15f,0.30f,0.22f),StoneD,parent,false); // p38 stone edging
     Box("GrassEdge",new Vector3(gx,0.30f,-15.88f),new Vector3(15f,0.30f,0.22f),StoneD,parent,false); // p44 road-side edging
     for(int st2=0;st2<3;st2++) Cyl("SteppingStone",new Vector3(gx-4f+st2*4f,0.40f,-14.6f),
@@ -1378,9 +1378,9 @@ namespace OjolEgypt.City {
          tf%2==0?FieldD:Field,parent,false);
      tuft2.transform.localRotation=tuft.transform.localRotation; }
     for(int sh=0;sh<5;sh++){ float shx=gx-6f+sh*3f;
-     Sph("GrassShrub",new Vector3(shx,0.55f,-14.6f),new Vector3(0.72f,0.42f,0.64f),sh%2==0?Field:FieldD,parent); // p49 smaller shrubs, p48 foreground blobs
-     Sph("GrassShrub",new Vector3(shx+0.34f,0.48f,-14.35f),new Vector3(0.48f,0.32f,0.44f),sh%2==0?FieldD:Field,parent);
-     Sph("GrassShrub",new Vector3(shx-0.32f,0.46f,-14.85f),new Vector3(0.44f,0.30f,0.40f),Field,parent); } // p49 clustered shrubs, trimmed
+     Sph("GrassShrub",new Vector3(shx,0.52f,-14.6f),new Vector3(0.60f,0.36f,0.54f),sh%2==0?Field:FieldD,parent); // p49 smaller shrubs, p48 foreground blobs
+     Sph("GrassShrub",new Vector3(shx+0.30f,0.47f,-14.38f),new Vector3(0.42f,0.28f,0.38f),sh%2==0?FieldD:Field,parent);
+     Sph("GrassShrub",new Vector3(shx-0.28f,0.45f,-14.82f),new Vector3(0.38f,0.26f,0.34f),Field,parent); } // p49 clustered shrubs, trimmed
     for(int fl=0;fl<9;fl++){ float flx=gx-6.5f+fl*1.6f, flz=-14.6f+(fl%2==0?-0.6f:0.6f);
      Box("FlowerStem",new Vector3(flx,0.44f,flz),new Vector3(0.035f,0.16f,0.035f),FieldD,parent,false);
      for(int fp=0;fp<3;fp++) Sph("Flower",new Vector3(flx+(fp-1)*0.09f,0.54f+(fp==1?0.04f:0f),flz+(fp%2)*0.07f),
