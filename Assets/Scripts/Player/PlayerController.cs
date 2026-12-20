@@ -11,6 +11,12 @@ namespace OjolEgypt.Player {
  // direct, H horn, L lights, right-drag / touch-drag orbit, scroll /
  // pinch / +/- zoom. Phase 14: pinch zoom + resolution-scaled drag
  // sensitivity so orbit speed feels the same on every phone.
+ // Phase 17 responsiveness: keyboard axes attack/release a touch
+ // faster; gamepad left stick uses a radial deadzone (per-axis warped
+ // diagonals and ate small steering corrections) with rescaling, right
+ // stick likewise; orbit low-pass is dt-based (the old fixed 0.55 lerp
+ // felt different at 30 vs 120 Hz); pinch zoom ignores sub-pixel
+ // jitter and is a touch less twitchy.
  public class PlayerController : MonoBehaviour {
   public MotorbikeController bike; public Transform cameraRig;
   public CharacterController cc;
@@ -98,15 +104,19 @@ namespace OjolEgypt.Player {
     // whose constant rate + hard stop felt steppy at the ends). Fast
     // attack, faster release, fastest through centre on a reversal
     // (W->S braking, A->D) so responsiveness is kept, ends are soft.
-    kbSteer=DampAxis(kbSteer,hT,8f,13f,16f,dt);   // phase16: softer attack
-    kbThrottle=DampAxis(kbThrottle,vT,6.5f,12f,16f,dt);
+    kbSteer=DampAxis(kbSteer,hT,9.5f,15f,17f,dt); // phase17: snappier, still soft ends
+    kbThrottle=DampAxis(kbThrottle,vT,7.5f,13f,17f,dt);
     float h=kbSteer, v=kbThrottle;
     if(pad!=null){
-      Vector2 stick=pad.leftStick.ReadValue();
-      float Dz(float x)=>Mathf.Abs(x)<=0.12f?0f
-        :Mathf.Sign(x)*(Mathf.Abs(x)-0.12f)/0.88f; // rescaled, no step at edge
-      if(Dz(stick.x)!=0f) h=Dz(stick.x);
-      if(!Riding&&Dz(stick.y)!=0f) v=Dz(stick.y);
+      // radial deadzone: direction preserved, magnitude rescaled from
+      // the edge so small corrections register without a step
+      Vector2 Radial(Vector2 s,float dz){
+        float m=s.magnitude;
+        return m<=dz?Vector2.zero
+          :s/m*Mathf.Clamp01((m-dz)/(1f-dz)); }
+      Vector2 stick=Radial(pad.leftStick.ReadValue(),0.14f);
+      if(stick.x!=0f) h=stick.x;
+      if(!Riding&&stick.y!=0f) v=stick.y;
       float trig=pad.rightTrigger.ReadValue()-pad.leftTrigger.ReadValue();
       if(Riding&&Mathf.Abs(trig)>0.05f)
         v=Mathf.Sign(trig)*(Mathf.Abs(trig)-0.05f)/0.95f;
@@ -115,7 +125,7 @@ namespace OjolEgypt.Player {
       wheelie|=pad.buttonNorth.isPressed&&Riding;       // Y / triangle
       if(pad.leftShoulder.isPressed) lean-=1f;
       if(pad.rightShoulder.isPressed) lean+=1f;
-      run|=!Riding&&stick.magnitude>0.85f;
+      run|=!Riding&&stick.magnitude>0.82f; // rescaled stick: ~0.85 raw
       if(pad.buttonSouth.wasPressedThisFrame){ if(Riding) ToggleRide();
         else Jump(); }
       if(pad.buttonNorth.wasPressedThisFrame&&!Riding)
@@ -123,8 +133,8 @@ namespace OjolEgypt.Player {
       if(pad.dpad.up.wasPressedThisFrame) CycleCamera();
       if(Rig&&pad.dpad.right.wasPressedThisFrame) Rig.Zoom(1f);
       if(Rig&&pad.dpad.left.wasPressedThisFrame) Rig.Zoom(-1f);
-      Vector2 rs=pad.rightStick.ReadValue();
-      if(Rig&&rs.magnitude>0.15f)
+      Vector2 rs=Radial(pad.rightStick.ReadValue(),0.15f);
+      if(Rig&&rs!=Vector2.zero)
         Rig.AddOrbit(rs.x*140f*dt,-rs.y*90f*dt);
     }
     // touch axes: joystick is already analog, buttons ramp via the bike
@@ -183,8 +193,10 @@ namespace OjolEgypt.Player {
                  1280f/Mathf.Max(320f,Screen.width);
       if(mouse!=null&&mouse.rightButton.isPressed){
         // low-pass the raw delta: mouse/touch reports arrive in
-        // uneven steps that read as orbit jitter at close chase
-        orbitSm=Vector2.Lerp(orbitSm,mouse.delta.ReadValue(),0.55f);
+        // uneven steps that read as orbit jitter at close chase.
+        // dt-based so the feel is identical at any refresh rate.
+        orbitSm=Vector2.Lerp(orbitSm,mouse.delta.ReadValue(),
+                             1f-Mathf.Exp(-18f*dt));
         Rig.AddOrbit(orbitSm.x*sens,-orbitSm.y*sens);
       } else if(orbitTouchId<0) orbitSm=Vector2.zero; // not mid touch-drag
       if(mouse!=null){
@@ -228,7 +240,8 @@ namespace OjolEgypt.Player {
     }
     if(count>=2){ // pinch: zoom by finger-distance change, cancel orbit
       float dist=Vector2.Distance(p0,p1);
-      if(pinchDist>0f&&Rig) Rig.Zoom((dist-pinchDist)/55f);
+      if(pinchDist>0f&&Rig&&Mathf.Abs(dist-pinchDist)>0.6f)
+        Rig.Zoom((dist-pinchDist)/70f); // deadband + gentler than /55
       pinchDist=dist; orbitTouchId=-1;
       return;
     }
@@ -237,7 +250,8 @@ namespace OjolEgypt.Player {
       if(t.press.isPressed&&t.touchId.ReadValue()==orbitTouchId){
         Vector2 pos=t.position.ReadValue();
         Vector2 d=pos-orbitLast; orbitLast=pos;
-        orbitSm=Vector2.Lerp(orbitSm,d,0.55f); // same jitter low-pass
+        float k=1f-Mathf.Exp(-18f*Mathf.Min(Time.deltaTime,0.05f));
+        orbitSm=Vector2.Lerp(orbitSm,d,k); // same dt-based jitter low-pass
         Rig.AddOrbit(orbitSm.x*sens*0.9f,-orbitSm.y*sens*0.9f);
       } else if(!t.press.isPressed&&t.touchId.ReadValue()==orbitTouchId){
         orbitTouchId=-1;

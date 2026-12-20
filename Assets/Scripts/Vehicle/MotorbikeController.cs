@@ -7,6 +7,12 @@ namespace OjolEgypt.Vehicle {
  // body lean (Q/E / bumpers) that adds roll and a little yaw, light
  // wheelie/stoppie (visual pitch + real handling trade-offs, never a flip),
  // horn and a real headlight (auto at night, L / touch button overrides).
+ // Phase 17 close-up smoothness: the visual pose (lean/pitch/bars/wheels)
+ // is posed in Update at render rate from exp-damped copies of the
+ // fixed-step inputs, so 50Hz physics no longer steps the silhouette at
+ // 60fps; wheels spin by their measured radii with real spin states
+ // (front free-spins down in a wheelie, rear locks under the handbrake),
+ // and a suspension spring + distance-tied road bob sit under the visual.
  [RequireComponent(typeof(Rigidbody))]
  public class MotorbikeController : MonoBehaviour {
   [Header("Tuning per tier (0=old bike .. 4=best)")]
@@ -38,6 +44,15 @@ namespace OjolEgypt.Vehicle {
   readonly RaycastHit[] groundHits=new RaycastHit[8];
   Light headlight; Material lensMat, tailMat, indMatL, indMatR;
   float leanDegSm, pitchSm, barSm;      // smoothed visual pose (phase 15B)
+  // phase 17 render-rate visual state
+  float steerVis, leanVis, throttleVis, wheelieVis, stoppieVis, fsVis;
+  bool groundedVis=true;
+  float frontSpinVel, rearSpinVel;      // wheel surface speed, m/s
+  float wheelRadiusF=0.32f, wheelRadiusR=0.32f;
+  Vector3 visualBasePos; float suspY, suspVel, prevVy, roadPhase;
+  int lampState=-1;
+  readonly List<Transform> builtRoots=new List<Transform>();
+  static Camera camCache;
   Transform spokeF, spokeR;             // procedural spoke crosses, spin-synced
   static readonly Dictionary<Color,Material> DetailMats=
     new Dictionary<Color,Material>();
@@ -55,7 +70,17 @@ namespace OjolEgypt.Vehicle {
     rb.linearDamping=0.04f; rb.angularDamping=2.5f;
     BuildHeadlight(); BuildTailAndPlate(); BuildPuffPool();
   }
-  void Start(){ WireModelParts(); BuildCloseUpDetail(); BuildDeliveryBoxDetail(); }
+  void Start(){ WireModelParts(); BuildCloseUpDetail(); BuildDeliveryBoxDetail();
+   // Awake ran before Bootstrap wired `visual`, so the lamp/plate roots
+   // were parented to the bike root and would not lean with the body;
+   // adopt them into the visual (identity offset, local pose preserved).
+   if(visual) foreach(var r in builtRoots)
+     if(r&&r.parent==transform) r.SetParent(visual,false);
+   if(visual) visualBasePos=visual.localPosition;
+   wheelRadiusF=MeasureWheel(frontWheel); wheelRadiusR=MeasureWheel(rearWheel); }
+  static float MeasureWheel(Transform wheel){
+   var rend=wheel?wheel.GetComponentInChildren<Renderer>():null;
+   return rend?Mathf.Clamp(rend.bounds.size.y*0.5f,0.24f,0.38f):0.32f; }
   // Bootstrap wires the primitive greybox wheels/handlebar, then hides them
   // when the hero FBX loads -- so the model's wheels never spun and its
   // bars never turned. Rewire to the FBX parts by name when present.
@@ -102,6 +127,7 @@ namespace OjolEgypt.Vehicle {
     headlight.spotAngle=44f; headlight.intensity=0f;
     headlight.color=new Color(1f,0.92f,0.75f);
     headlight.shadows=LightShadows.None; // perf: sun owns shadows
+    builtRoots.Add(go.transform);
     var lensGo=GameObject.CreatePrimitive(PrimitiveType.Sphere);
     lensGo.name="HeadlightLens";
     Destroy(lensGo.GetComponent<Collider>());
@@ -137,7 +163,8 @@ namespace OjolEgypt.Vehicle {
     Destroy(go.GetComponent<Collider>());
     go.transform.SetParent(visual?visual:transform,false);
     go.transform.localPosition=pos; go.transform.localScale=scale;
-    go.GetComponent<Renderer>().sharedMaterial=mat; return go.transform; }
+    go.GetComponent<Renderer>().sharedMaterial=mat;
+    builtRoots.Add(go.transform); return go.transform; }
   void BuildTailAndPlate(){
     tailMat=LampMat(new Color(0.65f,0.08f,0.08f));
     indMatL=LampMat(new Color(0.9f,0.5f,0.08f)); indMatR=LampMat(new Color(0.9f,0.5f,0.08f));
@@ -150,6 +177,7 @@ namespace OjolEgypt.Vehicle {
     plate.transform.SetParent(visual?visual:transform,false);
     plate.transform.localPosition=new Vector3(0f,0.20f,-1.0f);
     plate.transform.localRotation=Quaternion.Euler(-14f,180f,0f);
+    builtRoots.Add(plate.transform);
     void PlatePart(string n,Vector3 pos,Vector3 scale,Color c){
       var go=GameObject.CreatePrimitive(PrimitiveType.Cube); go.name=n;
       Destroy(go.GetComponent<Collider>());
@@ -196,7 +224,7 @@ namespace OjolEgypt.Vehicle {
             +Vector3.up*0.55f+transform.right*0.15f;
       p.age=0f; p.life=0.55f+Mathf.Max(0f,throttle)*0.35f;
       p.t.gameObject.SetActive(true); }
-    var cam=Camera.main;
+    if(!camCache) camCache=Camera.main; var cam=camCache;
     foreach(var p in puffs){ if(p.age>=p.life) continue;
       p.age+=dt;
       if(p.age>=p.life){ p.t.gameObject.SetActive(false); continue; }
@@ -423,24 +451,99 @@ namespace OjolEgypt.Vehicle {
       float h=SaveSystem.Data.dayTime;
       bool night=h>=18.5f||h<6f;
       if(night!=LightsOn) SetLights(night); }
-    // daytime running light: lens glows dimly even with the spot off
-    if(!LightsOn&&lensMat&&lensMat.HasProperty("_EmissionColor"))
-      lensMat.SetColor("_EmissionColor",new Color(0.55f,0.5f,0.35f));
-    // brake light: bright under brake/handbrake/engine-braking, dim running
-    // light at night; indicators blink on the side the rider is steering
-    // into at town speed (auto-cancel as speed/steer drops)
-    if(tailMat&&tailMat.HasProperty("_EmissionColor")){
-      bool brakingNow=braking||handbrake||throttle<-0.25f;
-      tailMat.SetColor("_EmissionColor",brakingNow
-        ?new Color(2.6f,0.25f,0.2f)
-        :LightsOn?new Color(0.85f,0.12f,0.1f):new Color(0.18f,0.03f,0.03f)); }
+    // lamp emission, quantized: materials are written only when the
+    // state actually changes (blink edge / brake / night), not per frame.
+    // Brake light bright under brake/handbrake/engine-braking, dim
+    // running light at night; indicators blink into the steered side at
+    // town speed (auto-cancel as speed/steer drops); lens glows dimly
+    // as a daytime runner with the spot off.
+    bool brakingNow=braking||handbrake||throttle<-0.25f;
     bool blink=(Time.time*1.7f)%1f<0.55f;
     bool indActive=Mathf.Abs(steerT)>0.55f&&SpeedKmh<32f;
-    if(indMatL) indMatL.SetColor("_EmissionColor",
-      blink&&indActive&&steerT<0f?new Color(2.2f,1.1f,0.15f):Color.black);
-    if(indMatR) indMatR.SetColor("_EmissionColor",
-      blink&&indActive&&steerT>0f?new Color(2.2f,1.1f,0.15f):Color.black);
+    bool indL=blink&&indActive&&steerT<0f, indR=blink&&indActive&&steerT>0f;
+    int state=(LightsOn?1:0)|(brakingNow?2:0)|(indL?4:0)|(indR?8:0);
+    if(state!=lampState){ lampState=state;
+      if(lensMat&&lensMat.HasProperty("_EmissionColor"))
+        lensMat.SetColor("_EmissionColor",LightsOn
+          ?new Color(2.2f,1.9f,1.1f):new Color(0.55f,0.5f,0.35f));
+      if(tailMat&&tailMat.HasProperty("_EmissionColor"))
+        tailMat.SetColor("_EmissionColor",brakingNow
+          ?new Color(2.6f,0.25f,0.2f)
+          :LightsOn?new Color(0.85f,0.12f,0.1f):new Color(0.18f,0.03f,0.03f));
+      if(indMatL) indMatL.SetColor("_EmissionColor",
+        indL?new Color(2.2f,1.1f,0.15f):Color.black);
+      if(indMatR) indMatR.SetColor("_EmissionColor",
+        indR?new Color(2.2f,1.1f,0.15f):Color.black); }
     UpdatePuffs(dt);
+    UpdateVisual(Mathf.Min(dt,0.05f));
+  }
+  // Render-rate visual pose. Inputs arrive at fixed-step rate; exp-damped
+  // copies interpolate them across render frames without adding lag the
+  // rider can feel (rates are high; this removes steps, not response).
+  void UpdateVisual(float dt){
+    if(dt<=0f) return;
+    steerVis=DampF(steerVis,steer,18f,dt);
+    leanVis=DampF(leanVis,lean,14f,dt);
+    throttleVis=DampF(throttleVis,throttle,14f,dt);
+    wheelieVis=DampF(wheelieVis,WheelieAmount,14f,dt);
+    stoppieVis=DampF(stoppieVis,StoppieAmount,14f,dt);
+    float speedK=Mathf.Clamp01(Mathf.Abs(fsVis)/12f);
+    // roll builds a touch faster than it recovers: the settle back
+    // to upright is where steppiness showed in close chase
+    float leanTarget=-steerVis*leanMax*speedK-leanVis*15f;
+    leanDegSm=DampF(leanDegSm,leanTarget,
+      Mathf.Abs(leanTarget)>Mathf.Abs(leanDegSm)?7f:5.2f,dt);
+    LeanDegrees=leanDegSm;
+    pitchSm=DampF(pitchSm,-wheelieVis*26f+stoppieVis*15f
+      +(braking||handbrake?2.5f*speedK:0f)      // fork dive
+      -Mathf.Max(0f,throttleVis)*1.6f*speedK,7f,dt); // squat on power
+    // suspension: spring kicked by vertical-velocity breaks (landing,
+    // kerb), plus a small distance-tied road bob and idle engine shake
+    float vy=rb?rb.linearVelocity.y:0f;
+    float dVy=vy-prevVy; prevVy=vy;
+    if(Mathf.Abs(dVy)>0.9f) suspVel-=Mathf.Clamp(dVy,-4f,4f)*0.22f;
+    int steps=dt>0.02f?2:1; float h=dt/steps;
+    for(int i=0;i<steps;i++){
+      suspVel+=(-115f*suspY-13f*suspVel)*h;
+      suspY=Mathf.Clamp(suspY+suspVel*h,-0.055f,0.055f); }
+    roadPhase+=fsVis*dt;
+    float bobRoad=groundedVis
+      ?(Mathf.Sin(roadPhase*2.6f)*0.0065f
+        +Mathf.Sin(roadPhase*6.1f+1.3f)*0.0032f)*speedK:0f;
+    float idleShake=groundedVis&&Mathf.Abs(fsVis)<1f
+      ?Mathf.Sin(Time.time*43f)*0.0022f*(0.4f+Mathf.Max(0f,throttleVis)):0f;
+    if(visual){ visual.localRotation=Quaternion.Euler(pitchSm,0f,LeanDegrees);
+      visual.localPosition=visualBasePos
+        +Vector3.up*(suspY+bobRoad+idleShake); }
+    // wheel spin states: surface speed eases to road speed on the ground;
+    // airborne front free-spins down, rear spins up under throttle, and
+    // the handbrake visibly locks the rear while the bike still slides
+    if(!groundedVis||wheelieVis>0.4f)
+      frontSpinVel*=Mathf.Exp(-0.35f*dt);
+    else frontSpinVel=DampF(frontSpinVel,
+      fsVis*(stoppieVis>0.4f?0.25f:1f),28f,dt);
+    if(!groundedVis)
+      rearSpinVel=DampF(rearSpinVel,fsVis+Mathf.Max(0f,throttleVis)*7f,3f,dt);
+    else if(handbrake&&Mathf.Abs(fsVis)>2f)
+      rearSpinVel=DampF(rearSpinVel,fsVis*0.1f,16f,dt);
+    else rearSpinVel=DampF(rearSpinVel,fsVis*(braking?0.82f:1f),28f,dt);
+    float spinF=frontSpinVel*dt/wheelRadiusF*Mathf.Rad2Deg;
+    float spinR=rearSpinVel*dt/wheelRadiusR*Mathf.Rad2Deg;
+    // spin about the bike's world right axis: correct for both the FBX
+    // wheels (unknown local axes) and the primitive fallback
+    Vector3 axle=visual?visual.right:transform.right;
+    if(frontWheel) frontWheel.Rotate(axle,spinF,Space.World);
+    if(rearWheel) rearWheel.Rotate(axle,spinR,Space.World);
+    if(spokeF) spokeF.Rotate(spinF,0f,0f,Space.Self);
+    if(spokeR) spokeR.Rotate(spinR,0f,0f,Space.Self);
+    if(handlebar){ // bar angle tapers with speed (counter-steer range);
+      // applied as a yaw delta in visual axes over the model's base pose
+      barSm=DampF(barSm,(steerVis*30f+leanVis*6f)
+        /(1f+Mathf.Abs(fsVis)*0.055f),13f,dt);
+      if(handlebarWired&&visual)
+        handlebar.rotation=visual.rotation*Quaternion.Euler(0f,barSm,0f)
+          *Quaternion.Inverse(visual.rotation)*handlebarBase;
+      else handlebar.localRotation=Quaternion.Euler(0f,barSm,0f); }
   }
 
   void FixedUpdate(){
@@ -535,38 +638,9 @@ namespace OjolEgypt.Vehicle {
       rb.AddForce(-lateral*gripNow*mass*0.35f);
     }
 
-    // ---- visual pose -------------------------------------------------------
-    float speedK=Mathf.Clamp01(Mathf.Abs(fs)/12f);
-    // lean/pitch exp-damped in degrees (the old dt*6 slerp was frame-rate
-    // dependent and still let steer steps through): roll builds and
-    // recovers progressively, fork dive/squat ease instead of stepping
-    float leanTarget=-steer*leanMax*speedK-lean*15f;
-    // roll builds a touch faster than it recovers: the settle back
-    // to upright is where steppiness showed in close chase
-    leanDegSm=DampF(leanDegSm,leanTarget,
-      Mathf.Abs(leanTarget)>Mathf.Abs(leanDegSm)?7f:5.2f,dt);
-    LeanDegrees=leanDegSm;
-    pitchSm=DampF(pitchSm,-WheelieAmount*26f+StoppieAmount*15f
-      +(braking||handbrake?2.5f*speedK:0f)      // fork dive
-      -Mathf.Max(0f,throttle)*1.6f*speedK,6f,dt); // squat on power
-    if(visual) visual.localRotation=
-      Quaternion.Euler(pitchSm,0f,LeanDegrees);
-    float spin=fs*dt*180f/Mathf.PI/0.32f;
-    // spin about the bike's world right axis: correct for both the FBX
-    // wheels (unknown local axes) and the primitive fallback
-    Vector3 axle=visual?visual.right:transform.right;
-    if(frontWheel) frontWheel.Rotate(axle,spin*(1f-WheelieAmount*0.9f),Space.World);
-    if(rearWheel) rearWheel.Rotate(axle,spin,Space.World);
-    if(spokeF) spokeF.Rotate(spin*(1f-WheelieAmount*0.9f),0f,0f,Space.Self);
-    if(spokeR) spokeR.Rotate(spin,0f,0f,Space.Self);
-    if(handlebar){ // bar angle tapers with speed (counter-steer range);
-      // applied as a yaw delta in visual axes over the model's base pose
-      barSm=DampF(barSm,(steer*30f+lean*6f)/(1f+Mathf.Abs(fs)*0.055f),11f,dt); // 14 twitched
-      float barAngle=barSm;
-      if(handlebarWired&&visual)
-        handlebar.rotation=visual.rotation*Quaternion.Euler(0f,barAngle,0f)
-          *Quaternion.Inverse(visual.rotation)*handlebarBase;
-      else handlebar.localRotation=Quaternion.Euler(0f,barAngle,0f); }
+    // visual pose is posed at render rate in UpdateVisual; publish the
+    // fixed-step state it interpolates from
+    fsVis=fs; groundedVis=Grounded;
   }
   void OnCollisionEnter(Collision c){
     float impact=c.relativeVelocity.magnitude;

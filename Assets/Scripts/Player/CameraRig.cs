@@ -20,6 +20,14 @@ namespace OjolEgypt.Player {
  // behind the bike; it eases back after a couple of seconds so the
  // player never fights the camera. PhotoMode still wins by running
  // after us (PlayerController skips the rig while its panel is open).
+ // Phase 17: mode blends are timed per transition (chase<->chase quick,
+ // hood/FP slower, top slowest) with the FOV gliding at blend speed
+ // instead of lagging behind; cinematic entry no longer snaps pitch
+ // and its orbit slows at riding speed; alley auto-zoom — when the
+ // collision boom is pulled in, the camera also rises a few degrees,
+ // widens FOV slightly and drops the shoulder offset so a narrow
+ // حارة opens up instead of framing a wall; speed FOV uses a curve so
+ // mid-speed reads, still capped and double-smoothed.
  public class CameraRig : MonoBehaviour {
   public static CameraRig Current { get; private set; }
   public Transform target;              // player root (follows bike / on foot)
@@ -41,6 +49,7 @@ namespace OjolEgypt.Player {
   float yaw, pitch = 11f, manualTimer, shake;
   float distScale = 1f, distScaleT = 1f; // zoom target, damped (no step)
   float fovVel, fwdKmhSm, shoulderSm, rollSm; // FOV SmoothDamp + smoothed inputs
+  float alleySm, blendDur=0.45f; // alley auto-zoom amount / blend length
   float yawT, pitchT = 11f; // drag targets, damped into yaw/pitch (no jitter)
   float hoodYaw, hoodPitch;             // look-around offsets, decay to centre
   Vector3 pivotSm; bool pivotInit;
@@ -76,7 +85,13 @@ namespace OjolEgypt.Player {
   public void SetMode(CameraMode m) {
     if (m == Mode) return;
     if (EnsureCam()) { blendOffset = camT.position - pivotSm;
-      blendRot = camT.rotation; blendT = 0f; }
+      blendRot = camT.rotation; blendT = 0f;
+      // bigger viewpoint change = longer glide; chase<->chase is a nudge
+      bool fpOld = Mode == CameraMode.Hood || Mode == CameraMode.FirstPerson;
+      bool fpNew = m == CameraMode.Hood || m == CameraMode.FirstPerson;
+      blendDur = (m == CameraMode.Top || Mode == CameraMode.Top) ? 0.7f
+        : (fpOld != fpNew || m == CameraMode.Cinematic
+           || Mode == CameraMode.Cinematic) ? 0.55f : 0.35f; }
     Mode = m; hoodYaw = hoodPitch = 0f; // keep frac: ease out, never clip
     Frame(m, out _, out float dp, out _, out _);
     if (m != CameraMode.Cinematic) pitchT = dp; // eased in Tick, no snap
@@ -106,7 +121,7 @@ namespace OjolEgypt.Player {
     shake = Mathf.Min(0.6f, shake + amount);
   public void Snap() { frac = 1f; blendT = 1f; manualTimer = 0f;
     distScale = distScaleT = 1f; fovVel = 0f; fwdKmhSm = 0f; shoulderSm = 0f;
-    rollSm = 0f;
+    rollSm = 0f; alleySm = 0f;
     if (target) { pivotSm = target.position;
       pivotInit = true; yaw = yawT = target.eulerAngles.y; } }
 
@@ -133,8 +148,13 @@ namespace OjolEgypt.Player {
       yaw = DampAngle(yaw, yawT, 16f, dt); // phase16: 18 felt twitchy on touch
       pitch = Damp(pitch, pitchT, 16f, dt);
     } else if (Mode == CameraMode.Cinematic) {
-      if (manualTimer <= 0f) { yaw += dt * 7f;            // slow auto-orbit
-        pitch = 15f + Mathf.Sin(Time.time * 0.16f) * 7f; } // gentle sway
+      if (manualTimer <= 0f) {
+        // slow auto-orbit, slower while actually riding fast so the
+        // view does not swing across traffic; pitch eases to the sway
+        // (direct assignment snapped on mode entry)
+        yaw += dt * Mathf.Lerp(9f, 4f, Mathf.Clamp01(speedKmh / 70f));
+        pitch = Damp(pitch, 15f + Mathf.Sin(Time.time * 0.16f) * 7f,
+                     2.5f, dt); }
       yawT = yaw; pitchT = pitch;
       dist *= 1f + Mathf.Sin(Time.time * 0.09f) * 0.16f;
     } else if (manualTimer <= 0f && !(riding && (Mode == CameraMode.Hood
@@ -145,7 +165,8 @@ namespace OjolEgypt.Player {
       float heading = riding && bike ? bike.transform.eulerAngles.y
                                      : target.eulerAngles.y;
       float rate = riding ? Mathf.Lerp(1.5f, 3.8f, Mathf.Clamp01(speedKmh / 70f))
-                          : 0.9f;
+                            + (bike ? Mathf.Abs(bike.LeanDegrees) / 32f * 1.2f : 0f)
+                          : 0.9f; // lean = turning: recentre sooner in alleys
       if (riding || (player && player.FootSpeed > 0.6f))
         yaw = DampAngle(yaw, heading, rate, dt);
       // faster when far (mode switch to Top), gentle for small corrections
@@ -175,6 +196,7 @@ namespace OjolEgypt.Player {
                                     1f - Mathf.Exp(-60f * dt)); // near-rigid: no swim/clip into bars
       float roll = bike.LeanDegrees *
                    (Mode == CameraMode.Hood ? 0.18f : 0.55f);
+      alleySm = Damp(alleySm, 0f, 3f, dt); // no stale alley widen on exit
       camT.rotation = bike.transform.rotation *
         Quaternion.Euler(defPitch + hoodPitch, hoodYaw, roll);
       lookTarget = camT.position + camT.forward * 10f;
@@ -185,8 +207,14 @@ namespace OjolEgypt.Player {
       float d = (dist > 0f ? dist : 3.6f) * distScale *
         (riding && Mode != CameraMode.Top
           ? 1f + Mathf.Clamp01(speedKmh / 120f) * 0.06f : 1f); // slight pull-back only
+      // alley auto-zoom: frac is last frame's collision pull-in; when
+      // the boom is squeezed the camera rises + centres (FOV widens
+      // below) so the حارة ahead reads instead of the wall behind
+      alleySm = Damp(alleySm,
+        Mode != CameraMode.Top && frac < 0.78f
+          ? Mathf.Clamp01((0.78f - frac) / 0.45f) : 0f, 3f, dt);
       float usePitch = Mode == CameraMode.Top ? pitch
-        : dist > 0f ? pitch : 14f;
+        : (dist > 0f ? pitch : 14f) + alleySm * 6f;
       // Top uses pitch too (drag used to do nothing there); at the 72-degree
       // default this matches the old fixed offset.
       // over-shoulder: chase sits a touch right of the rider (fades out
@@ -194,7 +222,7 @@ namespace OjolEgypt.Player {
       // the delivery box doesn't hide the road ahead
       bool chase = Mode == CameraMode.ChaseNear || Mode == CameraMode.ChaseFar;
       shoulderSm = Damp(shoulderSm,
-        chase && manualTimer <= 0f ? 0.26f : 0f, 3.5f, dt);
+        chase && manualTimer <= 0f ? 0.26f * (1f - alleySm) : 0f, 3.5f, dt);
       Vector3 offset = Quaternion.Euler(usePitch, yaw, 0f) *
                        new Vector3(shoulderSm, 0f,
                                    Mode == CameraMode.Top ? -d * 1.05f : -d);
@@ -235,17 +263,22 @@ namespace OjolEgypt.Player {
     // must not pump the FOV frame to frame
     // phase 16: kick is now a subtle speed cue, not a zoom pump
     // (+9deg chase / +8 FP at full speed, slower in and out)
-    fwdKmhSm = Damp(fwdKmhSm, fwdKmh, fwdKmh > fwdKmhSm ? 2.0f : 1.1f, dt);
+    fwdKmhSm = Damp(fwdKmhSm, fwdKmh, fwdKmh > fwdKmhSm ? 2.4f : 1.3f, dt);
     bool fp = Mode == CameraMode.Hood || Mode == CameraMode.FirstPerson;
-    float fovTarget = Mathf.Min(baseFov + Mathf.Clamp01(fwdKmhSm / 115f) *
-                      (fp ? 8f : 9f), fp ? 77f : 71f);
+    // curved kick: mid-speed already reads, top end still capped;
+    // alley squeeze widens a touch more (orbit modes only)
+    float kick = Mathf.Pow(Mathf.Clamp01(fwdKmhSm / 115f), 0.7f) *
+                 (fp ? 8f : 9f) + (fp ? 0f : alleySm * 4f);
+    float fovTarget = Mathf.Min(baseFov + kick, fp ? 77f : 72f);
     // critically-damped glide: widens with a rush, narrows slowly (no
-    // pumping when the rider lifts off for a corner), never overshoots
+    // pumping when the rider lifts off for a corner), never overshoots;
+    // during a mode blend it glides at blend speed, not behind it
+    float fovSmooth = blendT < 1f ? 0.3f
+      : fovTarget > cam.fieldOfView ? 0.55f : 1.15f;
     cam.fieldOfView = Mathf.SmoothDamp(cam.fieldOfView, fovTarget,
-      ref fovVel, fovTarget > cam.fieldOfView ? 0.55f : 1.15f,
-      26f, dt);
+      ref fovVel, fovSmooth, 26f, dt);
     if (blendT < 1f) { // ease from the previous pose into the new mode
-      blendT = Mathf.Min(1f, blendT + dt / 0.45f);
+      blendT = Mathf.Min(1f, blendT + dt / blendDur);
       float e = blendT * blendT * blendT *
                 (blendT * (blendT * 6f - 15f) + 10f); // smootherstep
       camT.position = Vector3.Lerp(pivotSm + blendOffset, camT.position, e);
@@ -270,7 +303,7 @@ namespace OjolEgypt.Player {
     float dist = delta.magnitude;
     float targetFrac = 1f;
     if (dist > 0.01f) {
-      int n = Physics.SphereCastNonAlloc(pivot, 0.30f, delta / dist, hits,
+      int n = Physics.SphereCastNonAlloc(pivot, 0.34f, delta / dist, hits,
                                          dist, ~0, QueryTriggerInteraction.Ignore);
       for (int i = 0; i < n; i++) {
         var t = hits[i].transform;
@@ -286,9 +319,10 @@ namespace OjolEgypt.Player {
                                Mathf.Clamp01(hits[i].distance / dist));
       }
     }
-    // never closer than ~1.1m to the pivot, whatever the boom length
+    // never closer than ~0.9m to the pivot, whatever the boom length
+    // (1.1m forced the camera into the opposite alley wall)
     targetFrac = Mathf.Max(targetFrac,
-                           Mathf.Clamp(1.1f / Mathf.Max(dist, 0.01f), 0.08f, 0.5f));
+                           Mathf.Clamp(0.9f / Mathf.Max(dist, 0.01f), 0.08f, 0.5f));
     float rate = targetFrac < frac ? Mathf.Max(26f, (frac - targetFrac) * 50f) : 2.6f;
     frac = Mathf.MoveTowards(frac, targetFrac, rate * dt);
     return pivot + delta * frac;

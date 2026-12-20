@@ -666,5 +666,44 @@ namespace OjolEgypt.Jobs {
   public static string FormatClock(float seconds){
     int s=Mathf.Max(0,Mathf.CeilToInt(seconds));
     return $"{s/60}:{s%60:00}"; }
+  // ---- phase 17 guidance: ONE next-step sentence for the HUD banner ---
+  // Icon + verb + place + distance + ETA, so the player never has to
+  // decode the objective card mid-ride. Pickup ◉ amber, dropoff ★
+  // green, waiting ◷ (glyphs verified in the UI font; emoji are not).
+  // Returned unshaped; the HUD shapes it like every other label.
+  public float WaitRemaining=>Active!=null
+    &&Active.stage==JobStage.WaitingPickup?Mathf.Max(0f,waitTimer):0f;
+  public static string StageIcon(Job j)=>j==null?""
+    :j.stage==JobStage.WaitingPickup?"◷"
+    :IsPickupStage(j)?"◉":"★";
+  public static string TargetName(Job j)=>j==null?""
+    :IsPickupStage(j)?j.pickupName:j.dropoffName;
+  public static string DistanceText(float distM)=>
+    distM<1000f?$"{(distM<100f?distM:Mathf.Round(distM/5f)*5f):0} م"
+               :$"{distM/1000f:0.00} كم"; // 5m steps far out: no flicker
+  // ETA assumes roads, not crow-flight (x1.25), and a 22 km/h city
+  // cruise while stopped/slow so it is useful before moving and never
+  // absurdly optimistic at speed.
+  public static float EtaSeconds(float distM,float speedKmh){
+    float useKmh=speedKmh<8f?22f:Mathf.Clamp(speedKmh,8f,60f);
+    return distM*1.25f/(useKmh/3.6f); }
+  public static string EtaText(float distM,float speedKmh){
+    int sec=Mathf.RoundToInt(EtaSeconds(distM,speedKmh));
+    return sec<60?$"~{sec} ث":$"~{sec/60}:{sec%60:00} د"; }
+  public static string GuidanceText(Job j,float distM,float speedKmh,
+                                    float waitLeft){
+    if(j==null) return "";
+    if(j.stage==JobStage.WaitingPickup)
+      return distM>14f
+        ?$"◷ ارجع لـ {j.pickupName} • {DistanceText(distM)}"
+        :$"◷ بيجهز في {j.pickupName}… باقي {Mathf.CeilToInt(waitLeft)} ث";
+    string verb=IsPickupStage(j)?$"◉ استلم من {j.pickupName}"
+      :j.StopsTotal>1
+        ?$"★ محطة {j.stopIndex+1}/{j.StopsTotal}: {j.dropoffName}"
+        :$"★ وصّل لـ {j.customerName} - {j.dropoffName}";
+    if(distM<18f) return verb+" • وصلت! هدّي واقف عند العلامة";
+    if(distM<45f) return verb+$" • قرّبت، {DistanceText(distM)}، هدّي";
+    return verb+$" • {DistanceText(distM)} • وصول {EtaText(distM,speedKmh)}";
+  }
  }
 }

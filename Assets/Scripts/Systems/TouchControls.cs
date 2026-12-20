@@ -18,6 +18,15 @@ namespace OjolEgypt.Systems {
  // size changes (rotation). Safe-area inset throughout; analog
  // joystick OR steer buttons (persisted), riding <-> on-foot groups,
  // HoldButton + multi-touch unchanged.
+ // Phase 17: bottom-centre row is a symmetric segmented pair with a
+ // real 16px gap and clear air under the HUD camera pill (they touched
+ // in phase16-hud.png); gas/reverse/steer buttons now ramp their axes
+ // (binary -1/1 steer snapped the front wheel) instead of stepping;
+ // joystick deadzone 0.12->0.09 with a fine-control curve and the knob
+ // tracks the finger raw (it lagged inside the deadzone); HoldButton
+ // no longer releases on pointer-exit, so a thumb sliding a few px on
+ // the gas does not cut the throttle (EventSystem still delivers the
+ // pointer-up to the pressed button).
  public class TouchControls : MonoBehaviour {
   public static float Throttle, Steer;
   public static bool Brake, Handbrake, Wheelie, Stoppie, Run, JoystickActive;
@@ -41,6 +50,7 @@ namespace OjolEgypt.Systems {
   Transform root;
   GameObject ridingGroup, footGroup, joystickGroup, steerGroup;
   Text toggleLabel; bool lastRiding=true, lastJoystick=true;
+  bool gasHeld, revHeld, leftHeld, rightHeld; // ramped in Update
   Vector2 lastCanvas=Vector2.zero;
   readonly Dictionary<string,RectTransform> btns=
     new Dictionary<string,RectTransform>();
@@ -110,8 +120,8 @@ namespace OjolEgypt.Systems {
       Place("SteerRightBtn",bl,new Vector2(166,72),new Vector2(92,92));
       // centre segmented row, clear of joystick (ends x212) and
       // brake (starts x962 at ref width)
-      Place("JoystickToggleBtn",bc,new Vector2(-60,36),new Vector2(104,48));
-      Place("MountBtn",bc,new Vector2(72,36),new Vector2(144,48));
+      Place("JoystickToggleBtn",bc,new Vector2(-56,34),new Vector2(96,44));
+      Place("MountBtn",bc,new Vector2(74,34),new Vector2(132,44)); // 16px gap, top56
       // utility row under the phone button, aligned to its column
       Place("CameraBtn",tr,new Vector2(-38,-137),new Vector2(56,50));
       Place("HornBtn",tr,new Vector2(-102,-137),new Vector2(56,50));
@@ -134,8 +144,8 @@ namespace OjolEgypt.Systems {
       if(joy) joy.radius=42f;
       Place("SteerLeftBtn",bl,new Vector2(56,72),new Vector2(88,88));
       Place("SteerRightBtn",bl,new Vector2(152,72),new Vector2(88,88));
-      Place("JoystickToggleBtn",bl,new Vector2(58,206),new Vector2(100,48));
-      Place("MountBtn",bl,new Vector2(190,206),new Vector2(148,48));
+      Place("JoystickToggleBtn",bl,new Vector2(54,206),new Vector2(92,48));
+      Place("MountBtn",bl,new Vector2(178,206),new Vector2(140,48)); // 8px gap
       Place("CameraBtn",tr,new Vector2(-36,-285),new Vector2(56,50));
       Place("HornBtn",tr,new Vector2(-100,-285),new Vector2(56,50));
       Place("LightsBtn",tr,new Vector2(-164,-285),new Vector2(56,50));
@@ -153,13 +163,13 @@ namespace OjolEgypt.Systems {
 
     // ---- right thumb: riding ---------------------------------------------
     var gas=tc.Big(tc.ridingGroup.transform,"GasBtn","بنزين ▲",28);
-    Tint(gas,new Color(.10f,.55f,.22f,.60f));
-    Hold(gas,h=>Throttle=h?1f:(Throttle>0f?0f:Throttle));
+    Tint(gas,new Color(.10f,.55f,.22f,.55f));
+    Hold(gas,h=>tc.gasHeld=h); // axis ramped in Update, no step
     var brake=tc.Big(tc.ridingGroup.transform,"BrakeBtn","فرامل",26);
     Tint(brake,new Color(.65f,.14f,.14f,.60f));
     Hold(brake,h=>Brake=h);
     var rev=tc.Big(tc.ridingGroup.transform,"ReverseBtn","رجوع ▼",17);
-    Hold(rev,h=>Throttle=h?-1f:(Throttle<0f?0f:Throttle));
+    Hold(rev,h=>tc.revHeld=h);
     var stoppie=tc.Big(tc.ridingGroup.transform,"StoppieBtn","ستوبي",17);
     Hold(stoppie,h=>Stoppie=h);
     var wheelie=tc.Big(tc.ridingGroup.transform,"WheelieBtn","حصان",17);
@@ -204,11 +214,11 @@ namespace OjolEgypt.Systems {
     var left=tc.Big(tc.steerGroup.transform,"SteerLeftBtn","◀",32);
     left.GetComponent<Image>().sprite=Bootstrap.CircleSprite;
     left.GetComponent<Image>().type=Image.Type.Simple;
-    Hold(left,h=>Steer=h?-1f:(Steer<0f?0f:Steer));
+    Hold(left,h=>tc.leftHeld=h);
     var right=tc.Big(tc.steerGroup.transform,"SteerRightBtn","▶",32);
     right.GetComponent<Image>().sprite=Bootstrap.CircleSprite;
     right.GetComponent<Image>().type=Image.Type.Simple;
-    Hold(right,h=>Steer=h?1f:(Steer>0f?0f:Steer));
+    Hold(right,h=>tc.rightHeld=h);
 
     // ---- centre: mount + control-scheme toggle ----------------------------
     var mount=tc.Big(root,"MountBtn","انزل/اركب",22);
@@ -236,10 +246,26 @@ namespace OjolEgypt.Systems {
     tc.Refresh(true);
     return tc;
   }
+  static float Ramp(float cur,float target,float attack,float release,
+                    float dt){
+    float rate=target==0f?release
+      :cur!=0f&&Mathf.Sign(target)!=Mathf.Sign(cur)?attack*1.6f:attack;
+    float next=Mathf.Lerp(cur,target,1f-Mathf.Exp(-rate*dt));
+    return Mathf.Abs(next-target)<0.004f?target:next; }
   void Update(){
     ApplyLayout(); // rotation / resize
     if(pc&&(pc.Riding!=lastRiding||UseJoystick!=lastJoystick))
-      Refresh(false); }
+      Refresh(false);
+    // Button axes ramp like the keyboard's (phase17): full lock/full
+    // throttle still reached in ~0.15s, release is faster, reversal
+    // fastest. The joystick owns the axes while deflected.
+    if(!JoystickActive){
+      float dt=Mathf.Min(Time.deltaTime,0.05f);
+      float steerT=(rightHeld?1f:0f)-(leftHeld?1f:0f);
+      float thrT=(gasHeld?1f:0f)-(revHeld?1f:0f);
+      Steer=Ramp(Steer,steerT,14f,18f,dt);
+      Throttle=Ramp(Throttle,thrT,8f,12f,dt);
+    } }
   public void Refresh(bool force){
     bool riding=!pc||pc.Riding;
     if(!force&&riding==lastRiding&&UseJoystick==lastJoystick) return;
@@ -252,13 +278,14 @@ namespace OjolEgypt.Systems {
       UseJoystick?"عصاية":"أزرار");
     // never leave a held input stuck on after a group swap
     Brake=Handbrake=Wheelie=Stoppie=Run=false;
+    gasHeld=revHeld=leftHeld=rightHeld=false;
     if(!UseJoystick) JoystickActive=false;
   }
  }
 
  // Press-and-hold with visual feedback; EventSystem gives multi-touch.
  public class HoldButton : MonoBehaviour, IPointerDownHandler,
-                             IPointerUpHandler, IPointerExitHandler {
+                             IPointerUpHandler { // no exit-release: see header
   public System.Action<bool> onHeld;
   Image img; Color baseColor; RectTransform rt; bool held;
   void Awake(){ img=GetComponent<Image>(); rt=GetComponent<RectTransform>();
@@ -273,7 +300,6 @@ namespace OjolEgypt.Systems {
     if(rt) rt.localScale=h?Vector3.one*0.95f:Vector3.one; }
   public void OnPointerDown(PointerEventData e)=>Set(true);
   public void OnPointerUp(PointerEventData e)=>Set(false);
-  public void OnPointerExit(PointerEventData e)=>Set(false);
   void OnDisable()=>Set(false);
  }
 
@@ -288,10 +314,14 @@ namespace OjolEgypt.Systems {
   void Apply(Vector2 local){
     Vector2 v=Vector2.ClampMagnitude(local/radius,1f);
     float m=v.magnitude;
-    Value=m<0.12f?Vector2.zero:v.normalized*((m-0.12f)/0.88f);
-    if(knob) knob.anchoredPosition=Value*radius;
+    // 0.09 deadzone (was 0.12: small corrections felt dead), rescaled
+    // so there is no step at the edge, gentle curve for fine control
+    // at small tilt while full tilt still gives full lock/throttle
+    float mag=m<0.09f?0f:Mathf.Pow((m-0.09f)/0.91f,1.1f);
+    Value=m>0.0001f?v/m*mag:Vector2.zero;
+    if(knob) knob.anchoredPosition=v*radius; // knob tracks finger raw
     TouchControls.Steer=Value.x; TouchControls.Throttle=Value.y;
-    TouchControls.JoystickActive=m>=0.12f;
+    TouchControls.JoystickActive=m>=0.09f;
   }
   public void SetValue(Vector2 v)=>Apply(v*radius); // tests / accessibility
   void FromEvent(PointerEventData e){

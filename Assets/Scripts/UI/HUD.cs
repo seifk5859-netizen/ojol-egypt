@@ -21,6 +21,17 @@ namespace OjolEgypt.UI {
  // Guidance pill: rotating arrow + stage word + distance + ETA, amber
  // for pickup / green for dropoff (pill tint, arrow, job line, minimap
  // marker and 3D beam all agree). Arabic shaping unchanged.
+ // Phase 17 declutter (phase16-hud.png: camera pill sat ON the bottom
+ // mount row, menu pill touched the status card/minimap, quest line +
+ // 0 km/h pill were permanent noise): bottom stack re-spaced with real
+ // gaps (mount 12..56, camera 88..120, toast 132..180 landscape),
+ // menu/minimap dropped 8px clear of the status card, quest line hides
+ // while a job is active and the objective card + guidance/surge stack
+ // shrink up with it, speed pill hides at a standstill, panels a touch
+ // more translucent. Guidance banner is now the full next step from
+ // JobSystem.GuidanceText (icon+verb+place+distance+ETA, waiting
+ // countdown, arrival wording) on a wider pill; ETA speed is smoothed
+ // so the estimate does not jump with every throttle blip.
  public class HUD : MonoBehaviour {
   public Text moneyText, ratingText, speedText, clockText, jobText, fuelText;
   public Text camText, surgeText, questText;
@@ -35,15 +46,16 @@ namespace OjolEgypt.UI {
   Text reviewTitle, reviewBody, guideArrow, guideDist;
   Text[] barIcons=new Text[3];
   Transform root;
-  bool laidOut, portrait;
+  bool laidOut, portrait, questShown=true;
+  float etaSpeedSm; // smoothed speed feeding the ETA (no jumping estimate)
   Vector2 lastCanvas=Vector2.zero;
   float surgeYJob=-152f, surgeYFree=-106f;
   string questRaw, questShaped;
   Job reviewJob; Button[] replyBtns; // phase 12 rating dialogue
   Image fuelFill, staminaFill, bikeFill, guideBg;
 
-  static readonly Color Panel=new Color(0.04f,0.07f,0.12f,0.52f);
-  static readonly Color JobPanel=new Color(0.04f,0.10f,0.07f,0.58f);
+  static readonly Color Panel=new Color(0.04f,0.07f,0.12f,0.44f);
+  static readonly Color JobPanel=new Color(0.04f,0.10f,0.07f,0.50f);
   static readonly Color SurgePanel=new Color(0.16f,0.10f,0.03f,0.68f);
   static readonly Color PickupCol=new Color(1f,.75f,.2f);
   static readonly Color DropCol=new Color(.45f,1f,.55f);
@@ -250,19 +262,29 @@ namespace OjolEgypt.UI {
         brt.sizeDelta=new Vector2(sw-58f,10f); }
       if(barIcons[i]) barIcons[i].rectTransform.anchoredPosition=
         new Vector2(sw/2f-18f,-40f-i*18f); }
-    // objective + guidance + surge
+    // objective + guidance + surge. Quest line hides during a job
+    // (phase17): card shrinks to one line, stack below rises with it.
     float jw=portrait?W-16f:Mathf.Clamp(W-470f,420f,560f);
-    float jh=portrait?72f:68f;
+    float jh=questShown?(portrait?72f:68f):44f;
+    float jobTop=portrait?130f:10f; // top edge stays put, card grows down
     Place(jobCard.GetComponent<RectTransform>(),new Vector2(.5f,1f),
-          new Vector2(0f,portrait?-166f:-44f),new Vector2(jw,jh));
-    if(jobText) jobText.rectTransform.sizeDelta=new Vector2(jw-24f,32f);
+          new Vector2(0f,-(jobTop+jh/2f)),new Vector2(jw,jh));
+    if(jobText){ jobText.rectTransform.sizeDelta=new Vector2(jw-24f,32f);
+      jobText.rectTransform.anchoredPosition=
+        new Vector2(0f,questShown?14f:0f); }
     if(questText) questText.rectTransform.sizeDelta=new Vector2(jw-24f,26f);
-    float guideY=portrait?-231f:-106f;
+    float guideY=-(jobTop+jh+29f); // 8px gap + half the 42px pill
+    float gw=portrait?Mathf.Min(332f,W-16f):Mathf.Min(460f,W-24f); // room for place+ETA
     Place(guidePill.GetComponent<RectTransform>(),new Vector2(.5f,1f),
-          new Vector2(0f,guideY),new Vector2(320f,42f));
+          new Vector2(0f,guideY),new Vector2(gw,42f));
+    if(guideArrow) guideArrow.rectTransform.anchoredPosition=
+      new Vector2(gw/2f-26f,0f); // RTL start: arrow first, on the right
+    if(guideDist){ guideDist.rectTransform.anchoredPosition=
+        new Vector2(-24f,0f);
+      guideDist.rectTransform.sizeDelta=new Vector2(gw-76f,34f); }
     surgeYFree=guideY;
-    surgeYJob=portrait?-376f:-152f; // portrait: below minimap/menu/strip row
-    if(surgePill){ float uw=portrait?320f:Mathf.Min(520f,W-24f); // portrait: guide width, clear of minimap/strip
+    surgeYJob=portrait?-376f:guideY-45f; // portrait: below minimap/menu/strip row
+    if(surgePill){ float uw=portrait?Mathf.Min(332f,W-16f):Mathf.Min(520f,W-24f); // portrait: guide width, clear of minimap/strip
       Place(surgePill.GetComponent<RectTransform>(),new Vector2(.5f,1f),
             new Vector2(0f,surgeYFree),new Vector2(uw,36f));
       if(surgeText) surgeText.rectTransform.sizeDelta=new Vector2(uw-16f,32f); }
@@ -285,8 +307,8 @@ namespace OjolEgypt.UI {
     var toggle=FindDeep(root,"MenuToggleBtn");
     var drawer=FindDeep(root,"MenuDrawer");
     if(toggle){ Place(toggle.GetComponent<RectTransform>(),new Vector2(0f,1f),
-        portrait?new Vector2(52f,-328f):new Vector2(154f,-145f),
-        portrait?new Vector2(88f,44f):new Vector2(80f,46f));
+        portrait?new Vector2(52f,-328f):new Vector2(150f,-153f),
+        portrait?new Vector2(88f,44f):new Vector2(76f,46f)); // top130: 8px under status
       var timg=toggle.GetComponent<Image>();
       if(timg){ Color c=timg.color; c.a=0.50f; timg.color=c; }
       var tlbl=toggle.GetComponentInChildren<Text>();
@@ -295,19 +317,20 @@ namespace OjolEgypt.UI {
         tlbl.resizeTextForBestFit=true; tlbl.resizeTextMinSize=12;
         tlbl.resizeTextMaxSize=16;
         tlbl.rectTransform.sizeDelta=portrait?new Vector2(88f,44f)
-                                             :new Vector2(80f,46f); } }
+                                             :new Vector2(76f,46f); } }
     if(drawer) Place(drawer.GetComponent<RectTransform>(),new Vector2(0f,1f),
-        portrait?new Vector2(118f,-526f):new Vector2(120f,-344f),
+        portrait?new Vector2(118f,-526f):new Vector2(120f,-352f),
         new Vector2(220f,336f));
     // toast / camera pill / speed: stacked clear of the mount row
-    // (landscape mount row bottom 12..60, portrait 182..230 — TouchControls)
+    // (landscape mount 12..56, camera 88..120, toast 132..180;
+    //  portrait mount 182..230, camera 246..278, toast 294..342)
     if(toastPanel){ float tw=Mathf.Min(560f,W-24f);
       Place(toastPanel.GetComponent<RectTransform>(),new Vector2(.5f,0f),
-            new Vector2(0f,portrait?302f:130f),new Vector2(tw,48f));
+            new Vector2(0f,portrait?318f:156f),new Vector2(tw,48f));
       if(toastLabel) toastLabel.rectTransform.sizeDelta=new Vector2(tw-24f,42f); }
     if(camPill) Place(camPill.GetComponent<RectTransform>(),
         portrait?new Vector2(0f,0f):new Vector2(.5f,0f),
-        portrait?new Vector2(113f,254f):new Vector2(0f,82f),
+        portrait?new Vector2(113f,262f):new Vector2(0f,104f),
         new Vector2(210f,32f));
     if(speedPill) Place(speedPill.GetComponent<RectTransform>(),
         new Vector2(1f,0f),
@@ -406,13 +429,6 @@ namespace OjolEgypt.UI {
       questText.text=questShaped; }
   static Color BarColor(float v,Color ok)=>
     v<0.18f?new Color(.9f,.2f,.2f):v<0.35f?new Color(.95f,.65f,.15f):ok;
-  // ETA at current speed; stopped/slow assumes a 22 km/h city cruise so
-  // the estimate is useful before moving, never absurdly optimistic.
-  string EtaText(float distM){
-    float kmh=bike?bike.SpeedKmh:0f;
-    float useKmh=kmh<8f?22f:Mathf.Clamp(kmh,8f,60f);
-    int sec=Mathf.RoundToInt(distM/(useKmh/3.6f));
-    return sec<60?$"~{sec} ث":$"~{sec/60}:{sec%60:00} د"; }
   void Update(){
     ApplyLayout(); // rotation / resize / big-text toggle
     if(reviewPanel&&reviewPanel.activeSelf){
@@ -452,7 +468,16 @@ namespace OjolEgypt.UI {
     if(ratingText) ratingText.text=ArabicShaper.Shape(
       $"★ {d.rating:0.00}  مستوى {d.level}");
     bool riding=!player||player.Riding;
-    if(speedPill&&speedPill.activeSelf!=riding) speedPill.SetActive(riding);
+    // speed pill only while it says something (phase17 declutter)
+    bool showSpeed=riding&&bike&&(bike.SpeedKmh>0.8f||bike.IsReversing
+                                  ||bike.HandbrakeOn);
+    if(speedPill&&speedPill.activeSelf!=showSpeed)
+      speedPill.SetActive(showSpeed);
+    // quest line yields to the job (card shrinks, stack rises)
+    bool showQuest=!(js0&&js0.Active!=null);
+    if(showQuest!=questShown){ questShown=showQuest;
+      if(questText) questText.gameObject.SetActive(showQuest);
+      ApplyLayout(true); }
     if(speedText&&bike){
       string state=bike.IsReversing?"  R ⬅"
         :bike.HandbrakeOn?"  🅿"
@@ -493,13 +518,11 @@ namespace OjolEgypt.UI {
       float dist=Vector3.Distance(
         new Vector3(player.transform.position.x,0f,player.transform.position.z),
         JobSystem.TargetOf(a0));
-      string distTxt=dist<1000f?$"{dist:0} م":$"{dist/1000f:0.00} كم";
-      bool waiting=a0.stage==JobStage.WaitingPickup;
-      guideDist.text=ArabicShaper.Shape(waiting
-        ?$"بيجهز في {a0.pickupName}… استنى"
-        :JobSystem.IsPickupStage(a0)
-          ?$"استلام • {distTxt} • وصول {EtaText(dist)}"
-          :$"توصيل • {distTxt} • وصول {EtaText(dist)}");
+      // ETA on smoothed speed: throttle blips must not jump the estimate
+      float kmh=bike?bike.SpeedKmh:0f;
+      etaSpeedSm+=(kmh-etaSpeedSm)*0.25f; // ~0.4s at the 10Hz text tick
+      guideDist.text=ArabicShaper.Shape(JobSystem.GuidanceText(
+        a0,dist,etaSpeedSm,js.WaitRemaining));
       guideDist.color=!a0.late&&a0.timeLeft<20f
         ?new Color(1f,.5f,.45f):Color.white; }
     if(surgeText){

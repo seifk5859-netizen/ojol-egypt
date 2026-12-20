@@ -28,6 +28,16 @@ namespace OjolEgypt.City {
  // cloth, entrance arches). Landmarks are ordinary chunks in `chunks`, built
  // from the same shared palette and mesh-combined like every block; only the
  // feluccas stay dynamic (excluded in CombineChunk, bobbed by FeluccaRig).
+ // Phase 17A hawari + close-up: alley gaps narrow to 3.2-5.0m with the
+ // footprint growing to keep the street wall (HeroDistrict.Hawari dresses
+ // the cross: paved floor/steps, entrance arches, cross-alley laundry,
+ // wall-hugging crates/scooters/pots/gas/stoops/AC-drip buckets, hanging
+ // blade signs, wall lamps, sagging cables); facade plaster gets 3 shared
+ // variants per colour (offset/scale/brick-through flip, see FacadeMat) so
+ // neighbouring buildings stop wearing the identical wall; rounded rolls
+ // (scaled cylinders) soften plinth/balcony/sign/awning/kerb edges and
+ // corner quoins become corner columns. All batch geometry in existing
+ // palette colours; offsets: district dentils/sidewalk clutter trimmed.
  public partial class CityGenerator : MonoBehaviour {
   public int blocksX=8, blocksZ=8; public float blockSize=64f, roadWidth=14f; public int seed=1407;
   public List<Transform> chunks=new List<Transform>();
@@ -77,12 +87,15 @@ namespace OjolEgypt.City {
    if(TexCache.TryGetValue(kind,out var cached)) return cached;
    int S=256, seed=1407+kind*131;
    var tex=new Texture2D(S,S,TextureFormat.RGB24,true);
-   tex.wrapMode=kind<=1?TextureWrapMode.Clamp:TextureWrapMode.Repeat;
+   // Repeat even for plaster (phase 17A): facade variants offset/scale U
+   // per building; V stays 0..1 so foot grime/parapet lines never tile.
+   tex.wrapMode=TextureWrapMode.Repeat;
    tex.filterMode=FilterMode.Bilinear; tex.anisoLevel=4;
    var rng=new System.Random(seed); var px=new Color[S*S];
    var streak=new float[S];
    for(int x=0;x<S;x++) streak[x]=rng.NextDouble()<0.08?0.13f:0f;
    for(int i=1;i<S;i++) streak[i]=Mathf.Max(streak[i],streak[i-1]*0.82f);
+   for(int i=0;i<S;i++) streak[i]=Mathf.Max(streak[i],streak[(i-1+S)%S]*0.82f); // wrap seam
    for(int y=0;y<S;y++) for(int x=0;x<S;x++){
     float v=y/(float)S; // 0 = foot of wall (plaster kinds)
     float blotch=TexNoise(x,y,32,seed)-0.5f, fine=TexNoise(x,y,8,seed+7)-0.5f;
@@ -145,13 +158,13 @@ namespace OjolEgypt.City {
     px[y*S+x]=new Color(Mathf.Clamp01(n*tr),Mathf.Clamp01(n*tg),Mathf.Clamp01(n*tb));
    }
    if(kind<=1) for(int p=0;p<22;p++){ // repaired-plaster patches, soft value steps
-    int pw=10+rng.Next(30),ph=8+rng.Next(20),px0=rng.Next(S-pw),
+    int pw=10+rng.Next(30),ph=8+rng.Next(20),px0=rng.Next(S),
         py0=p<6?rng.Next(S/4):rng.Next(S-ph); // first few: damp patches at the foot
     float f=(p<6?0.86f:0.92f)+(float)rng.NextDouble()*0.12f;
     bool brick=rng.NextDouble()<0.35f;
-    for(int y=py0;y<py0+ph;y++) for(int x=px0;x<px0+pw;x++){
-     var c0=px[y*S+x];
-     px[y*S+x]=brick?new Color(c0.r*f,c0.g*f*0.92f,c0.b*f*0.86f)
+    for(int y=py0;y<py0+ph;y++) for(int x=0;x<pw;x++){ // x wraps (U offset seam)
+     int i=y*S+(px0+x)%S; var c0=px[i];
+     px[i]=brick?new Color(c0.r*f,c0.g*f*0.92f,c0.b*f*0.86f)
                     :new Color(c0.r*f,c0.g*f,c0.b*f); } }
    if(kind==4){ // asphalt repair patches + tar cracks, wrapped so the
     // ~7m road tile stays seamless (phase 16: streets read patched, not slab)
@@ -173,12 +186,14 @@ namespace OjolEgypt.City {
        var c0=px[i]; px[i]=new Color(c0.r*0.78f,c0.g*0.78f,c0.b*0.78f); } } }
    }
    tex.SetPixels(px); tex.Apply(true,true); TexCache[kind]=tex; return tex; }
-  static void SetTex(Material m,int kind,float rx,float ry){
+  static void SetTex(Material m,int kind,float rx,float ry,float ox=0f){
    var t=SurfaceTex(kind);
    if(m.HasProperty("_BaseMap")){ m.SetTexture("_BaseMap",t);
-    m.SetTextureScale("_BaseMap",new Vector2(rx,ry)); }
+    m.SetTextureScale("_BaseMap",new Vector2(rx,ry));
+    m.SetTextureOffset("_BaseMap",new Vector2(ox,0f)); }
    if(m.HasProperty("_MainTex")){ m.SetTexture("_MainTex",t);
-    m.SetTextureScale("_MainTex",new Vector2(rx,ry)); } }
+    m.SetTextureScale("_MainTex",new Vector2(rx,ry));
+    m.SetTextureOffset("_MainTex",new Vector2(ox,0f)); } }
   static bool InPal(Color c,Color[] pal){ foreach(var p in pal) if(c==p) return true; return false; }
   // Which shared surface (if any) a palette colour wears. Exact-colour sets
   // first, then a warmth heuristic so ad-hoc shaabi browns (pilasters,
@@ -208,8 +223,25 @@ namespace OjolEgypt.City {
    if(warm>0.34f&&c.r>0.45f&&c.g>0.33f) SetTex(m,1,1f,1f);
    else if(warm>0.27f&&c.r>0.6f&&c.g>0.45f) SetTex(m,0,1f,1f);
   }
-  static Material FacadeMat(Color c){ var m=Mat(c); // shared material, textured in place
-   SetTex(m,c.r-c.b>0.34f?1:0,1f,1f); return m; }
+  // Phase 17A facade variation: 3 shared variants per body colour --
+  // variant 0 as before, 1 offset+narrower plaster grain, 2 offset+wider
+  // grain and (on warm walls) the other plaster kind, so a shaabi block
+  // mixes brick-showing-through and plain plaster neighbours. Per chunk
+  // this adds at most a couple of combined renderers (one body material
+  // per building either way; variants only stop same-colour neighbours
+  // merging). HeroBuilding picks the variant from its spec hash.
+  static readonly Dictionary<Color,Material[]> facadeMats=
+   new Dictionary<Color,Material[]>();
+  static Material FacadeMat(Color c,int variant=0){
+   variant=((variant%3)+3)%3;
+   if(!facadeMats.TryGetValue(c,out var arr)){ arr=new Material[3]; facadeMats[c]=arr; }
+   if(arr[variant]) return arr[variant];
+   var m=new Material(Mat(c));
+   int kind=c.r-c.b>0.34f?1:0;
+   if(variant==2&&c.r-c.b>0.27f) kind=1-kind;
+   SetTex(m,kind,variant==1?0.82f:variant==2?1.22f:1f,1f,
+          variant==1?0.37f:variant==2?0.68f:0f);
+   arr[variant]=m; return m; }
   // Phase 16: warmer + more saturated (Ojol Life reads sun-baked, not pastel
   // grey); riverside/new keep their identity but lose the cold cast.
   static readonly Color[][] DistrictFacade={
@@ -340,8 +372,10 @@ namespace OjolEgypt.City {
    // stairwell bulkhead + door
    Box("Bulkhead",new Vector3(x-w*0.28f,h+1.35f,z+d*0.22f),new Vector3(3.4f,2.2f,3.4f),new Color(.84f,.76f,.64f),parent,false);
    Box("BulkDoor",new Vector3(x-w*0.28f,h+1.1f,z+d*0.22f-1.76f),new Vector3(1.1f,1.9f,0.12f),new Color(.35f,.25f,.18f),parent,false);
-   Cyl("Tank",new Vector3(x+w*0.27f,h+1.25f,z-d*0.2f),2.3f,1.9f,
-       rng.NextDouble()<0.5?new Color(.16f,.16f,.19f):new Color(.28f,.42f,.58f),parent);
+   Color tankC=rng.NextDouble()<0.5?new Color(.16f,.16f,.19f):new Color(.28f,.42f,.58f);
+   Cyl("Tank",new Vector3(x+w*0.27f,h+1.25f,z-d*0.2f),2.3f,1.9f,tankC,parent);
+   Sph("TankCap",new Vector3(x+w*0.27f,h+3.12f,z-d*0.2f),new Vector3(2.28f,0.55f,2.28f),
+       tankC,parent); // domed lid: tank stops reading as a cut cylinder
    if(rng.NextDouble()<0.6) Cyl("Tank",new Vector3(x+w*0.27f,h+1.0f,z+d*0.25f),1.7f,1.4f,new Color(.16f,.16f,.19f),parent);
    // satellite dish on a pole, tilted
    Box("DishPole",new Vector3(x-w*0.05f,h+0.9f,z-d*0.32f),new Vector3(0.12f,1.2f,0.12f),new Color(.4f,.4f,.42f),parent,false);
@@ -575,6 +609,9 @@ namespace OjolEgypt.City {
    for(int s=0;s<10;s++){ float z=-blockSize/2+4f+s*6.2f;
     foreach(float side in new[]{-9f,9f}){
      Box("Stall",new Vector3(side,1.1f,z),new Vector3(4.5f,2.2f,3.5f),new Color(.6f,.45f,.3f),parent,true);
+     HBeam("StallRoll",new Vector3(side-Mathf.Sign(side)*2.25f,2.2f,z-1.75f),
+         new Vector3(side-Mathf.Sign(side)*2.25f,2.2f,z+1.75f),0.3f,
+         new Color(.48f,.34f,.20f),parent); // rounded counter lip
      if(rng.NextDouble()<0.4){ // market umbrella
       Box("UmbPole",new Vector3(side,2.2f,z),new Vector3(0.14f,2.6f,0.14f),new Color(.4f,.3f,.2f),parent,false);
       Cyl("Umbrella",new Vector3(side,3.55f,z),5.6f,0.35f,ShopSign[rng.Next(ShopSign.Length)],parent);
@@ -656,6 +693,21 @@ namespace OjolEgypt.City {
     for(int st=0;st<3;st++){ var cloth=Box("ShadeCloth",new Vector3(0,6.4f,z-3.2f+st*3.2f),
         new Vector3(13f,0.07f,1.35f),Cloth[(st+s2*2)%Cloth.Length],parent,false);
      cloth.transform.localRotation=Quaternion.Euler(st%2==0?5f:-5f,0f,0f); } }
+   // laundry strung across the lane between the corner buildings (17A:
+   // the souk lane gets the hawari treatment overhead, not just flags)
+   foreach(float lz in new[]{-10f,10f}){
+    Vector3 la=new Vector3(-14.5f,7.6f,lz), lb=new Vector3(14.5f,7.25f,lz);
+    Vector3 lm=(la+lb)/2f+Vector3.down*0.45f;
+    HBeam("LaneLaundryLine",la,lm,0.045f,HBlack,parent);
+    HBeam("LaneLaundryLine",lm,lb,0.045f,HBlack,parent);
+    for(int cl=0;cl<4;cl++){
+     float t=(cl+0.5f)/4f;
+     var lp=Vector3.Lerp(la,lb,t)+Vector3.down*(Mathf.Sin(t*Mathf.PI)*0.45f+0.62f);
+     var cloth=Box("LaneLaundry",lp,new Vector3(1.15f,1.2f,0.07f),
+         Cloth[(cl+(lz>0?3:0))%Cloth.Length],parent,false);
+     cloth.transform.localRotation=Quaternion.Euler(0f,0f,(cl%2==0?4f:-4f));
+    }
+   }
    // ahwa corner at the north end of the lane: tables, stools, big umbrella
    Cyl("AhwaUmbrella",new Vector3(0,3.1f,27.5f),7.5f,0.35f,ShopSign[7],parent);
    Box("UmbPole",new Vector3(0,1.55f,27.5f),new Vector3(0.14f,3.1f,0.14f),new Color(.4f,.3f,.2f),parent,false);

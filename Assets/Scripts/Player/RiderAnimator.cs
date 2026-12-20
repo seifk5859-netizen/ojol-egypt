@@ -15,6 +15,11 @@ namespace OjolEgypt.Player {
  // since Bootstrap's foot body is just capsule+head+cap) and gets a real
  // walk/run cycle (stride from speed, knee/elbow bend, counter-swing, bob,
  // sway), idle weight-shift and look-around.
+ // Phase 17 smoothness: root pitch/roll/yaw and root offset are exp-damped
+ // (accel is derived from smoothed speed with a deadband, so torso rock no
+ // longer steps with raw speed deltas), the rider couples slightly to the
+ // bike's visual lean, gear-shift/head-check/foot-tap onsets fade in, and
+ // on-foot run/strafe blends and head look are smoothed too.
  // Mount/dismount: PlayerController still teleports, but visibility/pose now
  // cross over 0.5s — leg swings over the seat, body arcs in/out — instead of
  // popping. Mount side is read from where the player stands.
@@ -41,7 +46,9 @@ namespace OjolEgypt.Player {
   float prevFootYaw, footYawRateSm; bool footYawValid, prevBikeYValid;
   // phase 14 secondary motion: throttle wrist, gear-shift foot, head check
   // on steer onset, idle stretch, fluttering scarf, on-foot shoulder bag
-  float gearFlick, prevGearBand, headCheck, prevSteerAbs;
+  float gearFlick, gearTarget, prevGearBand, headCheck, prevSteerAbs;
+  float rootPitchSm, rootRollSm, rootYawSm; Vector3 offsetSm;
+  float runBlendSm, fwdFactorSm, sideFactorSm, footLookYawSm;
   Transform scarf, scarfTail, bagPivot;
   static Material shirtMat, pantsMat, skinMat, shoeMat;
   static Material hairMat, darkMat, vestMat, trimMat, soleMat;
@@ -432,10 +439,11 @@ namespace OjolEgypt.Player {
    // ---- riding inputs, smoothed ----
    float kmh=bike?bike.SpeedKmh:0f;
    kmhSm=Smooth(kmhSm,kmh,6f,dt);
-   float accel=(kmh-prevKmh)/Mathf.Max(dt,0.001f)/3.6f; prevKmh=kmh; // m/s^2
-   // clamp + gentler smoothing: raw speed deltas are jittery at low fps and
-   // used to make the torso rock in visible steps
-   accelSm=Smooth(accelSm,Mathf.Clamp(accel,-7f,7f),4f,dt);
+   // accel from the *smoothed* speed (raw deltas jitter at low fps and
+   // rocked the torso in steps), deadbanded so cruise is truly still
+   float accel=(kmhSm-prevKmh)/Mathf.Max(dt,0.001f)/3.6f; prevKmh=kmhSm;
+   if(Mathf.Abs(accel)<0.18f) accel=0f;
+   accelSm=Smooth(accelSm,Mathf.Clamp(accel,-7f,7f),4.5f,dt);
    steerSm=Smooth(steerSm,bike?bike.SteerInput:0f,10f,dt);
    float k=Mathf.Clamp01(kmhSm/70f);
    float idle=1f-Smooth01(0f,8f,kmhSm);
@@ -448,8 +456,9 @@ namespace OjolEgypt.Player {
        bounceVel+=Mathf.Clamp(prevBikeVy-vy,-3f,3f)*0.18f; prevBikeVy=vy; }
      prevBikeY=y; prevBikeYValid=true;
    } else prevBikeYValid=false;
-   bounceVel+=(-90f*bounce-11f*bounceVel)*dt;
-   bounce=Mathf.Clamp(bounce+bounceVel*dt,-0.06f,0.06f);
+   int bSteps=dt>0.025f?2:1; float bh=dt/bSteps; // stable at low fps
+   for(int i=0;i<bSteps;i++){ bounceVel+=(-90f*bounce-11f*bounceVel)*bh;
+     bounce=Mathf.Clamp(bounce+bounceVel*bh,-0.06f,0.06f); }
 
    float breath=Mathf.Sin(t*1.6f);
    float wheelie=bike?bike.WheelieAmount:0f, stoppie=bike?bike.StoppieAmount:0f;
@@ -458,20 +467,33 @@ namespace OjolEgypt.Player {
    float pitch=2f+7f*k+Mathf.Clamp(-accelSm*2.2f,-9f,9f)+breath*1.1f*idle
               +wheelie*10f-stoppie*7f;
    float roll=-steerSm*(11f*k-3f*(1f-k))          // lean in at speed, counter at crawl
+              +(bike?bike.LeanDegrees*0.10f:0f)  // couple to the bike's lean
               +Mathf.Sin(t*0.7f)*1.5f*idle
               +Mathf.Sin(t*2.3f)*2f*Mathf.Clamp01(k*6f)*(1f-k); // low-speed balance wobble
    float yaw=steerSm*7f*k;
    // engine buzz + a detuned second harmonic so it reads as vibration,
-   // not a metronome; hips shift back when the front wheel is up
-   float bob=Mathf.Sin(buzzPhase)*(0.004f+0.012f*k)
-            +Mathf.Sin(buzzPhase*2.13f)*0.003f*k+breath*0.008f*idle+bounce;
-   Vector3 rootOffset=new Vector3(steerSm*0.055f*k,bob+wheelie*0.02f,
+   // not a metronome; hips shift back when the front wheel is up. The
+   // buzz rides on top of the smoothed offset so damping can't kill it.
+   float buzzBob=Mathf.Sin(buzzPhase)*(0.004f+0.012f*k)
+            +Mathf.Sin(buzzPhase*2.13f)*0.003f*k;
+   Vector3 rootOffset=new Vector3(steerSm*0.055f*k,
+                                  breath*0.008f*idle+bounce+wheelie*0.02f,
                                   Mathf.Clamp(-accelSm*0.012f,-0.05f,0.05f)
                                   -wheelie*0.04f-stoppie*0.03f);
    // transition arc: rider slides in from the mount side, leg over the seat
    if(transitioning){
      rootOffset+=new Vector3(mountSide*(1f-e)*0.55f,swing*0.18f-(1f-e)*0.25f,-(1f-e)*0.1f);
      roll+=mountSide*(1f-e)*14f; pitch+=swing*6f; }
+   // root pose/offset exp-damped: steer/accel steps from the fixed-step
+   // bike no longer step the silhouette; rates stay high enough that
+   // the rider still answers the bars immediately
+   pitch=rootPitchSm=Smooth(rootPitchSm,pitch,10f,dt);
+   roll=rootRollSm=Smooth(rootRollSm,roll,10f,dt);
+   yaw=rootYawSm=Smooth(rootYawSm,yaw,9f,dt);
+   offsetSm=new Vector3(Smooth(offsetSm.x,rootOffset.x,12f,dt),
+                        Smooth(offsetSm.y,rootOffset.y,12f,dt),
+                        Smooth(offsetSm.z,rootOffset.z,12f,dt));
+   rootOffset=offsetSm+Vector3.up*buzzBob;
    // head: look into the turn, stabilise against lean/crouch; idle look-around
    // occasional mirror/shoulder check at town speed (not at crawl, where
    // the idle look-around owns the head, nor flat-out, where it stays put)
@@ -489,12 +511,13 @@ namespace OjolEgypt.Player {
    helmetPitchSm=Smooth(helmetPitchSm,-pitch*0.6f+glance,3.2f,dt);
    float vib=Mathf.Sin(buzzPhase)*(0.6f+2.2f*k)
             +Mathf.Sin(buzzPhase*1.7f)*0.5f*k;
-   float footTap=idleTime>1.5f?Mathf.Sin(t*7f)*7f:0f;
+   float footTap=Mathf.Sin(t*7f)*7f*Smooth01(1.5f,2.6f,idleTime); // fades in
 
    // gear-shift foot: flick when speed crosses a shift band under power
    float gearBand=Mathf.Floor(kmhSm/22f);
-   if(gearBand!=prevGearBand){ if(accelSm>0.8f) gearFlick=1f; prevGearBand=gearBand; }
-   gearFlick*=Mathf.Exp(-7f*dt);
+   if(gearBand!=prevGearBand){ if(accelSm>0.8f) gearTarget=1f; prevGearBand=gearBand; }
+   gearTarget*=Mathf.Exp(-5f*dt);
+   gearFlick=Smooth(gearFlick,gearTarget,18f,dt); // fast attack, no shoe pop
    // head check: quick glance into the turn when steering first bites
    float steerAbs=Mathf.Abs(steerSm);
    if(steerAbs>0.45f&&prevSteerAbs<=0.45f&&k>0.15f) headCheck=1f;
@@ -588,10 +611,16 @@ namespace OjolEgypt.Player {
    landSquash*=Mathf.Exp(-6f*dt);
    float moveBlend=Smooth(moveBlendSm,Smooth01(0.2f,1.4f,speed),8f,dt);
    moveBlendSm=moveBlend;
-   float runBlend=Mathf.Clamp01((speed-3.6f)/2.4f);
+   // run/strafe blends smoothed: raw speed steps used to pop stride
+   // amplitude and body lean when crossing the run threshold
+   runBlendSm=Smooth(runBlendSm,Mathf.Clamp01((speed-3.6f)/2.4f),7f,dt);
+   float runBlend=runBlendSm;
    Vector3 localVel=player?player.transform.InverseTransformDirection(vel):Vector3.zero;
-   float fwdFactor=speed>0.1f?Mathf.Clamp(localVel.z/speed,-1f,1f):0f;
-   float sideFactor=speed>0.1f?Mathf.Clamp(localVel.x/speed,-1f,1f):0f;
+   fwdFactorSm=Smooth(fwdFactorSm,
+     speed>0.1f?Mathf.Clamp(localVel.z/speed,-1f,1f):0f,10f,dt);
+   sideFactorSm=Smooth(sideFactorSm,
+     speed>0.1f?Mathf.Clamp(localVel.x/speed,-1f,1f):0f,10f,dt);
+   float fwdFactor=fwdFactorSm, sideFactor=sideFactorSm;
    stridePhase+=dt*2f*Mathf.PI*speed/Mathf.Lerp(3.2f,4.2f,runBlend);
    float amp=Mathf.Lerp(30f,48f,runBlend)*moveBlend*Mathf.Abs(fwdFactor);
    float breath=Mathf.Sin(t*1.6f);
@@ -638,6 +667,7 @@ namespace OjolEgypt.Player {
    float lookYaw=(Mathf.Sin(t*0.4f)*26f+Mathf.Sin(t*0.17f)*12f)*(1f-moveBlend);
    float lookPitch=30f*phoneBlend;
    lookYaw*=1f-0.75f*phoneBlend;
+   footLookYawSm=Smooth(footLookYawSm,lookYaw,7f,dt); lookYaw=footLookYawSm;
    if(footHead) footHead.localRotation=
      Quaternion.Euler(-bodyPitch*0.6f+lookPitch,lookYaw,-bodyRoll*0.6f)*footHeadRot;
    if(footCap) footCap.localRotation=

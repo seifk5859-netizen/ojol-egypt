@@ -46,11 +46,11 @@ namespace OjolEgypt.UI {
    Vector4 safe=HUD.SafeInsets();
    frame.anchorMin=frame.anchorMax=new Vector2(0f,1f);
    frame.pivot=new Vector2(.5f,.5f);
-   // landscape: x10..106, top122..218 (under status, beside menu pill)
+   // landscape: x10..106, top130..226 (8px under status, beside menu)
    // portrait:  x8..96,   top210..298 (under objective, beside guide)
    frame.anchoredPosition=port
      ?new Vector2(52f+safe.x,-254f-safe.w)
-     :new Vector2(58f+safe.x,-170f-safe.w);
+     :new Vector2(58f+safe.x,-178f-safe.w);
    frame.sizeDelta=new Vector2(mapPixels,mapPixels);
   }
   void Update(){
@@ -67,8 +67,11 @@ namespace OjolEgypt.UI {
         jobMarker.anchoredPosition=p;
         float pulse=1f+0.28f*Mathf.Sin(Time.time*5f);
         jobMarker.localScale=new Vector3(pulse,pulse,1f);
-        if(markerText) markerText.color=JobSystem.IsPickupStage(job)
-          ?new Color(1f,.75f,.15f):new Color(.45f,1f,.55f); }
+        if(markerText){ // stage icon matches the guidance banner
+          string icon=JobSystem.StageIcon(job);
+          if(markerText.text!=icon) markerText.text=icon;
+          markerText.color=JobSystem.IsPickupStage(job)
+            ?new Color(1f,.75f,.15f):new Color(.45f,1f,.55f); } }
     }
   }
  }
