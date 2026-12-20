@@ -1071,9 +1071,14 @@ namespace OjolEgypt.City {
    // barred ground-floor windows (kitchen/bathroom size)
    foreach(float gu in new[]{-len/4f,len/4f}){
     FBox(parent,c,n,gu,1.85f,0.06f,1.5f,1.35f,0.14f,s.trim);
-    FBox(parent,c,n,gu,1.85f,0.11f,1.25f,1.1f,0.07f,HGlass);
+    FBox(parent,c,n,gu,1.85f,0.11f,1.25f,1.1f,0.07f,HGlassL);
+    CityGenerator.Phase122Alley++; // p122 barred-window curtain: p121 foreground flat dark slab
+    FBox(parent,c,n,gu-0.29f,1.85f,0.155f,0.56f,1.04f,0.035f,HCurtain);
+    foreach(float cf in new[]{-0.45f,-0.29f,-0.13f})
+     FBox(parent,c,n,gu+cf,1.85f,0.175f,0.035f,1.04f,0.02f,HStreak);
     foreach(float bar in hero?new[]{-0.32f,0.32f}:new[]{0f}) // 1 bar at district detail
      FBox(parent,c,n,gu+bar,1.85f,0.2f,0.07f,1.1f,0.05f,HMetal);
+    FBox(parent,c,n,gu,1.85f,0.2f,1.25f,0.06f,0.05f,HMetal); // horizontal grille rail
     FBox(parent,c,n,gu,1.1f,0.2f,1.7f,0.13f,0.36f,s.trim);
    }
    // upper floors: shuttered windows + AC + Juliet rails + flower boxes.
@@ -2841,6 +2846,10 @@ namespace OjolEgypt.City {
       } else if(kind==1){ // barred vent/window with sill + lintel
        WB(0.07f,2.05f,t,1.15f,1.35f,0.14f,HStone);
        WB(0.12f,2.05f,t,0.92f,1.12f,0.08f,HGlassL); // p53 barred window not black slab
+       CityGenerator.Phase122Alley++; // p122 half-curtain here too: p121 foreground window flat dark
+       WB(0.175f,2.05f,t-0.24f,0.45f,1.06f,0.03f,HCurtain); // proud of glass front (.16), behind bars
+       foreach(float cf in new[]{-0.38f,-0.24f,-0.10f})
+        WB(0.195f,2.05f,t+cf,0.03f,1.06f,0.02f,HStone);
        for(int b=-1;b<=1;b++)
         WB(0.17f,2.05f,t+b*0.28f,0.05f,1.12f,0.04f,HMetal);
        WB(0.17f,2.05f,t,0.92f,0.05f,0.04f,HMetal);

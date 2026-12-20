@@ -82,6 +82,7 @@ namespace OjolEgypt.City {
  public static int Phase119Alley,Phase119Market,Phase119Corniche;
  public static int Phase120Alley,Phase120Market,Phase120Corniche;
  public static int Phase121Alley,Phase121Market,Phase121Corniche;
+ public static int Phase122Alley,Phase122Market,Phase122Corniche;
   static readonly Dictionary<Color,Material> Mats=new Dictionary<Color,Material>();
   static Material Mat(Color c){ if(!Mats.TryGetValue(c,out var m)){
     m=new Material(Shader.Find("Universal Render Pipeline/Lit")??Shader.Find("Standard")); m.color=c;
@@ -568,6 +569,7 @@ namespace OjolEgypt.City {
   Phase119Alley=0;Phase119Market=0;Phase119Corniche=0;
   Phase120Alley=0;Phase120Market=0;Phase120Corniche=0;
   Phase121Alley=0;Phase121Market=0;Phase121Corniche=0;
+  Phase122Alley=0;Phase122Market=0;Phase122Corniche=0;
    var rng=new System.Random(seed);
    float pitch=blockSize+roadWidth, totalX=blocksX*pitch, totalZ=blocksZ*pitch;
    roadsRoot=new GameObject("Roads").transform; roadsRoot.SetParent(transform,false);
@@ -991,6 +993,13 @@ namespace OjolEgypt.City {
           Vector3.one*0.17f,hb2%2==0?Canvas:Goods[(s+hb2)%Goods.Length],parent); }
      Box("Crate",new Vector3(side-Mathf.Sign(side)*3.1f,0.45f,z+1.2f),Vector3.one*0.9f,
          new Color(.55f,.4f,.25f),parent,false);
+     Phase122Market++; // p122 crate slats: p121 foreground crates plain tan cubes
+     foreach(float cy in new[]{0.18f,0.45f,0.72f})
+      Box("CrateSlat",new Vector3(side-Mathf.Sign(side)*3.57f,cy,z+1.2f),
+          new Vector3(0.04f,0.09f,0.86f),HWoodD,parent,false);
+     foreach(float cz in new[]{-0.36f,0.36f})
+      Box("CrateBatten",new Vector3(side-Mathf.Sign(side)*3.58f,0.45f,z+1.2f+cz),
+          new Vector3(0.04f,0.86f,0.10f),HWoodD,parent,false);
      if(rng.NextDouble()<0.6) Box("Crate",new Vector3(side-Mathf.Sign(side)*3.1f,1.32f,z+1.2f),
          Vector3.one*0.82f,new Color(.62f,.47f,.30f),parent,false); // stacked crate
      // p96 tied sack at real scale (was 0.85m boulder): body, neck, tie band
@@ -1731,7 +1740,23 @@ namespace OjolEgypt.City {
       Box("BenchSitterShin",new Vector3(px2+sx2+lx2,0.32f,-3.28f),new Vector3(0.18f,0.56f,0.18f),
           new Color(.25f,.25f,.30f),parent,false);
       Box("BenchSitterShoe",new Vector3(px2+sx2+lx2,0.07f,-3.20f),new Vector3(0.20f,0.11f,0.36f),
-          HBlack,parent,false); } }
+          HBlack,parent,false); }
+     Phase122Corniche++; // p122 sitter read from behind: p121 heads/shoulders only over bench back
+     Beam("BenchSitterBackArm",new Vector3(px2+sx2+(sx2<0?-0.30f:0.30f),1.26f,-3.98f),
+          new Vector3(px2+sx2+(sx2<0?-0.62f:0.62f),1.17f,-4.24f),0.14f,shirt,parent);
+     Sph("BenchSitterHand",new Vector3(px2+sx2+(sx2<0?-0.66f:0.66f),1.16f,-4.26f),
+         Vector3.one*0.15f,skin,parent); }
+    // p122 tea tray + bag hung on the bench back (camera side)
+    Cyl("BenchTeaTray",new Vector3(px2-0.12f,0.63f,-3.52f),0.52f,0.035f,HMetal,parent);
+    foreach(float tx2 in new[]{-0.13f,0.13f})
+     Cyl("BenchTeaGlass",new Vector3(px2-0.12f+tx2,0.72f,-3.52f),0.11f,0.09f,
+         new Color(.78f,.42f,.14f),parent);
+    Box("BenchBag",new Vector3(px2+1.18f,0.82f,-4.34f),new Vector3(0.42f,0.52f,0.16f),
+        ShopSign[0],parent,false);
+    Box("BenchBagFlap",new Vector3(px2+1.18f,1.02f,-4.43f),new Vector3(0.44f,0.16f,0.03f),
+        Canvas,parent,false);
+    Beam("BenchBagStrap",new Vector3(px2+1.02f,1.06f,-4.34f),
+        new Vector3(px2+1.18f,1.20f,-4.24f),0.045f,HBlack,parent);
     foreach(float ox in new[]{-1.6f,1.6f})
      Sph("PergolaLantern",new Vector3(px2+ox,2.55f,-5.5f),Vector3.one*0.34f,LitGlass,parent); }
    // p45 foreground planters along promenade edge: near ground was
