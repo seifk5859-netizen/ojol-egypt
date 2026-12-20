@@ -134,6 +134,7 @@ namespace OjolEgypt.City {
  public static int Phase171Alley,Phase171Market,Phase171Corniche;
  public static int Phase172Alley,Phase172Market,Phase172Corniche;
  public static int Phase173Alley,Phase173Market,Phase173Corniche;
+ public static int Phase174Alley,Phase174Market,Phase174Corniche;
   static readonly Dictionary<Color,Material> Mats=new Dictionary<Color,Material>();
   static Material Mat(Color c){ if(!Mats.TryGetValue(c,out var m)){
     m=new Material(Shader.Find("Universal Render Pipeline/Lit")??Shader.Find("Standard")); m.color=c;
@@ -672,6 +673,7 @@ namespace OjolEgypt.City {
   Phase171Alley=0;Phase171Market=0;Phase171Corniche=0;
   Phase172Alley=0;Phase172Market=0;Phase172Corniche=0;
   Phase173Alley=0;Phase173Market=0;Phase173Corniche=0;
+  Phase174Alley=0;Phase174Market=0;Phase174Corniche=0;
    var rng=new System.Random(seed);
    float pitch=blockSize+roadWidth, totalX=blocksX*pitch, totalZ=blocksZ*pitch;
    roadsRoot=new GameObject("Roads").transform; roadsRoot.SetParent(transform,false);
@@ -1155,16 +1157,16 @@ namespace OjolEgypt.City {
          Cloth[(s+(side>0?1:4))%Cloth.Length],parent,false);
      for(int el=0;el<3;el++) Box("StallEndLine",new Vector3(side-0.15f+el*0.12f,1.82f-el*0.24f,z-1.83f),
          new Vector3(1.25f-el*0.28f,0.07f,0.03f),Canvas,parent,false);
-     Phase124Market++; // p124 hanging balance: p123 stall fronts had goods/price board but no scale
+     Phase174Market++; Phase124Market++; // p174 balance fix: p173 hanging scale pans/beam prominent over stall front; smaller beam/pans/weights, same colours/geometry. Was p124 hanging balance
      { float scx=side-Mathf.Sign(side)*2.48f, scz=z+1.15f;
-       Beam("ScaleChain",new Vector3(scx,2.72f,scz),new Vector3(scx,2.38f,scz),0.035f,HBlack,parent);
-       Beam("ScaleBeam",new Vector3(scx,2.38f,scz-0.52f),new Vector3(scx,2.34f,scz+0.52f),0.045f,HMetal,parent);
-       Sph("ScalePivot",new Vector3(scx,2.40f,scz),Vector3.one*0.11f,HMetal,parent); // p144 Gold was sole use in market chunks (renderer budget)
-       foreach(float pz in new[]{-0.52f,0.52f}){
-        float py=pz<0?2.38f:2.34f;
-        Beam("ScaleString",new Vector3(scx,py,scz+pz),new Vector3(scx,1.98f,scz+pz),0.025f,HBlack,parent);
-        Cyl("ScalePan",new Vector3(scx,1.94f,scz+pz),0.50f,0.04f,HMetalL,parent);
-        Sph("ScaleWeights",new Vector3(scx,2.02f,scz+pz),new Vector3(0.24f,0.10f,0.24f),
+       Beam("ScaleChain",new Vector3(scx,2.72f,scz),new Vector3(scx,2.42f,scz),0.032f,HBlack,parent);
+       Beam("ScaleBeam",new Vector3(scx,2.42f,scz-0.44f),new Vector3(scx,2.39f,scz+0.44f),0.040f,HMetal,parent);
+       Sph("ScalePivot",new Vector3(scx,2.44f,scz),Vector3.one*0.10f,HMetal,parent); // p144 Gold was sole use in market chunks (renderer budget)
+       foreach(float pz in new[]{-0.44f,0.44f}){
+        float py=pz<0?2.42f:2.39f;
+        Beam("ScaleString",new Vector3(scx,py,scz+pz),new Vector3(scx,2.06f,scz+pz),0.022f,HBlack,parent);
+        Cyl("ScalePan",new Vector3(scx,2.02f,scz+pz),0.42f,0.035f,HMetalL,parent);
+        Sph("ScaleWeights",new Vector3(scx,2.09f,scz+pz),new Vector3(0.20f,0.09f,0.20f),
             pz<0?Goods[(s+2)%Goods.Length]:HBlack,parent); } }
      // p125 hanging bag bundle on the awning pole: p124 stall fronts
      // had goods/scale/price board but nothing a customer carries away in
@@ -2022,11 +2024,11 @@ namespace OjolEgypt.City {
     // in Field/FieldD + the bed tone -- all registered foliage colours
     // already merged in this chunk, so no new renderer.
     for(int sh=0;sh<6;sh++){ float shx=gx-6.05f+(sh/2)*5.1f+(sh%2)*1.9f;
-     Phase163Corniche++; // p163 hedge fix: p162 foreground bed still broccoli balls; smaller shrubs/hedge clumps, same colours/geometry
-     Sph("GrassShrub",new Vector3(shx-0.20f,0.33f,-14.02f),new Vector3(0.28f,0.14f,0.23f),sh%2==0?Field:FieldD,parent);
-     Sph("GrassShrub",new Vector3(shx+0.16f,0.34f,-13.72f),new Vector3(0.30f,0.15f,0.25f),sh%2==0?FieldD:Field,parent);
-     Sph("GrassShrub",new Vector3(shx+0.02f,0.31f,-13.88f),new Vector3(0.25f,0.12f,0.21f),FieldD,parent); // p163 dry shrub on FieldD (renderer budget)
-     Sph("GrassShrub",new Vector3(shx+(sh%2==0?0.34f:-0.36f),0.30f,-14.10f),new Vector3(0.20f,0.11f,0.18f),Field,parent); }
+     Phase174Corniche++; Phase163Corniche++; // p174 shrub fix: p173 foreground bed shrubs still flat broccoli discs; smaller lower shrubs, same colours/geometry. Was p163 hedge fix
+     Sph("GrassShrub",new Vector3(shx-0.18f,0.31f,-14.02f),new Vector3(0.24f,0.12f,0.20f),sh%2==0?Field:FieldD,parent);
+     Sph("GrassShrub",new Vector3(shx+0.15f,0.32f,-13.72f),new Vector3(0.26f,0.13f,0.22f),sh%2==0?FieldD:Field,parent);
+     Sph("GrassShrub",new Vector3(shx+0.02f,0.30f,-13.88f),new Vector3(0.22f,0.11f,0.19f),FieldD,parent); // p163 dry shrub on FieldD (renderer budget)
+     Sph("GrassShrub",new Vector3(shx+(sh%2==0?0.32f:-0.34f),0.29f,-14.10f),new Vector3(0.18f,0.10f,0.16f),Field,parent); }
     // p126 clipped hedge row on the bed front edge: p125 foreground bed
     // read as flat green slab with grey stones from the chase camera
     // p165 hedge fix: p164 foreground hedge still separate broccoli balls; elongated low overlapping clumps read as clipped strip, same colours/geometry
