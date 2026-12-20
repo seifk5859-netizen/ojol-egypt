@@ -64,6 +64,7 @@ namespace OjolEgypt.City {
  public static int Phase101Alley,Phase101Market,Phase101Corniche;
  public static int Phase102Alley,Phase102Market,Phase102Corniche;
  public static int Phase103Road,Phase103Walk;
+ public static int Phase104Market,Phase104Corniche;
   static readonly Dictionary<Color,Material> Mats=new Dictionary<Color,Material>();
   static Material Mat(Color c){ if(!Mats.TryGetValue(c,out var m)){
     m=new Material(Shader.Find("Universal Render Pipeline/Lit")??Shader.Find("Standard")); m.color=c;
@@ -347,9 +348,9 @@ namespace OjolEgypt.City {
     var nrm=new Vector3(-dx*str,-dy*str,4f).normalized;
     px[y*N+x]=new Color(nrm.x*0.5f+0.5f,nrm.y*0.5f+0.5f,nrm.z*0.5f+0.5f); }
    tex.SetPixels(px); tex.Apply(true,true); return tex; }
-  static void SetTex(Material m,int kind,float rx,float ry,float ox=0f){
+  static void SetTex(Material m,int kind,float rx,float ry,float ox=0f,float oy=0f){
    var t=SurfaceTex(kind);
-   var scale=new Vector2(rx,ry); var off=new Vector2(ox,0f);
+   var scale=new Vector2(rx,ry); var off=new Vector2(ox,oy);
    if(m.HasProperty("_BaseMap")){ m.SetTexture("_BaseMap",t);
     m.SetTextureScale("_BaseMap",scale); m.SetTextureOffset("_BaseMap",off); }
    if(m.HasProperty("_MainTex")){ m.SetTexture("_MainTex",t);
@@ -383,7 +384,8 @@ namespace OjolEgypt.City {
    if(c==HBrick||c==HBrickD){ SetTex(m,2,2f,2f); return; }
    if(c==HWood||c==HWoodD||c==Wood||c==WoodD||InPal(c,Shutter)||
       c==new Color(.62f,.47f,.30f)||c==new Color(.4f,.3f,.2f)||
-      c==new Color(.48f,.34f,.20f)||c==new Color(.6f,.45f,.3f)){ SetTex(m,6,1f,1f); return; }
+      c==new Color(.48f,.34f,.20f)||c==new Color(.6f,.45f,.3f)||
+      c==new Color(.55f,.4f,.25f)){ SetTex(m,6,1f,1f); return; }
    if(c==HStone||c==HStoneD||c==Stone||c==StoneD||c==new Color(.72f,.66f,.56f)||
       c==new Color(.84f,.76f,.64f)){ SetTex(m,8,2f,2f); return; }
    if(c==new Color(.45f,.42f,.38f)){ SetTex(m,9,48f,48f); return; } // city ground
@@ -421,9 +423,12 @@ namespace OjolEgypt.City {
    if(c==new Color(1.12f,1.08f,.98f)){ SetTex(m,7,3f,3f); return; } // p78 sail cloth weave, >1 albedo vs shade
    float warm=c.r-c.b;
    // p75 U-only repeat: alley house panels are 5.66m wide, brick courses
-   // rendered giant at (1,1); V stays wall-height for foot grime
+   // rendered giant at (1,1); V stays wall-height for foot grime.
+   // p104: shaabi facade paint (warm ~0.25) fell under both thresholds and
+   // rendered as flat peach cardboard in p103 alley/hud shots -- plaster
+   // now starts at warm 0.20 for wall-bright colours.
    if(warm>0.34f&&c.r>0.45f&&c.g>0.33f) SetTex(m,1,2f,1f);
-   else if(warm>0.27f&&c.r>0.6f&&c.g>0.45f) SetTex(m,0,1f,1f);
+   else if(InPal(c,DistrictFacade[0])) SetTex(m,0,1.5f,1f); // exact shaabi row only: broad heuristic unmerged dozens of baked props
   }
   // Phase 17A facade variation: 3 shared variants per body colour --
   // variant 0 as before, 1 offset+narrower plaster grain, 2 offset+wider
@@ -522,6 +527,7 @@ namespace OjolEgypt.City {
   Phase101Alley=0;Phase101Market=0;Phase101Corniche=0;
   Phase102Alley=0;Phase102Market=0;Phase102Corniche=0;
   Phase103Road=0;Phase103Walk=0;
+  Phase104Market=0;Phase104Corniche=0;
    var rng=new System.Random(seed);
    float pitch=blockSize+roadWidth, totalX=blocksX*pitch, totalZ=blocksZ*pitch;
    roadsRoot=new GameObject("Roads").transform; roadsRoot.SetParent(transform,false);
@@ -836,7 +842,8 @@ namespace OjolEgypt.City {
    // p91: runner was 3.9x3.0m pink slabs covering the stone field
    // (p90 cart foreground) -- now narrow, gappy, cool stone segments
    for(int rs=0;rs<40;rs++) Box("LaneRunner",new Vector3(0,0.1505f,-30.2f+rs*1.55f),
-       new Vector3(1.9f,0.005f,1.38f),rs%2==0?new Color(.438f,.410f,.360f):new Color(.430f,.402f,.352f),parent,false); // p100 runner near slab tone
+       new Vector3(1.9f,0.005f,1.38f),rs%2==0?new Color(.438f,.410f,.360f):new Color(.430f,.402f,.352f),parent,false,
+       GroundMat(false,rs%2)); // p104 grained: flat runner read as grey mats on textured slabs
    for(int d2=0;d2<14;d2++){ float dz=-28f+d2*4.3f+(float)rng.NextDouble()*2f;
     float dx=(d2%2==0?-1f:1f)*(3.8f+(float)rng.NextDouble()*1.8f); // p46 hug stall rows
     Cyl("LaneDust",new Vector3(dx,0.148f,dz),0.75f+(float)rng.NextDouble()*0.55f,0.004f,
@@ -866,9 +873,11 @@ namespace OjolEgypt.City {
     // p97 cart foreground was an empty regular tile grid; large soft
     // patches read as worn stone instead of bathroom tiles.
     float tone=(((row/3)*17+(col/2)*29)%7-3)*0.003f+((row*17+col*29)%5-2)*0.0012f; // p98b smaller/softer patches: 6x4 read as big rectangles
+    Phase104Market++; // p104 concrete grain at world scale, was flat colour
     Box("LaneSlab",new Vector3(-6.325f+col*0.55f,0.147f,-30.75f+row*0.5175f),
         new Vector3(0.55f,0.005f,0.5175f),
-        new Color(.445f+tone,.417f+tone,.365f+tone*0.8f),parent,false); }
+        new Color(.445f+tone,.417f+tone,.365f+tone*0.8f),parent,false,
+        GroundMat(false,(row*7+col*13)%4)); }
    // drain grates along the centre channel + worn stall-front strips
    for(int gr=0;gr<10;gr++){ Phase101Market++; // p101 cast-iron tone near slabs: p100 grates read as black barcode mats in cart foreground
     Box("LaneGrate",new Vector3(0,0.153f,-27.9f+gr*6.2f),
@@ -878,11 +887,7 @@ namespace OjolEgypt.City {
          new Vector3(0.055f,0.004f,0.60f),new Color(.205f,.195f,.18f),parent,false);
     Box("LaneGrateBar",new Vector3(0,0.156f,-27.9f+gr*6.2f),
         new Vector3(0.44f,0.004f,0.055f),new Color(.36f,.34f,.31f),parent,false); }
-   foreach(float ws in new[]{-4.35f,4.35f}) for(int wseg=0;wseg<80;wseg++){ // p100 half-size, near-slab tone
-    Phase100MarketFloor++;
-    Box("LaneWear",new Vector3(ws+((wseg*13)%3-1)*0.18f,0.151f,-30.4f+wseg*0.775f),
-        new Vector3(1.15f,0.004f,0.66f),
-        (wseg/3)%2==0?new Color(.440f,.412f,.362f):new Color(.450f,.421f,.368f),parent,false); }
+   Phase100MarketFloor+=160; // p104 LaneWear skins removed: textured slabs carry the wear, flat skins read as grey mats
    // rows of stalls with coloured canopies/umbrellas + goods along a pedestrian lane
    for(int s=0;s<10;s++){ float z=-blockSize/2+4f+s*6.2f;
     foreach(float side in new[]{-9f,9f}){
@@ -1450,11 +1455,14 @@ namespace OjolEgypt.City {
    for(int tx=0;tx<96;tx++) for(int tz=0;tz<16;tz++){ // p101 low-frequency worn patches, no checker: p100 foreground still read as bathroom tile grid
     Phase101Corniche++;
     float ptone=(((tx/5)*13+(tz/2)*29)%7-3)*0.0022f+((tx*17+tz*31)%5-2)*0.0009f;
+    Phase104Corniche++; // p104 concrete grain at world scale, was flat colour
     Box("Promenade",new Vector3(-38.2f+tx*0.8125f,0.09f,-15f+tz*1f),
-        new Vector3(0.8125f,0.18f,1f),new Color(.492f+ptone,.456f+ptone,.404f+ptone*0.8f),parent,false); }
+        new Vector3(0.8125f,0.18f,1f),new Color(.492f+ptone,.456f+ptone,.404f+ptone*0.8f),parent,false,
+        GroundMat(true,(tx*11+tz*5)%4)); }
    for(int tx=0;tx<48;tx++) foreach(float wz in new[]{-8.8f,-7.2f}) // p92 two checker rows, was one 3.2m pink band
     Box("WalkStrip",new Vector3(-38.2f+tx*1.625f,0.20f,wz),
-       new Vector3(1.60f,0.04f,1.57f),(tx+(wz<-8f?0:1))%2==0?new Color(.510f,.426f,.358f):new Color(.500f,.418f,.350f),parent,false); // p98 walk checker diff halved
+       new Vector3(1.60f,0.04f,1.57f),(tx+(wz<-8f?0:1))%2==0?new Color(.510f,.426f,.358f):new Color(.500f,.418f,.350f),parent,false,
+       GroundMat(true,tx%2)); // p104 grained like promenade: flat strip read as brown band
    // p38 inlaid runner: teal/stone diamonds down the walk strip + edge
    // lines, so the promenade foreground has a designed pattern to ride
    // over instead of one empty slab (phase37-corniche foreground).
@@ -2114,6 +2122,24 @@ namespace OjolEgypt.City {
     if(m.HasProperty("_Color")) m.SetColor("_Color",HPave);
     SetTex(m,3,vertical?1f:21f,vertical?21f:1f);
     if(vertical) walkMatV=m; else walkMatH=m; }
+   return m; }
+  // p104 ground-slab materials: market lane slabs and corniche promenade
+  // boxes carried ad-hoc colours that matched no surface kind, so 2,880+
+  // foreground slabs rendered flat vertex colour (p103 cart/corniche).
+  // Two offset variants per tint of the concrete kind at ~3m texture
+  // scale; per-slab hash picks the variant so joints/grain never align
+  // into a grid, replacing dozens of per-tone flat materials per chunk.
+  static readonly Material[] groundMats=new Material[4];
+  static Material GroundMat(bool corniche,int variant){
+   int idx=(corniche?2:0)+((variant%2)+2)%2;
+   var m=groundMats[idx];
+   if(!m){ m=new Material(Shader.Find("Universal Render Pipeline/Lit")??Shader.Find("Standard"));
+    var tint=corniche?new Color(.492f,.456f,.404f):new Color(.445f,.417f,.365f);
+    m.color=tint;
+    if(m.HasProperty("_BaseColor")) m.SetColor("_BaseColor",tint);
+    if(m.HasProperty("_Color")) m.SetColor("_Color",tint);
+    SetTex(m,3,0.22f,0.22f,(idx%2)*0.37f,(idx%2)*0.53f);
+    groundMats[idx]=m; }
    return m; }
   void Road(Vector3 pos,Vector3 size){
    Phase103Road++;
