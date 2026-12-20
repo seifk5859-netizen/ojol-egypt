@@ -138,6 +138,7 @@ namespace OjolEgypt.City {
  public static int Phase175Alley,Phase175Market,Phase175Corniche;
  public static int Phase176Alley,Phase176Market,Phase176Corniche;
  public static int Phase177Alley,Phase177Market,Phase177Corniche;
+ public static int Phase178Alley,Phase178Market,Phase178Corniche;
   static readonly Dictionary<Color,Material> Mats=new Dictionary<Color,Material>();
   static Material Mat(Color c){ if(!Mats.TryGetValue(c,out var m)){
     m=new Material(Shader.Find("Universal Render Pipeline/Lit")??Shader.Find("Standard")); m.color=c;
@@ -680,6 +681,7 @@ namespace OjolEgypt.City {
   Phase175Alley=0;Phase175Market=0;Phase175Corniche=0;
   Phase176Alley=0;Phase176Market=0;Phase176Corniche=0;
   Phase177Alley=0;Phase177Market=0;Phase177Corniche=0;
+  Phase178Alley=0;Phase178Market=0;Phase178Corniche=0;
    var rng=new System.Random(seed);
    float pitch=blockSize+roadWidth, totalX=blocksX*pitch, totalZ=blocksZ*pitch;
    roadsRoot=new GameObject("Roads").transform; roadsRoot.SetParent(transform,false);
@@ -1106,9 +1108,9 @@ namespace OjolEgypt.City {
      HBeam("StallRoll",new Vector3(side-Mathf.Sign(side)*2.25f,2.2f,z-1.75f),
          new Vector3(side-Mathf.Sign(side)*2.25f,2.2f,z+1.75f),0.3f,
          new Color(.48f,.34f,.20f),parent); // rounded counter lip
-     if(rng.NextDouble()<0.4){ // market umbrella
-      Box("UmbPole",new Vector3(side,2.2f,z),new Vector3(0.14f,2.6f,0.14f),new Color(.4f,.3f,.2f),parent,false);
-      MarketUmbrella(parent,new Vector3(side,3.55f,z),4.8f,ShopSign[rng.Next(ShopSign.Length)]); // p73
+     if(rng.NextDouble()<0.4){ Phase178Market++; // market umbrella p178: p177 canopy 4.8m disc dwarfed stall/lane; smaller/lower canopy+pole, same colours/geometry
+      Box("UmbPole",new Vector3(side,2.12f,z),new Vector3(0.12f,2.45f,0.12f),new Color(.4f,.3f,.2f),parent,false);
+      MarketUmbrella(parent,new Vector3(side,3.40f,z),4.15f,ShopSign[rng.Next(ShopSign.Length)]); // p73
      } else { // striped awning sloping down toward the lane
       Phase165Market++; // p165 awning fix: p164 striped roofs huge flat slabs jutting over lane; shallower/thinner canopy, fascia/poles/valance pulled in, same colours/geometry
       Color awn=Color.Lerp(ShopSign[rng.Next(ShopSign.Length)],Canvas,0.34f); // p73 sun-faded
@@ -2238,11 +2240,11 @@ namespace OjolEgypt.City {
    // p141 life rings on the rail: p140 rail between bikes/gulls still
    // read as bare green bars over flat water. Segmented ring (canvas +
    // red quarters, both already in this chunk) hung facing promenade.
-   foreach(float lrx in new[]{-19.5f,-3f,13.5f,30f}){ Phase141Corniche++;
-    Beam("LifeRingRope",new Vector3(lrx,1.48f,-0.42f),new Vector3(lrx,1.28f,-0.58f),0.035f,HBlack,parent);
+   foreach(float lrx in new[]{-19.5f,-3f,13.5f,30f}){ Phase178Corniche++; Phase141Corniche++; // p178 life-ring fix: p177 ring oversized on rail right foreground; smaller ring/rope, same colours/geometry
+    Beam("LifeRingRope",new Vector3(lrx,1.48f,-0.42f),new Vector3(lrx,1.20f,-0.58f),0.032f,HBlack,parent);
     for(int lr=0;lr<12;lr++){ float a1=lr/12f*Mathf.PI*2f,a2=(lr+1)/12f*Mathf.PI*2f;
-     Beam("LifeRing",new Vector3(lrx+Mathf.Cos(a1)*0.34f,0.92f+Mathf.Sin(a1)*0.34f,-0.58f),
-         new Vector3(lrx+Mathf.Cos(a2)*0.34f,0.92f+Mathf.Sin(a2)*0.34f,-0.58f),0.13f,
+     Beam("LifeRing",new Vector3(lrx+Mathf.Cos(a1)*0.29f,0.90f+Mathf.Sin(a1)*0.29f,-0.58f),
+         new Vector3(lrx+Mathf.Cos(a2)*0.29f,0.90f+Mathf.Sin(a2)*0.29f,-0.58f),0.11f,
          lr%3==0?ShopSign[0]:Canvas,parent); } }
    // p142 mooring bollards: p141 rail/promenade between life rings was
    // bare bars over flat water. Cast bollard + cap + sagging rope to the

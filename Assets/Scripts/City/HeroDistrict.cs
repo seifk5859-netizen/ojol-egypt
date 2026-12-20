@@ -3050,12 +3050,13 @@ namespace OjolEgypt.City {
        HBeam("AlleyDrop",P(0.10f,4.35f,t+0.75f),P(0.10f,1.95f,t+0.75f),
              0.045f,HBlack,parent);
       } else { // notice/poster board: frame + layered paper notices
-       WB(0.08f,1.95f,t,1.45f,1.85f,0.14f,HWoodD);
-       WB(0.14f,1.95f,t,1.24f,1.64f,0.05f,HCurtain);
+       CityGenerator.Phase178Alley++; // p178 notice-board fix: p177 board huge cream slab at alley frame edge; smaller frame/notices/header, same colours/geometry
+       WB(0.08f,1.95f,t,1.22f,1.56f,0.12f,HWoodD);
+       WB(0.14f,1.95f,t,1.04f,1.38f,0.05f,HCurtain);
        for(int n=0;n<4;n++)
-        WB(0.18f,1.55f+(n/2)*0.78f,t-0.30f+(n%2)*0.60f,
-           0.46f,0.58f,0.03f,Cloth[(n+i+district)%Cloth.Length]);
-       WB(0.16f,3.02f,t,1.55f,0.16f,0.30f,HWood);
+        WB(0.18f,1.62f+(n/2)*0.66f,t-0.26f+(n%2)*0.52f,
+           0.39f,0.49f,0.03f,Cloth[(n+i+district)%Cloth.Length]);
+       WB(0.16f,2.82f,t,1.32f,0.13f,0.26f,HWood);
       }
       // p149 IDENTIFIED grey board: this weather streak (0.55x1.25m
       // HStreak slab under the string course) was the plain grey
