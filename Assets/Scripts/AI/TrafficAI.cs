@@ -1,16 +1,19 @@
 using UnityEngine; using OjolEgypt.City;
 namespace OjolEgypt.AI {
- public enum VehicleKind { Car, Microbus, TukTuk, Truck, Taxi, Police, Pickup }
+ public enum VehicleKind { Car, Microbus, TukTuk, Truck, Taxi, Police, Pickup, Trailer, Van }
  // Lane-following traffic on the city grid with obstacle braking + horn-ready events.
  public class TrafficAI : MonoBehaviour {
   public VehicleKind kind; public float cruiseSpeed=9f, accel=4f, brake=10f;
   public float laneOffset=3.2f; public float blockPitch=78f; // blockSize+roadWidth
   float speed; int dirX=1, dirZ=0; System.Random rng;
   float blockedFor, hornCooldown; string lastTurnCell="";
-  void Start(){ rng=new System.Random(GetInstanceID()); cruiseSpeed=kind switch{VehicleKind.TukTuk=>7f,VehicleKind.Microbus=>8f,VehicleKind.Truck=>6.5f,VehicleKind.Taxi=>10f,VehicleKind.Police=>10.5f,VehicleKind.Pickup=>9f,_=>9.5f}; }
+  void Start(){ rng=new System.Random(GetInstanceID()); cruiseSpeed=kind switch{VehicleKind.TukTuk=>7f,VehicleKind.Microbus=>8f,VehicleKind.Truck=>6.5f,VehicleKind.Taxi=>10f,VehicleKind.Police=>10.5f,VehicleKind.Pickup=>9f,VehicleKind.Trailer=>6f,VehicleKind.Van=>8.5f,_=>9.5f}; }
   void Update(){
     Vector3 fwd=new Vector3(dirX,0,dirZ);
-    bool blocked=Physics.SphereCast(transform.position+Vector3.up*0.8f,1.1f,fwd,out var hit,7f)
+    // cast from the nose so long vehicles (trailer/truck) brake in time
+    float halfLen=kind switch{VehicleKind.Trailer=>5.6f,VehicleKind.Truck=>3.4f,
+      VehicleKind.Pickup=>2.5f,VehicleKind.Microbus=>2.4f,VehicleKind.Van=>2.1f,_=>2.2f};
+    bool blocked=Physics.SphereCast(transform.position+fwd*(halfLen-1.2f)+Vector3.up*0.8f,1.1f,fwd,out var hit,7f)
                  && hit.transform!=transform && !hit.collider.isTrigger;
     float target=blocked?0f:cruiseSpeed;
     // obey the traffic light at the next intersection ahead: ease to a stop
@@ -57,7 +60,7 @@ namespace OjolEgypt.AI {
     float gx=Mathf.Abs(p.x/blockPitch-Mathf.Round(p.x/blockPitch)), gz=Mathf.Abs(p.z/blockPitch-Mathf.Round(p.z/blockPitch));
     string cell=Mathf.Round(p.x/blockPitch)+","+Mathf.Round(p.z/blockPitch);
     if(gx<0.03f&&gz<0.03f&&cell!=lastTurnCell){ lastTurnCell=cell; // once per intersection, not per frame
-      if(rng.NextDouble()<0.35){ int t=dirX; dirX=dirZ*(rng.NextDouble()<.5?1:-1); dirZ=t*(rng.NextDouble()<.5?1:-1); if(dirX==0&&dirZ==0) dirX=1; } }
+      if(rng.NextDouble()<(kind==VehicleKind.Trailer?0.12:kind==VehicleKind.Truck?0.22:0.35)){ int t=dirX; dirX=dirZ*(rng.NextDouble()<.5?1:-1); dirZ=t*(rng.NextDouble()<.5?1:-1); if(dirX==0&&dirZ==0) dirX=1; } }
     // wrap at city edge
     if(Mathf.Abs(p.x)>340f||Mathf.Abs(p.z)>340f){ dirX=-dirX; dirZ=-dirZ; }
   }

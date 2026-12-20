@@ -12,6 +12,11 @@ namespace OjolEgypt.City {
  // colours -> no material explosion), static meshes are combined per chunk by
  // material and the source objects destroyed, roads combine into one root, and
  // traffic-light groups join the chunk list so ChunkCuller distance-culls them.
+ // Hero quality generalized: every regular block in all four districts is
+ // built by DistrictBlock (HeroDistrict.cs) from the hero building/face/shop
+ // path at district detail, market-street corner buildings included; the old
+ // plain-box Block/Building pass is gone. CITY_STATS logs combined renderer
+ // /vertex/material/sign counts and generation time after every build.
  // Phase 7A landmarks: mosque (dome+minaret) replacing one central-north block,
  // corniche + Nile along the north edge (promenade, railing, palms, bobbing
  // feluccas, far bank), a canal down the east edge with an arched road bridge
@@ -37,9 +42,9 @@ namespace OjolEgypt.City {
     if(lit){ m.EnableKeyword("_EMISSION"); m.SetColor("_EmissionColor",c*0.85f); }
     Mats[c]=m; } return m; }
   static readonly Color[][] DistrictFacade={
-   new[]{new Color(.85f,.72f,.55f),new Color(.78f,.62f,.45f),new Color(.72f,.55f,.42f),new Color(.80f,.66f,.50f)}, // shaabi brick/sand
+   new[]{new Color(.78f,.56f,.36f),new Color(.72f,.50f,.34f),new Color(.80f,.62f,.42f),new Color(.68f,.46f,.32f)}, // shaabi brick/sand
    new[]{new Color(.90f,.76f,.60f),new Color(.88f,.80f,.66f),new Color(.95f,.85f,.70f),new Color(.86f,.72f,.58f)}, // market warm
-   new[]{new Color(.80f,.85f,.82f),new Color(.72f,.80f,.78f),new Color(.85f,.88f,.80f),new Color(.76f,.82f,.84f)}, // riverside pale
+   new[]{new Color(.72f,.80f,.76f),new Color(.64f,.74f,.72f),new Color(.78f,.82f,.74f),new Color(.68f,.76f,.80f)}, // riverside pale
    new[]{new Color(.82f,.82f,.85f),new Color(.75f,.78f,.85f),new Color(.88f,.85f,.80f),new Color(.79f,.83f,.80f)}}; // new blocks
   static readonly Color[] ShopSign={ Color.red,new Color(0,.55f,.25f),new Color(.1f,.3f,.8f),
    new Color(.95f,.6f,0),new Color(.55f,0,.7f),new Color(0,.65f,.7f),new Color(.9f,.2f,.5f),new Color(.75f,.15f,.1f) };
@@ -51,129 +56,86 @@ namespace OjolEgypt.City {
   static readonly Color[] Glass={ new Color(.12f,.16f,.22f),new Color(.16f,.22f,.28f),
    new Color(.98f,.78f,.42f),new Color(.20f,.30f,.34f) }; // 3rd = lit window
   static readonly Color[] Shutter={ new Color(.25f,.45f,.35f),new Color(.45f,.32f,.20f),new Color(.35f,.45f,.55f) };
-  static readonly string[] ShopNames={ "كشري الحارة","قهوة النيل","صيدلية الشفا","فرن بلدي","بقالة الأمين",
-   "حلاق الشباب","مكتبة النور","ورشة الأمل","عصير قصب","محل موبايلات","خضار وفاكهة","جزارة البلد",
-   "مطعم البرنس","كبابجي الحاتي","حلواني السعادة","محل هدوم","أدوات منزلية","سمكري السيارات" };
+  static int signTexts; // Arabic TextMesh signs created this Generate()
   static Font signFont; static bool signFontTried;
   static Font SignFont{ get{ if(!signFontTried){ signFontTried=true;
     signFont=Resources.Load<Font>("Fonts/OjolArabicUI-Bold")??Resources.Load<Font>("Fonts/NotoSansArabic-Bold"); }
    return signFont; } }
   public Transform player;
   Transform roadsRoot;
+  // Source objects for the chunk being built go under one "Sources" child so
+  // CombineChunk can destroy ~thousands of them with a single DestroyImmediate
+  // (collider carriers are reparented out first). Only direct chunk children
+  // are redirected; felucca/traffic/place subtrees keep their own parents.
+  static Transform batchRoot,batchSources;
+  // Non-collider detail in a batch is recorded, not rendered: a bare
+  // GameObject carries the transform (callers may still rotate it) and
+  // CombineChunk merges the record directly. Hundreds of thousands of
+  // MeshFilter/Renderer pairs were the city-build bottleneck.
+  struct BatchItem{ public Mesh mesh; public Material mat; public Transform t; }
+  static readonly Dictionary<Transform,List<BatchItem>> batchItems=
+   new Dictionary<Transform,List<BatchItem>>();
+  static List<BatchItem> currentBatch;
+  static void BeginBatch(Transform root){ batchRoot=root;
+   var src=new GameObject("Sources"); src.transform.SetParent(root,false);
+   batchSources=src.transform;
+   currentBatch=new List<BatchItem>(); batchItems[root]=currentBatch; }
+  static void EndBatch(){ batchRoot=null; batchSources=null; currentBatch=null; }
+  static bool TryBatch(Transform parent,Mesh mesh,Color color,Vector3 pos,Vector3 scale,
+                       out GameObject go){
+   go=null;
+   if(currentBatch==null||parent!=batchRoot) return false;
+   go=new GameObject("Batch"); go.transform.SetParent(batchSources,false);
+   go.transform.localPosition=pos; go.transform.localScale=scale;
+   currentBatch.Add(new BatchItem{mesh=mesh,mat=Mat(color),t=go.transform});
+   return true;
+  }
+  static Transform BatchParent(Transform parent)=>
+   parent!=null&&parent==batchRoot&&batchSources?batchSources:parent;
   void Start(){ Debug.Log("CITY start"); Generate(); Debug.Log("CITY done chunks="+chunks.Count); }
   public void Generate(){
+   var genWatch=System.Diagnostics.Stopwatch.StartNew(); signTexts=0;
    var rng=new System.Random(seed);
    float pitch=blockSize+roadWidth, totalX=blocksX*pitch, totalZ=blocksZ*pitch;
    roadsRoot=new GameObject("Roads").transform; roadsRoot.SetParent(transform,false);
+   BeginBatch(roadsRoot);
    Box("Ground",new Vector3(0,-0.55f,0),new Vector3(totalX+120,1,totalZ+120),new Color(.45f,.42f,.38f),roadsRoot,true);
    for(int x=0;x<=blocksX;x++) Road(new Vector3(-totalX/2+x*pitch,0.01f,0),new Vector3(roadWidth,0.04f,totalZ));
    for(int z=0;z<=blocksZ;z++) Road(new Vector3(0,0.02f,-totalZ/2+z*pitch),new Vector3(totalX,0.04f,roadWidth));
-   Crosswalks(pitch,totalX,totalZ);
+   Crosswalks(pitch,totalX,totalZ); EndBatch();
    for(int bx=0;bx<blocksX;bx++) for(int bz=0;bz<blocksZ;bz++){
     float cx=-totalX/2+bx*pitch+blockSize/2+roadWidth/2;
     float cz=-totalZ/2+bz*pitch+blockSize/2+roadWidth/2;
     int district=(bx>=blocksX/2?1:0)+(bz>=blocksZ/2?2:0); if(bx==blocksX/2) district=1; // market column
     var chunk=new GameObject($"Chunk_{bx}_{bz}"); chunk.transform.SetParent(transform,false);
     chunk.transform.position=new Vector3(cx,0,cz); chunks.Add(chunk.transform);
+    BeginBatch(chunk.transform);
     if(bx==3&&bz==3) HeroBlock(chunk.transform,rng); // hero district, SW of spawn
-    else if(bx==3&&bz==5) Mosque(chunk.transform,rng); // landmark block, west of the market
+    else if(bx==3&&bz==5){ Mosque(chunk.transform,rng); // landmark block, west of the market
+     HeroSidewalks(chunk.transform,rng,2,0.6f,false); } // curbs/markings round the courtyard
     else if(bx==blocksX/2) MarketStreet(chunk.transform,rng,bz);
-    else Block(chunk.transform,district,rng);
+    else DistrictBlock(chunk.transform,district,rng,bx,bz); // hero quality, every district
+    EndBatch();
    }
    Landmarks(rng,pitch,totalX,totalZ);
    Places(rng);
    TrafficLightGrid(pitch,totalX,totalZ);
+   long buildMs=genWatch.ElapsedMilliseconds;
    CombineChunk(roadsRoot,false); // flat ground/roads cast no shadows
    foreach(var chunk in chunks) CombineChunk(chunk);
+   long combineMs=genWatch.ElapsedMilliseconds-buildMs;
+   // Perf evidence: combined renderers/verts/materials actually in the city.
+   int rends=0; long verts=0; var mats=new HashSet<Material>();
+   void Count(Transform root){ foreach(var mf in root.GetComponentsInChildren<MeshFilter>()){
+     if(mf.name!="Combined") continue; // sources destroyed; lamps/feluccas/signs excluded
+     var r=mf.GetComponent<Renderer>(); if(!r||!mf.sharedMesh) continue;
+     rends++; verts+=mf.sharedMesh.vertexCount; mats.Add(r.sharedMaterial); } }
+   Count(roadsRoot); foreach(var chunk in chunks) Count(chunk);
+   Debug.Log($"CITY_STATS chunks={chunks.Count} combinedRenderers={rends} combinedVerts={verts} "+
+     $"materials={mats.Count} signTexts={signTexts} genMs={genWatch.ElapsedMilliseconds} buildMs={buildMs} combineMs={combineMs}");
   }
 
-  // ---- buildings -----------------------------------------------------------
-  void Block(Transform parent,int district,System.Random rng){
-   int signBudget=2; // real Arabic text signs per block; the rest get striped boards
-   for(int i=0;i<2;i++) for(int j=0;j<2;j++){
-    float w=20f+(float)rng.NextDouble()*8f, d=20f+(float)rng.NextDouble()*8f;
-    int floors=district==3?5+rng.Next(0,7):3+rng.Next(0,6);
-    float x=(i-0.5f)*30f, z=(j-0.5f)*30f;
-    bool sign=signBudget>0&&rng.NextDouble()<0.75; if(sign) signBudget--;
-    Building(parent,district,rng,x,z,w,d,floors,i==0?-1:1,j==0?-1:1,sign);
-   }
-   StreetProps(parent,district,rng);
-  }
-  // One building: shop ground floor + decorated front (nz) and side (nx) faces,
-  // parapet roof with district-flavoured clutter. All boxes, palette colours.
-  void Building(Transform parent,int district,System.Random rng,float x,float z,
-                float w,float d,int floors,int nx,int nz,bool textSign){
-   var facades=DistrictFacade[district];
-   float h=floors*3.1f; Color body=facades[rng.Next(facades.Length)];
-   Color signC=ShopSign[rng.Next(ShopSign.Length)];
-   Box("Building",new Vector3(x,h/2,z),new Vector3(w,h,d),body,parent,true);
-   Box("Plinth",new Vector3(x,0.35f,z),new Vector3(w+0.3f,0.7f,d+0.3f),new Color(.42f,.38f,.34f),parent,false);
-   Box("GroundBand",new Vector3(x,1.95f,z),new Vector3(w+0.24f,3.2f,d+0.24f),
-       district==3?new Color(.55f,.58f,.62f):facades[rng.Next(facades.Length)],parent,false);
-   Box("Cornice",new Vector3(x,h+0.12f,z),new Vector3(w+0.7f,0.28f,d+0.7f),new Color(.88f,.82f,.72f),parent,false);
-   Roof(parent,district,rng,x,z,w,d,h);
-   float fz=z+nz*(d/2f), fx=x+nx*(w/2f);
-   // ground-floor shop on the front face (some shuttered/closed)
-   bool closed=rng.NextDouble()<0.18;
-   Box("ShopFront",new Vector3(x,1.5f,fz+nz*0.16f),new Vector3(w*0.82f,3f,0.24f),
-       closed?new Color(.55f,.57f,.60f):new Color(.18f,.24f,.28f),parent,false);
-   if(closed) for(int s=0;s<4;s++)
-     Box("ShutterLine",new Vector3(x,0.7f+s*0.65f,fz+nz*0.30f),new Vector3(w*0.82f,0.08f,0.05f),new Color(.42f,.44f,.47f),parent,false);
-   else for(int m=0;m<5;m++)
-     Box("Mullion",new Vector3(x-w*0.36f+m*w*0.18f,1.5f,fz+nz*0.30f),new Vector3(0.14f,3f,0.06f),new Color(.75f,.75f,.72f),parent,false);
-   Box("ShopSign",new Vector3(x,3.75f,fz+nz*0.28f),new Vector3(w*0.92f,1.15f,0.42f),signC,parent,false);
-   if(textSign) SignText(parent,ShopNames[rng.Next(ShopNames.Length)],
-       new Vector3(x,3.75f,fz+nz*0.55f),nz<0?0f:180f,1.0f);
-   else for(int s=0;s<3;s++) // fake lettering bars on non-text boards
-     Box("SignBar",new Vector3(x-w*0.28f+s*w*0.28f,3.75f,fz+nz*0.52f),new Vector3(w*0.18f,0.42f,0.05f),Color.white,parent,false);
-   // striped awning
-   for(int s=0;s<6;s++) Box("Awning",new Vector3(x-w*0.42f+s*w*0.168f,2.95f,fz+nz*1.15f),
-       new Vector3(w*0.168f,0.14f,2.1f),s%2==0?signC:Color.white,parent,false);
-   Box("Step",new Vector3(x,0.09f,fz+nz*0.8f),new Vector3(w*0.5f,0.18f,1.2f),new Color(.6f,.57f,.52f),parent,false);
-   if(rng.NextDouble()<0.5) // perpendicular blade sign
-     Box("BladeSign",new Vector3(x+nx*w*0.44f,3.4f,fz+nz*1.1f),new Vector3(0.18f,1.7f,1.5f),
-         ShopSign[rng.Next(ShopSign.Length)],parent,false);
-   // residential entrance on the side face
-   Box("Door",new Vector3(fx+nx*0.16f,1.25f,z),new Vector3(0.24f,2.5f,1.6f),new Color(.30f,.20f,.14f),parent,false);
-   Box("DoorCanopy",new Vector3(fx+nx*0.8f,2.75f,z),new Vector3(1.6f,0.14f,2.4f),signC,parent,false);
-   // upper floors: front balconies/windows, side windows
-   for(int f=1;f<floors;f++){
-    float y=f*3.1f;
-    Box("Balcony",new Vector3(x,y+0.05f,fz+nz*0.75f),new Vector3(w*0.58f,0.24f,1.5f),new Color(.62f,.57f,.52f),parent,false);
-    Box("Rail",new Vector3(x,y+0.62f,fz+nz*1.45f),new Vector3(w*0.58f,0.9f,0.1f),
-        district==3?new Color(.35f,.55f,.58f):new Color(.48f,.44f,.40f),parent,false);
-    for(int wn=0;wn<3;wn++){
-     float wx=x-w/3f+wn*w/3f;
-     Window(parent,rng,wx,y+1.65f,fz+nz*0.07f,true,nz,district);
-     if(rng.NextDouble()<0.45) // shutters (شيش)
-       Box("Shutter",new Vector3(wx+0.95f,y+1.65f,fz+nz*0.10f),new Vector3(0.55f,1.7f,0.08f),
-           Shutter[rng.Next(Shutter.Length)],parent,false);
-    }
-    if(rng.NextDouble()<0.75) Box("AC",new Vector3(x+(float)(rng.NextDouble()-.5)*w*0.7f,y+0.75f,fz+nz*0.38f),
-        new Vector3(1.1f,0.8f,0.55f),new Color(.85f,.85f,.85f),parent,false);
-    if(district!=3&&rng.NextDouble()<0.55){ // laundry line over the balcony rail
-     Box("Line",new Vector3(x,y+1.55f,fz+nz*1.5f),new Vector3(w*0.5f,0.05f,0.05f),new Color(.3f,.3f,.3f),parent,false);
-     for(int c=0;c<2;c++) Box("Laundry",new Vector3(x-w*0.16f+c*w*0.3f,y+1.05f,fz+nz*1.52f),
-        new Vector3(1.5f,1.0f,0.07f),Cloth[rng.Next(Cloth.Length)],parent,false);
-    }
-    if(rng.NextDouble()<0.3) Sph("Plant",new Vector3(x+w*0.24f,y+0.45f,fz+nz*1.1f),
-        new Vector3(0.8f,0.65f,0.8f),new Color(.25f,.52f,.28f),parent);
-    for(int wn=0;wn<2;wn++) // side-face windows (glass + sill only, cheap)
-     Window(parent,rng,fx+nx*0.07f,y+1.65f,z-d/4f+wn*d/2f,false,nx,district);
-    if(rng.NextDouble()<0.4) Box("AC",new Vector3(fx+nx*0.38f,y+0.75f,z+(float)(rng.NextDouble()-.5)*d*0.6f),
-        new Vector3(0.55f,0.8f,1.1f),new Color(.85f,.85f,.85f),parent,false);
-   }
-  }
-  void Window(Transform parent,System.Random rng,float x,float y,float z,bool front,int n,int district){
-   Color glass=Glass[rng.NextDouble()<0.22?2:rng.Next(Glass.Length)];
-   if(front){
-    Box("WinFrame",new Vector3(x,y,z),new Vector3(1.65f,1.9f,0.1f),new Color(.82f,.78f,.70f),parent,false);
-    Box("Window",new Vector3(x,y,z+n*0.06f),new Vector3(1.4f,1.65f,0.1f),glass,parent,false);
-   } else {
-    Box("Window",new Vector3(x,y,z),new Vector3(0.1f,1.65f,1.4f),glass,parent,false);
-    Box("Sill",new Vector3(x+n*0.08f,y-0.92f,z),new Vector3(0.28f,0.12f,1.6f),new Color(.82f,.78f,.70f),parent,false);
-   }
-  }
+  // ---- roofs (shared by hero/district buildings) ----
   void Roof(Transform parent,int district,System.Random rng,float x,float z,float w,float d,float h){
    Box("RoofSlab",new Vector3(x,h+0.30f,z),new Vector3(w-0.4f,0.16f,d-0.4f),new Color(.48f,.44f,.40f),parent,false);
    // parapet
@@ -204,12 +166,30 @@ namespace OjolEgypt.City {
    }
    if(rng.NextDouble()<0.5) Box("RoofAC",new Vector3(x-w*0.32f,h+0.75f,z-d*0.3f),
        new Vector3(1.2f,0.85f,0.9f),new Color(.85f,.85f,.85f),parent,false);
+   if(district==1&&rng.NextDouble()<0.6){ // market roof: crates + lantern
+    Box("RoofCrate",new Vector3(x+w*0.05f,h+0.8f,z-d*0.05f),Vector3.one*1.1f,new Color(.55f,.4f,.25f),parent,false);
+    Box("RoofCrate",new Vector3(x+w*0.05f,h+1.85f,z-d*0.05f),Vector3.one*0.95f,new Color(.62f,.47f,.30f),parent,false);
+    Sph("RoofLantern",new Vector3(x-w*0.15f,h+1.5f,z+d*0.05f),Vector3.one*0.5f,new Color(.98f,.78f,.42f),parent);
+   }
+   if(district==2&&rng.NextDouble()<0.6) // riverside roof planters
+    foreach(float px in new[]{-0.18f,0.14f}){
+     Box("RoofPlanter",new Vector3(x+w*px,h+0.65f,z+d*0.32f),new Vector3(2.2f,0.6f,1.0f),
+         new Color(.62f,.45f,.35f),parent,false);
+     Sph("RoofShrub",new Vector3(x+w*px,h+1.2f,z+d*0.32f),new Vector3(2.0f,0.9f,0.9f),
+         new Color(.28f,.55f,.28f),parent);
+    }
+   if(district==3){ // new blocks: glass skylight + extra AC
+    Box("Skylight",new Vector3(x+w*0.08f,h+0.75f,z-d*0.08f),new Vector3(3.4f,0.7f,2.6f),
+        new Color(.20f,.30f,.34f),parent,false);
+    Box("RoofAC",new Vector3(x-w*0.05f,h+0.75f,z+d*0.34f),new Vector3(1.2f,0.85f,0.9f),
+        new Color(.85f,.85f,.85f),parent,false);
+   }
    Box("Pipe",new Vector3(x+w/2f-0.35f,h/2f,z-d/2f-0.18f),new Vector3(0.18f,h,0.18f),new Color(.55f,.52f,.48f),parent,false);
   }
   // Fictional Arabic signage: shaped text on the sign board. One draw call each,
   // parented to the chunk so distance culling applies.
   static void SignText(Transform parent,string text,Vector3 pos,float rotY,float height){
-   if(!SignFont) return;
+   if(!SignFont) return; signTexts++;
    var go=new GameObject("SignText"); go.transform.SetParent(parent,false);
    go.transform.localPosition=pos; go.transform.localRotation=Quaternion.Euler(0f,rotY,0f);
    var tm=go.AddComponent<TextMesh>(); tm.font=SignFont; tm.text=ArabicShaper.Shape(text);
@@ -219,58 +199,6 @@ namespace OjolEgypt.City {
    r.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
   }
 
-  // ---- street props ----------------------------------------------------------
-  void StreetProps(Transform parent,int district,System.Random rng){
-   float e=blockSize/2f;
-   for(int p=0;p<4;p++){ // lamp posts on the block edges
-    float x=(p%2==0?-1:1)*(e-1.5f), z=(p<2?-1:1)*(e-1.5f);
-    Box("LampPost",new Vector3(x,3f,z),new Vector3(0.25f,6f,0.25f),new Color(.3f,.3f,.32f),parent,false);
-    Box("LampArm",new Vector3(x-Mathf.Sign(x)*0.8f,6.05f,z),new Vector3(1.8f,0.16f,0.16f),new Color(.3f,.3f,.32f),parent,false);
-    Box("LampHead",new Vector3(x-Mathf.Sign(x)*1.6f,5.95f,z),new Vector3(0.95f,0.22f,0.42f),new Color(1f,.9f,.6f),parent,false);
-   }
-   // utility poles + wires along one edge (iconic shaabi skyline)
-   if(district!=3){
-    float wz=(rng.NextDouble()<0.5?-1:1)*(e-0.8f);
-    foreach(float px in new[]{-e+2f,0f,e-2f}){
-     Box("Pole",new Vector3(px,3.8f,wz),new Vector3(0.3f,7.6f,0.3f),new Color(.38f,.30f,.22f),parent,false);
-     Box("Crossarm",new Vector3(px,7.2f,wz),new Vector3(0.16f,0.16f,2.2f),new Color(.38f,.30f,.22f),parent,false);
-    }
-    foreach(float off in new[]{-0.9f,0f,0.9f})
-     Box("Wire",new Vector3(0,7.25f,wz+off),new Vector3(blockSize-2f,0.05f,0.05f),new Color(.12f,.12f,.12f),parent,false);
-   }
-   // crates / barrels / gas cylinders / dumpster near the shops
-   for(int c=0;c<3;c++) Box("Crate",new Vector3((float)(rng.NextDouble()-.5)*10f,0.5f+c*0.02f,
-       (rng.NextDouble()<0.5?-1:1)*(e-3.5f)),Vector3.one*(0.9f+(float)rng.NextDouble()*0.5f),
-       new Color(.55f,.4f,.25f),parent,false);
-   for(int b=0;b<2;b++) Cyl("Barrel",new Vector3((float)(rng.NextDouble()-.5)*blockSize*0.8f,0.55f,
-       (rng.NextDouble()<0.5?-1:1)*(e-2.6f)),0.75f,1.1f,
-       b==0?new Color(.25f,.4f,.65f):new Color(.6f,.25f,.18f),parent);
-   for(int g=0;g<3;g++) Cyl("GasBottle",new Vector3(-e+3f+g*0.85f,0.62f,e-3f),0.62f,1.25f,
-       new Color(.85f,.45f,.12f),parent); // أنابيب بوتاجاز
-   Box("Dumpster",new Vector3(e-3.2f,0.75f,-e+2.8f),new Vector3(2.6f,1.5f,1.4f),new Color(.22f,.42f,.28f),parent,true);
-   Box("DumpsterLid",new Vector3(e-3.2f,1.56f,-e+2.8f),new Vector3(2.7f,0.14f,1.5f),new Color(.18f,.34f,.23f),parent,false);
-   Box("Bench",new Vector3(0,0.5f,-e+1.6f),new Vector3(2.6f,0.16f,0.7f),new Color(.5f,.36f,.22f),parent,false);
-   Box("BenchLeg",new Vector3(-1.1f,0.25f,-e+1.6f),new Vector3(0.16f,0.5f,0.6f),new Color(.35f,.35f,.37f),parent,false);
-   Box("BenchLeg",new Vector3(1.1f,0.25f,-e+1.6f),new Vector3(0.16f,0.5f,0.6f),new Color(.35f,.35f,.37f),parent,false);
-   if(rng.NextDouble()<0.35){ // bus stop shelter + sign
-    float bx=(float)(rng.NextDouble()-.5)*30f;
-    foreach(float s in new[]{-2.2f,2.2f})
-     Box("BusPost",new Vector3(bx+s,1.4f,e-1.8f),new Vector3(0.16f,2.8f,0.16f),new Color(.3f,.3f,.32f),parent,false);
-    Box("BusRoof",new Vector3(bx,2.9f,e-1.8f),new Vector3(5.4f,0.14f,1.9f),new Color(.15f,.4f,.7f),parent,false);
-    Box("BusBench",new Vector3(bx,0.55f,e-2.2f),new Vector3(4.4f,0.14f,0.55f),new Color(.5f,.36f,.22f),parent,false);
-    Box("BusSign",new Vector3(bx+3.2f,2.5f,e-1.2f),new Vector3(0.9f,1.1f,0.1f),new Color(.15f,.4f,.7f),parent,false);
-   }
-   // trees: palms on the riverside, leafy elsewhere; planters with shrubs
-   for(int t=0;t<2;t++){ float x=(t==0?-1:1)*(e-2f), z=(t==0?1:-1)*(e-2f);
-    if(district==2) Palm(parent,rng,x,z);
-    else { Box("Trunk",new Vector3(x,1.5f,z),new Vector3(0.4f,3f,0.4f),new Color(.4f,.28f,.18f),parent,false);
-     Sph("Tree",new Vector3(x,4.2f,z),new Vector3(3.4f,2.8f,3.4f),new Color(.22f,.5f,.25f),parent);
-     Sph("Tree",new Vector3(x+0.9f,3.5f,z+0.5f),new Vector3(2.2f,1.9f,2.2f),new Color(.28f,.55f,.28f),parent); }
-   }
-   for(int p=0;p<2;p++){ float x=(p==0?-1:1)*10f;
-    Box("Planter",new Vector3(x,0.35f,e-1.7f),new Vector3(1.8f,0.7f,0.9f),new Color(.62f,.45f,.35f),parent,false);
-    Sph("Shrub",new Vector3(x,0.95f,e-1.7f),new Vector3(1.6f,0.8f,0.8f),new Color(.28f,.55f,.28f),parent); }
-  }
   void Palm(Transform parent,System.Random rng,float x,float z){
    float lean=(float)(rng.NextDouble()-.5)*0.35f;
    for(int s=0;s<4;s++) Box("PalmTrunk",new Vector3(x+lean*s*s*0.4f,0.9f+s*1.7f,z),
@@ -284,6 +212,11 @@ namespace OjolEgypt.City {
   }
 
   void MarketStreet(Transform parent,System.Random rng,int bz){
+   // paved pedestrian lane with cross bands and a centre drain channel
+   Box("LanePaving",new Vector3(0,0.07f,0),new Vector3(13.5f,0.14f,62f),HPave,parent,true);
+   for(int i=0;i<8;i++) Box("LaneBand",new Vector3(0,0.15f,-28f+i*8f),
+       new Vector3(13.5f,0.03f,0.55f),HBrick,parent,false);
+   Box("LaneDrain",new Vector3(0,0.15f,0),new Vector3(0.5f,0.03f,62f),HMetal,parent,false);
    // rows of stalls with coloured canopies/umbrellas + goods along a pedestrian lane
    for(int s=0;s<10;s++){ float z=-blockSize/2+4f+s*6.2f;
     foreach(float side in new[]{-9f,9f}){
@@ -315,6 +248,14 @@ namespace OjolEgypt.City {
          Vector3.one*0.82f,new Color(.62f,.47f,.30f),parent,false); // stacked crate
      Sph("Sack",new Vector3(side-Mathf.Sign(side)*3.0f,0.42f,z-1.3f),new Vector3(0.85f,0.8f,0.85f),
          new Color(.78f,.68f,.50f),parent); // grain/spice sack
+     if((s==1||s==4||s==7||s==9)&&(side<0)==(s%2==1)){ // Arabic stall sign, 4 per block
+      string[] stallNames={"عطارة","خضار طازة","فاكهة الموسم","قماش","بهارات","حلويات"};
+      float sgn=Mathf.Sign(side);
+      Box("StallSign",new Vector3(side-sgn*2.35f,2.78f,z),new Vector3(0.12f,0.8f,2.7f),
+          ShopSign[(s+bz)%ShopSign.Length],parent,false);
+      SignText(parent,stallNames[(s+bz)%stallNames.Length],
+          new Vector3(side-sgn*2.48f,2.78f,z),sgn>0?90f:-90f,0.52f);
+     }
     } }
    // string lights + banner flags across the lane
    for(int s=0;s<4;s++){ float z=-blockSize/2+8f+s*16f;
@@ -371,11 +312,27 @@ namespace OjolEgypt.City {
         new Vector3(0.85f,1.05f,0.06f),Cloth[f%Cloth.Length],parent,false);
      flag.transform.localRotation=Quaternion.Euler(0f,0f,10f); }
    }
+   // corner buildings at hero quality: shops face the lane and the street
+   int mCloth=rng.Next(Cloth.Length), mGoods=rng.Next(Goods.Length), mShut=rng.Next(Shutter.Length);
+   var mNames=new List<string>(DistrictShops[1]);
+   string MShop(){ int k=rng.Next(mNames.Count); string n=mNames[k]; mNames.RemoveAt(k); return n; }
+   Color MSign(){ var idx=DistrictSignIdx[1]; return ShopSign[idx[rng.Next(idx.Length)]]; }
    for(int i=0;i<2;i++) for(int j=0;j<2;j++){
-    float x=(i-0.5f)*44f,z=(j-0.5f)*44f;
-    Building(parent,1,rng,x,z,16f,16f,4+rng.Next(0,4),i==0?-1:1,j==0?-1:1,i==j);
+    int sx=i==0?-1:1, sz=j==0?-1:1;
+    HeroBuilding(parent,rng,new HeroSpec{
+     x=sx*22.5f, z=sz*21.5f, w=16f, d=15f, floors=4+rng.Next(0,3),
+     floorH=3.0f+(float)rng.NextDouble()*0.2f,
+     body=DistrictFacade[1][rng.Next(4)], trim=DistrictTrim[1][rng.Next(2)],
+     paint=DistrictPaint[1][rng.Next(3)],
+     shopZ=MShop(), shopX=MShop(), signZ=MSign(), signX=MSign(),
+     setback=rng.NextDouble()<0.35, enclosed=rng.NextDouble()<0.5,
+     district=1, detail=0.6f, faceX=-sx, faceZ=sz,
+     clothOff=mCloth, goodsOff=mGoods, shutOff=mShut,
+     textZ=i==j, textX=true,
+     closedZ=rng.NextDouble()<0.06, closedX=rng.NextDouble()<0.06, dressAll=true});
    }
-   StreetProps(parent,1,rng);
+   HeroSidewalks(parent,rng,1,0.6f,true,bz%2==0);
+   DistrictProps(parent,rng,1,mCloth,mGoods);
   }
 
   // ---- landmarks (Phase 7A) ---------------------------------------------------
@@ -517,16 +474,18 @@ namespace OjolEgypt.City {
    for(int i=0;i<=blocksX;i++){ // 8 corniche segments + canal-mouth corner
     var chunk=new GameObject($"Corniche_{i}"); chunk.transform.SetParent(transform,false);
     chunk.transform.position=new Vector3(-totalX/2+pitch/2+i*pitch,0,totalZ/2+24f);
-    chunks.Add(chunk.transform); CornicheChunk(chunk.transform,rng,i,rig);
+    chunks.Add(chunk.transform); BeginBatch(chunk.transform);
+    CornicheChunk(chunk.transform,rng,i,rig); EndBatch();
    }
    for(int seg=0;seg<blocksZ;seg++){
     var chunk=new GameObject($"Canal_{seg}"); chunk.transform.SetParent(transform,false);
     chunk.transform.position=new Vector3(totalX/2+40f,0,-totalZ/2+pitch/2+seg*pitch);
-    chunks.Add(chunk.transform); CanalChunk(chunk.transform,rng,-totalZ/2+pitch/2+seg*pitch);
+    chunks.Add(chunk.transform); BeginBatch(chunk.transform);
+    CanalChunk(chunk.transform,rng,-totalZ/2+pitch/2+seg*pitch); EndBatch();
    }
    var bridge=new GameObject("Bridge"); bridge.transform.SetParent(transform,false);
    bridge.transform.position=new Vector3(totalX/2+40f,0,0); chunks.Add(bridge.transform);
-   Bridge(bridge.transform,rng);
+   BeginBatch(bridge.transform); Bridge(bridge.transform,rng); EndBatch();
   }
 
   // One 78m corniche segment: promenade, railing over the embankment, Nile
@@ -766,6 +725,16 @@ namespace OjolEgypt.City {
   static void CombineChunk(Transform chunk,bool castShadow=true){
    var groups=new Dictionary<Material,List<CombineInstance>>();
    var sources=new List<MeshFilter>();
+   if(batchItems.TryGetValue(chunk,out var items)){
+    batchItems.Remove(chunk);
+    foreach(var item in items){
+     if(!groups.TryGetValue(item.mat,out var list))
+      groups[item.mat]=list=new List<CombineInstance>();
+     // Sources root is identity under the chunk: local TRS is chunk-local.
+     list.Add(new CombineInstance{mesh=item.mesh,
+      transform=Matrix4x4.TRS(item.t.localPosition,item.t.localRotation,item.t.localScale)});
+    }
+   }
    foreach(var mf in chunk.GetComponentsInChildren<MeshFilter>()){
     var r=mf.GetComponent<Renderer>(); if(!r||!mf.sharedMesh||!r.enabled) continue;
     if(mf.name=="Lamp") continue; // dynamic traffic lamp, material swapped at runtime
@@ -784,10 +753,14 @@ namespace OjolEgypt.City {
     var r=go.AddComponent<MeshRenderer>(); r.sharedMaterial=kv.Key;
     r.shadowCastingMode=castShadow?UnityEngine.Rendering.ShadowCastingMode.On:UnityEngine.Rendering.ShadowCastingMode.Off;
    }
+   var srcRoot=chunk.Find("Sources");
    foreach(var mf in sources){
-    if(mf.GetComponent<Collider>()) mf.GetComponent<Renderer>().enabled=false;
-    else Object.Destroy(mf.gameObject);
+    if(mf.GetComponent<Collider>()){ // keep collider, drop renderer
+     mf.GetComponent<Renderer>().enabled=false;
+     if(srcRoot) mf.transform.SetParent(chunk,false); // local coords unchanged (Sources is identity)
+    } else if(!srcRoot) Object.DestroyImmediate(mf.gameObject);
    }
+   if(srcRoot) Object.DestroyImmediate(srcRoot.gameObject); // thousands of sources at once
   }
   void Places(System.Random rng){
    (string name,string svc,Vector3 pos,Color c)[] defs={
@@ -851,21 +824,25 @@ namespace OjolEgypt.City {
     Cyl("Manhole",new Vector3(cx+2.5f,0.04f,cz-2.5f),1.1f,0.05f,new Color(.28f,.28f,.30f),roadsRoot);
    }
   }
+  static Mesh cubeMesh;
+  static Mesh CubeMesh{ get{ if(!cubeMesh){ var tmp=GameObject.CreatePrimitive(PrimitiveType.Cube);
+    cubeMesh=tmp.GetComponent<MeshFilter>().sharedMesh; Object.DestroyImmediate(tmp); } return cubeMesh; } }
+  // Shared-cube box: hundreds of thousands are created per city build, so no
+  // CreatePrimitive/collider churn; a BoxCollider is added only when asked.
   static GameObject Box(string name,Vector3 pos,Vector3 size,Color color,Transform parent,bool collide){
-   var go=GameObject.CreatePrimitive(PrimitiveType.Cube); go.name=name; go.transform.SetParent(parent,false);
+   if(!collide&&TryBatch(parent,CubeMesh,color,pos,size,out var batched)) return batched;
+   var go=new GameObject(name); go.transform.SetParent(BatchParent(parent),false);
    go.transform.localPosition=pos; go.transform.localScale=size;
-   var r=go.GetComponent<Renderer>(); r.sharedMaterial=Mat(color);
-   if(!collide){ r.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off; Object.DestroyImmediate(go.GetComponent<Collider>()); /* immediate, not deferred: CombineChunk runs this frame */ }
+   go.AddComponent<MeshFilter>().sharedMesh=CubeMesh;
+   var r=go.AddComponent<MeshRenderer>(); r.sharedMaterial=Mat(color);
+   if(collide) go.AddComponent<BoxCollider>();
+   else r.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
    return go;
   }
-  static GameObject Cyl(string name,Vector3 pos,float diameter,float height,Color color,Transform parent){
-   var go=GameObject.CreatePrimitive(PrimitiveType.Cylinder); go.name=name;
-   go.transform.SetParent(parent,false); go.transform.localPosition=pos;
-   go.transform.localScale=new Vector3(diameter,height,diameter);
-   var r=go.GetComponent<Renderer>(); r.sharedMaterial=Mat(color);
-   r.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
-   Object.DestroyImmediate(go.GetComponent<Collider>()); /* immediate, not deferred: CombineChunk runs this frame */ return go;
-  }
+  // Low-poly shared meshes (HeroDistrict) instead of 515-vert primitives:
+  // same size semantics (unit sphere / 2-tall cylinder), no colliders.
+  static GameObject Cyl(string name,Vector3 pos,float diameter,float height,Color color,Transform parent)=>
+   HPrim(name,HCylMesh,pos,new Vector3(diameter,height,diameter),color,parent);
   // Cylinder stretched between two points (ropes, handles, arch ribs).
   // Primitive cylinder is 2 units tall, hence the /2 like Cyl's height scale.
   static GameObject Beam(string name,Vector3 a,Vector3 b,float d,Color color,Transform parent){
@@ -881,13 +858,8 @@ namespace OjolEgypt.City {
    var r=go.AddComponent<MeshRenderer>(); var m=Mat(color); m.SetFloat("_Cull",0f); // double-sided sail
    r.sharedMaterial=m; r.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off; return go;
   }
-  static GameObject Sph(string name,Vector3 pos,Vector3 scale,Color color,Transform parent){
-   var go=GameObject.CreatePrimitive(PrimitiveType.Sphere); go.name=name;
-   go.transform.SetParent(parent,false); go.transform.localPosition=pos; go.transform.localScale=scale;
-   var r=go.GetComponent<Renderer>(); r.sharedMaterial=Mat(color);
-   r.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
-   Object.DestroyImmediate(go.GetComponent<Collider>()); /* immediate, not deferred: CombineChunk runs this frame */ return go;
-  }
+  static GameObject Sph(string name,Vector3 pos,Vector3 scale,Color color,Transform parent)=>
+   HPrim(name,HSphMesh,pos,scale,color,parent);
  }
 
  // Shared traffic-light phase clock: 20s cycle, NS and EW axes alternate with

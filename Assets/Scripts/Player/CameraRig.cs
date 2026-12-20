@@ -1,7 +1,7 @@
 using System; using UnityEngine;
 using OjolEgypt.AI; using OjolEgypt.Vehicle;
 namespace OjolEgypt.Player {
- public enum CameraMode { ChaseNear, ChaseFar, Hood, Cinematic, Top }
+ public enum CameraMode { ChaseNear, ChaseFar, Hood, Cinematic, Top, FirstPerson }
  // Phase 11 camera: 5 modes (chase near/far, hood/first-person, cinematic
  // auto-orbit, top-down), critically-damped follow (exp smoothing, no
  // overshoot), speed-widened FOV, look-ahead into velocity, and the sphere-
@@ -23,7 +23,8 @@ namespace OjolEgypt.Player {
   public string ModeLabel => Mode switch {
     CameraMode.ChaseNear => "كاميرا قريبة 🎥",
     CameraMode.ChaseFar  => "كاميرا بعيدة 🎥",
-    CameraMode.Hood      => "منظور السواق 🪖",
+    CameraMode.Hood      => "على المقبض 🏍️",
+    CameraMode.FirstPerson => "منظور السواق 🪖",
     CameraMode.Cinematic => "كاميرا سينمائية 🎬",
     _                    => "من فوق 🗺️" };
 
@@ -31,6 +32,8 @@ namespace OjolEgypt.Player {
   float yaw, pitch = 17f, manualTimer, shake, distScale = 1f;
   float hoodYaw, hoodPitch;             // look-around offsets, decay to centre
   Vector3 pivotSm; bool pivotInit;
+  // phase 12: 0.35s pose blend on mode switch (no hard cut between views)
+  Vector3 blendPos; Quaternion blendRot; float blendT=1f;
   readonly RaycastHit[] hits = new RaycastHit[16];
 
   // per-mode framing: distance, default pitch, base FOV, follow stiffness
@@ -38,7 +41,8 @@ namespace OjolEgypt.Player {
                     out float baseFov, out float stiff) {
     switch (m) {
       case CameraMode.ChaseNear: dist=5.4f;  defPitch=14f; baseFov=60f; stiff=16f; break;
-      case CameraMode.Hood:      dist=0f;    defPitch=7f;  baseFov=68f; stiff=40f; break;
+      case CameraMode.Hood:      dist=0f;    defPitch=9f;  baseFov=66f; stiff=40f; break;
+      case CameraMode.FirstPerson: dist=0f;  defPitch=7f;  baseFov=70f; stiff=40f; break;
       case CameraMode.Cinematic: dist=9.0f;  defPitch=15f; baseFov=50f; stiff=7f;  break;
       case CameraMode.Top:       dist=30f;   defPitch=72f; baseFov=55f; stiff=9f;  break;
       default:                   dist=8.4f;  defPitch=17f; baseFov=62f; stiff=13f; break;
@@ -57,16 +61,20 @@ namespace OjolEgypt.Player {
   }
   public void SetMode(CameraMode m) {
     if (m == Mode) return;
-    Mode = m; hoodYaw = hoodPitch = 0f;
+    if (EnsureCam()) { blendPos = camT.position; blendRot = camT.rotation;
+      blendT = 0f; }
+    Mode = m; hoodYaw = hoodPitch = 0f; frac = 1f;
     Frame(m, out _, out float dp, out _, out _);
     if (m != CameraMode.Cinematic) pitch = dp; // cinematic keeps its sway
     OnModeChanged?.Invoke(m);
   }
-  public void Cycle() => SetMode((CameraMode)(((int)Mode + 1) % 5));
+  public void Cycle() => SetMode((CameraMode)(((int)Mode + 1) % 6));
+  public bool IsFirstPerson => Mode == CameraMode.FirstPerson;
+  public float BlendT => blendT;
   // Drag orbit. Sensitivity is applied by the caller (settings slider).
   public void AddOrbit(float dYaw, float dPitch) {
     manualTimer = 2.5f;
-    if (Mode == CameraMode.Hood) {
+    if (Mode == CameraMode.Hood || Mode == CameraMode.FirstPerson) {
       hoodYaw = Mathf.Clamp(hoodYaw + dYaw, -65f, 65f);
       hoodPitch = Mathf.Clamp(hoodPitch + dPitch, -28f, 32f);
     } else {
@@ -103,7 +111,8 @@ namespace OjolEgypt.Player {
       if (manualTimer <= 0f) yaw += dt * 7f;              // slow auto-orbit
       pitch = 15f + Mathf.Sin(Time.time * 0.16f) * 7f;    // gentle sway
       dist *= 1f + Mathf.Sin(Time.time * 0.09f) * 0.16f;
-    } else if (manualTimer <= 0f && Mode != CameraMode.Hood) {
+    } else if (manualTimer <= 0f && Mode != CameraMode.Hood
+               && Mode != CameraMode.FirstPerson) {
       // ease back behind the direction of travel; stiffer at speed so fast
       // corners don't leave the camera staring at a wall, looser at a crawl
       // so low-speed manoeuvring doesn't swing the view around.
@@ -127,13 +136,16 @@ namespace OjolEgypt.Player {
                                   Mathf.Max(0f, Vector3.Distance(pivotSm, pivotTarget) - 1.6f));
 
     Vector3 lookTarget;
-    if (Mode == CameraMode.Hood && bike) {
-      // first person from the rider's eyes, just ahead of the helmet so the
-      // bars/front wheel frame the bottom of the shot; roll follows lean.
-      Vector3 eye = bike.transform.TransformPoint(new Vector3(0.14f, 1.60f, 0.08f));
+    if ((Mode == CameraMode.Hood || Mode == CameraMode.FirstPerson) && bike) {
+      // Hood: low over the cowl, bars fill the frame bottom, little roll.
+      // FirstPerson: rider's eyes, full lean roll, look-around offsets.
+      Vector3 eye = Mode == CameraMode.Hood
+        ? bike.transform.TransformPoint(new Vector3(0f, 1.02f, 0.62f))
+        : bike.transform.TransformPoint(new Vector3(0.14f, 1.60f, 0.08f));
       camT.position = Vector3.Lerp(camT.position, eye,
                                     1f - Mathf.Exp(-34f * dt));
-      float roll = bike.LeanDegrees * 0.45f;
+      float roll = bike.LeanDegrees *
+                   (Mode == CameraMode.Hood ? 0.18f : 0.55f);
       camT.rotation = bike.transform.rotation *
         Quaternion.Euler(defPitch + hoodPitch, hoodYaw, roll);
       lookTarget = camT.position + camT.forward * 10f;
@@ -160,8 +172,15 @@ namespace OjolEgypt.Player {
 
     // ---- speed FOV + impact shake ----------------------------------------
     float fovTarget = baseFov + Mathf.Clamp01(speedKmh / 115f) *
-                      (Mode == CameraMode.Hood ? 11f : 14f);
+                      (Mode == CameraMode.Hood || Mode == CameraMode.FirstPerson
+                         ? 11f : 14f);
     cam.fieldOfView = Damp(cam.fieldOfView, fovTarget, 3.2f, dt);
+    if (blendT < 1f) { // ease from the previous pose into the new mode
+      blendT = Mathf.Min(1f, blendT + dt / 0.35f);
+      float e = blendT * blendT * (3f - 2f * blendT);
+      camT.position = Vector3.Lerp(blendPos, camT.position, e);
+      camT.rotation = Quaternion.Slerp(blendRot, camT.rotation, e);
+    }
     if (shake > 0.001f) {
       shake = Damp(shake, 0f, 7f, dt);
       float t = Time.time * 55f;

@@ -63,11 +63,13 @@ namespace OjolEgypt.Core {
       var v=new GameObject("Traffic"+i); float lane=(i%9-4)*78f;
       float along=-290f+(i*53%580)+Random.Range(-12f,12f);
       v.transform.position=i%2==0?new Vector3(lane+3.2f,0.7f,along):new Vector3(along,0.7f,lane-3.2f);
-      var kind=i%13==6?VehicleKind.Police:i%9==3?VehicleKind.Truck:i%5==0?VehicleKind.Microbus
-        :i%7==0?VehicleKind.TukTuk:i%4==1?VehicleKind.Taxi:i%6==2?VehicleKind.Pickup:VehicleKind.Car;
-      var tm=LoadModel(kind==VehicleKind.Microbus?"Microbus":kind==VehicleKind.TukTuk?"TukTuk":null,
+      var kind=i%17==8?VehicleKind.Trailer:i%13==6?VehicleKind.Police:i%9==3?VehicleKind.Truck
+        :i%5==0?VehicleKind.Microbus:i%7==0?VehicleKind.TukTuk:i%11==5?VehicleKind.Van
+        :i%4==1?VehicleKind.Taxi:i%6==2?VehicleKind.Pickup:VehicleKind.Car;
+      var tm=LoadModel(VehicleVariants.ModelName(kind),
         v.transform,new Vector3(0,-0.7f,0),Quaternion.Euler(-90f,0,0));
-      if(tm==null) VehicleVariants.Build(v,kind); // taxi/truck/police/pickup/car primitives
+      if(tm==null) VehicleVariants.Build(v,kind); // primitive fallback
+      else VehicleVariants.TintPaint(tm); // per-vehicle paint colour
       var vcol=v.AddComponent<BoxCollider>(); vcol.size=VehicleVariants.ColliderSize(kind);
       vcol.center=new Vector3(0,vcol.size.y/2f-0.7f,0); // root sits at y=0.7: keep box above ground
       var ai=v.AddComponent<TrafficAI>(); ai.kind=kind;

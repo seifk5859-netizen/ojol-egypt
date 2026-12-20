@@ -33,12 +33,18 @@ namespace OjolEgypt.Jobs {
   public bool fragileDamaged;
   public float surgeMul=1f;
   public int reviewStars; public string reviewText;
+  // phase 12: chain orders, explicit timed (early) bonus, review dialogue
+  public bool isChain; public int chainIndex;      // 1 = first chained job
+  public int earlyBonus, tipPaid, chainBonusPaid; // pay breakdown for review
+  public bool reviewReplied;
   public int StopsTotal=>stops!=null&&stops.Count>0?stops.Count:1;
  }
  public class JobSystem : MonoBehaviour {
   public static JobSystem I; public List<Job> Offers=new List<Job>(); public Job Active;
   public Transform player; public float arriveRadius=4f;
-  public int Streak { get; private set; } // on-time completions in a row; every 3rd pays +30
+  public int Streak { get; private set; }
+  public int ChainCount { get; private set; } // chained jobs done back-to-back
+  public Job PendingChain { get; private set; } // chain offer awaiting accept // on-time completions in a row; every 3rd pays +30
   public event Action<Job> OnOffer, OnStageChanged, OnCompleted;
   public event Action<string> OnEvent;    // mid-job events (also toasted directly)
   public event Action<Job,int,string> OnCustomerReview; // stars + their words
@@ -348,6 +354,8 @@ namespace OjolEgypt.Jobs {
   public void Accept(Job j){
     if(Active!=null||j==null||!Offers.Contains(j)) return;
     Offers.Remove(j); Active=j; j.stage=JobStage.ToPickup; j.careScore=1f;
+    if(PendingChain==j) PendingChain=null;
+    if(!j.isChain) ChainCount=0;
     j.stopIndex=0; j.fragileDamaged=false; halfwaySaid=false;
     if(j.stops==null||j.stops.Count==0){ j.stops=new List<Vector3>{j.dropoff};
       j.stopNames=new List<string>{j.dropoffName}; }
@@ -414,7 +422,14 @@ namespace OjolEgypt.Jobs {
     float careFactor=(j.fragile||passenger)?0.75f+0.25f*j.careScore:1f;
     Streak=j.late?0:Streak+1;
     int streakBonus=(!j.late&&Streak%3==0)?30:0;
-    int final=EconomySystem.RoundCash(j.pay*careFactor)+tip+streakBonus;
+    // phase 12 timed bonus: finishing with >40% of the clock left pays an
+    // explicit early bonus (shown in the review breakdown), scaled by frac.
+    j.earlyBonus=(!j.late&&frac>0.4f)
+      ? EconomySystem.RoundCash(j.pay*0.20f*Mathf.Clamp01((frac-0.4f)/0.6f+0.4f)) : 0;
+    j.tipPaid=tip;
+    j.chainBonusPaid=j.isChain?EconomySystem.RoundCash(j.pay*0.10f*j.chainIndex):0;
+    int final=EconomySystem.RoundCash(j.pay*careFactor)+tip+streakBonus
+              +j.earlyBonus+j.chainBonusPaid;
     j.pay=final; // so completion toasts/UI show the true total incl. tip
     EconomySystem.Earn(final,"job "+j.type);
     EconomySystem.AddXp(18+Mathf.RoundToInt(j.distanceKm*22f)+XpBonus(j.type)
@@ -436,10 +451,50 @@ namespace OjolEgypt.Jobs {
     OnCompleted?.Invoke(j);
     OnCustomerReview?.Invoke(j,j.reviewStars,j.reviewText);
     Active=null;
+    if(j.isChain) ChainCount=j.chainIndex;
+    MaybeSpawnChain(j);
     // after OnCompleted so it isn't overwritten by the completion toast
     if(streakBonus>0) Say($"🔥 {Streak} طلبات ورا بعض في المعاد! بونص سلسلة +{streakBonus} ج.م");
     offerTimer=Mathf.Min(offerTimer,1.5f); // keep the loop tight
   }
+
+  // ---- chain orders (phase 12) ----------------------------------------------
+  // After a delivery, a nearby pickup often chains straight into the next
+  // job: short unpaid leg, +10% per chain link, keeps the loop flowing.
+  public Job SpawnChainOffer(Vector3 near,int chainIndex){
+    var j=GenerateOffer(); Offers.Remove(j);
+    float a=UnityEngine.Random.Range(0f,Mathf.PI*2f);
+    float r=UnityEngine.Random.Range(35f,110f);
+    j.pickup=ClampWorld(near+new Vector3(Mathf.Cos(a)*r,0f,Mathf.Sin(a)*r));
+    j.pickupName=PickupName(j.type);
+    j.pickupKm=Vector3.Distance(near,j.pickup)/1000f;
+    j.isChain=true; j.chainIndex=chainIndex; j.offerAge=0f;
+    j.pay=EconomySystem.RoundCash(j.pay*(1f+0.10f*chainIndex));
+    j.note=$"🔗 طلب متسلسل ×{chainIndex} — الاستلام قريب منك! "+j.note;
+    Offers.Insert(0,j); PendingChain=j; OnOffer?.Invoke(j); return j; }
+  void MaybeSpawnChain(Job done){
+    if(done.late||UnityEngine.Random.value>0.55f) return;
+    var j=SpawnChainOffer(done.dropoff,ChainCount+1);
+    Say($"🔗 طلب متسلسل قريب منك في {j.pickupName} — اقبله من الموبايل وكمل السلسلة!"); }
+
+  // ---- customer rating dialogue (phase 12) ----------------------------------
+  // Replying to the review once: thanks/apology/promise. A good reply nudges
+  // rating up and can turn the customer into a regular; returns their words.
+  public string ReplyToReview(Job j,int choice){ // 0 thanks 1 sorry 2 promise
+    if(j==null||j.reviewReplied) return "";
+    j.reviewReplied=true;
+    var d=SaveSystem.Data;
+    float gain=choice==1&&j.reviewStars<5?0.02f:0.01f;
+    d.rating=Mathf.Clamp(d.rating+gain,3.5f,5f); SaveSystem.Save();
+    if(!regulars.Contains(j.customerName)){ regulars.Add(j.customerName);
+      if(regulars.Count>6) regulars.RemoveAt(0); }
+    string line=choice switch{
+      1=>j.reviewStars<5?"معلش يا كابتن، حصل خير. المرة الجاية أحسن إن شاء الله"
+                        :"ولا يهمك، إنت عملت اللي عليك",
+      2=>"تمام، هستناك المرة الجاية وأشوف الفرق",
+      _=>"العفو يا كابتن، هطلبك تاني أكيد ❤️" };
+    Say($"💬 {j.customerName}: {line}");
+    return line; }
 
   // ---- customer dialogue ----------------------------------------------------
   static string AcceptLine(JobType t)=>t switch{

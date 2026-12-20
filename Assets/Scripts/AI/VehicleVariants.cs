@@ -1,10 +1,9 @@
 using UnityEngine; using OjolEgypt.Jobs;
 namespace OjolEgypt.AI {
- // Primitive vehicle variants (phase 7C): taxi / police / truck / pickup /
- // sedan / hatchback / SUV with wheels+hubcaps, bumpers, mirrors, grille,
- // plates, tail lights and roof racks, so traffic reads varied before more
- // Blender models land. Microbus/tuk-tuk use Blender models; the primitive
- // versions here are their fallback. Materials cached by colour.
+ // Traffic vehicles: hero Blender models for every kind (ArtSource/
+ // build_traffic_vehicles.py) with per-instance paint tinting; the primitive
+ // builders below remain as fallback if a model is missing from Resources.
+ // Materials cached by colour.
  public static class VehicleVariants {
   static readonly Color[] CarColors={ Color.white,new Color(.78f,.78f,.80f),new Color(.55f,.57f,.60f),
    Color.black,new Color(.65f,.12f,.12f),new Color(.15f,.28f,.60f),new Color(.10f,.20f,.35f),
@@ -12,9 +11,35 @@ namespace OjolEgypt.AI {
   static readonly Color Glass=new Color(.14f,.19f,.27f), Tyre=new Color(.08f,.08f,.09f),
     Chrome=new Color(.75f,.76f,.78f), Tail=new Color(.75f,.12f,.12f), Head=new Color(1f,.95f,.75f);
   public static Vector3 ColliderSize(VehicleKind k)=>k switch{
-   VehicleKind.Truck=>new Vector3(2.2f,2.6f,6.8f), VehicleKind.TukTuk=>new Vector3(1.5f,1.7f,2.6f),
-   VehicleKind.Microbus=>new Vector3(2f,2.2f,4.8f), VehicleKind.Pickup=>new Vector3(1.9f,1.8f,4.9f),
-   _=>new Vector3(1.9f,1.7f,4.4f)};
+   VehicleKind.Trailer=>new Vector3(2.5f,3.7f,11.5f),
+   VehicleKind.Truck=>new Vector3(2.3f,3.1f,7.0f), VehicleKind.TukTuk=>new Vector3(1.5f,1.7f,2.6f),
+   VehicleKind.Microbus=>new Vector3(2f,2.2f,4.8f), VehicleKind.Pickup=>new Vector3(1.9f,1.9f,5.1f),
+   VehicleKind.Van=>new Vector3(1.9f,2.0f,4.4f),
+   _=>new Vector3(1.9f,1.7f,4.7f)};
+  // Blender model per kind; cars/pickups/trucks roll a body variant so the
+  // street doesn't read as one cloned sedan.
+  public static string ModelName(VehicleKind k)=>k switch{
+   VehicleKind.Car=>new[]{"CarSedan","CarSedan","CarHatch","CarSUV"}[Random.Range(0,4)],
+   VehicleKind.Taxi=>"Taxi", VehicleKind.Police=>"Police",
+   VehicleKind.Pickup=>Random.value<0.5f?"Pickup":"PickupLoad",
+   VehicleKind.Truck=>Random.value<0.55f?"TruckBox":"TruckTarp",
+   VehicleKind.Trailer=>"TrailerTruck", VehicleKind.Van=>"PanelVan",
+   VehicleKind.Microbus=>"Microbus", VehicleKind.TukTuk=>"TukTuk", _=>null};
+  static readonly string[] PaintMats={"CarPaint","PickupPaint","TruckPaint","VanPaint"};
+  // Recolour the paint material (cloned per vehicle) from an Egyptian street
+  // palette: mostly white/silver/black, some colour. Taxi/police/microbus/
+  // tuk-tuk keep their fixed liveries (no paint material by these names).
+  public static void TintPaint(GameObject v){
+   Color c=Random.value<0.42f?new[]{Color.white,new Color(.82f,.83f,.85f),
+     new Color(.16f,.16f,.18f)}[Random.Range(0,3)]
+     :CarColors[Random.Range(0,CarColors.Length)];
+   foreach(var r in v.GetComponentsInChildren<Renderer>(true)){
+    var ms=r.sharedMaterials; bool changed=false;
+    for(int i=0;i<ms.Length;i++){
+     if(ms[i]==null) continue;
+     foreach(var pn in PaintMats) if(ms[i].name.StartsWith(pn)){
+      ms[i]=new Material(ms[i]); ms[i].color=c; changed=true; break; } }
+    if(changed) r.sharedMaterials=ms; } }
   public static void Build(GameObject v,VehicleKind kind){
    switch(kind){
     case VehicleKind.Taxi: // Cairo taxi: white, orange band, roof sign
@@ -66,6 +91,14 @@ namespace OjolEgypt.AI {
        Part(v,"Crate",PrimitiveType.Cube,new Vector3(i%2==0?-0.45f:0.45f,0.72f,bedZ-0.5f+(i/2)*0.95f),
          new Vector3(0.85f,0.6f,0.85f),new[]{new Color(.65f,.5f,.3f),new Color(.75f,.35f,.2f)}[i%2]);
      Wheels(v,0.85f,1.65f,-1.65f,0.45f,-0.25f); Lights(v,2.47f,-2.47f); Mirrors(v,0.62f,1.55f); break; }
+    case VehicleKind.Trailer: { // tractor + container (fallback primitives)
+     Part(v,"Cab",PrimitiveType.Cube,new Vector3(0,0.75f,4.85f),new Vector3(2.2f,2.5f,1.8f),Color.white);
+     Part(v,"Windshield",PrimitiveType.Cube,new Vector3(0,1.35f,5.72f),new Vector3(1.9f,0.9f,0.12f),Glass);
+     Part(v,"Container",PrimitiveType.Cube,new Vector3(0,1.7f,-1.2f),new Vector3(2.44f,2.44f,8.8f),
+       new Color(.05f,.43f,.47f));
+     Wheels(v,0.95f,4.85f,-4.5f,0.52f,-0.18f); Lights(v,5.78f,-5.62f); Mirrors(v,1.5f,5.5f); break; }
+    case VehicleKind.Van: { // panel van fallback
+     Body(v,Color.white,2); Stripe(v,new Color(.15f,.55f,.27f)); break; }
     default: // plain car in 3 body styles; microbus/tuk-tuk fallback bodies
      if(kind==VehicleKind.Microbus){ Body(v,Color.white,2); Stripe(v,Pick2()); }
      else if(kind==VehicleKind.TukTuk) Body(v,new Color(.12f,.12f,.14f),1);

@@ -70,15 +70,16 @@ namespace OjolEgypt.Player {
         if(kb.digit1Key.wasPressedThisFrame) SetCameraMode(CameraMode.ChaseNear);
         if(kb.digit2Key.wasPressedThisFrame) SetCameraMode(CameraMode.ChaseFar);
         if(kb.digit3Key.wasPressedThisFrame) SetCameraMode(CameraMode.Hood);
-        if(kb.digit4Key.wasPressedThisFrame) SetCameraMode(CameraMode.Cinematic);
+        if(kb.digit4Key.wasPressedThisFrame) SetCameraMode(CameraMode.FirstPerson);
         if(kb.digit5Key.wasPressedThisFrame) SetCameraMode(CameraMode.Top);
+        if(kb.digit6Key.wasPressedThisFrame) SetCameraMode(CameraMode.Cinematic);
       }
     }
     // digital keys ramp to analog so keyboard steering isn't twitchy
     kbSteer=Mathf.MoveTowards(kbSteer,hT,
-      (hT==0f?7f:4.5f)*dt);
+      (hT==0f?9f:6f)*dt); // phase 12: snappier, still analog-ramped
     kbThrottle=Mathf.MoveTowards(kbThrottle,vT,
-      (vT==0f?6f:3.5f)*dt);
+      (vT==0f?8f:5f)*dt);
     float h=kbSteer, v=kbThrottle;
     if(pad!=null){
       Vector2 stick=pad.leftStick.ReadValue();

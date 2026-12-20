@@ -27,17 +27,20 @@ namespace OjolEgypt.World {
      Color warm=new Color(1f,0.62f,0.38f), noon=new Color(1f,0.96f,0.88f);
      sun.color=dayF<0.03f?new Color(0.45f,0.55f,0.85f)
                           :Color.Lerp(warm,noon,Mathf.Clamp01(elev/45f));
-     sun.intensity=(dayF<0.03f?0.14f:Mathf.Lerp(0.35f,1.12f,dayF))*weatherDim;
+     sun.intensity=(dayF<0.03f?0.22f:Mathf.Lerp(0.42f,1.12f,dayF))*weatherDim;
      sun.shadowStrength=Mathf.Lerp(0.35f,0.85f,dayF);
     }
-    RenderSettings.ambientSkyColor=Color.Lerp(new Color(.10f,.14f,.28f),
+    float golden=(hour>16f&&hour<20f)?Mathf.Sin((hour-16f)/4f*Mathf.PI)
+               :(hour>5f&&hour<8f)?Mathf.Sin((hour-5f)/3f*Mathf.PI):0f;
+    RenderSettings.ambientSkyColor=Color.Lerp(new Color(.14f,.19f,.34f),
         new Color(.42f,.55f,.78f),dayF);
-    RenderSettings.ambientEquatorColor=Color.Lerp(new Color(.08f,.09f,.14f),
-        new Color(.68f,.58f,.45f),dayF);
-    RenderSettings.ambientGroundColor=Color.Lerp(new Color(.05f,.05f,.07f),
+    RenderSettings.ambientEquatorColor=Color.Lerp(
+        Color.Lerp(new Color(.11f,.12f,.18f),new Color(.68f,.58f,.45f),dayF),
+        new Color(.92f,.58f,.36f),golden*0.55f); // warm dusk bounce
+    RenderSettings.ambientGroundColor=Color.Lerp(new Color(.07f,.07f,.09f),
         new Color(.44f,.36f,.27f),dayF);
     RenderSettings.ambientIntensity=1f;
-    Color horizon=Color.Lerp(new Color(.13f,.17f,.30f),new Color(.78f,.84f,.90f),dayF);
+    Color horizon=Color.Lerp(new Color(.17f,.21f,.36f),new Color(.78f,.84f,.90f),dayF);
     if(hour>16.5f&&hour<19.5f) horizon=Color.Lerp(horizon,new Color(.98f,.66f,.42f),
         Mathf.Sin((hour-16.5f)/3f*Mathf.PI)*0.65f);
     if(WeatherSystem.I&&WeatherSystem.I.Current==WeatherKind.Dust)
@@ -49,7 +52,7 @@ namespace OjolEgypt.World {
      sky.SetColor("_SkyTint",Color.Lerp(new Color(.16f,.22f,.42f),
          new Color(.85f,.95f,1.25f),dayF));
      sky.SetColor("_GroundColor",Color.Lerp(new Color(.10f,.11f,.16f),new Color(.60f,.52f,.41f),dayF));
-     sky.SetFloat("_Exposure",Mathf.Lerp(0.35f,1.35f,dayF)*Mathf.Lerp(0.75f,1f,weatherDim));
+     sky.SetFloat("_Exposure",Mathf.Lerp(0.48f,1.35f,dayF)*Mathf.Lerp(0.75f,1f,weatherDim));
      sky.SetFloat("_AtmosphereThickness",Mathf.Lerp(1.2f,0.25f,dayF));
     }
     if(clouds){
