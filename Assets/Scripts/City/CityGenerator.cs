@@ -72,6 +72,7 @@ namespace OjolEgypt.City {
  public static int Phase109Road,Phase109Median,Phase109Corniche;
  public static int Phase110Road,Phase110Market,Phase110Corniche,Phase110Alley;
  public static int Phase111Median,Phase111Road,Phase111Market;
+ public static int Phase112Glass,Phase112Road,Phase112Median,Phase112Market,Phase112Corniche;
   static readonly Dictionary<Color,Material> Mats=new Dictionary<Color,Material>();
   static Material Mat(Color c){ if(!Mats.TryGetValue(c,out var m)){
     m=new Material(Shader.Find("Universal Render Pipeline/Lit")??Shader.Find("Standard")); m.color=c;
@@ -548,6 +549,7 @@ namespace OjolEgypt.City {
   Phase108Road=0;Phase108Median=0;Phase109Road=0;Phase109Median=0;Phase109Corniche=0;
   Phase110Road=0;Phase110Market=0;Phase110Corniche=0;Phase110Alley=0;
   Phase111Median=0;Phase111Road=0;Phase111Market=0;
+  Phase112Glass=0;Phase112Road=0;Phase112Median=0;Phase112Market=0;Phase112Corniche=0;
    var rng=new System.Random(seed);
    float pitch=blockSize+roadWidth, totalX=blocksX*pitch, totalZ=blocksZ*pitch;
    roadsRoot=new GameObject("Roads").transform; roadsRoot.SetParent(transform,false);
@@ -908,6 +910,16 @@ namespace OjolEgypt.City {
     Box("LaneGrateBar",new Vector3(0,0.156f,-27.9f+gr*6.2f),
         new Vector3(0.32f,0.004f,0.045f),new Color(.395f,.37f,.33f),parent,false); }
    Phase100MarketFloor+=160; // p104 LaneWear skins removed: textured slabs carry the wear, flat skins read as grey mats
+   // p112 market spill: fallen produce + leaf litter hugging both lane
+   // edges so the cart foreground stops reading as bare tile (p111);
+   // deterministic offsets, Goods colours already merged in this chunk.
+   for(int sp=0;sp<44;sp++){ Phase112Market++;
+    float spx=(sp%2==0?-1f:1f)*(2.3f+((sp*37)%10)*0.16f);
+    float spz=-29f+sp*1.34f+((sp*23)%10-5)*0.09f;
+    if(sp%4==3){ var lf=Box("LaneLeaf",new Vector3(spx,0.158f,spz),new Vector3(0.20f,0.012f,0.13f),
+        sp%8==3?Goods[2]:new Color(.55f,.47f,.35f),parent,false);
+     lf.transform.localRotation=Quaternion.Euler(0f,(sp*41)%160,0f); }
+    else Sph("LaneSpill",new Vector3(spx,0.19f,spz),new Vector3(0.17f,0.13f,0.17f),Goods[sp%Goods.Length],parent); }
    // rows of stalls with coloured canopies/umbrellas + goods along a pedestrian lane
    for(int s=0;s<10;s++){ float z=-blockSize/2+4f+s*6.2f;
     foreach(float side in new[]{-9f,9f}){
@@ -1515,8 +1527,8 @@ namespace OjolEgypt.City {
    // p38 inlaid runner: teal/stone diamonds down the walk strip + edge
    // lines, so the promenade foreground has a designed pattern to ride
    // over instead of one empty slab (phase37-corniche foreground).
-   foreach(float ez in new[]{-9.55f,-6.45f})
-    Box("WalkEdge",new Vector3(0,0.225f,ez),new Vector3(78f,0.025f,0.12f),new Color(.85f,.72f,.52f),parent,false); // p61 pale edge line
+   foreach(float ez in new[]{-9.55f,-6.45f}){ Phase112Corniche++;
+    Box("WalkEdge",new Vector3(0,0.225f,ez),new Vector3(78f,0.025f,0.08f),new Color(.63f,.56f,.45f),parent,false); } // p112 edge into paving, p111 yellow rope across frame
    for(int tb=0;tb<6;tb++){ Phase102Corniche++; // p102 designed crossing bands break empty foreground paving
     Box("WalkBand",new Vector3(-32.5f+tb*13f,0.228f,-8f),new Vector3(0.55f,0.022f,3.1f),new Color(.36f,.46f,.43f),parent,false);
     Box("WalkBandLine",new Vector3(-32.5f+tb*13f,0.232f,-8f),new Vector3(0.14f,0.024f,3.1f),new Color(.78f,.68f,.50f),parent,false); }

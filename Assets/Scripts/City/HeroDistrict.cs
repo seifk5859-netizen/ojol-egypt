@@ -36,7 +36,7 @@ namespace OjolEgypt.City {
    HDump=new Color(.20f,.36f,.27f), HDumpD=new Color(.15f,.27f,.20f),
    HWood=new Color(.45f,.31f,.19f), HWoodD=new Color(.44f,.32f,.20f), // p53 door panels read black
    HMetal=new Color(.43f,.45f,.47f), HMetalL=new Color(.62f,.64f,.66f),
-   HGlass=new Color(.24f,.34f,.42f), HGlassL=new Color(.25f,.38f,.45f),
+   HGlass=new Color(.31f,.41f,.49f), HGlassL=new Color(.39f,.49f,.56f), // p112 sky-reflecting glass, p111 black slabs
    HLit=new Color(.98f,.78f,.42f), HCurtain=new Color(.92f,.88f,.80f),
    HPave=new Color(.64f,.57f,.47f), HPaveD=new Color(.49f,.43f,.35f), // phase23: less pale/plank-like
    HAsphalt=new Color(.232f,.222f,.206f), HLine=new Color(.92f,.90f,.82f), // p98 hero asphalt up with CityGenerator road
@@ -485,13 +485,13 @@ namespace OjolEgypt.City {
   // discs still read as pale plates against the .155 asphalt).
   // Real cover scale (0.70m), cast-iron close to the road.
   void ManholeCover(Transform parent,Vector3 p,float y){
-   Phase111Road++; // p111 manhole at rendered-asphalt tone/smaller: p110 closeup black discs
-   CylHi("ManholeRing",p+Vector3.up*y,0.62f,0.004f,new Color(.234f,.237f,.244f),parent);
-   CylHi("Manhole",p+Vector3.up*(y+0.003f),0.52f,0.005f,new Color(.254f,.257f,.264f),parent);
-   CylHi("ManholeInner",p+Vector3.up*(y+0.006f),0.34f,0.004f,new Color(.242f,.245f,.252f),parent);
+   Phase111Road++; Phase112Road++; // p112 manhole mid-tone: p111 pale disc at night, p110 black disc by day
+   CylHi("ManholeRing",p+Vector3.up*y,0.62f,0.004f,new Color(.210f,.213f,.220f),parent);
+   CylHi("Manhole",p+Vector3.up*(y+0.003f),0.52f,0.005f,new Color(.228f,.231f,.238f),parent);
+   CylHi("ManholeInner",p+Vector3.up*(y+0.006f),0.34f,0.004f,new Color(.218f,.221f,.228f),parent);
    foreach(float sd in new[]{-1f,1f})
     Box("ManholeSlot",p+new Vector3(sd*0.17f,y+0.009f,0f),
-        new Vector3(0.13f,0.004f,0.045f),new Color(.216f,.218f,.224f),parent,false);
+        new Vector3(0.13f,0.004f,0.045f),new Color(.192f,.194f,.200f),parent,false); // p112 slot darker
   }
   // Phase 74 trash bag: knotted top + tie so bags stop reading as
   // black bowling balls beside the dumpsters.
@@ -977,7 +977,7 @@ namespace OjolEgypt.City {
    // 20A layer order: surround face at v=0.09, glass front at 0.075 --
    // glass was proud of the surround and read pasted on the wall.
    FBox(parent,c,n,u,y,0.03f,w+0.36f,hh+0.36f,0.12f,s.trim);          // surround plate
-   bool lit=rng.NextDouble()<0.26;
+   Phase112Glass++; bool lit=rng.NextDouble()<0.14; // p112 fewer day-lit windows
    FBox(parent,c,n,u,y,0.05f,w,hh,0.05f,                              // glass recessed in reveal
         lit?HLit:(rng.NextDouble()<(s.district==3?0.7:0.5)?HGlassL:HGlass));
    if(s.detail>=1f&&rng.NextDouble()<0.4) // curtain strip (hero only)
@@ -1304,7 +1304,7 @@ namespace OjolEgypt.City {
     FBox(parent,c,n,u,y+hh/2f+0.11f,0.14f,w+0.44f,0.22f,0.30f,frameC);
    } else FBox(parent,c,n,u,y,0.04f,w+0.42f,hh+0.42f,0.16f,frameC); // surround plate
    if(!simple) FBox(parent,c,n,u,y,0.07f,w+0.14f,hh+0.14f,0.10f,HBlack); // dark reveal
-   bool lit=rng.NextDouble()<0.32;
+   Phase112Glass++; bool lit=rng.NextDouble()<0.16; // p112 fewer day-lit windows
    FBox(parent,c,n,u,y,0.06f,w,hh,0.06f,lit?HLit:(rng.NextDouble()<(s.district==3?0.7:0.5)?HGlassL:HGlass)); // glass set back
    if(!simple&&rng.NextDouble()<(s.detail>=1f?0.55:0.12)) // curtain behind the glass
     FBox(parent,c,n,u-w*0.26f,y+0.08f,0.095f,w*0.44f,hh*0.86f,0.04f,HCurtain);
@@ -1908,10 +1908,10 @@ namespace OjolEgypt.City {
     foreach(var seg in segs){
      float len=seg[1]-seg[0], mid=(seg[0]+seg[1])/2f;
      Phase108Median++; // p108 median: p107 dark tray + flat green top
-     Phase111Median++; // p111 median: p110 bins bare pale tray + leaf slabs
+     Phase111Median++; Phase112Median++; // p112 median mid kerb/soil: p111 black tray in closeup
      Box("AvenueMedian",MP(mid,0.14f),MS(1.55f,len,0.28f),
-         HPaveD,parent,true); // p111 darker kerb, p110 pale wood tray
-     Box("MedianSoil",MP(mid,0.30f),MS(1.30f,len-0.5f,0.07f),new Color(.285f,.205f,.135f),parent,false); // p111 dark soil covers kerb top
+         HPave,parent,true); // p112 kerb back to pave, soil strip covers top
+     Box("MedianSoil",MP(mid,0.30f),MS(1.30f,len-0.5f,0.07f),new Color(.32f,.24f,.17f),parent,false); // p112 soil up from near-black
      // painted noses at both ends (black/white, like the kerbs)
      foreach(float end in seg){
       Box("MedianNose",MP(end,0.18f),MS(1.62f,0.50f,0.36f), // p109 nose flush with kerb, p108 tray ends
