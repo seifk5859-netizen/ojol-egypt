@@ -485,10 +485,10 @@ namespace OjolEgypt.City {
   // discs still read as pale plates against the .155 asphalt).
   // Real cover scale (0.70m), cast-iron close to the road.
   void ManholeCover(Transform parent,Vector3 p,float y){
-   Phase111Road++; Phase112Road++; // p112 manhole mid-tone: p111 pale disc at night, p110 black disc by day
-   CylHi("ManholeRing",p+Vector3.up*y,0.62f,0.004f,new Color(.210f,.213f,.220f),parent);
-   CylHi("Manhole",p+Vector3.up*(y+0.003f),0.52f,0.005f,new Color(.228f,.231f,.238f),parent);
-   CylHi("ManholeInner",p+Vector3.up*(y+0.006f),0.34f,0.004f,new Color(.218f,.221f,.228f),parent);
+   Phase111Road++; Phase112Road++; CityGenerator.Phase113Road++; // p113 manhole a touch darker: p112 night pale disc
+   CylHi("ManholeRing",p+Vector3.up*y,0.62f,0.004f,new Color(.198f,.201f,.208f),parent);
+   CylHi("Manhole",p+Vector3.up*(y+0.003f),0.52f,0.005f,new Color(.215f,.218f,.225f),parent);
+   CylHi("ManholeInner",p+Vector3.up*(y+0.006f),0.34f,0.004f,new Color(.206f,.209f,.216f),parent);
    foreach(float sd in new[]{-1f,1f})
     Box("ManholeSlot",p+new Vector3(sd*0.17f,y+0.009f,0f),
         new Vector3(0.13f,0.004f,0.045f),new Color(.192f,.194f,.200f),parent,false); // p112 slot darker

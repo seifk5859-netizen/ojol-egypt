@@ -73,6 +73,7 @@ namespace OjolEgypt.City {
  public static int Phase110Road,Phase110Market,Phase110Corniche,Phase110Alley;
  public static int Phase111Median,Phase111Road,Phase111Market;
  public static int Phase112Glass,Phase112Road,Phase112Median,Phase112Market,Phase112Corniche;
+ public static int Phase113Alley,Phase113Glass,Phase113Market,Phase113Road;
   static readonly Dictionary<Color,Material> Mats=new Dictionary<Color,Material>();
   static Material Mat(Color c){ if(!Mats.TryGetValue(c,out var m)){
     m=new Material(Shader.Find("Universal Render Pipeline/Lit")??Shader.Find("Standard")); m.color=c;
@@ -444,7 +445,7 @@ namespace OjolEgypt.City {
    // rendered as flat peach cardboard in p103 alley/hud shots -- plaster
    // now starts at warm 0.20 for wall-bright colours.
    if(warm>0.34f&&c.r>0.45f&&c.g>0.33f){ Phase105Plaster++; SetTex(m,1,2f,1f); }
-   else if(InPal(c,DistrictFacade[0])){ Phase105Plaster++; SetTex(m,0,1.5f,1f); } // exact shaabi row only: broad heuristic unmerged dozens of baked props
+   else if(InPal(c,DistrictFacade[0])){ Phase105Plaster++; Phase113Alley++; SetTex(m,0,1.5f,1f); } // p113 cooler shaabi plaster // exact shaabi row only: broad heuristic unmerged dozens of baked props
   }
   // Phase 17A facade variation: 3 shared variants per body colour --
   // variant 0 as before, 1 offset+narrower plaster grain, 2 offset+wider
@@ -468,7 +469,7 @@ namespace OjolEgypt.City {
   // Phase 16: warmer + more saturated (Ojol Life reads sun-baked, not pastel
   // grey); riverside/new keep their identity but lose the cold cast.
   static readonly Color[][] DistrictFacade={
-   new[]{new Color(.76f,.63f,.51f),new Color(.72f,.58f,.47f),new Color(.80f,.67f,.55f),new Color(.69f,.56f,.46f)}, // p95 shaabi cooled/desaturated again: p94 alley still orange cardboard
+   new[]{new Color(.74f,.64f,.55f),new Color(.68f,.59f,.51f),new Color(.78f,.69f,.58f),new Color(.64f,.61f,.53f)}, // p113 shaabi cooler/greyer + sage-sand: p112 alley still peach cardboard
    new[]{new Color(.93f,.76f,.55f),new Color(.90f,.80f,.60f),new Color(.97f,.85f,.64f),new Color(.89f,.71f,.52f)}, // market warm
    new[]{new Color(.62f,.84f,.66f),new Color(.48f,.78f,.62f),new Color(.78f,.86f,.58f),new Color(.52f,.80f,.78f)}, // p61 riverside mint/teal // riverside pale
    new[]{new Color(.94f,.86f,.72f),new Color(.72f,.82f,.92f),new Color(.96f,.88f,.70f),new Color(.80f,.90f,.74f)}}; // p61 new blocks colour // new blocks (19A warmer)
@@ -493,8 +494,8 @@ namespace OjolEgypt.City {
    new Color(.44f,.69f,.43f),new Color(.94f,.91f,.84f),new Color(.80f,.62f,.66f),new Color(.58f,.54f,.68f),new Color(.86f,.58f,.32f) };
   static readonly Color[] Goods={ new Color(.82f,.33f,.20f),new Color(.89f,.58f,.20f),new Color(.42f,.66f,.31f),
    new Color(.89f,.75f,.36f),new Color(.60f,.40f,.24f),new Color(.85f,.72f,.50f) };
-  static readonly Color[] Glass={ new Color(.12f,.16f,.22f),new Color(.16f,.22f,.28f),
-   new Color(.98f,.78f,.42f),new Color(.20f,.30f,.34f) }; // 3rd = lit window
+  static readonly Color[] Glass={ new Color(.27f,.37f,.45f),new Color(.33f,.43f,.50f),
+   new Color(.98f,.78f,.42f),new Color(.36f,.46f,.50f) }; // p113 sky-reflecting city glass, p112 dark slabs; 3rd = lit
   static readonly Color[] Shutter={ new Color(.25f,.45f,.35f),new Color(.45f,.32f,.20f),new Color(.35f,.45f,.55f) };
   static int signTexts; // Arabic TextMesh signs created this Generate()
   static Font signFont; static bool signFontTried;
@@ -550,6 +551,7 @@ namespace OjolEgypt.City {
   Phase110Road=0;Phase110Market=0;Phase110Corniche=0;Phase110Alley=0;
   Phase111Median=0;Phase111Road=0;Phase111Market=0;
   Phase112Glass=0;Phase112Road=0;Phase112Median=0;Phase112Market=0;Phase112Corniche=0;
+  Phase113Alley=0;Phase113Glass=0;Phase113Market=0;Phase113Road=0;
    var rng=new System.Random(seed);
    float pitch=blockSize+roadWidth, totalX=blocksX*pitch, totalZ=blocksZ*pitch;
    roadsRoot=new GameObject("Roads").transform; roadsRoot.SetParent(transform,false);
@@ -913,13 +915,13 @@ namespace OjolEgypt.City {
    // p112 market spill: fallen produce + leaf litter hugging both lane
    // edges so the cart foreground stops reading as bare tile (p111);
    // deterministic offsets, Goods colours already merged in this chunk.
-   for(int sp=0;sp<44;sp++){ Phase112Market++;
-    float spx=(sp%2==0?-1f:1f)*(2.3f+((sp*37)%10)*0.16f);
-    float spz=-29f+sp*1.34f+((sp*23)%10-5)*0.09f;
-    if(sp%4==3){ var lf=Box("LaneLeaf",new Vector3(spx,0.158f,spz),new Vector3(0.20f,0.012f,0.13f),
+   for(int sp=0;sp<72;sp++){ Phase112Market++; Phase113Market++; // p113 spill bigger/closer: p112 cart foreground still bare tile
+    float spx=(sp%2==0?-1f:1f)*(1.35f+((sp*37)%10)*0.17f);
+    float spz=-29f+sp*0.82f+((sp*23)%10-5)*0.09f;
+    if(sp%4==3){ var lf=Box("LaneLeaf",new Vector3(spx,0.158f,spz),new Vector3(0.23f,0.012f,0.15f),
         sp%8==3?Goods[2]:new Color(.55f,.47f,.35f),parent,false);
      lf.transform.localRotation=Quaternion.Euler(0f,(sp*41)%160,0f); }
-    else Sph("LaneSpill",new Vector3(spx,0.19f,spz),new Vector3(0.17f,0.13f,0.17f),Goods[sp%Goods.Length],parent); }
+    else Sph("LaneSpill",new Vector3(spx,0.19f,spz),new Vector3(0.20f,0.15f,0.20f),Goods[sp%Goods.Length],parent); }
    // rows of stalls with coloured canopies/umbrellas + goods along a pedestrian lane
    for(int s=0;s<10;s++){ float z=-blockSize/2+4f+s*6.2f;
     foreach(float side in new[]{-9f,9f}){
@@ -1244,7 +1246,7 @@ namespace OjolEgypt.City {
    WaterC=new Color(.015f,.12f,.15f), WaterL=new Color(.28f,.43f,.40f), // p78 grey-green Nile, p77 flat cyan
    Paving=new Color(.54f,.51f,.47f), RailGreen=new Color(.20f,.35f,.32f),
    Field=new Color(.36f,.42f,.27f), FieldD=new Color(.26f,.34f,.22f), // p80 dry field greens, p79 saturated blobs
-   Reed=new Color(.35f,.51f,.31f), DarkGlass=new Color(.16f,.22f,.28f),
+   Reed=new Color(.35f,.51f,.31f), DarkGlass=new Color(.30f,.40f,.47f), // p113 sky glass, p112 dark slabs
    LitGlass=new Color(.98f,.78f,.42f), Wood=new Color(.55f,.40f,.25f),
    WoodD=new Color(.42f,.30f,.19f), Canvas=new Color(.96f,.93f,.85f);
 
@@ -1289,7 +1291,7 @@ namespace OjolEgypt.City {
    void ArchWin(Vector3 pos,bool side){
     var frame=side?new Vector3(0.18f,5.2f,2.1f):new Vector3(2.1f,5.2f,0.18f);
     Box("WinFrame",pos,frame,StoneD,parent,false);
-    Color glass=rng.NextDouble()<0.35?LitGlass:DarkGlass;
+    Phase113Glass++; Color glass=rng.NextDouble()<0.35?LitGlass:DarkGlass;
     Box("ArchWindow",pos+(side?new Vector3(Mathf.Sign(pos.x)*0.08f,0,0):new Vector3(0,0,-0.08f)),
         side?new Vector3(0.18f,4.6f,1.6f):new Vector3(1.6f,4.6f,0.18f),glass,parent,false);
     Sph("WinArch",pos+Vector3.up*2.6f,side?new Vector3(0.3f,1.6f,1.6f):new Vector3(1.6f,1.6f,0.3f),glass,parent); }
