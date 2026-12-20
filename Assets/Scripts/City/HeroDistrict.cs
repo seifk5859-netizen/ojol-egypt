@@ -1291,9 +1291,9 @@ namespace OjolEgypt.City {
    // pale line instead of melting into pale pavement and dark asphalt.
    foreach(int sd in new[]{-1,1}){
     Box("GutterShadow",new Vector3(sd*33.02f,0.034f,0f),new Vector3(0.38f,0.006f,64f),
-        new Color(.10f,.10f,.11f),parent,false);
+        new Color(.17f,.165f,.155f),parent,false); // p30 soft gutter, no black grid
     Box("GutterShadow",new Vector3(0f,0.034f,sd*33.02f),new Vector3(64f,0.006f,0.38f),
-        new Color(.10f,.10f,.11f),parent,false);
+        new Color(.17f,.165f,.155f),parent,false);
     Box("EdgeLine",new Vector3(sd*33.6f,0.036f,0f),new Vector3(0.32f,0.008f,64f),HLine,parent,false);
     Box("EdgeLine",new Vector3(0f,0.036f,sd*33.6f),new Vector3(64f,0.008f,0.32f),HLine,parent,false);
    }
@@ -1322,7 +1322,7 @@ namespace OjolEgypt.City {
       float h2=Hash27(seed27+sideIdx*29f,i*5.7f+tyre);
       Box("TyreTrack",RP(tyre+(h1-0.5f)*0.16f,-22f+i*11f+(h2-0.5f)*1.2f,0.036f),
           RS(0.44f+h2*0.12f,7.8f+h1*1.6f,0.006f),
-          (i+sideIdx)%3==0?new Color(.13f,.13f,.14f):new Color(.16f,.16f,.17f),parent,false);
+          (i+sideIdx)%3==0?new Color(.185f,.18f,.17f):new Color(.205f,.20f,.19f),parent,false); // p30 subtle polish
      }
     int wearN=district==3?1:2; // new blocks: half the patching/cracking
     for(int k=0;k<wearN;k++){
@@ -1332,11 +1332,11 @@ namespace OjolEgypt.City {
      float pw=1.3f+h2*1.4f, pl=1.8f+h3*2.0f;
      float prad=34.9f+h3*3.4f, pt=(h1-0.5f)*44f;
      Box("RoadPatchSeam",RP(prad,pt,0.0355f),RS(pw+0.24f,pl+0.24f,0.005f),
-         new Color(.10f,.10f,.11f),parent,false);
+         new Color(.15f,.145f,.14f),parent,false);
      Box("RoadPatch",RP(prad,pt,0.038f),RS(pw,pl,0.006f),
          h2<0.5f?new Color(.20f,.20f,.21f):new Color(.14f,.14f,.15f),parent,false);
      var crack=Box("RoadCrack",RP(37.6f+h1*1.1f,(h3-0.5f)*46f,0.039f),
-         RS(0.09f,1.9f+h2*1.1f,0.004f),new Color(.10f,.10f,.11f),parent,false);
+         RS(0.09f,1.9f+h2*1.1f,0.004f),new Color(.16f,.155f,.15f),parent,false);
      crack.transform.localRotation=Quaternion.Euler(0f,(h2-0.5f)*50f,0f);
     }
    }
@@ -1470,9 +1470,9 @@ namespace OjolEgypt.City {
     Vector3 MS(float w,float len,float h)=>east?new Vector3(w,h,len):new Vector3(len,h,w);
     foreach(var seg in segs){
      float len=seg[1]-seg[0], mid=(seg[0]+seg[1])/2f;
-     Box("AvenueMedian",MP(mid,0.17f),MS(1.9f,len,0.34f),
+     Box("AvenueMedian",MP(mid,0.14f),MS(1.55f,len,0.28f), // p30 slimmer median
          district==3?HPave:HPaveD,parent,true);
-     Box("MedianSoil",MP(mid,0.36f),MS(1.5f,len-0.5f,0.08f),HSoil,parent,false);
+     Box("MedianSoil",MP(mid,0.30f),MS(1.25f,len-0.5f,0.07f),HSoil,parent,false);
      // painted noses at both ends (black/white, like the kerbs)
      foreach(float end in seg){
       Box("MedianNose",MP(end,0.20f),MS(1.96f,0.55f,0.40f),
@@ -1486,7 +1486,7 @@ namespace OjolEgypt.City {
      for(int i=0;i<hedges;i++){
       float t=seg[0]+len*(i+0.5f)/hedges+(float)(rng.NextDouble()-0.5)*0.8f;
       var hedge=HSph("MedianHedge",MP(t,0.55f),
-          east?new Vector3(1.2f,0.44f,2.0f):new Vector3(2.0f,0.44f,1.2f),
+          east?new Vector3(1.0f,0.38f,1.8f):new Vector3(1.8f,0.38f,1.0f),
           district==3?HLeaf:(i%2==0?HLeafD:HLeaf),parent);
       hedge.transform.localRotation=Quaternion.Euler(0f,(float)rng.NextDouble()*40f,0f);
       HSph("MedianHedgeTop",MP(t+0.5f,0.72f),

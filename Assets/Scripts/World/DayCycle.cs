@@ -54,7 +54,7 @@ namespace OjolEgypt.World {
      Color warm=new Color(1f,0.62f,0.40f), noon=new Color(1f,0.88f,0.72f); // p27 warmer noon
      sun.color=dayF<0.03f?new Color(0.62f,0.72f,0.95f) // moonlight blue
                           :Color.Lerp(warm,noon,Mathf.Clamp01(elev/45f));
-     sun.intensity=(dayF<0.03f?0.52f:Mathf.Lerp(0.45f,1.05f,dayF))*weatherDim;
+     sun.intensity=(dayF<0.03f?0.62f:Mathf.Lerp(0.45f,1.05f,dayF))*weatherDim;
      sun.shadowStrength=Mathf.Lerp(0.25f,0.88f,dayF); // soft moon, defined noon
     }
     float golden=(hour>16f&&hour<20f)?Mathf.Sin((hour-16f)/4f*Mathf.PI)
@@ -67,7 +67,7 @@ namespace OjolEgypt.World {
         new Color(.92f,.60f,.38f),golden*0.65f); // warm golden bounce
     RenderSettings.ambientGroundColor=Color.Lerp(new Color(.16f,.14f,.16f),
         new Color(.46f,.36f,.26f),dayF); // p27 warm sand bounce
-    RenderSettings.ambientIntensity=Mathf.Lerp(1.38f,0.78f,dayF); // p25 night lift; p27 less noon fill
+    RenderSettings.ambientIntensity=Mathf.Lerp(1.55f,0.78f,dayF); // p30 night lift // p25 night lift; p27 less noon fill
     Color horizon=Color.Lerp(new Color(.32f,.38f,.55f),new Color(.86f,.78f,.64f),dayF); // p27 warm haze
     if(hour>16.5f&&hour<19.5f) horizon=Color.Lerp(horizon,new Color(.95f,.62f,.40f),
         Mathf.Sin((hour-16.5f)/3f*Mathf.PI)*0.75f); // apricot, not yellow
@@ -109,8 +109,8 @@ namespace OjolEgypt.World {
   void LateUpdate(){
     if(!headlight){ var go=GameObject.Find("Headlight");
      if(go) headlight=go.GetComponent<Light>(); }
-    if(headlight&&headlight.intensity>13f){ // p25 wider pool, still no blowout
-     headlight.intensity=13f; headlight.range=33f;
+    if(headlight&&headlight.intensity>15f){ // p25 wider pool, still no blowout
+     headlight.intensity=15f; headlight.range=36f;
      headlight.spotAngle=46f; headlight.innerSpotAngle=22f; }
   }
   public bool IsNight => Hour<5.5f||Hour>19f;

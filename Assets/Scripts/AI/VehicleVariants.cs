@@ -869,6 +869,21 @@ namespace OjolEgypt.AI {
     b29.Add(trim27,PrimitiveType.Cube,new Vector3(0f,ground+0.34f,max.z+0.01f),
       new Vector3(bodyHalf*1.55f,0.07f,0.03f));
     b29.Flush(root,"P29Trim"); }
+   // p30: side rubbing strip, arch splash guards, rear reflectors, fuel flap
+   if(!root.Find("P30Trim")){
+    var b30=new DetailBatch();
+    float rubY=ground+(kind==VehicleKind.TukTuk?0.72f:big27?0.86f:0.68f);
+    foreach(float sx in new[]{-1f,1f}){
+     b30.Add(trim27,PrimitiveType.Cube,new Vector3(sx*(bodyHalf+0.014f),rubY,0f),
+       new Vector3(0.025f,0.07f,halfL*1.25f));
+     b30.Add(redLens,PrimitiveType.Cube,new Vector3(sx*bodyHalf*0.82f,ground+0.42f,min.z-0.012f),
+       new Vector3(0.20f,0.07f,0.025f));
+     foreach(var (wc,wr) in wheelInfo) if(Mathf.Abs(wc.x)>0.15f&&Mathf.Sign(wc.x)==sx)
+      b30.Add(trim27,PrimitiveType.Cube,new Vector3(sx*(bodyHalf+0.018f),wc.y+wr*0.72f,wc.z),
+        new Vector3(0.035f,0.06f,wr*1.55f)); }
+    b30.Add(chrome,PrimitiveType.Cylinder,new Vector3(-(bodyHalf+0.012f),ground+0.82f,-halfL*0.55f),
+      new Vector3(0.16f,0.018f,0.16f),new Vector3(0f,0f,90f));
+    b30.Flush(root,"P30Trim"); }
    }
   }
   // ---- primitive fallback (phase 20) --------------------------------------

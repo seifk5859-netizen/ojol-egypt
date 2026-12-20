@@ -1256,7 +1256,7 @@ namespace OjolEgypt.City {
   static Material RoadMat(bool vertical){
    var m=vertical?roadMatV:roadMatH;
    if(!m){ m=new Material(Shader.Find("Universal Render Pipeline/Lit")??Shader.Find("Standard"));
-    var asphalt=new Color(.215f,.205f,.19f); // p29 warm sunlit asphalt, not near-black slab
+    var asphalt=new Color(.245f,.23f,.21f); // p30 warmer/lighter warm sunlit asphalt, not near-black slab
     m.color=asphalt; // set both names: grazing-angle shots washed pale in testing
     if(m.HasProperty("_BaseColor")) m.SetColor("_BaseColor",asphalt);
     if(m.HasProperty("_Color")) m.SetColor("_Color",asphalt);
@@ -1280,7 +1280,7 @@ namespace OjolEgypt.City {
      Box("WheelTrack",pos+(vertical?new Vector3(sd*3.2f+tw,0.0225f,0f)
                                     :new Vector3(0f,0.0225f,sd*3.2f+tw)),
          vertical?new Vector3(0.42f,0.005f,size.z):new Vector3(size.x,0.005f,0.42f),
-         new Color(.185f,.18f,.17f),roadsRoot,false); // p29 subtle polish, no black grid
+         new Color(.215f,.205f,.19f),roadsRoot,false); // p30 subtle polish, no black grid
     Box("KerbDust",pos+(vertical?new Vector3(sd*6.72f,0.022f,0f)
                                  :new Vector3(0f,0.022f,sd*6.72f)),
         vertical?new Vector3(0.45f,0.004f,size.z):new Vector3(size.x,0.004f,0.45f),
@@ -1310,7 +1310,7 @@ namespace OjolEgypt.City {
      // under the asphalt top, patch only 2mm proud and z-fighting).
      Box("RoadPatchSeam",q+Vector3.up*0.024f,
          vertical?new Vector3(pw2+0.22f,0.006f,pl2+0.22f):new Vector3(pl2+0.22f,0.006f,pw2+0.22f),
-         new Color(.10f,.10f,.11f),roadsRoot,false);
+         new Color(.16f,.155f,.15f),roadsRoot,false);
      Box("RoadPatch",q+Vector3.up*0.026f,
          vertical?new Vector3(pw2,0.008f,pl2):new Vector3(pl2,0.008f,pw2),
          h2<0.5f?new Color(.20f,.20f,.21f):new Color(.14f,.14f,.15f),roadsRoot,false);

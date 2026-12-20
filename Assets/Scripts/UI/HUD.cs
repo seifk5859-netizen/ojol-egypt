@@ -225,7 +225,7 @@ namespace OjolEgypt.UI {
               new Vector2(0f,10f),new Vector2(360f,26f),16,
               DropCol,minFont:12);
     if(questText) PlaceText(questText,jobCard.transform,new Vector2(.5f,.5f),
-              new Vector2(0f,-15f),new Vector2(360f,18f),11,
+              new Vector2(0f,-15f),new Vector2(420f,18f),12,
               new Color(1f,.9f,.6f),minFont:9);
     // guidance pill under the card: arrow (right, RTL start) rotates
     // toward the target; stage + distance + ETA beside it
@@ -291,7 +291,7 @@ namespace OjolEgypt.UI {
         new Vector2(sw/2f-19f,-31f-i*15f); } // p26 icon inside card edge
     // objective + guidance + surge. Quest line hides during a job
     // (phase17): card shrinks to one line, stack below rises with it.
-    float jw=portrait?W-28f:Mathf.Clamp(W-760f,320f,400f); // p27 clear of side cards
+    float jw=portrait?W-28f:Mathf.Clamp(W-700f,340f,460f); // p30 wider objective, still clear
     float jh=questShown?(portrait?60f:54f):38f;
     float jobTop=portrait?120f:12f; // top edge stays put, card grows down
     Place(jobCard.GetComponent<RectTransform>(),new Vector2(.5f,1f),
@@ -453,7 +453,7 @@ namespace OjolEgypt.UI {
     s=s.Trim();
     // phase20: hard cap 28 -- one short line under the job line,
     // never a second competing sentence across the top centre
-    if(s.Length>28) s=s.Substring(0,27).TrimEnd()+"…";
+    if(s.Length>42) s=s.Substring(0,41).TrimEnd()+"…"; // p30 readable quest
     return s; }
   void LateUpdate(){
     if(!questText) return;

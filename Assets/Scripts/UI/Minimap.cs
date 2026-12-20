@@ -22,7 +22,7 @@ namespace OjolEgypt.UI {
    frame=playerArrow.parent as RectTransform;
    if(frame){
      var img=frame.GetComponent<Image>();
-     if(img) img.color=new Color(.04f,.07f,.06f,.78f); // phase23 near-opaque: was invisible over bright road
+     if(img) img.color=new Color(.10f,.13f,.11f,.88f); // p30 lighter map ground // phase23 near-opaque: was invisible over bright road
      if(!frame.GetComponent<RectMask2D>())
        frame.gameObject.AddComponent<RectMask2D>(); // clip roads/marker inside
      if(!frame.GetComponent<Outline>()){
@@ -44,7 +44,7 @@ namespace OjolEgypt.UI {
        lrt.anchorMin=lrt.anchorMax=new Vector2(.5f,.5f);
        lrt.pivot=new Vector2(.5f,.5f);
        var limg=line.AddComponent<Image>();
-       limg.color=new Color(.92f,.88f,.72f,i%5==2?0.85f:0.55f); // phase23 warm bright roads
+       limg.color=new Color(.96f,.90f,.72f,i%5==2?0.95f:0.78f); // p30 roads actually readable
        limg.raycastTarget=false;
        roadLines[i]=lrt; } }
    var arrowText=playerArrow.GetComponent<Text>();
@@ -89,10 +89,10 @@ namespace OjolEgypt.UI {
         float oz=rz*pxPerM+(i-2)*step;
         var v=roadLines[i]; var h=roadLines[i+5];
         if(v){ v.anchoredPosition=new Vector2(ox,0f);
-               v.sizeDelta=new Vector2(5f,mapPixels);
+               v.sizeDelta=new Vector2(7f,mapPixels);
                v.gameObject.SetActive(Mathf.Abs(ox)<mapPixels/2f); }
         if(h){ h.anchoredPosition=new Vector2(0f,oz);
-               h.sizeDelta=new Vector2(mapPixels,5f);
+               h.sizeDelta=new Vector2(mapPixels,7f);
                h.gameObject.SetActive(Mathf.Abs(oz)<mapPixels/2f); } } }
     var job=JobSystem.I?.Active;
     if(jobMarker){
