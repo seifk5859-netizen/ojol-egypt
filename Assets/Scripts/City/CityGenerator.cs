@@ -152,6 +152,7 @@ namespace OjolEgypt.City {
  public static int Phase189Alley,Phase189Market,Phase189Corniche;
  public static int Phase190Alley,Phase190Market,Phase190Corniche;
  public static int Phase191Alley,Phase191Market,Phase191Corniche;
+ public static int Phase192Alley,Phase192Market,Phase192Corniche;
   static readonly Dictionary<Color,Material> Mats=new Dictionary<Color,Material>();
   static Material Mat(Color c){ if(!Mats.TryGetValue(c,out var m)){
     m=new Material(Shader.Find("Universal Render Pipeline/Lit")??Shader.Find("Standard")); m.color=c;
@@ -708,6 +709,7 @@ namespace OjolEgypt.City {
   Phase189Alley=0;Phase189Market=0;Phase189Corniche=0;
   Phase190Alley=0;Phase190Market=0;Phase190Corniche=0;
   Phase191Alley=0;Phase191Market=0;Phase191Corniche=0;
+  Phase192Alley=0;Phase192Market=0;Phase192Corniche=0;
    var rng=new System.Random(seed);
    float pitch=blockSize+roadWidth, totalX=blocksX*pitch, totalZ=blocksZ*pitch;
    roadsRoot=new GameObject("Roads").transform; roadsRoot.SetParent(transform,false);
@@ -1312,18 +1314,18 @@ namespace OjolEgypt.City {
      // p142 watermelon pile: p141 lane edges on s%3==2 stalls were bare
      // paving between mats/crates. Straw mat + striped melons + cut half,
      // lane channel clear, Goods/Canvas/HBlack already in this chunk.
-     if(s%3==2){ Phase170Market++; Phase142Market++; // p170 melon fix: p169 melon pile green domes foreground right; smaller mat/melons/stripes/half, same colours/geometry
-      float wmx=side-Mathf.Sign(side)*4.35f, wmz=z-2.55f; // p142b prouder: first pass hidden behind stalls
-      Box("MelonMat",new Vector3(wmx,0.17f,wmz),new Vector3(1.66f,0.04f,1.48f),Canvas,parent,false);
+     if(s%3==2){ Phase192Market++; Phase170Market++; Phase142Market++; // p192 melon fix: p191 melon pile green domes foreground; smaller mat/melons/stripes/half tucked to stall, same colours/geometry. Was p170 melon fix: p169 melon pile green domes foreground right; smaller mat/melons/stripes/half, same colours/geometry
+      float wmx=side-Mathf.Sign(side)*4.48f, wmz=z-2.55f; // p142b prouder: first pass hidden behind stalls
+      Box("MelonMat",new Vector3(wmx,0.17f,wmz),new Vector3(1.46f,0.04f,1.30f),Canvas,parent,false);
       foreach(float mz2 in new[]{-0.62f,0f,0.62f})
-       Box("MelonMatStripe",new Vector3(wmx,0.195f,wmz+mz2*0.87f),new Vector3(1.66f,0.02f,0.13f),HWoodD,parent,false);
-      for(int wm=0;wm<6;wm++){ float mx2=wmx+(wm%3-1)*0.50f, mz3=wmz+(wm/3-0.5f)*0.62f;
-       Sph("Watermelon",new Vector3(mx2,0.37f,mz3),new Vector3(0.52f,0.42f,0.66f),Goods[2],parent);
+       Box("MelonMatStripe",new Vector3(wmx,0.195f,wmz+mz2*0.76f),new Vector3(1.46f,0.02f,0.11f),HWoodD,parent,false);
+      for(int wm=0;wm<6;wm++){ float mx2=wmx+(wm%3-1)*0.44f, mz3=wmz+(wm/3-0.5f)*0.55f;
+       Sph("Watermelon",new Vector3(mx2,0.34f,mz3),new Vector3(0.46f,0.37f,0.58f),Goods[2],parent);
        foreach(float st2 in new[]{-0.18f,0f,0.18f})
-        Beam("MelonStripe",new Vector3(mx2+st2*0.85f,0.54f,mz3-0.28f),new Vector3(mx2+st2*0.85f,0.54f,mz3+0.28f),0.038f,HBlack,parent); }
-      Sph("WatermelonTop",new Vector3(wmx,0.74f,wmz),new Vector3(0.52f,0.42f,0.66f),Goods[2],parent);
-      Sph("MelonHalf",new Vector3(wmx-Mathf.Sign(side)*0.74f,0.30f,wmz+0.48f),
-          new Vector3(0.42f,0.28f,0.52f),Goods[0],parent); }
+        Beam("MelonStripe",new Vector3(mx2+st2*0.75f,0.49f,mz3-0.24f),new Vector3(mx2+st2*0.75f,0.49f,mz3+0.24f),0.034f,HBlack,parent); }
+      Sph("WatermelonTop",new Vector3(wmx,0.66f,wmz),new Vector3(0.46f,0.37f,0.58f),Goods[2],parent);
+      Sph("MelonHalf",new Vector3(wmx-Mathf.Sign(side)*0.65f,0.28f,wmz+0.42f),
+          new Vector3(0.37f,0.25f,0.46f),Goods[0],parent); }
      // p143 sugarcane bundle: p142 s%3==1 lane edges were bare paving
      // between tea corners and crates. Leaning cane stalks tied at the
      // waist + cut pieces in a crate, Goods[2]/HWood already in chunk.
@@ -2342,15 +2344,15 @@ namespace OjolEgypt.City {
    // p91 corniche life: corn/tea cart + crates + stools on every
    // segment (alternating side), birds over the Nile -- p90 corniche
    // read as empty paving + flat water despite benches/pergolas.
-   { Phase173Corniche++; float cx=(i%2==0?24f:-24f); // p173 corn-cart fix: p172 cart big tan wood box left foreground; smaller cart/top/pot/cobs/crate/sack/stools, same colours/geometry
-    Box("CornCart",new Vector3(cx,0.86f,-9.5f),new Vector3(2.1f,1.32f,1.32f),Wood,parent,true); // p173 Wood already in corniche chunk (renderer budget)
-    Box("CornCartTop",new Vector3(cx,1.59f,-9.5f),new Vector3(2.3f,0.12f,1.5f),WoodD,parent,false);
-    Cyl("CornPot",new Vector3(cx-0.48f,1.84f,-9.5f),0.74f,0.37f,HMetalL,parent);
-    for(int cn=0;cn<5;cn++){ var cob=Sph("CornCob",new Vector3(cx+0.22f+cn*0.19f,1.79f,-9.72f+(cn%2)*0.40f),
-        new Vector3(0.14f,0.30f,0.14f),new Color(.92f,.72f,.25f),parent);
+   { Phase192Corniche++; Phase173Corniche++; float cx=(i%2==0?24f:-24f); // p192 corn-cart fix: p191 cart big tan wood box left foreground; smaller cart/top/pot/cobs/umbrella, same colours/geometry. Was p173 corn-cart fix: p172 cart big tan wood box left foreground; smaller cart/top/pot/cobs/crate/sack/stools, same colours/geometry
+    Box("CornCart",new Vector3(cx,0.80f,-9.5f),new Vector3(1.88f,1.20f,1.20f),Wood,parent,true); // p173 Wood already in corniche chunk (renderer budget)
+    Box("CornCartTop",new Vector3(cx,1.46f,-9.5f),new Vector3(2.06f,0.11f,1.36f),WoodD,parent,false);
+    Cyl("CornPot",new Vector3(cx-0.43f,1.69f,-9.5f),0.66f,0.33f,HMetalL,parent);
+    for(int cn=0;cn<5;cn++){ var cob=Sph("CornCob",new Vector3(cx+0.20f+cn*0.17f,1.65f,-9.68f+(cn%2)*0.36f),
+        new Vector3(0.13f,0.27f,0.13f),new Color(.92f,.72f,.25f),parent);
      cob.transform.localRotation=Quaternion.Euler(18f,0f,-14f); }
-    MarketUmbrella(parent,new Vector3(cx,2.95f,-9.5f),3.8f,ShopSign[(i+2)%ShopSign.Length]);
-    Box("UmbPole",new Vector3(cx,1.85f,-9.5f),new Vector3(0.11f,2.1f,0.11f),WoodD,parent,false);
+    MarketUmbrella(parent,new Vector3(cx,2.82f,-9.5f),3.5f,ShopSign[(i+2)%ShopSign.Length]);
+    Box("UmbPole",new Vector3(cx,1.74f,-9.5f),new Vector3(0.10f,1.95f,0.10f),WoodD,parent,false);
     Phase181Corniche++; // p181 corn-cart clutter fix: p180 crate/sack/stools chunky wood blocks foreground left; smaller crate/sack/stools tucked to cart, same colours/geometry
     Box("CornCrate",new Vector3(cx+1.55f,0.30f,-8.7f),Vector3.one*0.58f,WoodD,parent,false); // p173 WoodD already in chunk
     Sph("CornSack",new Vector3(cx-1.55f,0.30f,-8.8f),new Vector3(0.62f,0.58f,0.62f),Canvas,parent); // p173 Canvas already in chunk
