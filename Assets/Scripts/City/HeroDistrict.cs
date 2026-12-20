@@ -2710,22 +2710,23 @@ namespace OjolEgypt.City {
   void HawariBlade(Transform parent,bool armZ,float t,float side,float gap,
                    Color col,string text=null){
    var A=armZ?Vector3.forward:Vector3.right; var C=armZ?Vector3.right:Vector3.forward;
-   var centre=C*(side*(gap/2f-0.85f))+A*t+Vector3.up*2.95f;
-   Box("BladeSign",centre,armZ?new Vector3(1.5f,0.85f,0.1f):new Vector3(0.1f,0.85f,1.5f),
+   CityGenerator.Phase173Alley++; // p173 blade-sign fix: p172 sign board large over lane; smaller board/inset/text, same colours/geometry
+   var centre=C*(side*(gap/2f-0.78f))+A*t+Vector3.up*2.98f;
+   Box("BladeSign",centre,armZ?new Vector3(1.32f,0.74f,0.09f):new Vector3(0.09f,0.74f,1.32f),
        col,parent,false);
    foreach(float sd in new[]{-1f,1f})
     Box("BladeInset",centre+A*(sd*0.06f),
-        armZ?new Vector3(1.2f,0.58f,0.04f):new Vector3(0.04f,0.58f,1.2f),
+        armZ?new Vector3(1.05f,0.50f,0.04f):new Vector3(0.04f,0.50f,1.05f),
         HWhite,parent,false);
    HBeam("BladeArm",C*(side*gap/2f)+A*t+Vector3.up*3.5f,
-         centre+Vector3.up*0.48f,0.07f,HMetal,parent);
+         centre+Vector3.up*0.42f,0.06f,HMetal,parent);
    var blp=C*(side*(gap/2f-1.35f))+A*t+Vector3.up*2.42f;
    HSph("BladeLantern",blp,Vector3.one*0.28f,HLit,parent); LanternCage(parent,blp,0.14f);
    if(text!=null){ // 20A text on BOTH faces, each rotated for its own
     // reader (never seen mirrored through the board from behind)
     float rotY=armZ?180f:270f;
-    SignText(parent,text,centre+A*0.10f,rotY,0.52f,1.35f);
-    SignText(parent,text,centre-A*0.10f,rotY+180f,0.52f,1.35f);
+    SignText(parent,text,centre+A*0.09f,rotY,0.46f,1.18f);
+    SignText(parent,text,centre-A*0.09f,rotY+180f,0.46f,1.18f);
    }
   }
 
