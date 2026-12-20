@@ -2786,6 +2786,16 @@ namespace OjolEgypt.City {
        for(int lv=0;lv<6;lv++) WB(0.22f,1.50f+lv*0.21f,winT+sh*0.76f,0.28f,0.075f,0.04f,HWoodD);
        WB(0.22f,2.02f,winT+sh*0.76f,0.05f,1.30f,0.04f,HWoodD); }
       WB(0.14f,1.24f,winT,1.24f,0.11f,0.26f,HStoneD); // p118 sill depth .40->.26
+      // p131 ceramic house-number plaque beside the lower window:
+      // p130 alley walls still read as plain plaster between windows.
+      // Teal plaque + cream inset + two numeral strokes, flush, all
+      // palette colours already merged in this chunk.
+      CityGenerator.Phase131Alley++;
+      float plaqueT=winT-1.22f;
+      WB(0.10f,2.35f,plaqueT,0.44f,0.56f,0.07f,HTeal); // p131b bigger: first pass plaque too small to read
+      WB(0.145f,2.35f,plaqueT,0.32f,0.44f,0.03f,HCurtain);
+      WB(0.165f,2.42f,plaqueT-0.06f,0.055f,0.26f,0.02f,HTeal);
+      WB(0.165f,2.28f,plaqueT+0.06f,0.13f,0.055f,0.02f,HTeal);
       float upT=tc+((seg+(armZ?1:0))%2==0?-1.15f:1.25f);
       WB(0.09f,4.78f,upT,1.02f,1.22f,0.18f,HStone);
       WB(0.15f,4.78f,upT,0.76f,0.96f,0.10f,seg%8==1?HLit:HGlassL);

@@ -91,6 +91,7 @@ namespace OjolEgypt.City {
  public static int Phase128Alley,Phase128Market,Phase128Corniche;
  public static int Phase129Alley,Phase129Market,Phase129Corniche;
  public static int Phase130Alley,Phase130Market,Phase130Corniche;
+ public static int Phase131Alley,Phase131Market,Phase131Corniche;
   static readonly Dictionary<Color,Material> Mats=new Dictionary<Color,Material>();
   static Material Mat(Color c){ if(!Mats.TryGetValue(c,out var m)){
     m=new Material(Shader.Find("Universal Render Pipeline/Lit")??Shader.Find("Standard")); m.color=c;
@@ -586,6 +587,7 @@ namespace OjolEgypt.City {
   Phase128Alley=0;Phase128Market=0;Phase128Corniche=0;
   Phase129Alley=0;Phase129Market=0;Phase129Corniche=0;
   Phase130Alley=0;Phase130Market=0;Phase130Corniche=0;
+  Phase131Alley=0;Phase131Market=0;Phase131Corniche=0;
    var rng=new System.Random(seed);
    float pitch=blockSize+roadWidth, totalX=blocksX*pitch, totalZ=blocksZ*pitch;
    roadsRoot=new GameObject("Roads").transform; roadsRoot.SetParent(transform,false);
@@ -911,6 +913,15 @@ namespace OjolEgypt.City {
      Box("LaneRunnerEdge",new Vector3(ex,0.153f,-30.2f+rs*1.55f),
          new Vector3(0.16f,0.008f,1.50f), // p130b near-continuous: alternating gappy read as scattered planks
          rs%4==3?HPaveD:new Color(.47f,.35f,.27f),parent,false); }
+   // p131 runner cross-bands: p130 cart foreground centre runner was
+   // still one plain beige strip between the new edge lines. Worn
+   // transverse stone bands (3 segments, existing terracotta/HPaveD
+   // tones) break it into a laid market runner at riding distance.
+   for(int rb=0;rb<20;rb++){ Phase131Market++;
+    for(int rbs=0;rbs<3;rbs++)
+     Box("LaneRunnerBand",new Vector3(-0.62f+rbs*0.62f,0.156f,-29.5f+rb*3.1f),
+         new Vector3(0.58f,0.007f,0.34f),
+         (rb+rbs)%3==0?HPaveD:new Color(.47f,.35f,.27f),parent,false); }
    for(int d2=0;d2<14;d2++){ float dz=-28f+d2*4.3f+(float)rng.NextDouble()*2f;
     float dx=(d2%2==0?-1f:1f)*(3.8f+(float)rng.NextDouble()*1.8f); // p46 hug stall rows
     Cyl("LaneDust",new Vector3(dx,0.148f,dz),0.75f+(float)rng.NextDouble()*0.55f,0.004f,
@@ -1658,6 +1669,19 @@ namespace OjolEgypt.City {
    for(int d=0;d<39;d++){ var dia=Box("BorderDiamond",new Vector3(-38f+d*2f,0.225f,-1.6f),
        new Vector3(0.32f,0.03f,0.32f),new Color(.44f,.48f,.43f),parent,false); // p116 smaller grey-teal border diamond
     dia.transform.localRotation=Quaternion.Euler(0f,45f,0f); }
+   // p131 promenade medallions: p130 corniche foreground/midground was
+   // one wide bare tile field. Flat stone medallions on the walk band
+   // (existing grey-teal / StoneD / paving tones, flush skins) give
+   // the promenade a laid pattern without blocking the riding line.
+   for(int md2=0;md2<7;md2++){ Phase131Corniche++;
+    float mdx2=-39f+md2*13f;
+    Cyl("PromenadeMedallion",new Vector3(mdx2,0.222f,-8f),1.95f,0.02f, // p131b bigger: first pass ring vanished behind rider
+        new Color(.44f,.48f,.43f),parent);
+    Cyl("PromenadeMedallionIn",new Vector3(mdx2,0.234f,-8f),1.28f,0.02f,
+        new Color(.60f,.54f,.45f),parent);
+    var mdia=Box("PromenadeMedallionDia",new Vector3(mdx2,0.246f,-8f),
+        new Vector3(0.52f,0.02f,0.52f),new Color(.44f,.48f,.43f),parent,false); // p131b grey-teal diamond on cream, StoneD was invisible
+    mdia.transform.localRotation=Quaternion.Euler(0f,45f,0f); }
    for(int s=0;s<6;s++) Box("PavingBand",new Vector3(-32.5f+s*13f,0.173f,-8f),
        new Vector3(0.10f,0.016f,16f),new Color(.470f,.435f,.383f),parent,false); // p98b band flush + tile-mean tone
    // p44 foreground grout: p43 paving read as empty brown slabs in the
