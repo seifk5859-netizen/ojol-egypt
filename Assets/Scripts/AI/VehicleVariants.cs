@@ -884,6 +884,16 @@ namespace OjolEgypt.AI {
     b30.Add(chrome,PrimitiveType.Cylinder,new Vector3(-(bodyHalf+0.012f),ground+0.82f,-halfL*0.55f),
       new Vector3(0.16f,0.018f,0.16f),new Vector3(0f,0f,90f));
     b30.Flush(root,"P30Trim"); }
+   if(!root.Find("P31Trim")){
+    var b31=new DetailBatch();
+    foreach(float sx in new[]{-1f,1f}){
+     // door handles + amber side repeaters: close-up life, palette only
+     foreach(float hz in new[]{0.55f,-0.45f})
+      b31.Add(chrome,PrimitiveType.Cube,new Vector3(sx*(bodyHalf+0.016f),ground+0.92f,hz*halfL),
+        new Vector3(0.03f,0.035f,0.22f));
+     b31.Add(redLens,PrimitiveType.Cube,new Vector3(sx*(bodyHalf+0.016f),ground+0.78f,halfL*0.82f),
+       new Vector3(0.03f,0.06f,0.14f)); }
+    b31.Flush(root,"P31Trim"); }
    }
   }
   // ---- primitive fallback (phase 20) --------------------------------------

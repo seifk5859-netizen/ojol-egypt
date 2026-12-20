@@ -175,11 +175,11 @@ namespace OjolEgypt.City {
     var b=HPrim("Canopy",HCanopyMesh,top+off,scale,col,parent);
     b.transform.localRotation=Quaternion.Euler((float)rng.NextDouble()*40f,
         (float)rng.NextDouble()*360f,(float)rng.NextDouble()*40f); }
-   Blob(new Vector3(0f,1.0f,0f),new Vector3(3.5f,1.9f,3.5f),HLeaf); // p29 tighter crown           // dark underside
+   Blob(new Vector3(0f,1.0f,0f),new Vector3(3.0f,1.7f,3.0f),HLeaf); // p31 tighter crown, less lollipop           // dark underside
    for(int i=0;i<4;i++){ float a=phase+0.6f+i/4f*Mathf.PI*2f;                  // mid layer (15A: 3)
-    Blob(new Vector3(Mathf.Cos(a)*1.55f,1.7f,Mathf.Sin(a)*1.55f),
-         new Vector3(2.15f,1.7f,2.15f),i%2==0?HLeafL:HLeaf); }
-   Blob(new Vector3(0.3f,2.6f,-0.2f),new Vector3(3.0f,2.0f,3.0f),HLeafL);     // light crown
+    Blob(new Vector3(Mathf.Cos(a)*1.35f,1.7f,Mathf.Sin(a)*1.35f),
+         new Vector3(1.9f,1.55f,1.9f),i%2==0?HLeafL:HLeaf); }
+   Blob(new Vector3(0.3f,2.6f,-0.2f),new Vector3(2.6f,1.8f,2.6f),HLeafL); // p31     // light crown
    Blob(new Vector3(-1.15f,2.25f,0.95f),new Vector3(2.3f,1.8f,2.3f),PalmLeaf[2]);
    Blob(new Vector3(1.25f,2.35f,0.8f),new Vector3(2.0f,1.6f,2.0f),PalmLeaf[2]); // sun-side tuft
    Blob(new Vector3(-0.4f,3.15f,-0.7f),new Vector3(2.2f,1.5f,2.2f),HLeafL);   // top highlight
@@ -1476,7 +1476,7 @@ namespace OjolEgypt.City {
      // painted noses at both ends (black/white, like the kerbs)
      foreach(float end in seg){
       Box("MedianNose",MP(end,0.20f),MS(1.96f,0.55f,0.40f),
-          end<mid?HBlack:HWhite,parent,false);
+          end<mid?new Color(.22f,.22f,.22f):new Color(.62f,.60f,.55f),parent,false); // p31 soft nose paint
       Box("MedianReflector",MP(end+(end<mid?-0.30f:0.30f),0.34f),
           MS(0.5f,0.08f,0.18f),HLit,parent,false);
      }
@@ -2189,8 +2189,8 @@ namespace OjolEgypt.City {
       }
      }
      // continuous skirting + string course (the wall's horizontal read)
-     WB(0.07f,0.42f,0f,57.6f,0.84f,0.14f,district==3?HStoneD:HStreak);
-     WB(0.06f,3.18f,0f,57.6f,0.22f,0.12f,HStone);
+     WB(0.07f,0.32f,0f,57.6f,0.64f,0.14f,district==3?HStoneD:HStreak);
+     WB(0.06f,3.18f,0f,57.6f,0.14f,0.12f,HStoneD); // p31 slimmer string course
      WB(0.05f,6.05f,0f,57.6f,0.18f,0.10f,HStoneD);
      for(int i=0;i<9;i++){
       float t=-24f+i*6f+(side>0f?1.5f:-1.5f);
