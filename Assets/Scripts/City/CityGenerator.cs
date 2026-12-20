@@ -125,6 +125,7 @@ namespace OjolEgypt.City {
  public static int Phase162Alley,Phase162Market,Phase162Corniche;
  public static int Phase163Alley,Phase163Market,Phase163Corniche;
  public static int Phase164Alley,Phase164Market,Phase164Corniche;
+ public static int Phase165Alley,Phase165Market,Phase165Corniche;
   static readonly Dictionary<Color,Material> Mats=new Dictionary<Color,Material>();
   static Material Mat(Color c){ if(!Mats.TryGetValue(c,out var m)){
     m=new Material(Shader.Find("Universal Render Pipeline/Lit")??Shader.Find("Standard")); m.color=c;
@@ -654,6 +655,7 @@ namespace OjolEgypt.City {
   Phase162Alley=0;Phase162Market=0;Phase162Corniche=0;
   Phase163Alley=0;Phase163Market=0;Phase163Corniche=0;
   Phase164Alley=0;Phase164Market=0;Phase164Corniche=0;
+  Phase165Alley=0;Phase165Market=0;Phase165Corniche=0;
    var rng=new System.Random(seed);
    float pitch=blockSize+roadWidth, totalX=blocksX*pitch, totalZ=blocksZ*pitch;
    roadsRoot=new GameObject("Roads").transform; roadsRoot.SetParent(transform,false);
@@ -1084,29 +1086,30 @@ namespace OjolEgypt.City {
       Box("UmbPole",new Vector3(side,2.2f,z),new Vector3(0.14f,2.6f,0.14f),new Color(.4f,.3f,.2f),parent,false);
       MarketUmbrella(parent,new Vector3(side,3.55f,z),4.8f,ShopSign[rng.Next(ShopSign.Length)]); // p73
      } else { // striped awning sloping down toward the lane
+      Phase165Market++; // p165 awning fix: p164 striped roofs huge flat slabs jutting over lane; shallower/thinner canopy, fascia/poles/valance pulled in, same colours/geometry
       Color awn=Color.Lerp(ShopSign[rng.Next(ShopSign.Length)],Canvas,0.34f); // p73 sun-faded
       for(int st=0;st<5;st++){ var strip=Box("Awning",new Vector3(side,3.05f,z-1.68f+st*0.84f),
-          new Vector3(5.4f,0.13f,0.84f),st%2==0?awn:Canvas,parent,false);
+          new Vector3(4.7f,0.09f,0.84f),st%2==0?awn:Canvas,parent,false);
        strip.transform.localRotation=Quaternion.Euler(0f,0f,Mathf.Sign(side)*13f); }
       Phase129Market++; // p129 awning seams: p128 striped roof flat slab from above, no canvas structure
       for(int st=0;st<6;st++){ var rib=Box("AwningSeam",new Vector3(side,3.13f,z-2.10f+st*0.84f),
-          new Vector3(5.4f,0.05f,0.09f),st%2==0?Canvas:awn,parent,false); // awning palette only: no new combined renderer
+          new Vector3(4.7f,0.04f,0.09f),st%2==0?Canvas:awn,parent,false); // awning palette only: no new combined renderer
        rib.transform.localRotation=Quaternion.Euler(0f,0f,Mathf.Sign(side)*13f); }
-      { var fascia=Box("AwningFascia",new Vector3(side-Mathf.Sign(side)*2.62f,2.50f,z),
+      { var fascia=Box("AwningFascia",new Vector3(side-Mathf.Sign(side)*2.28f,2.56f,z),
           new Vector3(0.08f,0.16f,4.2f),awn,parent,false); }
-      Box("AwningPole",new Vector3(side-Mathf.Sign(side)*2.45f,1.35f,z-1.8f),new Vector3(0.12f,2.7f,0.12f),
-          new Color(.4f,.3f,.2f),parent,false);
-      Box("AwningPole",new Vector3(side-Mathf.Sign(side)*2.45f,1.35f,z+1.8f),new Vector3(0.12f,2.7f,0.12f),
-          new Color(.4f,.3f,.2f),parent,false);
+      Box("AwningPole",new Vector3(side-Mathf.Sign(side)*2.14f,1.35f,z-1.8f),new Vector3(0.12f,2.7f,0.12f),
+          HWoodD,parent,false); // p165 pole on strut tone (renderer budget)
+      Box("AwningPole",new Vector3(side-Mathf.Sign(side)*2.14f,1.35f,z+1.8f),new Vector3(0.12f,2.7f,0.12f),
+          HWoodD,parent,false); // p165 pole on strut tone (renderer budget)
       Phase138Market++; // p138 awning struts: p137 striped roofs floated on two bare poles, no structure to fascia
       foreach(float pz3 in new[]{-1.8f,1.8f})
-       Beam("AwningStrut",new Vector3(side-Mathf.Sign(side)*2.45f,1.55f,z+pz3),
-           new Vector3(side-Mathf.Sign(side)*2.62f,2.52f,z+pz3*0.55f),0.075f,HWoodD,parent); // p138b longer/thicker: first pass invisible in cart shot
+       Beam("AwningStrut",new Vector3(side-Mathf.Sign(side)*2.14f,1.55f,z+pz3),
+           new Vector3(side-Mathf.Sign(side)*2.28f,2.58f,z+pz3*0.55f),0.075f,HWoodD,parent); // p138b longer/thicker: first pass invisible in cart shot
       Phase123Market++; // p123 awning valance: p122 striped roof read as flat slab, no front edge
       for(int st=0;st<5;st++){
-       Box("AwningValance",new Vector3(side-Mathf.Sign(side)*2.58f,2.44f-(st%2)*0.05f,z-1.68f+st*0.84f),
+       Box("AwningValance",new Vector3(side-Mathf.Sign(side)*2.24f,2.50f-(st%2)*0.05f,z-1.68f+st*0.84f),
            new Vector3(0.05f,0.52f-(st%2)*0.10f,0.80f),st%2==0?Canvas:awn,parent,false);
-       Sph("AwningScallop",new Vector3(side-Mathf.Sign(side)*2.58f,2.20f-(st%2)*0.10f,z-1.68f+st*0.84f),
+       Sph("AwningScallop",new Vector3(side-Mathf.Sign(side)*2.24f,2.26f-(st%2)*0.10f,z-1.68f+st*0.84f),
            new Vector3(0.06f,0.16f,0.62f),st%2==0?awn:Canvas,parent); }
      }
      for(int c=0;c<3;c++) Box("Goods",new Vector3(side+(c-1)*1.4f,2.35f,z),new Vector3(1.1f,0.35f,2.6f),
@@ -2010,12 +2013,13 @@ namespace OjolEgypt.City {
      Sph("GrassShrub",new Vector3(shx+(sh%2==0?0.34f:-0.36f),0.30f,-14.10f),new Vector3(0.20f,0.11f,0.18f),Field,parent); }
     // p126 clipped hedge row on the bed front edge: p125 foreground bed
     // read as flat green slab with grey stones from the chase camera
-    for(int hg=0;hg<18;hg++){ Phase163Corniche++; Phase161Corniche++; Phase160Corniche++; Phase159Corniche++; Phase156Corniche++; Phase154Corniche++; Phase126Corniche++; Phase127Corniche++; Phase145Corniche++; Phase146Corniche++; Phase147Corniche++; Phase149Corniche++; Phase151Corniche++; Phase152Corniche++; // p161 hedge fix: p160 foreground hedge still flat lily-pad discs + white dots; narrower/taller clumps, tinier blooms, same Field/FieldD/Canvas. Was p160 hedge fix
+    // p165 hedge fix: p164 foreground hedge still separate broccoli balls; elongated low overlapping clumps read as clipped strip, same colours/geometry
+    for(int hg=0;hg<18;hg++){ Phase165Corniche++; Phase163Corniche++; Phase161Corniche++; Phase160Corniche++; Phase159Corniche++; Phase156Corniche++; Phase154Corniche++; Phase126Corniche++; Phase127Corniche++; Phase145Corniche++; Phase146Corniche++; Phase147Corniche++; Phase149Corniche++; Phase151Corniche++; Phase152Corniche++; // p161 hedge fix: p160 foreground hedge still flat lily-pad discs + white dots; narrower/taller clumps, tinier blooms, same Field/FieldD/Canvas. Was p160 hedge fix
      float hgx=gx-6.8f+hg*0.80f;
      for(int hb=0;hb<3;hb++){ float hx=hgx+(hb%3-1)*0.21f;
-      float hz=-13.28f+(hb%2)*0.10f; float hy=0.35f+((hg+hb)%3)*0.02f;
+      float hz=-13.28f+(hb%2)*0.08f; float hy=0.32f+((hg+hb)%3)*0.015f;
       Sph("BedHedge",new Vector3(hx,hy,hz),
-          new Vector3(0.26f,0.22f+((hg+hb)%2)*0.025f,0.15f),(hg+hb)%2==0?FieldD:Field,parent); }
+          new Vector3(0.36f,0.15f+((hg+hb)%2)*0.02f,0.13f),(hg+hb)%2==0?FieldD:Field,parent); }
      if(hg%3==0) Sph("BedHedgeBloom",new Vector3(hgx,0.40f,-13.16f),Vector3.one*0.009f,
          Canvas,parent); } // p156 blooms on Canvas (renderer budget, candy colours gone)
     for(int fl=0;fl<10;fl++){ float flx=gx-6.4f+fl*1.42f, flz=-13.85f+(fl%3-1)*0.42f; // p95 denser flower clusters, smaller heads (p94 toy lollipops)

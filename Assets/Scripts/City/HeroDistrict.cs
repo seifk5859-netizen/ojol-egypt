@@ -3108,15 +3108,16 @@ namespace OjolEgypt.City {
     HSph("AlleySack",P(0.55f,0.38f,0.95f),new Vector3(0.72f,0.62f,0.72f),new Color(.68f,.60f,.47f),parent);
     HSph("AlleySack",P(0.52f,0.35f,-0.90f),new Vector3(0.66f,0.58f,0.66f),new Color(.62f,.55f,.44f),parent);
    } else if(r<0.82){ // stoop: platform, step, pot, chair, wall lamp
-    Hit(0.55f,0.85f,2.35f,1.7f,0.90f);
-    AB(0.5f,0.24f,0f,2.3f,0.32f,1.0f,HStone);
-    AB(1.05f,0.12f,0.5f,1.2f,0.16f,0.45f,HPaveD);
+    CityGenerator.Phase165Alley++; // p165 stoop fix: p164 mastaba platform+mat huge beige/yellow slab filling alley foreground; shallower platform/mat/step tucked to wall, same colours/geometry
+    Hit(0.48f,0.85f,2.35f,1.7f,0.80f);
+    AB(0.42f,0.24f,0f,2.3f,0.32f,0.84f,HStone);
+    AB(0.92f,0.12f,0.5f,1.2f,0.16f,0.40f,HPaveD);
     // p125 woven mat on the stoop: p124 platform was a plain beige slab
     // filling the alley foreground; striped حصيرة + step nosing instead
     for(int ms=0;ms<6;ms++){ CityGenerator.Phase125Alley++;
-     AB(0.5f,0.425f,-0.95f+ms*0.38f,0.34f,0.05f,0.92f,
+     AB(0.42f,0.425f,-0.95f+ms*0.38f,0.34f,0.05f,0.76f,
         ms%2==0?Cloth[(clothOff+ms)%Cloth.Length]:HBrick); } // p125b terracotta weave, not white slabs
-    AB(1.05f,0.205f,0.5f,1.2f,0.03f,0.45f,HStoneD);                  // step nosing
+    AB(0.92f,0.205f,0.5f,1.2f,0.03f,0.40f,HStoneD);                  // step nosing
     PottedPlant(parent,rng,P(0.46f,0.45f,-0.75f),A,HBrick,0.6f); // phase27: was 0.8
     CityGenerator.Phase155Alley++; // p155 stoop chair fix: p154 yellow cushion/chair filled alley foreground; smaller chair tucked to wall, same colours
     AB(0.47f,0.78f,0.55f,0.52f,0.09f,0.52f,HWood);                    // chair seat
