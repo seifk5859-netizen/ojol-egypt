@@ -47,6 +47,7 @@ namespace OjolEgypt.AI {
   public void SeedHeading(int dx,int dz){ dirX=dx; dirZ=dz; headingValid=false;
     transform.rotation=Quaternion.LookRotation(new Vector3(dx,0,dz)); }
   public float Speed=>speed;
+  public static float EventSpeedMul=1f; // p204 events: iftar/wedding/market traffic pace
   public float AccelSm=>accelSm; public bool BrakeLit=>brakeLit; // p202 metrics
   bool brakeLit; // m/s, for audio/camera consumers
   public bool JunctionHeld{get;private set;} // p64 anti-gridlock hold (test/diagnostic)
@@ -315,7 +316,7 @@ namespace OjolEgypt.AI {
     }
     bool blocked=blockedCache;
     // gentle cruise wobble: no driver holds an exact speed
-    float target=blocked?0f:cruiseSpeed*(1f+0.03f*Mathf.Sin(Time.time*0.23f+wobblePhase));
+    float target=blocked?0f:cruiseSpeed*EventSpeedMul*(1f+0.03f*Mathf.Sin(Time.time*0.23f+wobblePhase)); // p204
     // obey the traffic light at the next intersection ahead: ease to a stop
     // with the nose at the stop line (13m from centre, before the crosswalk).
     // Yellow only stops us if we still have room; once past the line we clear

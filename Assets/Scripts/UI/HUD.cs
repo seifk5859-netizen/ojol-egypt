@@ -64,6 +64,7 @@ namespace OjolEgypt.UI {
   float timer, reviewTimer, camHideAt;
   string lastCamLabel;
   GameObject reviewPanel, camPill, speedPill, surgePill, guidePill;
+  GameObject eventPill; Text eventText; // p204 daily-event banner
   GameObject statusCard, jobCard, moneyPill;
   Text reviewTitle, reviewBody, guideArrow, guideDist;
   Text[] barIcons=new Text[3];
@@ -253,6 +254,17 @@ namespace OjolEgypt.UI {
     if(surgeText){ surgeText.horizontalOverflow=HorizontalWrapMode.Wrap;
       surgeText.resizeTextForBestFit=true;
       surgeText.resizeTextMinSize=11; surgeText.resizeTextMaxSize=16; }
+    // p204 event banner: always-on pill under the surge slot, coloured
+    // per event (green Ramadan / pink wedding / orange market)
+    eventText=Bootstrap.Txt(root,"",15,new Vector2(.5f,1f),
+      new Vector2(0f,-141f),Color.white);
+    eventText.name="EventBannerText";
+    eventPill=Pill(eventText,new Vector2(.5f,1f),new Vector2(0f,-141f),
+      new Vector2(460f,34f),15,Color.white);
+    if(eventPill) eventPill.name="HudEventBanner";
+    if(eventText){ eventText.horizontalOverflow=HorizontalWrapMode.Wrap;
+      eventText.resizeTextForBestFit=true;
+      eventText.resizeTextMinSize=11; eventText.resizeTextMaxSize=15; }
     // ---- money + phone, matched width, top-right -------------------------
     moneyPill=Pill(moneyText,new Vector2(1f,1f),new Vector2(-84f,-28f),
          new Vector2(148f,38f),21,new Color(.05f,.09f,.19f));
@@ -320,6 +332,10 @@ namespace OjolEgypt.UI {
       Place(surgePill.GetComponent<RectTransform>(),new Vector2(.5f,1f),
             new Vector2(0f,surgeYFree),new Vector2(uw,34f));
       if(surgeText) surgeText.rectTransform.sizeDelta=new Vector2(uw-16f,30f); }
+    if(eventPill){ float ew=portrait?Mathf.Min(340f,W-28f):Mathf.Min(460f,W-28f);
+      Place(eventPill.GetComponent<RectTransform>(),new Vector2(.5f,1f),
+            new Vector2(0f,surgeYFree-43f),new Vector2(ew,34f));
+      if(eventText) eventText.rectTransform.sizeDelta=new Vector2(ew-16f,30f); }
     // money + phone (phone button is Bootstrap's; find it incl. inactive)
     float mw=portrait?140f:148f;
     Place(moneyPill.GetComponent<RectTransform>(),new Vector2(1f,1f),
@@ -561,6 +577,15 @@ namespace OjolEgypt.UI {
     if(surgePill){ var srt=surgePill.GetComponent<RectTransform>();
       float sy=js&&js.Active!=null?surgeYJob:surgeYFree;
       srt.anchoredPosition=SafePos(new Vector2(.5f,1f),new Vector2(0f,sy)); }
+    if(eventPill){ var ert=eventPill.GetComponent<RectTransform>();
+      float ey=(js&&js.Active!=null?surgeYJob:surgeYFree)
+        -(js&&js.SurgeActive?43f:0f)-43f;
+      ert.anchoredPosition=SafePos(new Vector2(.5f,1f),new Vector2(0f,ey));
+      var ev204=OjolEgypt.Systems.EventsSystem.I;
+      if(ev204&&eventText){ eventText.text=ArabicShaper.Shape(ev204.BannerText);
+        var eimg=eventPill.GetComponent<Image>();
+        if(eimg) eimg.color=ev204.BannerColor;
+        eventPill.SetActive(true); eventText.gameObject.SetActive(true); } }
     if(guideDist&&js&&js.Active!=null&&player){
       var a0=js.Active;
       float dist=JobSystem.RoadDistance(player.transform.position,

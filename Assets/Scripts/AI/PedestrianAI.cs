@@ -30,7 +30,8 @@ namespace OjolEgypt.AI {
   int idleStyle;          // 0 chat, 1 phone, 2 weight-shift / window-shop
   float gestureSeed, headYawSm, headPitchSm;
   float recycleTimer, gaitK=1f, armK=1f, bobK=1f, leanK=1f, animK=1f;
-  public float GaitVariety=>gaitK*armK*bobK; // p202 test metric // phase 16 density + personal stride
+  public float GaitVariety=>gaitK*armK*bobK; // p202 test metric
+  public static float EventSpeedMul=1f; // p204 events: iftar hurry / wedding watch / market bustle // phase 16 density + personal stride
   const int NearCap=56;         // max peds kept within 95m
   // phase 17 state
   float modeTimer, crossCentre, crossSpeedK=1f, waitCheck, sideOffset, sideTarget;
@@ -268,7 +269,7 @@ namespace OjolEgypt.AI {
        break; }
    }
    sideOffset=Damp(sideOffset,sideTarget,3f,dt);
-   float target=walkSpeed*neighbourK;
+   float target=walkSpeed*neighbourK*EventSpeedMul; // p204
    speedSm=Damp(speedSm,target,3.5f,dt); // ease in/out, no speed pops
    // drift back to the lane (after fleeing / corner turns), walk along it
    Vector3 p=transform.position;

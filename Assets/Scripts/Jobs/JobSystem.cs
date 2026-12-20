@@ -1,5 +1,5 @@
 using System; using System.Collections.Generic; using UnityEngine;
-using OjolEgypt.Core; using OjolEgypt.Economy; using OjolEgypt.Vehicle; using OjolEgypt.World;
+using OjolEgypt.Core; using OjolEgypt.Economy; using OjolEgypt.Vehicle; using OjolEgypt.World; using OjolEgypt.Systems;
 namespace OjolEgypt.Jobs {
  // Original 8 types keep their order (UI switches / saves); 6B appends 5 more:
  // gas cylinders + water jars (heavy, slow, well paid), wedding catering
@@ -293,6 +293,9 @@ namespace OjolEgypt.Jobs {
     if(weather==WeatherKind.Rain||weather==WeatherKind.Dust){
       mul*=weather==WeatherKind.Rain?1.2f:1.1f; j.eventKind=JobEventKind.WeatherBonus;
       tag+=weather==WeatherKind.Rain?"🌧️ بدل مطر +٢٠٪ — ":"🌪️ بدل تراب +١٠٪ — "; }
+    // p204 daily event: pay multiplier + tag (iftar rush / wedding / market)
+    var ev204=EventsSystem.I;
+    if(ev204){ mul*=ev204.PayMultiplier; tag+=ev204.JobTag; }
     // good ratings bring regulars back more often (4.5 stars -> 18% base)
     float regularChance=Mathf.Clamp(0.18f+(d.rating-4.5f)*0.25f,0.08f,0.35f);
     if(regulars.Count>0&&UnityEngine.Random.value<regularChance){
@@ -315,6 +318,7 @@ namespace OjolEgypt.Jobs {
     // tightened by urgency, loosened for heavy loads. Wait time is excluded.
     // Rain/dust/night riding is genuinely slower, so the clock allows for it.
     float condMul=weather==WeatherKind.Rain?1.12f:weather==WeatherKind.Dust?1.06f:1f;
+    if(ev204&&ev204.TrafficMul<0.92f) condMul*=1.08f; // p204 event streets are slower
     if(j.night) condMul*=1.05f;
     float totalM=(j.pickupKm+j.distanceKm)*1000f;
     // decline pity: after turning down 3 offers the next customer is in a
@@ -360,6 +364,13 @@ namespace OjolEgypt.Jobs {
       JobType.PetVet=>3f, JobType.JumpStart=>4f,
       JobType.VipPassenger=>(d.level>=3||d.rating>=4.8f)?2f+Mathf.Max(0f,d.rating-4.5f)*4f:0f, _=>1f };
       if(rush&&(t==JobType.Food||t==JobType.Catering)) w*=1.8f;
+      var evW=EventsSystem.I; // p204 event demand shapes the board
+      if(evW){ if(evW.Kind==EventKind.Ramadan){
+          if(t==JobType.Iftar)w*=3.2f; else if(t==JobType.Food||t==JobType.Catering)w*=1.7f; }
+        else if(evW.Kind==EventKind.Wedding){
+          if(t==JobType.Catering)w*=3f; else if(t==JobType.Flower||t==JobType.Passenger)w*=1.8f; }
+        else { if(t==JobType.Grocery||t==JobType.Errand)w*=3.4f;
+               else if(t==JobType.Food)w*=1.4f; } }
       if(night){ if(t==JobType.Food||t==JobType.Pharmacy||t==JobType.Passenger||t==JobType.VipPassenger) w*=1.5f;
                  if(t==JobType.Grocery||t==JobType.Flower||t==JobType.FurnitureHelp) w*=0.3f; }
       return w; }
