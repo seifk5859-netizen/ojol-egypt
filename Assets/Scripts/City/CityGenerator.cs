@@ -112,6 +112,7 @@ namespace OjolEgypt.City {
  public static int Phase149Alley,Phase149Market,Phase149Corniche;
  public static int Phase150Alley,Phase150Market,Phase150Corniche;
  public static int Phase151Alley,Phase151Market,Phase151Corniche;
+ public static int Phase152Alley,Phase152Market,Phase152Corniche;
   static readonly Dictionary<Color,Material> Mats=new Dictionary<Color,Material>();
   static Material Mat(Color c){ if(!Mats.TryGetValue(c,out var m)){
     m=new Material(Shader.Find("Universal Render Pipeline/Lit")??Shader.Find("Standard")); m.color=c;
@@ -628,6 +629,7 @@ namespace OjolEgypt.City {
   Phase149Alley=0;Phase149Market=0;Phase149Corniche=0;
   Phase150Alley=0;Phase150Market=0;Phase150Corniche=0;
   Phase151Alley=0;Phase151Market=0;Phase151Corniche=0;
+  Phase152Alley=0;Phase152Market=0;Phase152Corniche=0;
    var rng=new System.Random(seed);
    float pitch=blockSize+roadWidth, totalX=blocksX*pitch, totalZ=blocksZ*pitch;
    roadsRoot=new GameObject("Roads").transform; roadsRoot.SetParent(transform,false);
@@ -1244,20 +1246,20 @@ namespace OjolEgypt.City {
      // p143 sugarcane bundle: p142 s%3==1 lane edges were bare paving
      // between tea corners and crates. Leaning cane stalks tied at the
      // waist + cut pieces in a crate, Goods[2]/HWood already in chunk.
-     if(s%3==1){ Phase143Market++; Phase144Market++; Phase145Market++; Phase146Market++; Phase150Market++; Phase151Market++; // p151 cane fix: p150 bundle still bright green fence centre-frame; 5 stalks leaning harder into stall, shorter leaves, same colours. Was p150 cane fix: p149 bundle still bright green fence centre-frame; thinner shorter stalks, same colours. Was p146 cane fix: p145 pale Canvas stalks read as white signposts; green segmented stalks with Canvas node rings + two drooping leaves each, same colours
+     if(s%3==1){ Phase143Market++; Phase144Market++; Phase145Market++; Phase146Market++; Phase150Market++; Phase151Market++; Phase152Market++; // p152 cane fix: p151 bundle still bright green ladder centre-frame; thinner stalks/nodes/tie, same colours. Was p151 cane fix: p150 bundle still bright green fence centre-frame; 5 stalks leaning harder into stall, shorter leaves, same colours. Was p150 cane fix: p149 bundle still bright green fence centre-frame; thinner shorter stalks, same colours. Was p146 cane fix: p145 pale Canvas stalks read as white signposts; green segmented stalks with Canvas node rings + two drooping leaves each, same colours
       float scx=side-Mathf.Sign(side)*4.05f, scz=z+2.45f;
       for(int sc=0;sc<5;sc++){ float so=(sc-2)*0.13f; float topY=1.26f+(sc%3)*0.10f;
        Vector3 cb=new Vector3(scx+so*0.4f,0.16f,scz+so*1.35f);
        Vector3 ct=new Vector3(scx+Mathf.Sign(side)*0.66f+so,topY,scz+so*1.25f);
        for(int sg=0;sg<2;sg++){ Vector3 a=Vector3.Lerp(cb,ct,sg/2f), b=Vector3.Lerp(cb,ct,(sg+1)/2f);
-        Beam("Sugarcane",a,b,0.095f,Goods[2],parent);
-        if(sg<1) Beam("CaneNode",Vector3.Lerp(cb,ct,0.482f),Vector3.Lerp(cb,ct,0.518f),0.115f,Canvas,parent); }
+        Beam("Sugarcane",a,b,0.068f,Goods[2],parent);
+        if(sg<1) Beam("CaneNode",Vector3.Lerp(cb,ct,0.482f),Vector3.Lerp(cb,ct,0.518f),0.084f,Canvas,parent); }
        Beam("CaneLeaf",ct,new Vector3(ct.x+Mathf.Sign(side)*0.34f,topY+0.16f,ct.z+so*1.6f),0.045f,Goods[2],parent);
        Beam("CaneLeaf",new Vector3(ct.x+Mathf.Sign(side)*0.34f,topY+0.16f,ct.z+so*1.6f),
            new Vector3(ct.x+Mathf.Sign(side)*0.60f,topY-0.14f,ct.z+so*2.4f),0.038f,Goods[2],parent);
  }
       Beam("CaneTie",new Vector3(scx+Mathf.Sign(side)*0.26f,0.95f,scz-0.40f),
-          new Vector3(scx+Mathf.Sign(side)*0.26f,0.95f,scz+0.40f),0.14f,HWood,parent);
+          new Vector3(scx+Mathf.Sign(side)*0.26f,0.95f,scz+0.40f),0.09f,HWood,parent);
       Box("CaneCrate",new Vector3(scx-Mathf.Sign(side)*0.75f,0.38f,scz+0.95f),
           new Vector3(0.85f,0.45f,0.85f),HWood,parent,false);
       foreach(float cp in new[]{-0.22f,0f,0.22f})
@@ -1979,13 +1981,13 @@ namespace OjolEgypt.City {
      Sph("GrassShrub",new Vector3(shx+(sh%2==0?0.34f:-0.36f),0.33f,-14.10f),new Vector3(0.24f,0.13f,0.22f),Field,parent); }
     // p126 clipped hedge row on the bed front edge: p125 foreground bed
     // read as flat green slab with grey stones from the chase camera
-    for(int hg=0;hg<18;hg++){ Phase126Corniche++; Phase127Corniche++; Phase145Corniche++; Phase146Corniche++; Phase147Corniche++; Phase149Corniche++; Phase151Corniche++; // p151 hedge fix: p150 foreground hedge still broccoli discs + candy blooms; wider flatter clumps, smaller blooms/flowers, same Field/FieldD. Was p149 hedge fix: p148 foreground clumps still broccoli discs + candy blooms; wider flatter overlapping ellipsoids, smaller blooms, same Field/FieldD. Was p147 hedge fix: p146 leaf balls still broccoli in foreground; elongated lower overlapping ellipsoids + smaller blooms, same Field/FieldD. Was p146: p145 single spheres still read as lily-pad discs; each clump now 3 small offset leaf balls varied height, same Field/FieldD
+    for(int hg=0;hg<18;hg++){ Phase126Corniche++; Phase127Corniche++; Phase145Corniche++; Phase146Corniche++; Phase147Corniche++; Phase149Corniche++; Phase151Corniche++; Phase152Corniche++; // p152 hedge fix: p151 wider/flatter made foreground discs; narrower taller overlapping clumps, tinier blooms, same Field/FieldD. Was p151 hedge fix: p150 foreground hedge still broccoli discs + candy blooms; wider flatter clumps, smaller blooms/flowers, same Field/FieldD. Was p149 hedge fix: p148 foreground clumps still broccoli discs + candy blooms; wider flatter overlapping ellipsoids, smaller blooms, same Field/FieldD. Was p147 hedge fix: p146 leaf balls still broccoli in foreground; elongated lower overlapping ellipsoids + smaller blooms, same Field/FieldD. Was p146: p145 single spheres still read as lily-pad discs; each clump now 3 small offset leaf balls varied height, same Field/FieldD
      float hgx=gx-6.8f+hg*0.80f;
      for(int hb=0;hb<3;hb++){ float hx=hgx+(hb%3-1)*0.24f+(hb>2?0.12f:0f);
-      float hz=hb>2?-13.48f:-13.24f; float hy=0.31f+((hg+hb)%3)*0.035f;
+      float hz=hb>2?-13.48f:-13.24f; float hy=0.34f+((hg+hb)%3)*0.04f;
       Sph("BedHedge",new Vector3(hx,hy,hz),
-          new Vector3(0.62f,0.14f+((hg+hb)%2)*0.03f,0.42f),(hg+hb)%2==0?FieldD:Field,parent); }
-     if(hg%3==0) Sph("BedHedgeBloom",new Vector3(hgx,0.42f,-13.16f),Vector3.one*0.022f,
+          new Vector3(0.46f,0.21f+((hg+hb)%2)*0.04f,0.34f),(hg+hb)%2==0?FieldD:Field,parent); }
+     if(hg%3==0) Sph("BedHedgeBloom",new Vector3(hgx,0.46f,-13.16f),Vector3.one*0.016f,
          hg%6==0?new Color(.80f,.34f,.38f):new Color(.85f,.62f,.25f),parent); }
     for(int fl=0;fl<10;fl++){ float flx=gx-6.4f+fl*1.42f, flz=-13.85f+(fl%3-1)*0.42f; // p95 denser flower clusters, smaller heads (p94 toy lollipops)
      Box("FlowerStem",new Vector3(flx,0.27f,flz),new Vector3(0.03f,0.10f,0.03f),FieldD,parent,false);

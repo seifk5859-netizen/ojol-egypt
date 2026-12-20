@@ -2918,9 +2918,10 @@ namespace OjolEgypt.City {
       WB(0.15f,4.78f,upT,0.76f,0.96f,0.10f,seg%8==1?HLit:HGlassL);
       WB(0.20f,4.78f,upT,0.05f,0.96f,0.05f,HWoodD);
       if(seg%2==0){ // planter with three leaf blocks under the upper window
-       WB(0.14f,4.08f,upT,0.95f,0.18f,0.26f,HBrick); // p147 slimmer: p146 planter underside floating brown slab at top of alley shot
-       foreach(float lf in new[]{-0.32f,0f,0.32f})
-        WS(0.17f,4.29f,upT+lf,new Vector3(0.26f,0.24f,0.26f),lf==0f?HLeafL:HLeaf);
+       CityGenerator.Phase152Alley++; // p152 planter fix: p151 upper planters big brown crates + leaf balls top of alley shot; slimmer box, smaller lower foliage, same colours
+       WB(0.12f,4.10f,upT,0.78f,0.14f,0.20f,HBrick);
+       foreach(float lf in new[]{-0.26f,0f,0.26f})
+        WS(0.15f,4.26f,upT+lf,new Vector3(0.20f,0.18f,0.20f),lf==0f?HLeafL:HLeaf);
       } else { // small AC box + grille + drip streak, alternating rhythm
        WB(0.28f,3.92f,upT,0.92f,0.62f,0.56f,HWhite);
        WB(0.58f,3.92f,upT,0.72f,0.42f,0.05f,HMetalL);
