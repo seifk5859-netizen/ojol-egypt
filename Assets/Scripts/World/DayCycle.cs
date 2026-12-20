@@ -163,8 +163,8 @@ namespace OjolEgypt.World {
     if(!headlight){ var go=GameObject.Find("Headlight");
      if(go) headlight=go.GetComponent<Light>(); }
     if(headlight&&headlight.intensity>8.5f){ // p67 clamp keeps the two-layer beam shape
-     headlight.intensity=5.2f; headlight.range=54f;
-     headlight.spotAngle=58f; headlight.innerSpotAngle=16f; }
+     headlight.intensity=4.2f; headlight.range=48f;
+     headlight.spotAngle=72f; headlight.innerSpotAngle=10f; } // p77
   }
   public bool IsNight => Hour<5.5f||Hour>19f;
   public float DemandMultiplier => (Hour>=12&&Hour<=15)||(Hour>=19&&Hour<=23) ? 1.6f : 1f;

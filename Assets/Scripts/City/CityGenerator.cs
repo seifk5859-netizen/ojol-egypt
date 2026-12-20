@@ -199,11 +199,11 @@ namespace OjolEgypt.City {
      case 5: // foliage two-tone: deep blue-green shade clusters, warm
       // yellow-green sun flecks on top -- discs read volumetric, not flat
       float clump=TexNoise(u,w,14,seed+5), leaf=TexNoise(u,w,5,seed+9);
-      n=0.34f+clump*0.62f+leaf*0.34f;
+      n=0.52f+clump*0.38f+leaf*0.22f; // p77 calmer foliage contrast
       float lf=(float)rng.NextDouble();
-      if(lf<0.12f) n-=0.20f; else if(lf>0.90f) n+=0.13f;
+      if(lf<0.12f) n-=0.12f; else if(lf>0.90f) n+=0.07f;
       float sun=Mathf.Clamp01((n-0.78f)*2.2f), shade=Mathf.Clamp01((0.62f-n)*1.8f);
-      tr=0.88f+sun*0.38f-shade*0.10f; tg=0.97f+sun*0.10f; tb=0.82f+shade*0.22f-sun*0.10f;
+      tr=0.96f+sun*0.16f-shade*0.04f; tg=0.99f+sun*0.04f; tb=0.90f+shade*0.10f-sun*0.04f; // p77 less yellow sun fleck
       hh=(clump-0.5f)*1.1f+(leaf-0.5f)*0.8f; break;
      case 6: // wood planks (crates, stalls, shutters, benches)
       int prow=(int)(w/32f);
@@ -446,8 +446,8 @@ namespace OjolEgypt.City {
   static readonly Color PalmTrunkC=new Color(.47f,.36f,.24f), PalmCrownC=new Color(.36f,.28f,.18f),
    PalmDry=new Color(.52f,.48f,.26f), PalmDate=new Color(.70f,.45f,.20f), // p75 dates muted
    PalmDateD=new Color(.60f,.33f,.13f);
-  static readonly Color[] PalmLeaf={ new Color(.15f,.35f,.15f),new Color(.26f,.47f,.19f),
-   new Color(.22f,.43f,.20f) }; // p75 palm leaf muted;
+  static readonly Color[] PalmLeaf={ new Color(.19f,.33f,.17f),new Color(.31f,.43f,.21f),
+   new Color(.25f,.39f,.20f) }; // p77 dusty olive sync HLeaf
   // Quantized palettes: shared materials keep CombineChunk groups (draw calls) low.
   // Phase 14: laundry/goods desaturated to sun-faded Egyptian tones; the old
   // primary-colour squares read as toy blocks against the plaster facades.

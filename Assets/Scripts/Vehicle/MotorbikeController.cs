@@ -302,20 +302,20 @@ namespace OjolEgypt.Vehicle {
     go.transform.localPosition=new Vector3(0f,0.50f,0.90f); // on the FBX lamp, not above it
     go.transform.localRotation=Quaternion.Euler(5f,0f,0f); // p67 shallower dip: throw reaches traffic
     headlight=go.AddComponent<Light>();
-    headlight.type=LightType.Spot; headlight.range=54f; // p67 longer readable throw
-    headlight.spotAngle=58f; headlight.innerSpotAngle=16f; // p67 soft edge, no hard triangle (p66 night)
+    headlight.type=LightType.Spot; headlight.range=48f; // p77 shorter, wider warm pool (p76 hard white cone)
+    headlight.spotAngle=72f; headlight.innerSpotAngle=10f; // p77 feathered edge
     // p67 wide faint fill so kerbs/peds at the pool edge stay readable
     var fillGo=new GameObject("HeadlightFill");
     fillGo.transform.SetParent(go.transform,false);
     fillGo.transform.localRotation=Quaternion.Euler(4f,0f,0f);
     headFill=fillGo.AddComponent<Light>();
-    headFill.type=LightType.Spot; headFill.range=30f;
-    headFill.spotAngle=92f; headFill.innerSpotAngle=40f;
+    headFill.type=LightType.Spot; headFill.range=34f;
+    headFill.spotAngle=105f; headFill.innerSpotAngle=25f; // p77 wide kerb fill
     headFill.intensity=0f; headFill.color=new Color(1f,0.90f,0.72f);
     headFill.shadows=LightShadows.None;
     builtRoots.Add(fillGo.transform);
     headlight.intensity=0f; // p53 was swallowed by p52 comment: yellow disc in daylight shots
-    headlight.color=new Color(1f,0.92f,0.75f);
+    headlight.color=new Color(0.98f,0.84f,0.60f); // p77 warm halogen
     headlight.shadows=LightShadows.None; // perf: sun owns shadows
     builtRoots.Add(go.transform);
     var lensGo=GameObject.CreatePrimitive(PrimitiveType.Sphere);
@@ -346,7 +346,7 @@ namespace OjolEgypt.Vehicle {
   }
   public void SetLights(bool on){
     LightsOn=on;
-    if(headlight) headlight.intensity=on?5.2f:0f; if(headFill) headFill.intensity=on?1.6f:0f; // p67 two-layer beam // p66 p65 pool barely read // p53 keep p52 feathered cone, was reset wide here // p47 wider feathered pool, p46 night triangle edge still hard // p43 soft wide pool, p42 oval still blew out
+    if(headlight) headlight.intensity=on?4.2f:0f; if(headFill) headFill.intensity=on?2.0f:0f; // p77 // p67 two-layer beam // p66 p65 pool barely read // p53 keep p52 feathered cone, was reset wide here // p47 wider feathered pool, p46 night triangle edge still hard // p43 soft wide pool, p42 oval still blew out
     if(lensMat){ lensMat.color=on?new Color(1f,0.95f,0.7f)
                                  :new Color(0.85f,0.85f,0.75f);
       if(lensMat.HasProperty("_EmissionColor")){
