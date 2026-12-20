@@ -1962,6 +1962,33 @@ namespace OjolEgypt.City {
          new Color(.268f,.250f,.208f),roadsRoot,false); // p73 segmented, subdued
     }
    }
+   // p85 road-surface breakup: p84 carriageway still read as one flat
+   // grey slab in every shot. Large, very low-contrast warm/cool tonal
+   // fields (staggered per lane, stopping at junctions) + faded broken
+   // edge lines between driving and parking lanes. All flush skins in
+   // the merged roads root, under tracks/dashes, no new renderers.
+   foreach(float sd in new[]{-1f,1f}){
+    for(int i=0;i<Mathf.FloorToInt(roadLen/13f);i++){
+     float along=-roadLen/2f+i*13f+6.5f+(sd>0?6.5f:0f);
+     if(Mathf.Abs(along/78f-Mathf.Round(along/78f))*78f<14f) continue;
+     float h1=SegHash(along*0.7f,sd*11f+(vertical?pos.x:pos.z));
+     Color tone=h1<0.5f?new Color(.205f,.198f,.190f):new Color(.198f,.205f,.222f);
+     float tlen=9.5f+h1*2.5f;
+     Box("RoadTone",pos+(vertical?new Vector3(sd*3.15f,0.021f,along)
+                                  :new Vector3(along,0.021f,sd*3.15f)),
+         vertical?new Vector3(6.1f,0.003f,tlen):new Vector3(tlen,0.003f,6.1f),
+         tone,roadsRoot,false);
+    }
+    for(int i=0;i<Mathf.FloorToInt(roadLen/7f);i++){
+     float along=-roadLen/2f+i*7f+3.5f;
+     if(Mathf.Abs(along/78f-Mathf.Round(along/78f))*78f<11f) continue;
+     if(SegHash(along*1.3f,sd*17f+(vertical?pos.x:pos.z))<0.25f) continue; // worn away
+     Box("EdgeLine",pos+(vertical?new Vector3(sd*4.92f,0.023f,along)
+                                  :new Vector3(along,0.023f,sd*4.92f)),
+         vertical?new Vector3(0.14f,0.005f,3.4f):new Vector3(3.4f,0.005f,0.14f),
+         new Color(.52f,.51f,.45f),roadsRoot,false);
+    }
+   }
    int n=Mathf.FloorToInt((vertical?size.z:size.x)/8f);
    // Phase 14 road wear: the 14m streets read as empty dark slabs. Deterministic
    // hash (no rng plumbing) places asphalt patches, tar-snakes, cracks,
