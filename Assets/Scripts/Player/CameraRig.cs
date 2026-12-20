@@ -1,5 +1,5 @@
 using System; using UnityEngine;
-using OjolEgypt.AI; using OjolEgypt.Vehicle;
+using OjolEgypt.AI; using OjolEgypt.Vehicle; using OjolEgypt.Core;
 namespace OjolEgypt.Player {
  public enum CameraMode { ChaseNear, ChaseFar, Hood, Cinematic, Top, FirstPerson }
  // Phase 15B: default is now the close chase (the old 8.4m far default
@@ -74,8 +74,9 @@ namespace OjolEgypt.Player {
   float yaw, pitch = 11f, manualTimer, shake;
   float distScale = 1f, distScaleT = 1f; // zoom target, damped (no step)
   float fovVel, fwdKmhSm, shoulderSm, rollSm; // FOV SmoothDamp + smoothed inputs
-  float alleySm, blendDur=0.45f; // alley auto-zoom amount / blend length
+  float alleySm, nightSm, blendDur=0.45f; // alley auto-zoom amount / blend length
   public float AlleyAmount => alleySm; // phase21, for tests/HUD
+  public float NightAmount => nightSm; // phase66, for tests/HUD
   public float SpeedAmount => Mathf.Clamp01(fwdKmhSm/115f); // phase23, for tests/HUD
   float alleyProbeTimer, alleyL=99f, alleyR=99f, alleyCentreSm;
   readonly RaycastHit[] probeHits = new RaycastHit[8];
@@ -153,7 +154,7 @@ namespace OjolEgypt.Player {
     shake = Mathf.Min(0.6f, shake + amount);
   public void Snap() { frac = 1f; blendT = 1f; manualTimer = 0f;
     distScale = distScaleT = 1f; fovVel = 0f; fwdKmhSm = 0f; shoulderSm = 0f;
-    rollSm = 0f; alleySm = 0f; alleyCentreSm = 0f;
+    rollSm = 0f; alleySm = 0f; nightSm = 0f; alleyCentreSm = 0f;
     alleyL = alleyR = 99f; alleyProbeTimer = 0f;
     if (target) { pivotSm = target.position;
       pivotInit = true; yaw = yawT = target.eulerAngles.y; } }
@@ -173,6 +174,18 @@ namespace OjolEgypt.Player {
     Frame(Mode, out float dist, out float defPitch, out float baseFov,
           out float stiff);
     if (!riding && Mode != CameraMode.Top) dist *= 0.72f; // tighter on foot
+    // phase66 night camera: p65 night shot sat on the delivery-box lid
+    // (overlap guard + dark foreground). After dark the chase pulls
+    // back/up, shoulders over further and looks down-road so the lit
+    // street, not the box, fills the frame. Smooth dusk transition.
+    float hour66 = SaveSystem.Data.dayTime;
+    float nightT = hour66 > 18.2f && hour66 < 23.9f
+      ? Mathf.Clamp01((hour66 - 18.2f) / 1.2f)
+      : hour66 < 6.2f ? Mathf.Clamp01((6.2f - hour66) / 1.2f) : 0f;
+    nightSm = Damp(nightSm, nightT, 1.6f, dt);
+    bool chase66 = Mode == CameraMode.ChaseNear || Mode == CameraMode.ChaseFar
+                   || Mode == CameraMode.Cinematic;
+    if (chase66) { dist *= 1f + nightSm * 0.16f; defPitch += nightSm * 3.5f; }
 
     // ---- heading follow ---------------------------------------------------
     if (manualTimer > 0f && !(riding && (Mode == CameraMode.Hood
@@ -261,7 +274,7 @@ namespace OjolEgypt.Player {
       // the delivery box doesn't hide the road ahead
       bool chase = Mode == CameraMode.ChaseNear || Mode == CameraMode.ChaseFar;
       shoulderSm = Damp(shoulderSm,
-        chase && manualTimer <= 0f ? 0.50f * (1f - alleySm) : 0f, 3.5f, dt);
+        chase && manualTimer <= 0f ? (0.50f + nightSm * 0.18f) * (1f - alleySm) : 0f, 3.5f, dt);
       Vector3 offset = Quaternion.Euler(usePitch, yaw, 0f) *
                        new Vector3(shoulderSm + alleyCentreSm, 0f,
                                    Mode == CameraMode.Top ? -d * 1.05f : -d);
@@ -282,13 +295,16 @@ namespace OjolEgypt.Player {
         : Vector3.zero;
       // phase21: in an alley look further down it (bike drops in
       // frame, exit/props read earlier) instead of at the box
+      Vector3 nightLook = chase66
+        ? Quaternion.Euler(0f, yaw, 0f) * Vector3.forward * (nightSm * 1.5f)
+          - Vector3.up * (nightSm * 0.10f) : Vector3.zero; // phase66
       Vector3 alleyLook = Mode != CameraMode.Top
         ? Quaternion.Euler(0f, yaw, 0f) * Vector3.forward * (alleySm * 1.3f)
           - Vector3.up * (alleySm * 0.12f) : Vector3.zero;
       lookTarget = pivotSm - Vector3.up * 0.05f + // frame the bike, not the sky
                    (Mode == CameraMode.Top
                      ? Quaternion.Euler(0f, yaw, 0f) * Vector3.forward * 5f
-                     : ahead + corner + alleyLook);
+                     : ahead + corner + alleyLook + nightLook);
       camT.LookAt(lookTarget);
       // phase 16: a whisper of camera roll into the lean (chase/
       // cinematic only, damped, capped ~2deg) so corners feel
@@ -311,7 +327,7 @@ namespace OjolEgypt.Player {
     bool fp = Mode == CameraMode.Hood || Mode == CameraMode.FirstPerson;
     // curved kick: mid-speed already reads, top end still capped;
     // alley squeeze widens a touch more (orbit modes only)
-    float kick = Mathf.Pow(Mathf.Clamp01(fwdKmhSm / 115f), 0.85f) *
+    float kick = nightSm * 2.0f + Mathf.Pow(Mathf.Clamp01(fwdKmhSm / 115f), 0.85f) *
                  (fp ? 5f : 5.5f) + (fp ? 0f : alleySm * 3.5f);
     float fovTarget = Mathf.Min(baseFov + kick, fp ? 75f : 70f);
     // critically-damped glide: widens with a rush, narrows slowly (no
@@ -404,7 +420,7 @@ namespace OjolEgypt.Player {
     // the pivot (0.9m put the near plane inside the box on a hard
     // alley pull-in), other orbit modes 1.1m
     float minBoom = (Mode == CameraMode.ChaseNear
-                     || Mode == CameraMode.ChaseFar) ? 1.45f : 1.1f;
+                     || Mode == CameraMode.ChaseFar) ? 1.45f + nightSm * 0.85f : 1.1f; // p66 box clear at night
     targetFrac = Mathf.Max(targetFrac,
                            Mathf.Clamp(minBoom / Mathf.Max(dist, 0.01f), 0.08f, 0.6f));
     // phase19C: pull-in proportional to how deep the wall cuts (a graze

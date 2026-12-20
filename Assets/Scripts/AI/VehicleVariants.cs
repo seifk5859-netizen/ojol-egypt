@@ -1770,6 +1770,41 @@ namespace OjolEgypt.AI {
         new Vector3(sx*(bodyHalf-0.02f),ground+0.72f,halfL*0.72f),
         new Vector3(0.02f,0.10f,halfL*0.40f)); } }
     b65.Flush(root,"P65Trim"); }
+   if(!root.Find("P66Trim")){
+    // p66 vehicle sides at night: p65 hud trailer flank was a bare
+    // beige slab with rails, and side marker lights were missing so
+    // flanks vanished after dark. Reflective waist strip, amber/red
+    // side markers, lower skirt + wheel-arch lips on every kind.
+    var b66=new DetailBatch();
+    var refl66=DetailMat(new Color(.92f,.88f,.72f),0.55f);
+    var amb66=DetailMat(new Color(1f,.55f,.10f),0.6f);
+    var red66=DetailMat(new Color(.85f,.12f,.12f),0.6f);
+    var skirt66=DetailMat(new Color(.32f,.33f,.36f),0.35f);
+    float waist66=ground+(big27?0.95f:kind==VehicleKind.TukTuk?0.62f:0.72f);
+    foreach(float sx in new[]{-1f,1f}){
+     b66.Add(refl66,PrimitiveType.Cube,
+       new Vector3(sx*(bodyHalf+0.014f),waist66,0f),
+       new Vector3(0.018f,0.055f,halfL*1.55f)); // reflective waist strip
+     b66.Add(skirt66,PrimitiveType.Cube,
+       new Vector3(sx*(bodyHalf-0.015f),ground+0.30f,0f),
+       new Vector3(0.04f,0.20f,halfL*1.45f)); // solid lower skirt
+     b66.Add(amb66,PrimitiveType.Cube,
+       new Vector3(sx*(bodyHalf+0.018f),waist66+0.16f,halfL*0.80f),
+       new Vector3(0.025f,0.09f,0.20f)); // front side marker
+     b66.Add(red66,PrimitiveType.Cube,
+       new Vector3(sx*(bodyHalf+0.018f),waist66+0.16f,-halfL*0.82f),
+       new Vector3(0.025f,0.09f,0.20f)); // rear side marker
+     if(big27) for(int i=0;i<5;i++) // curtain/panel vertical seams
+      b66.Add(skirt66,PrimitiveType.Cube,
+        new Vector3(sx*(bodyHalf+0.012f),ground+1.65f,-halfL*0.70f+i*halfL*0.35f),
+        new Vector3(0.018f,1.35f,0.045f)); }
+    foreach(var (wc,wr) in wheelInfo){
+     if(Mathf.Abs(wc.x)<0.15f) continue;
+     float side66=Mathf.Sign(wc.x);
+     b66.Add(skirt66,PrimitiveType.Cylinder, // arch lip ring proud of flank
+       new Vector3(wc.x+side66*0.10f,wc.y+wr*0.55f,wc.z),
+       new Vector3(wr*2.05f,0.035f,wr*0.55f),new Vector3(0f,0f,90f)); }
+    b66.Flush(root,"P66Trim"); }
    }
   }
   // ---- primitive fallback (phase 20) --------------------------------------
