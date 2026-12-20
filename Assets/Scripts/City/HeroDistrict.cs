@@ -485,12 +485,13 @@ namespace OjolEgypt.City {
   // discs still read as pale plates against the .155 asphalt).
   // Real cover scale (0.70m), cast-iron close to the road.
   void ManholeCover(Transform parent,Vector3 p,float y){
-   CylHi("ManholeRing",p+Vector3.up*y,0.70f,0.004f,new Color(.128f,.131f,.139f),parent);
-   CylHi("Manhole",p+Vector3.up*(y+0.003f),0.58f,0.005f,new Color(.175f,.178f,.188f),parent);
-   CylHi("ManholeInner",p+Vector3.up*(y+0.006f),0.40f,0.004f,new Color(.152f,.155f,.164f),parent);
+   Phase111Road++; // p111 manhole at rendered-asphalt tone/smaller: p110 closeup black discs
+   CylHi("ManholeRing",p+Vector3.up*y,0.62f,0.004f,new Color(.234f,.237f,.244f),parent);
+   CylHi("Manhole",p+Vector3.up*(y+0.003f),0.52f,0.005f,new Color(.254f,.257f,.264f),parent);
+   CylHi("ManholeInner",p+Vector3.up*(y+0.006f),0.34f,0.004f,new Color(.242f,.245f,.252f),parent);
    foreach(float sd in new[]{-1f,1f})
     Box("ManholeSlot",p+new Vector3(sd*0.17f,y+0.009f,0f),
-        new Vector3(0.16f,0.004f,0.055f),new Color(.120f,.122f,.128f),parent,false);
+        new Vector3(0.13f,0.004f,0.045f),new Color(.216f,.218f,.224f),parent,false);
   }
   // Phase 74 trash bag: knotted top + tie so bags stop reading as
   // black bowling balls beside the dumpsters.
@@ -1907,9 +1908,10 @@ namespace OjolEgypt.City {
     foreach(var seg in segs){
      float len=seg[1]-seg[0], mid=(seg[0]+seg[1])/2f;
      Phase108Median++; // p108 median: p107 dark tray + flat green top
+     Phase111Median++; // p111 median: p110 bins bare pale tray + leaf slabs
      Box("AvenueMedian",MP(mid,0.14f),MS(1.55f,len,0.28f),
-         HPave,parent,true); // pale kerb concrete all districts, not dark tray
-     Box("MedianSoil",MP(mid,0.30f),MS(1.12f,len-0.5f,0.07f),HSoil,parent,false); // p109 soil hidden under hedge overhang, p108 dark tray rim
+         HPaveD,parent,true); // p111 darker kerb, p110 pale wood tray
+     Box("MedianSoil",MP(mid,0.30f),MS(1.30f,len-0.5f,0.07f),new Color(.285f,.205f,.135f),parent,false); // p111 dark soil covers kerb top
      // painted noses at both ends (black/white, like the kerbs)
      foreach(float end in seg){
       Box("MedianNose",MP(end,0.18f),MS(1.62f,0.50f,0.36f), // p109 nose flush with kerb, p108 tray ends
@@ -1919,7 +1921,7 @@ namespace OjolEgypt.City {
      }
      // trimmed hedge masses along the soil strip (district 3: neater,
      // fewer, paler); jittered so no two segments repeat a silhouette
-     int hedges=district==3?2:3;
+     int hedges=district==3?3:5; // p111 coverage: p110 3 units left most of segment bare
      for(int i=0;i<hedges;i++){
       float t=seg[0]+len*(i+0.5f)/hedges+(float)(rng.NextDouble()-0.5)*0.8f;
       // p78 segmented clipped hedge in registered leaf palette (HLeafD/
@@ -1944,21 +1946,21 @@ namespace OjolEgypt.City {
       // tray with red dots. No skirt; 8 wider overlapping clumps
       // overhang the soil, staggered across, varied tops.
       Vector3 hedgeAcross=east?Vector3.right:Vector3.forward;
-      for(int hs=0;hs<8;hs++){
-       float ht=t-0.77f+hs*0.22f+(((hs*7+i)%3)-1)*0.03f;
-       float hh=0.34f+((hs*5+i)%4)*0.05f;
-       float hwid=1.22f+((hs*3+i)%3)*0.06f, hlen=0.34f+((hs+i)%3)*0.03f;
+      for(int hs=0;hs<6;hs++){ // p111b fewer, less scalloped
+       float ht=t-0.90f+hs*0.36f+(((hs*7+i)%3)-1)*0.03f; // p111 longer unit
+       float hh=0.50f+((hs*5+i)%4)*0.04f; // p111 taller, less slab
+       float hwid=1.10f+((hs*3+i)%3)*0.05f, hlen=0.44f+((hs+i)%3)*0.04f; // p111 rounder clumps
        float side=(hs%3-1)*0.07f; // stagger across the soil strip
        HSph("MedianHedgeClump",
-           MP(ht,0.66f-hh/2f+(hs+i)%2*0.02f)+hedgeAcross*side,
+           MP(ht,0.74f-hh/2f+(hs+i)%2*0.02f)+hedgeAcross*side,
            east?new Vector3(hwid,hh,hlen):new Vector3(hlen,hh,hwid),
            hs%3==0?HLeafD:(hs+i)%2==0?HLeafL:HLeaf,parent);
-       if(hs%2==1) HSph("MedianHedgeFleck",MP(ht+0.05f,0.70f)-hedgeAcross*side,
-           east?new Vector3(0.48f,0.11f,0.26f):new Vector3(0.26f,0.11f,0.48f),
+       if(hs%2==1) HSph("MedianHedgeFleck",MP(ht+0.05f,0.77f)-hedgeAcross*side,
+           east?new Vector3(0.42f,0.10f,0.30f):new Vector3(0.30f,0.10f,0.42f),
            HLeafL,parent); }
       // p29 bougainvillea dots so hedges stop reading as green blobs
       for(int fl=0;fl<3;fl++){ float ft=t-0.55f+fl*0.55f;
-       HSph("MedianFlower",MP(ft,0.72f),new Vector3(0.09f,0.07f,0.09f), // p109 smaller dots
+       HSph("MedianFlower",MP(ft,0.80f),new Vector3(0.08f,0.06f,0.08f), // p109 smaller dots
            fl%2==0?new Color(.66f,.30f,.34f):new Color(.80f,.58f,.28f),parent); } // p83 lower/smaller on the clipped band
      }
     }

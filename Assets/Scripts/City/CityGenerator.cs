@@ -71,6 +71,7 @@ namespace OjolEgypt.City {
  public static int Phase108Road,Phase108Median;
  public static int Phase109Road,Phase109Median,Phase109Corniche;
  public static int Phase110Road,Phase110Market,Phase110Corniche,Phase110Alley;
+ public static int Phase111Median,Phase111Road,Phase111Market;
   static readonly Dictionary<Color,Material> Mats=new Dictionary<Color,Material>();
   static Material Mat(Color c){ if(!Mats.TryGetValue(c,out var m)){
     m=new Material(Shader.Find("Universal Render Pipeline/Lit")??Shader.Find("Standard")); m.color=c;
@@ -546,6 +547,7 @@ namespace OjolEgypt.City {
   Phase107Corniche=0;Phase107Market=0;Phase107Alley=0;
   Phase108Road=0;Phase108Median=0;Phase109Road=0;Phase109Median=0;Phase109Corniche=0;
   Phase110Road=0;Phase110Market=0;Phase110Corniche=0;Phase110Alley=0;
+  Phase111Median=0;Phase111Road=0;Phase111Market=0;
    var rng=new System.Random(seed);
    float pitch=blockSize+roadWidth, totalX=blocksX*pitch, totalZ=blocksZ*pitch;
    roadsRoot=new GameObject("Roads").transform; roadsRoot.SetParent(transform,false);
@@ -897,14 +899,14 @@ namespace OjolEgypt.City {
         new Color(.445f+tone,.417f+tone,.365f+tone*0.8f),parent,false,
         GroundMat(false,(row*7+col*13)%4)); }
    // drain grates along the centre channel + worn stall-front strips
-   for(int gr=0;gr<10;gr++){ Phase101Market++; Phase110Market++; // p110 smaller/lighter: p109 grates still black mats in cart foreground
+   for(int gr=0;gr<10;gr++){ Phase101Market++; Phase110Market++; Phase111Market++; // p111 grate near slab tone/smaller: p110 npc foreground grey barcode mats
     Box("LaneGrate",new Vector3(0,0.153f,-27.9f+gr*6.2f),
-        new Vector3(0.42f,0.006f,0.62f),new Color(.375f,.35f,.31f),parent,false);
+        new Vector3(0.34f,0.006f,0.48f),new Color(.442f,.417f,.370f),parent,false);
     foreach(float gs in new[]{-0.12f,0f,0.12f})
      Box("LaneGrateSlot",new Vector3(gs,0.155f,-27.9f+gr*6.2f),
-         new Vector3(0.05f,0.004f,0.46f),new Color(.26f,.245f,.225f),parent,false);
+         new Vector3(0.045f,0.004f,0.35f),new Color(.365f,.343f,.305f),parent,false);
     Box("LaneGrateBar",new Vector3(0,0.156f,-27.9f+gr*6.2f),
-        new Vector3(0.38f,0.004f,0.05f),new Color(.36f,.34f,.31f),parent,false); }
+        new Vector3(0.32f,0.004f,0.045f),new Color(.395f,.37f,.33f),parent,false); }
    Phase100MarketFloor+=160; // p104 LaneWear skins removed: textured slabs carry the wear, flat skins read as grey mats
    // rows of stalls with coloured canopies/umbrellas + goods along a pedestrian lane
    for(int s=0;s<10;s++){ float z=-blockSize/2+4f+s*6.2f;
@@ -1071,12 +1073,12 @@ namespace OjolEgypt.City {
       for(int stn=0;stn<3;stn++){
        var stain=Cyl("LaneStain",new Vector3(mx2-Mathf.Sign(side)*(0.9f+stn*0.55f),0.152f,
            z-1.6f+stn*1.5f+((s*31+stn*17)%10-5)*0.06f),0.7f,0.004f, // deterministic, no RNG shift
-           stn%2==0?new Color(.438f,.410f,.360f):new Color(.448f,.419f,.367f),parent); // p100 near slab tone, was octagon discs
-       stain.transform.localScale=new Vector3(0.42f+((s*13+stn*7)%10)*0.03f,0.004f,
-           0.27f+((s*7+stn*11)%10)*0.022f);
+           stn%2==0?new Color(.466f,.440f,.390f):new Color(.470f,.444f,.394f),parent); // p111 stain near slab, p110 grey ovals
+       stain.transform.localScale=new Vector3(0.34f+((s*13+stn*7)%10)*0.024f,0.004f,
+           0.22f+((s*7+stn*11)%10)*0.018f);
        stain.transform.localRotation=Quaternion.Euler(0f,((s*19+stn*23)%60),0f);
        var stain2=Cyl("LaneStain",stain.transform.position+new Vector3(0.18f,0.001f,0.12f),0.7f,0.004f,
-           new Color(.445f,.417f,.365f),parent); // p100 overlap breaks disc edge
+           new Color(.455f,.428f,.378f),parent); // p111 overlap near slab
        stain2.transform.localScale=new Vector3(0.30f,0.004f,0.20f);
        stain2.transform.localRotation=Quaternion.Euler(0f,((s*29+stn*31)%80),0f); }
      }
@@ -2528,19 +2530,19 @@ namespace OjolEgypt.City {
     // patched segments with gaps, hairline seams, small dark valves.
     bool trenchNS=((ix+iz)%2==0);
     float tOff=((ix*3+iz)%3-1)*1.35f;
-    var trenchC=new Color(.248f,.250f,.258f); var seamC=new Color(.214f,.216f,.224f); // p109b trench at rendered-asphalt tone: p108 .19 flat skin = black plank foreground
+    Phase111Road++; var trenchC=new Color(.272f,.274f,.282f); var seamC=new Color(.246f,.248f,.256f); // p111b vertex skins render darker than textured asphalt // p111 trench narrower/shorter: p110 lineup grey plank // p109b trench at rendered-asphalt tone: p108 .19 flat skin = black plank foreground
     foreach(float segC in new[]{-4.35f,0f,4.35f}){
-     float segL=segC==0f?3.1f:3.3f; // p89 bigger gaps
+     float segL=segC==0f?2.55f:2.75f; // p111 bigger gaps
      Box("UtilityTrench",new Vector3(cx+(trenchNS?tOff:segC),0.035f,cz+(trenchNS?segC:tOff)),
-         trenchNS?new Vector3(0.28f,0.007f,segL):new Vector3(segL,0.007f,0.28f), // p109b narrower
+         trenchNS?new Vector3(0.22f,0.007f,segL):new Vector3(segL,0.007f,0.22f), // p111 narrower
          trenchC,roadsRoot,false);
      foreach(float sd in new[]{-1f,1f})
-      Box("TrenchSeam",new Vector3(cx+(trenchNS?tOff+sd*0.165f:segC),0.036f,cz+(trenchNS?segC:tOff+sd*0.165f)),
-          trenchNS?new Vector3(0.05f,0.008f,segL):new Vector3(segL,0.008f,0.05f),
+      Box("TrenchSeam",new Vector3(cx+(trenchNS?tOff+sd*0.135f:segC),0.036f,cz+(trenchNS?segC:tOff+sd*0.135f)),
+          trenchNS?new Vector3(0.035f,0.008f,segL):new Vector3(segL,0.008f,0.035f),
           seamC,roadsRoot,false); }
     for(int v=0;v<3;v++){ float vo=-4.4f+v*4.4f; // square valve covers on the trench
      Box("ValveCover",new Vector3(cx+(trenchNS?tOff:vo),0.038f,cz+(trenchNS?vo:tOff)),
-         new Vector3(0.34f,0.008f,0.34f),new Color(.232f,.234f,.240f),roadsRoot,false); } // p109b valve oil tone
+         new Vector3(0.27f,0.008f,0.27f),new Color(.264f,.266f,.272f),roadsRoot,false); } // p111 valve smaller/near asphalt
     var oil=new Color(.232f,.234f,.240f); // p97 oil up
     // idle oil stains just inside each stop line, flattened discs
     foreach(int s in new[]{-1,1}){
