@@ -2176,6 +2176,44 @@ namespace OjolEgypt.City {
           new Vector3(1.5f,0.008f,0.36f),worn,roadsRoot,false);
       ah.transform.localRotation=Quaternion.Euler(0f,-hs*s*38f,0f); }
     }
+    // p87 junction-centre wear: p86 closeup/night shots were a huge
+    // empty asphalt slab inside the crosswalks. Real Egyptian junctions
+    // carry polished turning arcs, a patched utility trench, oil stains
+    // where traffic idles and slotted corner grates. All flush skins in
+    // roadsRoot (batch-merged, no colliders, traffic paths untouched).
+    var scuff=new Color(.222f,.227f,.240f); var oil=new Color(.178f,.183f,.196f);
+    for(int q=0;q<4;q++) for(int dsh=0;dsh<5;dsh++){
+     float a=(q*90f+18f+dsh*13f)*Mathf.Deg2Rad;
+     foreach(float rr in new[]{4.35f,5.05f}){
+      var arc=Box("TurnScuff",new Vector3(cx+Mathf.Cos(a)*rr,0.034f,cz+Mathf.Sin(a)*rr),
+          new Vector3(0.92f,0.006f,0.22f),scuff,roadsRoot,false);
+      arc.transform.localRotation=Quaternion.Euler(0f,-a*Mathf.Rad2Deg-90f,0f); } }
+    // patched utility trench crossing the box, orientation alternates
+    bool trenchNS=((ix+iz)%2==0);
+    float tOff=((ix*3+iz)%3-1)*1.35f;
+    Box("UtilityTrench",new Vector3(cx+(trenchNS?tOff:0f),0.035f,cz+(trenchNS?0f:tOff)),
+        trenchNS?new Vector3(0.85f,0.007f,13.6f):new Vector3(13.6f,0.007f,0.85f),
+        new Color(.228f,.234f,.248f),roadsRoot,false);
+    foreach(float sd in new[]{-1f,1f})
+     Box("TrenchSeam",new Vector3(cx+(trenchNS?tOff+sd*0.47f:0f),0.036f,cz+(trenchNS?0f:tOff+sd*0.47f)),
+         trenchNS?new Vector3(0.09f,0.008f,13.6f):new Vector3(13.6f,0.008f,0.09f),
+         new Color(.198f,.203f,.216f),roadsRoot,false);
+    for(int v=0;v<3;v++){ float vo=-4.4f+v*4.4f; // square valve covers on the trench
+     Box("ValveCover",new Vector3(cx+(trenchNS?tOff:vo),0.038f,cz+(trenchNS?vo:tOff)),
+         new Vector3(0.52f,0.008f,0.52f),new Color(.320f,.330f,.345f),roadsRoot,false); }
+    // idle oil stains just inside each stop line, flattened discs
+    foreach(int s in new[]{-1,1}){
+     Cyl("OilStain",new Vector3(cx-s*3.2f,0.034f,cz+s*10.4f),1.15f,0.004f,oil,roadsRoot);
+     Cyl("OilStain",new Vector3(cx+s*10.4f,0.034f,cz+s*3.2f),1.0f,0.004f,oil,roadsRoot); }
+    // slots on the four corner grates (were plain grey slabs); positions
+    // match the GutterDrain boxes above exactly
+    foreach(var gp in new[]{new Vector2(6.55f,9.8f),new Vector2(-6.55f,-9.8f),
+                            new Vector2(9.8f,-6.55f),new Vector2(-9.8f,6.55f)}){
+     bool nsGrate=Mathf.Abs(gp.y)>Mathf.Abs(gp.x);
+     for(int sl=0;sl<3;sl++){ float so=-0.5f+sl*0.5f;
+      Box("GrateSlot",new Vector3(cx+gp.x+(nsGrate?0f:so),0.040f,cz+gp.y+(nsGrate?so:0f)),
+          nsGrate?new Vector3(0.58f,0.005f,0.15f):new Vector3(0.15f,0.005f,0.58f),
+          new Color(.190f,.195f,.205f),roadsRoot,false); } }
    }
   }
   static Mesh cubeMesh;
