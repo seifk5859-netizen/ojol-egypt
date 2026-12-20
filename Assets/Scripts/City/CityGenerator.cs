@@ -127,6 +127,7 @@ namespace OjolEgypt.City {
  public static int Phase164Alley,Phase164Market,Phase164Corniche;
  public static int Phase165Alley,Phase165Market,Phase165Corniche;
  public static int Phase166Alley,Phase166Market,Phase166Corniche;
+ public static int Phase167Alley,Phase167Market,Phase167Corniche;
   static readonly Dictionary<Color,Material> Mats=new Dictionary<Color,Material>();
   static Material Mat(Color c){ if(!Mats.TryGetValue(c,out var m)){
     m=new Material(Shader.Find("Universal Render Pipeline/Lit")??Shader.Find("Standard")); m.color=c;
@@ -658,6 +659,7 @@ namespace OjolEgypt.City {
   Phase164Alley=0;Phase164Market=0;Phase164Corniche=0;
   Phase165Alley=0;Phase165Market=0;Phase165Corniche=0;
   Phase166Alley=0;Phase166Market=0;Phase166Corniche=0;
+  Phase167Alley=0;Phase167Market=0;Phase167Corniche=0;
    var rng=new System.Random(seed);
    float pitch=blockSize+roadWidth, totalX=blocksX*pitch, totalZ=blocksZ*pitch;
    roadsRoot=new GameObject("Roads").transform; roadsRoot.SetParent(transform,false);
@@ -1238,7 +1240,7 @@ namespace OjolEgypt.City {
      // p141 market tea corner: p140 lane edges between handcart/mat
      // stalls were still bare paving. Two plastic chairs + round tea
      // table with pot/glasses, lane channel clear, palette colours only.
-     if(s%3==1){ Phase141Market++; Phase166Market++; // p166 tea-table fix: p165 white disc on hairline pole read as floating UFO foreground; smaller thicker top, stouter leg, smaller foot, same colours/geometry
+     if(s%3==1){ Phase141Market++; Phase166Market++; Phase167Market++; // p167 tea-chair fix: p166 white chair backs tall boards foreground left; lower backs/top, same colours/geometry. Was p166 tea-table fix: p165 white disc on hairline pole read as floating UFO foreground; smaller thicker top, stouter leg, smaller foot, same colours/geometry
       float txx=side-Mathf.Sign(side)*4.35f, txz=z-2.35f;
       Cyl("TeaTableTop",new Vector3(txx,0.72f,txz),0.64f,0.06f,Canvas,parent);
       Cyl("TeaTableLeg",new Vector3(txx,0.40f,txz),0.14f,0.32f,HMetal,parent);
@@ -1251,9 +1253,9 @@ namespace OjolEgypt.City {
        Color chairC=Canvas; // p144 white plastic chair: Canvas already in every market chunk (tea table top/cloth trim); ShopSign[0] cost a merged renderer in chunks without it (renderer budget 4700)
        Box("PlasticChairSeat",new Vector3(txx,0.48f,txz+cz2),new Vector3(0.52f,0.06f,0.50f),chairC,parent,false);
        foreach(float bx3 in new[]{-0.20f,0f,0.20f})
-        Box("PlasticChairBack",new Vector3(txx+bx3,0.82f,txz+cz2+Mathf.Sign(cz2)*0.26f),
-            new Vector3(0.11f,0.62f,0.05f),chairC,parent,false);
-       Box("PlasticChairTop",new Vector3(txx,1.12f,txz+cz2+Mathf.Sign(cz2)*0.26f),
+        Box("PlasticChairBack",new Vector3(txx+bx3,0.74f,txz+cz2+Mathf.Sign(cz2)*0.26f),
+            new Vector3(0.11f,0.46f,0.05f),chairC,parent,false);
+       Box("PlasticChairTop",new Vector3(txx,0.98f,txz+cz2+Mathf.Sign(cz2)*0.26f),
            new Vector3(0.54f,0.09f,0.05f),chairC,parent,false);
        foreach(float lx2 in new[]{-0.21f,0.21f}) foreach(float lz2 in new[]{-0.20f,0.20f})
         Beam("PlasticChairLeg",new Vector3(txx+lx2,0.46f,txz+cz2+lz2),
@@ -2030,19 +2032,19 @@ namespace OjolEgypt.City {
         Vector3.one*0.016f,Canvas,parent); } } // p161 tinier flower heads, was p160, was p156 flowers on Canvas (renderer budget)
    foreach(float px2 in new[]{-19.5f,19.5f}){ // shade pergola over benches
     foreach(float ox in new[]{-2.6f,2.6f}) foreach(float oz in new[]{-1.6f,1.6f}){
-     Phase158Corniche++; // p158 pergola fix: p157 posts read as thick brown pillars; slimmer post/base/collar/brace, same colours/geometry
-     Box("PergolaPost",new Vector3(px2+ox,1.5f,-5.5f+oz),new Vector3(0.17f,3f,0.17f),WoodD,parent,false);
+     Phase158Corniche++; Phase167Corniche++; // p167 pergola fix: p166 posts still thick brown pillars foreground; slimmer post/base/collar/brace, same colours/geometry. Was p158 pergola fix: p157 posts read as thick brown pillars; slimmer post/base/collar/brace, same colours/geometry
+     Box("PergolaPost",new Vector3(px2+ox,1.5f,-5.5f+oz),new Vector3(0.14f,3f,0.14f),WoodD,parent,false);
      Phase123Corniche++; // p123 post joinery: p122 posts plain sticks meeting beams with no structure
-     Box("PergolaPostBase",new Vector3(px2+ox,0.14f,-5.5f+oz),new Vector3(0.34f,0.28f,0.34f),StoneD,parent,false);
-     Box("PergolaPostCollar",new Vector3(px2+ox,2.62f,-5.5f+oz),new Vector3(0.27f,0.12f,0.27f),Wood,parent,false);
+     Box("PergolaPostBase",new Vector3(px2+ox,0.14f,-5.5f+oz),new Vector3(0.28f,0.28f,0.28f),StoneD,parent,false);
+     Box("PergolaPostCollar",new Vector3(px2+ox,2.62f,-5.5f+oz),new Vector3(0.22f,0.12f,0.22f),WoodD,parent,false); // p167 collar on WoodD already in chunk (renderer budget)
      Beam("PergolaBrace",new Vector3(px2+ox,2.18f,-5.5f+oz),
-         new Vector3(px2+ox+(ox<0?0.62f:-0.62f),2.88f,-5.5f+oz),0.09f,WoodD,parent); }
+         new Vector3(px2+ox+(ox<0?0.62f:-0.62f),2.88f,-5.5f+oz),0.07f,WoodD,parent); }
     for(int sl=0;sl<6;sl++) Box("PergolaSlat",new Vector3(px2-2.75f+sl*1.1f,3.1f,-5.5f),
         new Vector3(0.5f,0.12f,4.2f),Wood,parent,false);
     Phase102Corniche++;
     for(int sh2=0;sh2<5;sh2++){ Phase107Corniche++; // p107 full canvas: p106 narrow strips invisible, pergola read bare
      var shade=Box("PergolaShade",new Vector3(px2-2.2f+sh2*1.1f,3.24f-(sh2%2)*0.03f,-5.5f),
-        new Vector3(1.14f,0.04f,4.05f),new Color(.72f,.64f,.50f),parent,false); // p162 one shade tone (renderer budget)
+        new Vector3(1.14f,0.04f,4.05f),StoneD,parent,false); // p167 shade on StoneD already in chunk (renderer budget: r1 4700). Was p162 one shade tone
      shade.transform.localRotation=Quaternion.Euler(0f,0f,sh2%2==0?1.5f:-1.5f);
      // p119: valance was at z=-4.08, the Nile face -- hidden from the
      // chase camera, pergola read bare in p118. Hang it on the promenade

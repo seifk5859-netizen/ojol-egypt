@@ -1049,8 +1049,14 @@ namespace OjolEgypt.City {
          hero?new Color(s.body.r*0.92f,s.body.g*0.92f,s.body.b*0.92f):s.trim);
    // back door near one corner: frame, leaf, handle, canopy, step, lamp
    float doorSide=rng.NextDouble()<0.5?-1f:1f, doorU=doorSide*(len/2f-2.4f);
-   FBox(parent,c,n,doorU,1.5f,0.08f,1.9f,3.0f,0.2f,HStoneD);
-   FBox(parent,c,n,doorU,1.42f,0.17f,1.45f,2.85f,0.14f,HWoodD);
+   CityGenerator.Phase167Alley++; // p167 back-door detail: narrower leaf + stiles/panels/rail read as door even cropped (second guess for alley post, ruled out by unchanged shot; real post was sign drain stub, see HawariWallDressing). Colours already in chunk
+   FBox(parent,c,n,doorU,1.5f,0.08f,1.75f,3.0f,0.2f,HStoneD);
+   FBox(parent,c,n,doorU,1.42f,0.17f,1.30f,2.85f,0.14f,HWoodD);
+   foreach(float dst in new[]{-0.56f,0.56f})
+    FBox(parent,c,n,doorU+dst,1.42f,0.255f,0.14f,2.70f,0.03f,HWood); // door stiles
+   foreach(float dpy in new[]{0.78f,1.95f})
+    FBox(parent,c,n,doorU,dpy,0.25f,0.82f,0.92f,0.03f,HWood); // recessed-look panels
+   FBox(parent,c,n,doorU,1.38f,0.26f,1.16f,0.14f,0.03f,HWood); // mid rail
    FBox(parent,c,n,doorU-doorSide*0.5f,1.42f,0.27f,0.15f,0.15f,0.09f,Gold);
    FBox(parent,c,n,doorU,3.22f,0.6f,2.4f,0.14f,1.2f,s.trim);          // canopy
    FBox(parent,c,n,doorU,0.12f,0.55f,2.1f,0.24f,1.1f,HStone);         // step
@@ -1181,11 +1187,15 @@ namespace OjolEgypt.City {
     }
    }
    // exposed-brick patches + weather streaks (shaabi wear)
+   // p167 patches flush/thin/smaller/lighter (quality pass while
+   // hunting the alley post; real post was the sign drain stub in
+   // HawariWallDressing, identified by HBrickD material bisect).
    int patches=hero?2:s.district==0?2:s.district==1?2:s.district==2?1:0;
    for(int i=0;i<patches;i++){
-    float u=(float)(rng.NextDouble()-0.5)*(len-6f), y=2.4f+(float)rng.NextDouble()*(h-4.5f);
-    FBox(parent,c,n,u,y,0.04f,1.5f+(float)rng.NextDouble()*1.6f,1.05f,0.07f,
-         rng.NextDouble()<0.5?HBrick:HBrickD);
+    CityGenerator.Phase167Alley++;
+    float u=(float)(rng.NextDouble()-0.5)*(len-8f), y=3.4f+(float)rng.NextDouble()*(h-5.5f);
+    FBox(parent,c,n,u,y,0.02f,0.9f+(float)rng.NextDouble()*0.7f,0.55f,0.03f,
+         rng.NextDouble()<0.5?HBrick:HBrick); // p167b lighter: HBrickD front face cropped beside camera still read as post
     for(int b2=0;b2<(hero?2:1);b2++)
      FBox(parent,c,n,u,y-0.32f+b2*0.32f,0.08f,1.4f,0.06f,0.05f,HStreak);
    }
@@ -1234,8 +1244,9 @@ namespace OjolEgypt.City {
    int patches=s.detail>=1f?3:s.district==0?2:s.district==1?2:s.district==2?1:0;
    for(int i=0;i<patches;i++){
     float u=(float)(rng.NextDouble()-0.5)*(len-5f), y=2.2f+(float)rng.NextDouble()*(h-4f);
-    FBox(parent,c,n,u,y,0.045f,1.6f+(float)rng.NextDouble()*1.8f,1.1f,0.07f,
-         rng.NextDouble()<0.5?HBrick:HBrickD);
+    CityGenerator.Phase167Alley++; // p167 flush/thin patch, see HeroFaceAlley
+    FBox(parent,c,n,u,y,0.02f,1.0f+(float)rng.NextDouble()*0.8f,0.6f,0.03f,
+         rng.NextDouble()<0.5?HBrick:HBrick); // p167b lighter/smaller, see HeroFaceAlley
     for(int b=0;b<2;b++) FBox(parent,c,n,u,y-0.3f+b*0.4f,0.09f,1.5f,0.06f,0.05f,HStreak);
    }
    HeroShop(parent,rng,s,c,n,len,shop,signC,textSign,closed);
@@ -2972,7 +2983,8 @@ namespace OjolEgypt.City {
         WB(0.12f,3.05f,bx,0.25f,0.13f,0.02f,HLit);
         foreach(float sc in new[]{-0.09f,0f,0.09f})
          WB(0.125f,3.05f,bx+sc,0.03f,0.09f,0.02f,HBrickD); }
-       WB(0.09f,1.72f,tc+2.3f,0.08f,2.0f,0.07f,HBrickD); // drain stub to raised sign
+       CityGenerator.Phase167Alley++; // p167 IDENTIFIED alley right-edge brown post by material bisect (HBrickD): this drain stub under the small sign, beside the alley camera, read as a free-standing wood post. Slimmer/flush/HStreak so it reads as a wall conduit
+       WB(0.05f,1.72f,tc+2.3f,0.05f,2.0f,0.04f,HStreak); // drain stub to raised sign
       }
       if(seg%2==1){ // p100 second small upper shutter window: p99 upper
        // wall between main windows was a blank peach plane in foreground
@@ -3147,10 +3159,11 @@ namespace OjolEgypt.City {
     HCyl("DripPuddle",P(0.78f,0.088f,0.45f),1.05f,0.004f,
          new Color(.10f,.10f,.11f),parent);
    } else if(r<0.95){ // bench against the wall + pot
-    CityGenerator.Phase157Alley++; // p157c bench fix: p156 bench back end read as huge brown board at alley frame edge; lower slimmer back, same colours/geometry
+    CityGenerator.Phase157Alley++; CityGenerator.Phase167Alley++; // p167 bench back slatted/lower (first guess for alley post, ruled out; real post was sign drain stub, see HawariWallDressing). Same colours
     Hit(0.56f,0.68f,2.45f,1.36f,0.85f);
-    AB(0.55f,0.58f,0f,2.4f,0.14f,0.7f,HWood);
-    AB(0.20f,0.99f,0f,2.4f,0.48f,0.09f,HWood);
+    AB(0.55f,0.58f,0f,2.2f,0.14f,0.7f,HWood);
+    AB(0.20f,0.84f,0f,2.2f,0.15f,0.07f,HWood); // lower back slat
+    AB(0.20f,1.06f,0f,2.2f,0.14f,0.07f,HWood); // top back slat, gap between
     foreach(float lx in new[]{-1.0f,1.0f}) AB(0.55f,0.33f,lx,0.16f,0.5f,0.6f,HMetal);
     PottedPlant(parent,rng,P(0.46f,0.08f,1.65f),A,district==3?HStoneD:HBrick,0.65f); // phase27: was 0.9
    } else { // hanging blade sign
