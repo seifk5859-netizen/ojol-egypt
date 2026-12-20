@@ -276,8 +276,14 @@ namespace OjolEgypt.City {
      if(!seen.TryGetValue(id,out var cl)){ cl=new Material(ms[i]);
       // p78b: untextured slots kept their FBX diffuse (blue dumpster /
       // red-green crate slabs unchanged in p78 shots) -- force palette
-      if(cl.mainTexture) cl.color=crate?new Color(.40f,.38f,.35f):new Color(.28f,.36f,.32f); // p78b stronger, atlas saturation survived first tint
-      else cl.color=crate?new Color(.50f,.38f,.26f):HDump;
+      // p79: URP Lit reads _BaseColor, Material.color alone left the
+      // toy red/green atlas untouched in every shot; set both names.
+      Color tint79=cl.mainTexture
+        ?(crate?new Color(.40f,.38f,.35f):new Color(.28f,.36f,.32f))
+        :(crate?new Color(.50f,.38f,.26f):HDump);
+      cl.color=tint79;
+      if(cl.HasProperty("_BaseColor"))cl.SetColor("_BaseColor",tint79);
+      if(cl.HasProperty("_Color"))cl.SetColor("_Color",tint79);
       if(cl.HasProperty("_Smoothness"))cl.SetFloat("_Smoothness",0.32f);
       if(cl.HasProperty("_Glossiness"))cl.SetFloat("_Glossiness",0.32f);
       seen[id]=cl; }
@@ -285,7 +291,9 @@ namespace OjolEgypt.City {
     if(ch)r.sharedMaterials=ms; } }
   // Phase 70: ready-made licensed parked vehicle model (Mint/Quaternius CC0).
   // Holder yaw faces fwd; FBX child uses vehicle convention Euler(-90,0,0) x100.
-  void ParkedModel(Transform parent,string model,Vector3 centre,Vector3 fwd){
+  static readonly System.Collections.Generic.Dictionary<Color,Material> ParkedPaintMats=
+    new System.Collections.Generic.Dictionary<Color,Material>();
+  void ParkedModel(Transform parent,string model,Vector3 centre,Vector3 fwd,Color? paint=null){
    var prefab=Resources.Load<GameObject>("Models/"+model); if(!prefab) return;
    var holder=new GameObject("ParkedModel_"+model);
    holder.transform.SetParent(parent,false);
@@ -293,6 +301,22 @@ namespace OjolEgypt.City {
    holder.transform.localRotation=Quaternion.LookRotation(fwd,Vector3.up);
    var go=Object.Instantiate(prefab,holder.transform); go.name=model;
    if(model.Contains("Dumpster")) DumpsterRecolor(go); // p78
+   // p79: parked Quaternius cars kept their saturated default blue
+   // (both spawn-avenue cars identical once the hit slab was gone).
+   // District paint via a tiny shared-material cache (TintPaint's
+   // per-car random pool cost +118 combined renderers); taxi paint
+   // slots are not CarPaint, so taxis keep their livery.
+   if(paint.HasValue){ Color faded79=Color.Lerp(paint.Value,HWhite,0.45f); // district paint is awning-saturated
+    foreach(var r in go.GetComponentsInChildren<Renderer>(true)){
+    var ms=r.sharedMaterials; bool ch=false;
+    for(int i=0;i<ms.Length;i++) if(ms[i]&&ms[i].name.StartsWith("CarPaint")){
+     if(!ParkedPaintMats.TryGetValue(faded79,out var pm)){
+      pm=new Material(ms[i]); pm.color=faded79;
+      if(pm.HasProperty("_BaseColor"))pm.SetColor("_BaseColor",faded79);
+      if(pm.HasProperty("_Color"))pm.SetColor("_Color",faded79);
+      ParkedPaintMats[faded79]=pm; }
+     ms[i]=pm; ch=true; }
+    if(ch)r.sharedMaterials=ms; } }
    go.transform.localPosition=Vector3.zero;
    go.transform.localRotation=Quaternion.Euler(-90f,0,0);
    go.transform.localScale=Vector3.one*100f;
@@ -1583,10 +1607,15 @@ namespace OjolEgypt.City {
     Box("ParkedCar",centre+side*u+fwd*v+Vector3.up*(y-by),size,col,parent,false);
    }
    ParkedModel(parent,taxi?"Taxi":new[]{"CarSedan","CarHatch","CarSUV"}[(int)(Mathf.Abs(centre.x*7f+centre.z*13f))%3],
-     new Vector3(centre.x,0.10f,centre.z),fwd);
-   Box("ParkedCarHit",centre+Vector3.up*0.75f,
-       Mathf.Abs(fwd.z)>0.5f?new Vector3(1.85f,1.5f,4.5f):new Vector3(4.5f,1.5f,1.85f),
-       paint,parent,true);
+     new Vector3(centre.x,0.10f,centre.z),fwd,paint);
+   // p79 invisible collider only: the old visible Box was merged by
+   // CombineChunk (disabling the source renderer did not remove the
+   // combined copy), so a plain red/green slab hid the ready-made car
+   // at the spawn intersection. Same pattern as CityHit/AlleyHit.
+   var hit79=new GameObject("ParkedCarHit"); hit79.transform.SetParent(parent,false);
+   hit79.transform.localPosition=centre+Vector3.up*0.75f;
+   hit79.AddComponent<BoxCollider>().size=
+       Mathf.Abs(fwd.z)>0.5f?new Vector3(1.85f,1.5f,4.5f):new Vector3(4.5f,1.5f,1.85f);
    return; // phase70 ready-made parked car above
    CB(0f,by+0.58f,0f,1.82f,0.62f,4.45f,paint);                    // lower body
    CB(0f,by+0.92f,0.1f,1.86f,0.16f,4.5f,paint);                   // shoulder line
