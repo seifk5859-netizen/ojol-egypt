@@ -132,6 +132,7 @@ namespace OjolEgypt.City {
  public static int Phase169Alley,Phase169Market,Phase169Corniche;
  public static int Phase170Alley,Phase170Market,Phase170Corniche;
  public static int Phase171Alley,Phase171Market,Phase171Corniche;
+ public static int Phase172Alley,Phase172Market,Phase172Corniche;
   static readonly Dictionary<Color,Material> Mats=new Dictionary<Color,Material>();
   static Material Mat(Color c){ if(!Mats.TryGetValue(c,out var m)){
     m=new Material(Shader.Find("Universal Render Pipeline/Lit")??Shader.Find("Standard")); m.color=c;
@@ -668,6 +669,7 @@ namespace OjolEgypt.City {
   Phase169Alley=0;Phase169Market=0;Phase169Corniche=0;
   Phase170Alley=0;Phase170Market=0;Phase170Corniche=0;
   Phase171Alley=0;Phase171Market=0;Phase171Corniche=0;
+  Phase172Alley=0;Phase172Market=0;Phase172Corniche=0;
    var rng=new System.Random(seed);
    float pitch=blockSize+roadWidth, totalX=blocksX*pitch, totalZ=blocksZ*pitch;
    roadsRoot=new GameObject("Roads").transform; roadsRoot.SetParent(transform,false);
@@ -1209,33 +1211,33 @@ namespace OjolEgypt.City {
      // paving between mats and runner. Wood deck on two big spoked wheels,
      // handles toward the lane, crates+produce load, inner edge |x|~3.7
      // so the riding channel stays clear. Palette colours only.
-     if(s%3==0){ Phase169Market++; Phase139Market++; // p169 handcart fix: p168 cart deck/crates tan blocks foreground left; smaller deck/rails/crates/produce, same colours/geometry
+     if(s%3==0){ Phase172Market++; Phase169Market++; Phase139Market++; // p172 handcart fix: p171 cart deck/crates/wheels tan structure foreground left; smaller deck/rails/wheels/crates/produce, same colours/geometry. Was p169 handcart fix: p168 cart deck/crates tan blocks foreground left; smaller deck/rails/crates/produce, same colours/geometry
       float hcx=side-Mathf.Sign(side)*4.90f, hcz=z+2.35f; // p139b prouder: first pass cropped at frame edge
-      var deck=Box("HandcartDeck",new Vector3(hcx,0.88f,hcz),new Vector3(1.38f,0.09f,0.94f),
+      var deck=Box("HandcartDeck",new Vector3(hcx,0.80f,hcz),new Vector3(1.22f,0.08f,0.82f),
           HWood,parent,false);
       deck.transform.localRotation=Quaternion.Euler(0f,0f,Mathf.Sign(side)*4f);
       foreach(float dz2 in new[]{-0.48f,0.48f})
-       Box("HandcartRail",new Vector3(hcx,1.02f,hcz+dz2*0.90f),new Vector3(1.38f,0.18f,0.06f),HWoodD,parent,false);
+       Box("HandcartRail",new Vector3(hcx,0.92f,hcz+dz2*0.80f),new Vector3(1.22f,0.15f,0.05f),HWoodD,parent,false);
       foreach(float wz in new[]{-0.60f,0.60f}){
-       var hub=new Vector3(hcx+Mathf.Sign(side)*0.25f,0.60f,hcz+wz);
+       var hub=new Vector3(hcx+Mathf.Sign(side)*0.22f,0.52f,hcz+wz*0.88f);
        Cyl("HandcartHub",hub,0.16f,0.07f,HBlack,parent).transform.localRotation=Quaternion.Euler(90f,0f,0f);
        for(int sp2=0;sp2<8;sp2++){ float a1=sp2/8f*Mathf.PI*2f,a2=(sp2+1)/8f*Mathf.PI*2f;
-        Beam("HandcartRim",hub+new Vector3(Mathf.Cos(a1)*0.58f,Mathf.Sin(a1)*0.58f,0f),
-            hub+new Vector3(Mathf.Cos(a2)*0.58f,Mathf.Sin(a2)*0.58f,0f),0.065f,HWoodD,parent); // p139b bigger wheels
+        Beam("HandcartRim",hub+new Vector3(Mathf.Cos(a1)*0.50f,Mathf.Sin(a1)*0.50f,0f),
+            hub+new Vector3(Mathf.Cos(a2)*0.50f,Mathf.Sin(a2)*0.50f,0f),0.055f,HWoodD,parent); // p172 smaller wheels
         if(sp2%2==0) Beam("HandcartSpoke",hub,
-            hub+new Vector3(Mathf.Cos(a1)*0.56f,Mathf.Sin(a1)*0.56f,0f),0.045f,HWood,parent); } }
+            hub+new Vector3(Mathf.Cos(a1)*0.48f,Mathf.Sin(a1)*0.48f,0f),0.04f,HWood,parent); } }
       foreach(float hz2 in new[]{-0.42f,0.42f}){
-       Beam("HandcartHandle",new Vector3(hcx-Mathf.Sign(side)*0.70f,0.92f,hcz+hz2),
-           new Vector3(hcx-Mathf.Sign(side)*1.45f,0.62f,hcz+hz2),0.07f,HWoodD,parent);
-       Beam("HandcartLeg",new Vector3(hcx-Mathf.Sign(side)*0.62f,0.88f,hcz+hz2),
-           new Vector3(hcx-Mathf.Sign(side)*0.72f,0.16f,hcz+hz2),0.07f,HWoodD,parent); }
-      Box("HandcartCrate",new Vector3(hcx+Mathf.Sign(side)*0.28f,1.16f,hcz-0.20f),
-          new Vector3(0.66f,0.44f,0.54f),new Color(.55f,.4f,.25f),parent,false);
-      Box("HandcartCrate",new Vector3(hcx-Mathf.Sign(side)*0.38f,1.12f,hcz+0.22f),
-          new Vector3(0.54f,0.36f,0.48f),new Color(.62f,.47f,.30f),parent,false);
+       Beam("HandcartHandle",new Vector3(hcx-Mathf.Sign(side)*0.62f,0.84f,hcz+hz2*0.88f),
+           new Vector3(hcx-Mathf.Sign(side)*1.28f,0.56f,hcz+hz2*0.88f),0.06f,HWoodD,parent);
+       Beam("HandcartLeg",new Vector3(hcx-Mathf.Sign(side)*0.55f,0.80f,hcz+hz2*0.88f),
+           new Vector3(hcx-Mathf.Sign(side)*0.64f,0.16f,hcz+hz2*0.88f),0.06f,HWoodD,parent); }
+      Box("HandcartCrate",new Vector3(hcx+Mathf.Sign(side)*0.24f,1.04f,hcz-0.17f),
+          new Vector3(0.56f,0.37f,0.46f),new Color(.55f,.4f,.25f),parent,false);
+      Box("HandcartCrate",new Vector3(hcx-Mathf.Sign(side)*0.33f,1.01f,hcz+0.19f),
+          new Vector3(0.46f,0.31f,0.41f),new Color(.62f,.47f,.30f),parent,false);
       for(int hp=0;hp<5;hp++) Sph("HandcartProduce",
-          new Vector3(hcx+Mathf.Sign(side)*0.28f+(hp%3-1)*0.17f,1.45f,hcz-0.20f+(hp/3-0.5f)*0.21f),
-          Vector3.one*0.22f,Goods[(s+hp)%Goods.Length],parent); }
+          new Vector3(hcx+Mathf.Sign(side)*0.24f+(hp%3-1)*0.14f,1.29f,hcz-0.17f+(hp/3-0.5f)*0.18f),
+          Vector3.one*0.19f,Goods[(s+hp)%Goods.Length],parent); }
      // p140 striped ground mats on lane edges: p139 cart foreground was
      // wide bare paving between runner and stalls. Flat woven strips with
      // fringe, existing palette colours only (renderer budget), no collide.
@@ -2038,7 +2040,7 @@ namespace OjolEgypt.City {
      Box("FlowerStem",new Vector3(flx,0.27f,flz),new Vector3(0.03f,0.10f,0.03f),FieldD,parent,false);
      for(int fp=0;fp<4;fp++) Sph("Flower",new Vector3(flx+(fp%2-0.5f)*0.11f,0.335f+(fp==1?0.02f:0f),flz+(fp/2-0.5f)*0.09f),
         Vector3.one*0.016f,Canvas,parent); } } // p161 tinier flower heads, was p160, was p156 flowers on Canvas (renderer budget)
-   foreach(float px2 in new[]{-19.5f,19.5f}){ // shade pergola over benches
+   foreach(float px2 in new[]{-19.5f,19.5f}){ Phase172Corniche++; // p172 pergola-beam fix: p171 beams/slats thick timber frame; slimmer slats/beams/sides, same colours/geometry. Shade pergola over benches
     foreach(float ox in new[]{-2.6f,2.6f}) foreach(float oz in new[]{-1.6f,1.6f}){
      Phase158Corniche++; Phase167Corniche++; // p167 pergola fix: p166 posts still thick brown pillars foreground; slimmer post/base/collar/brace, same colours/geometry. Was p158 pergola fix: p157 posts read as thick brown pillars; slimmer post/base/collar/brace, same colours/geometry
      Box("PergolaPost",new Vector3(px2+ox,1.5f,-5.5f+oz),new Vector3(0.14f,3f,0.14f),WoodD,parent,false);
@@ -2047,8 +2049,8 @@ namespace OjolEgypt.City {
      Box("PergolaPostCollar",new Vector3(px2+ox,2.62f,-5.5f+oz),new Vector3(0.22f,0.12f,0.22f),WoodD,parent,false); // p167 collar on WoodD already in chunk (renderer budget)
      Beam("PergolaBrace",new Vector3(px2+ox,2.18f,-5.5f+oz),
          new Vector3(px2+ox+(ox<0?0.62f:-0.62f),2.88f,-5.5f+oz),0.07f,WoodD,parent); }
-    for(int sl=0;sl<6;sl++) Box("PergolaSlat",new Vector3(px2-2.75f+sl*1.1f,3.1f,-5.5f),
-        new Vector3(0.5f,0.12f,4.2f),Wood,parent,false);
+    for(int sl=0;sl<6;sl++) Box("PergolaSlat",new Vector3(px2-2.75f+sl*1.1f,3.08f,-5.5f),
+        new Vector3(0.42f,0.09f,3.9f),Wood,parent,false);
     Phase102Corniche++;
     for(int sh2=0;sh2<5;sh2++){ Phase107Corniche++; // p107 full canvas: p106 narrow strips invisible, pergola read bare
      var shade=Box("PergolaShade",new Vector3(px2-2.2f+sh2*1.1f,3.24f-(sh2%2)*0.03f,-5.5f),
@@ -2062,10 +2064,10 @@ namespace OjolEgypt.City {
          new Vector3(1.14f,0.19f,0.05f),sh2%2==0?RailGreen:Canvas,parent,false); // p155 shorter raised valance, less checker sign
      Box("PergolaValanceStripe",new Vector3(px2-2.2f+sh2*1.1f,2.705f,-7.26f),
          new Vector3(1.14f,0.05f,0.03f),sh2%2==0?Canvas:RailGreen,parent,false); }
-    Box("PergolaBeam",new Vector3(px2,2.95f,-7.1f),new Vector3(6f,0.2f,0.24f),WoodD,parent,false);
-    Box("PergolaBeam",new Vector3(px2,2.95f,-3.9f),new Vector3(6f,0.2f,0.24f),WoodD,parent,false);
+    Box("PergolaBeam",new Vector3(px2,2.95f,-7.1f),new Vector3(5.8f,0.16f,0.20f),WoodD,parent,false);
+    Box("PergolaBeam",new Vector3(px2,2.95f,-3.9f),new Vector3(5.8f,0.16f,0.20f),WoodD,parent,false);
     foreach(float ox in new[]{-2.6f,2.6f}) Box("PergolaSide",new Vector3(px2+ox,2.95f,-5.5f),
-        new Vector3(0.24f,0.2f,3.6f),WoodD,parent,false);
+        new Vector3(0.20f,0.16f,3.45f),WoodD,parent,false);
     // p83 trailing front-edge vine, slats bare: p82 back+front+centre
     // rows of round blobs read as watermelons on top hiding the slats,
     // in five unregistered flat colours (no foliage texture, five extra
