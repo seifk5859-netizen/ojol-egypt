@@ -1528,6 +1528,70 @@ namespace OjolEgypt.AI {
      b57.Add(red57,PrimitiveType.Cube,new Vector3(0f,ground+(big27?1.82f:1.38f),min.z-0.014f),
        new Vector3(bodyHalf*0.55f,0.045f,0.02f)); // high brake light
     b57.Flush(root,"P57Trim"); }
+   if(!root.Find("P62Trim")&&kind==VehicleKind.Pickup){
+    // p62 pickup rear: phase61 hud/closeup pickups read as open grey
+    // cages -- no solid tailgate/bed sides, see-through to the road.
+    // Solid white tailgate + bed walls (Egyptian work pickup), ribbed
+    // panel, accent stripe, corner light clusters, step bumper.
+    var b62=new DetailBatch();
+    var gate62=DetailMat(new Color(.92f,.90f,.84f),0.45f);
+    var stripe62=DetailMat(accent,0.5f);
+    var red62=DetailMat(new Color(.78f,.12f,.12f),0.35f);
+    var amb62=DetailMat(new Color(.95f,.55f,.12f),0.35f);
+    var rev62=DetailMat(new Color(.95f,.93f,.85f),0.35f);
+    // solid bed side walls closing the cage lower half
+    foreach(float sx in new[]{-1f,1f}){
+     b62.Add(gate62,PrimitiveType.Cube,
+       new Vector3(sx*(bodyHalf-0.01f),ground+0.80f,-halfL*0.58f),
+       new Vector3(0.05f,0.62f,halfL*0.74f));
+     b62.Add(stripe62,PrimitiveType.Cube,
+       new Vector3(sx*(bodyHalf+0.02f),ground+0.92f,-halfL*0.58f),
+       new Vector3(0.02f,0.10f,halfL*0.74f));
+     b62.Add(trim27,PrimitiveType.Cube, // bed top rail cap
+       new Vector3(sx*(bodyHalf-0.01f),ground+1.13f,-halfL*0.58f),
+       new Vector3(0.07f,0.045f,halfL*0.76f)); }
+    // solid tailgate panel proud of the rear face + ribs + handle
+    b62.Add(gate62,PrimitiveType.Cube,
+      new Vector3(0f,ground+0.80f,min.z-0.015f),
+      new Vector3(bodyHalf*1.88f,0.64f,0.05f));
+    foreach(float ry in new[]{0.62f,0.80f,0.98f})
+     b62.Add(trim27,PrimitiveType.Cube,
+       new Vector3(0f,ground+ry,min.z-0.045f),
+       new Vector3(bodyHalf*1.70f,0.035f,0.02f)); // pressed ribs
+    b62.Add(stripe62,PrimitiveType.Cube,
+      new Vector3(0f,ground+1.06f,min.z-0.045f),
+      new Vector3(bodyHalf*1.88f,0.09f,0.02f)); // accent band
+    b62.Add(trim27,PrimitiveType.Cube, // tailgate handle
+      new Vector3(0f,ground+1.06f,min.z-0.07f),
+      new Vector3(0.36f,0.05f,0.04f));
+    // corner tail-light clusters: red/amber/reverse stacked
+    foreach(float sx in new[]{-1f,1f}){
+     b62.Add(trim27,PrimitiveType.Cube,
+       new Vector3(sx*bodyHalf*0.86f,ground+0.78f,min.z-0.04f),
+       new Vector3(0.20f,0.52f,0.04f)); // housing
+     b62.Add(red62,PrimitiveType.Cube,
+       new Vector3(sx*bodyHalf*0.86f,ground+0.92f,min.z-0.065f),
+       new Vector3(0.15f,0.20f,0.02f));
+     b62.Add(amb62,PrimitiveType.Cube,
+       new Vector3(sx*bodyHalf*0.86f,ground+0.76f,min.z-0.065f),
+       new Vector3(0.15f,0.11f,0.02f));
+     b62.Add(rev62,PrimitiveType.Cube,
+       new Vector3(sx*bodyHalf*0.86f,ground+0.64f,min.z-0.065f),
+       new Vector3(0.15f,0.10f,0.02f));
+     b62.Add(trim27,PrimitiveType.Cube, // mudflap + reflector
+       new Vector3(sx*bodyHalf*0.78f,ground+0.24f,-halfL*0.80f),
+       new Vector3(0.36f,0.46f,0.035f));
+     b62.Add(red62,PrimitiveType.Cube,
+       new Vector3(sx*bodyHalf*0.78f,ground+0.30f,-halfL*0.80f-0.025f),
+       new Vector3(0.22f,0.06f,0.02f)); }
+    // rear step bumper + plate on the tailgate
+    b62.Add(trim27,PrimitiveType.Cube,
+      new Vector3(0f,ground+0.42f,min.z-0.06f),
+      new Vector3(bodyHalf*1.80f,0.14f,0.14f));
+    b62.Add(rev62,PrimitiveType.Cube,
+      new Vector3(0f,ground+0.80f,min.z-0.055f),
+      new Vector3(0.48f,0.15f,0.02f)); // rear plate
+    b62.Flush(root,"P62Trim"); }
    }
   }
   // ---- primitive fallback (phase 20) --------------------------------------

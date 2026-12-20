@@ -12,7 +12,7 @@ namespace OjolEgypt.UI {
  // Bootstrap still creates it at the old size/place; Start() relayouts.
  public class Minimap : MonoBehaviour {
   public Transform player; public RectTransform playerArrow, jobMarker;
-  public float worldRadius=95f, mapPixels=96f; // phase23 zoomed: streets readable
+  public float worldRadius=82f, mapPixels=112f; // p62 bigger + tighter zoom: p61 map tiny/brown
   Text markerText;
   RectTransform frame;
   RectTransform[] roadLines; // phase22 street grid under the markers
@@ -23,7 +23,7 @@ namespace OjolEgypt.UI {
    frame=playerArrow.parent as RectTransform;
    if(frame){
      var img=frame.GetComponent<Image>();
-     if(img) img.color=new Color(.30f,.33f,.24f,.97f); // p55 warm olive ground (p54 hud: near-black square)
+     if(img) img.color=new Color(.40f,.42f,.30f,.98f); // p62 lighter warm ground (p61 brown mud)
      if(!frame.GetComponent<RectMask2D>())
        frame.gameObject.AddComponent<RectMask2D>(); // clip roads/marker inside
      if(!frame.GetComponent<Outline>()){
@@ -41,8 +41,8 @@ namespace OjolEgypt.UI {
      // grid, under the roads -- the map reads as a city plan, not a
      // dark square with two pale lines (phase54-hud)
      blockFills=new RectTransform[25];
-     var blockCols=new[]{new Color(.52f,.46f,.32f,.9f),new Color(.42f,.47f,.30f,.9f),
-       new Color(.56f,.40f,.30f,.9f),new Color(.48f,.42f,.36f,.9f)};
+     var blockCols=new[]{new Color(.66f,.58f,.40f,.95f),new Color(.52f,.60f,.38f,.95f),
+       new Color(.70f,.50f,.38f,.95f),new Color(.60f,.54f,.46f,.95f)}; // p62 brighter blocks
      for(int i=0;i<blockFills.Length;i++){
        var blk=new GameObject("MapBlock");
        blk.transform.SetParent(frame,false);
@@ -61,7 +61,7 @@ namespace OjolEgypt.UI {
        lrt.anchorMin=lrt.anchorMax=new Vector2(.5f,.5f);
        lrt.pivot=new Vector2(.5f,.5f);
        var limg=line.AddComponent<Image>();
-       limg.color=new Color(.88f,.80f,.58f,i%5==2?0.88f:0.62f); // p51 contrast on darker ground
+       limg.color=new Color(.96f,.90f,.70f,i%5==2?0.95f:0.78f); // p62 cream roads pop
        limg.raycastTarget=false;
        roadLines[i]=lrt; } }
    var arrowText=playerArrow.GetComponent<Text>();
@@ -87,7 +87,7 @@ namespace OjolEgypt.UI {
    if(!force&&(s-lastCanvas).sqrMagnitude<4f) return;
    lastCanvas=s;
    bool port=s.x<920f;
-   mapPixels=96f; // phase23 bigger + zoomed (worldRadius 95)
+   mapPixels=112f; // p62 bigger frame, worldRadius 82
    Vector4 safe=HUD.SafeInsets();
    frame.anchorMin=frame.anchorMax=new Vector2(0f,1f);
    frame.pivot=new Vector2(.5f,.5f);
@@ -97,7 +97,7 @@ namespace OjolEgypt.UI {
    //   ending at 222; menu pill below at top336..380)
    // 14px margin + safe insets: fully on-screen, never edge-cropped.
    frame.anchoredPosition=new Vector2(70f+safe.x, // p44 22px margin
-     (port?-296f:-196f)-safe.w);
+     (port?-304f:-204f)-safe.w); // p62 centre for 112px frame
    frame.sizeDelta=new Vector2(mapPixels,mapPixels);
   }
   void Update(){
@@ -114,10 +114,10 @@ namespace OjolEgypt.UI {
         float oz=rz*pxPerM+(i-2)*step;
         var v=roadLines[i]; var h=roadLines[i+5];
         if(v){ v.anchoredPosition=new Vector2(ox,0f);
-               v.sizeDelta=new Vector2(6.5f,mapPixels); // p50 roads slimmer, arrow reads over them
+               v.sizeDelta=new Vector2(8f,mapPixels); // p62 roads wider on bigger map
                v.gameObject.SetActive(Mathf.Abs(ox)<mapPixels/2f); }
         if(h){ h.anchoredPosition=new Vector2(0f,oz);
-               h.sizeDelta=new Vector2(mapPixels,6.5f); // p50
+               h.sizeDelta=new Vector2(mapPixels,8f); // p62
                h.gameObject.SetActive(Mathf.Abs(oz)<mapPixels/2f); } }
       if(blockFills!=null){ // p55 blocks centred between grid lines
         float brx=Mathf.Repeat(-player.position.x,78f); if(brx>39f)brx-=78f;
@@ -127,7 +127,7 @@ namespace OjolEgypt.UI {
           float bx=brx*pxPerM+((i%5)-2)*step+step/2f;
           float bz=brz*pxPerM+((i/5)-2)*step+step/2f;
           b.anchoredPosition=new Vector2(bx,bz);
-          b.sizeDelta=new Vector2(step-9f,step-9f);
+          b.sizeDelta=new Vector2(step-11f,step-11f); // p62 road gap
           b.gameObject.SetActive(Mathf.Abs(bx)<mapPixels/2f+step/2f&&
                                  Mathf.Abs(bz)<mapPixels/2f+step/2f); } } }
     var job=JobSystem.I?.Active;

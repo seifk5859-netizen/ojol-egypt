@@ -1762,7 +1762,7 @@ namespace OjolEgypt.City {
   static Material RoadMat(bool vertical){
    var m=vertical?roadMatV:roadMatH;
    if(!m){ m=new Material(Shader.Find("Universal Render Pipeline/Lit")??Shader.Find("Standard"));
-    var asphalt=new Color(.295f,.28f,.255f); // p49 darker asphalt: p48 noon shot road washed pale beige, no contrast vs pavement
+    var asphalt=new Color(.232f,.222f,.202f); // p62 darker again: p61 noon road still pale beige slab vs pavement
     m.color=asphalt; // set both names: grazing-angle shots washed pale in testing
     if(m.HasProperty("_BaseColor")) m.SetColor("_BaseColor",asphalt);
     if(m.HasProperty("_Color")) m.SetColor("_Color",asphalt);
@@ -1786,11 +1786,11 @@ namespace OjolEgypt.City {
      Box("WheelTrack",pos+(vertical?new Vector3(sd*3.2f+tw,0.0225f,0f)
                                     :new Vector3(0f,0.0225f,sd*3.2f+tw)),
          vertical?new Vector3(0.34f,0.005f,size.z):new Vector3(size.x,0.005f,0.34f),
-         new Color(.398f,.378f,.343f),roadsRoot,false); // p60b vertex skins render 0.7x textured asphalt: authored higher, polish barely darker
+         new Color(.315f,.300f,.272f),roadsRoot,false); // p62 polish tracks darker with asphalt, still visible
     Box("KerbDust",pos+(vertical?new Vector3(sd*6.72f,0.022f,0f)
                                  :new Vector3(0f,0.022f,sd*6.72f)),
         vertical?new Vector3(0.36f,0.004f,size.z):new Vector3(size.x,0.004f,0.36f),
-        new Color(.428f,.408f,.368f),roadsRoot,false); // p60b kerb dust barely lighter than rendered asphalt
+        new Color(.345f,.328f,.295f),roadsRoot,false); // p62 kerb dust sandy edge on darker asphalt
    }
    int n=Mathf.FloorToInt((vertical?size.z:size.x)/8f);
    // Phase 14 road wear: the 14m streets read as empty dark slabs. Deterministic
@@ -1816,17 +1816,17 @@ namespace OjolEgypt.City {
      // under the asphalt top, patch only 2mm proud and z-fighting).
      Box("RoadPatchSeam",q+Vector3.up*0.024f,
          vertical?new Vector3(pw2+0.10f,0.006f,pl2+0.10f):new Vector3(pl2+0.10f,0.006f,pw2+0.10f),
-         new Color(.375f,.358f,.328f),roadsRoot,false); // p60b patch seam near rendered asphalt
+         new Color(.292f,.278f,.252f),roadsRoot,false); // p62 patch seam
      Box("RoadPatch",q+Vector3.up*0.026f,
          vertical?new Vector3(pw2,0.008f,pl2):new Vector3(pl2,0.008f,pw2),
-         h2<0.5f?new Color(.381f,.364f,.333f):new Color(.367f,.350f,.319f),roadsRoot,false); // p60b patches close to rendered asphalt
+         h2<0.5f?new Color(.300f,.286f,.260f):new Color(.286f,.272f,.247f),roadsRoot,false); // p62 patches
     } else if(h1<0.62f){ // tar snake: two thin angled segments, not a plank
      for(int cs=0;cs<2;cs++){
       var cq=q+(vertical?new Vector3((cs-0.5f)*0.5f,0f,(cs-0.5f)*1.9f)
                         :new Vector3((cs-0.5f)*1.9f,0f,(cs-0.5f)*0.5f));
       var crack=Box("Crack",cq+Vector3.up*0.025f,
           vertical?new Vector3(0.05f,0.008f,2.1f):new Vector3(2.1f,0.008f,0.05f),
-          new Color(.357f,.342f,.311f),roadsRoot,false); // p60b crack fainter
+          new Color(.272f,.260f,.236f),roadsRoot,false); // p62 crack tar line
       crack.transform.localRotation=Quaternion.Euler(0f,(h2-0.5f)*44f+(cs==0?-13f:13f),0f); } }
     // 20A manhole flush: HCyl height is a half-height, so 0.04 meant an
     // 80mm disc standing 45mm proud of the road (blob in the shots).
@@ -1860,19 +1860,19 @@ namespace OjolEgypt.City {
      Box("Walk",new Vector3(pos.x+hw,0.06f,along),new Vector3(3f,0.12f,blockSize),HPave,roadsRoot,false);
      foreach(float sd in new[]{-1f,1f})
       Box("Shoulder",new Vector3(pos.x+sd*5.85f,pos.y+0.0215f,along),
-          new Vector3(2.3f,0.003f,blockSize),new Color(.420f,.400f,.362f),roadsRoot,false); // p60b shoulder matches rendered asphalt, edge gone
+          new Vector3(2.3f,0.003f,blockSize),new Color(.332f,.316f,.286f),roadsRoot,false); // p62 shoulder parking lane, edge reads
     } else {
      Box("Walk",new Vector3(along,0.06f,pos.z-hw),new Vector3(blockSize,0.12f,3f),HPave,roadsRoot,false);
      Box("Walk",new Vector3(along,0.06f,pos.z+hw),new Vector3(blockSize,0.12f,3f),HPave,roadsRoot,false);
      foreach(float sd in new[]{-1f,1f})
       Box("Shoulder",new Vector3(along,pos.y+0.0215f,pos.z+sd*5.85f),
-          new Vector3(blockSize,0.003f,2.3f),new Color(.420f,.400f,.362f),roadsRoot,false); // p60b shoulder matches rendered asphalt, edge gone
+          new Vector3(blockSize,0.003f,2.3f),new Color(.332f,.316f,.286f),roadsRoot,false); // p62 shoulder parking lane, edge reads
     } }
   }
   // Zebra crossings + stop lines on all four arms of every intersection.
   // Combined into the roads root: ~20 boxes each, a handful of draw calls total.
   void Crosswalks(float pitch,float totalX,float totalZ){
-   var white=new Color(.58f,.57f,.52f); // p60 zebra readable again (p59 pale), below night-glow level
+   var white=new Color(.70f,.68f,.60f); // p62 zebra pops on darker asphalt
    for(int ix=0;ix<=blocksX;ix++) for(int iz=0;iz<=blocksZ;iz++){
     float cx=-totalX/2+ix*pitch, cz=-totalZ/2+iz*pitch;
     // 20A flush paint (top 0.040, ~10mm over the EW asphalt): six
@@ -1881,7 +1881,7 @@ namespace OjolEgypt.City {
     // along the road they cross, centred on each arm.
     foreach(int s in new[]{-1,1}){
      for(int i=0;i<8;i++){ // p25: 65cm stripes, real zebra rhythm
-      Color zc=i%2==0?white:new Color(.52f,.51f,.47f); // p60 alternate closer
+      Color zc=i%2==0?white:new Color(.62f,.60f,.54f); // p62 alternate worn
       Box("Zebra",new Vector3(cx-5.95f+i*1.7f,0.036f,cz+s*9.6f),new Vector3(0.55f,0.008f,2.4f),zc,roadsRoot,false);
       Box("Zebra",new Vector3(cx+s*9.6f,0.036f,cz-5.95f+i*1.7f),new Vector3(2.4f,0.008f,0.55f),zc,roadsRoot,false);
      }
