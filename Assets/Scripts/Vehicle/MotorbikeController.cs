@@ -480,14 +480,39 @@ namespace OjolEgypt.Vehicle {
   // bounds (FBX or greybox, no guessed size) and parented TO the
   // box node with import-scale compensation, so PassengerView
   // hiding the box hides the branding too and lean follows free.
-  // Lid rim + top handle + rear latch/chevrons/reflectors + side
-  // logo disc/stripes + dark corner bumpers (rounded corners)
-  // break the faces up without shrinking the box itself.
+  // Lid rim + top handle + rear latch/reflectors + dark corner
+  // bumpers (rounded corners) break the faces up without shrinking
+  // the box itself.
+  // Phase 21 side art: the FBX BoxLogoR/L/Back decal planes import
+  // with a blank cream material (texture link lost) and, being
+  // siblings of the box node, no longer match it after the phase-20
+  // shrink -- the chase view showed a blank slab. They are hidden
+  // and replaced by three textured quads (وصّلها art, 512px in
+  // Resources) parented TO the box, sized from its real bounds,
+  // square so the Arabic never stretches, proud of the face by
+  // 25mm so no z-fight with the bevelled face, one shared material. The rider's blank
+  // BackLogo plane gets the same material. Disc/stripes/chevrons
+  // that used to fake branding are gone (fewer renderers).
   void BuildDeliveryBoxDetail(){
     Transform v=visual?visual:transform; Transform box=null;
     foreach(var t in v.GetComponentsInChildren<Transform>(true))
       if(t.name=="DeliveryBox"&&t.gameObject.activeInHierarchy){ box=t; break; }
     if(!box) return;
+    Material artMat=null;
+    var artTex=Resources.Load<Texture2D>("Textures/delivery_box");
+    if(artTex){
+      artMat=new Material(Shader.Find("Universal Render Pipeline/Lit")
+                          ??Shader.Find("Standard"));
+      artMat.color=Color.white; artMat.mainTexture=artTex;
+      if(artMat.HasProperty("_BaseMap")) artMat.SetTexture("_BaseMap",artTex);
+      if(artMat.HasProperty("_Smoothness")) artMat.SetFloat("_Smoothness",0.38f);
+      if(artMat.HasProperty("_Metallic")) artMat.SetFloat("_Metallic",0f);
+      if(artMat.HasProperty("_Cull")) artMat.SetInt("_Cull",0); }
+    foreach(var t in v.GetComponentsInChildren<Transform>(true)){
+      if(t.name.StartsWith("BoxLogo")) t.gameObject.SetActive(false);
+      else if(t.name=="BackLogo"&&artMat){
+        var br=t.GetComponentInChildren<Renderer>();
+        if(br) br.sharedMaterial=artMat; } }
     // phase 20: the box dominated the chase view vs the rider. Shrink
     // it ~12% (0.50x0.54x0.46 -> ~0.44x0.48x0.41 + lid), drop it back
     // onto the rack and nudge it forward so the overhang shrinks;
@@ -505,7 +530,7 @@ namespace OjolEgypt.Vehicle {
     Vector3 sz=new Vector3(b.size.x,b.size.y,b.size.z);
     if(sz.x<0.25f||sz.x>1.1f||sz.y<0.25f||sz.y>1.1f||sz.z<0.25f||sz.z>1.2f)
       return; // unexpected node: leave the model alone
-    var orange=new Color(.95f,.52f,.10f); var white=new Color(.93f,.94f,.95f);
+    var white=new Color(.93f,.94f,.95f);
     var dark=new Color(.13f,.13f,.15f); var red=new Color(.85f,.12f,.10f);
     void BoxPart(string n,PrimitiveType type,Vector3 off,Vector3 scale,
                  Color col,Vector3 euler=default,float smooth=0.4f){
@@ -523,31 +548,51 @@ namespace OjolEgypt.Vehicle {
         scale.z/Mathf.Max(0.001f,Mathf.Abs(ls.z)));
       go.GetComponent<Renderer>().sharedMaterial=DetailMat(col,smooth); }
     float hx=sz.x/2f, hy=sz.y/2f, hz=sz.z/2f;
+    // phase 21 art quad: parented to the box like BoxPart, but the
+    // local scale is solved per axis from the parent lossy scale
+    // rotated into quad space (|S * R_local e_i|), so the quad
+    // lands at exactly w x h metres whatever the FBX import axes.
+    void BoxArt(string n,Vector3 off,float w,float h,Vector3 euler){
+      if(!artMat) return;
+      var go=GameObject.CreatePrimitive(PrimitiveType.Quad); go.name=n;
+      var qc=go.GetComponent<Collider>(); if(qc){ qc.enabled=false; Destroy(qc); }
+      go.transform.SetParent(box,false);
+      go.transform.localPosition=box.InverseTransformPoint(
+        v.TransformPoint(c+off));
+      Quaternion local=Quaternion.Inverse(box.rotation)*
+        v.rotation*Quaternion.Euler(euler);
+      go.transform.localRotation=local;
+      Vector3 ls=box.lossyScale; float[] want={w,h,1f}; var scale=new Vector3();
+      for(int i=0;i<3;i++){
+        Vector3 axis=local*(i==0?Vector3.right:i==1?Vector3.up:Vector3.forward);
+        float f=Mathf.Sqrt(Mathf.Pow(ls.x*axis.x,2f)+Mathf.Pow(ls.y*axis.y,2f)
+                           +Mathf.Pow(ls.z*axis.z,2f));
+        scale[i]=want[i]/Mathf.Max(0.001f,f); }
+      go.transform.localScale=scale;
+      var r=go.GetComponent<Renderer>(); r.sharedMaterial=artMat;
+      r.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off; }
+    float artSide=Mathf.Min(sz.z,sz.y)*0.94f;
+    float artRear=Mathf.Min(sz.x,sz.y)*0.94f;
+    // Unity quads face -Z (transform.forward points INTO the box
+    // here), so these rotY values put the textured front face
+    // outward with the Arabic reading correctly, never mirrored;
+    // verified in phase21 screenshots. (Standard shader has no
+    // _Cull property, so orientation must be right, not fudged.)
+    BoxArt("BoxArtR",new Vector3(hx+.025f,-.01f,0),artSide,artSide,
+           new Vector3(0,-90f,0));
+    BoxArt("BoxArtL",new Vector3(-hx-.025f,-.01f,0),artSide,artSide,
+           new Vector3(0,90f,0));
+    BoxArt("BoxArtBack",new Vector3(0,-.01f,-hz-.025f),artRear,artRear,
+           Vector3.zero);
     // lid rim: four slim bars framing the top face
     foreach(float sx in new[]{-1f,1f}){
       BoxPart("BoxLidRim",PrimitiveType.Cube,new Vector3(sx*(hx-.015f),hy-.02f,0),
               new Vector3(.035f,.045f,sz.z*.98f),dark);
       BoxPart("BoxLidRim",PrimitiveType.Cube,new Vector3(0,hy-.02f,sx*(hz-.015f)),
               new Vector3(sz.x*.98f,.045f,.035f),dark);
-      // side branding: logo disc + two text-like stripes + amber reflector
-      BoxPart("BoxLogo",PrimitiveType.Cylinder,new Vector3(sx*(hx+.006f),.06f,.02f),
-              new Vector3(.20f,.006f,.20f),orange,new Vector3(0,0,90f),0.55f);
-      BoxPart("BoxLogoCore",PrimitiveType.Cylinder,new Vector3(sx*(hx+.011f),.06f,.02f),
-              new Vector3(.10f,.006f,.10f),white,new Vector3(0,0,90f),0.55f);
-      BoxPart("BoxStripe",PrimitiveType.Cube,new Vector3(sx*(hx+.004f),-.10f,0),
-              new Vector3(.012f,.055f,sz.z*.72f),orange);
-      BoxPart("BoxStripe",PrimitiveType.Cube,new Vector3(sx*(hx+.004f),-.175f,0),
-              new Vector3(.012f,.030f,sz.z*.55f),white);
-      BoxPart("BoxSideReflector",PrimitiveType.Cube,
-              new Vector3(sx*(hx+.004f),-.02f,-hz+.07f),
-              new Vector3(.012f,.05f,.09f),new Color(.95f,.60f,.10f),default,0.7f);
-      // rear chevrons + reflectors (the face the camera lives on)
-      BoxPart("BoxChevron",PrimitiveType.Cube,
-              new Vector3(sx*hx*.48f,-.06f,-hz-.004f),
-              new Vector3(sz.x*.42f,.07f,.012f),orange,new Vector3(0,0,sx*32f));
-      BoxPart("BoxChevron",PrimitiveType.Cube,
-              new Vector3(sx*hx*.48f,-.17f,-hz-.004f),
-              new Vector3(sz.x*.42f,.045f,.012f),white,new Vector3(0,0,sx*32f));
+      // phase 21: side/rear faces carry the real وصّلها art quad
+      // (above); only small reflectors stay, at the rear top corners
+      // clear of the art's text block
       BoxPart("BoxRearReflector",PrimitiveType.Cube,
               new Vector3(sx*(hx-.07f),hy-.10f,-hz-.004f),
               new Vector3(.09f,.05f,.012f),red,default,0.7f);
@@ -559,10 +604,11 @@ namespace OjolEgypt.Vehicle {
     BoxPart("BoxHandle",PrimitiveType.Capsule,new Vector3(0,hy+.065f,0),
             new Vector3(.045f,.09f,.045f),dark,new Vector3(0,0,90f));
     // rear latch + hinge knuckles + bottom skid rails
-    BoxPart("BoxLatch",PrimitiveType.Cube,new Vector3(0,hy-.09f,-hz-.008f),
-            new Vector3(.09f,.13f,.02f),dark,default,0.6f);
-    BoxPart("BoxLatchPlate",PrimitiveType.Cube,new Vector3(0,hy-.09f,-hz-.016f),
-            new Vector3(.05f,.07f,.012f),new Color(.62f,.64f,.68f),default,0.7f);
+    // latch sits on the lid seam, clear of the rear art's wordmark
+    BoxPart("BoxLatch",PrimitiveType.Cube,new Vector3(0,hy-.045f,-hz-.010f),
+            new Vector3(.08f,.07f,.02f),dark,default,0.6f);
+    BoxPart("BoxLatchPlate",PrimitiveType.Cube,new Vector3(0,hy-.045f,-hz-.018f),
+            new Vector3(.045f,.04f,.012f),new Color(.62f,.64f,.68f),default,0.7f);
     foreach(float sx in new[]{-1f,1f}){
       BoxPart("BoxHinge",PrimitiveType.Cylinder,
               new Vector3(sx*hx*.55f,hy-.03f,hz+.002f),

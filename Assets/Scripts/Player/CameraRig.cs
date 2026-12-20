@@ -34,6 +34,17 @@ namespace OjolEgypt.Player {
  // in a حارة stops behind the delivery box instead of inside it, and
  // the shoulder offset 0.42 -> 0.50 keeps the box off the road centre.
  // Mode names in plain Egyptian: جادون for the handlebar view.
+ // Phase 21 alley camera: the phase-17 alley zoom only reacted
+ // AFTER the boom was already squeezed, so entering a حارة still
+ // framed a wall for a beat and the camera hugged whichever side
+ // the bike entered on. Now two throttled side probes (10Hz, 3m)
+ // detect the narrow street proactively: the camera pulls in
+ // ~26%, rises, centres itself between the walls (damped lateral
+ // shift from the probe distances), drops the shoulder offset,
+ // widens FOV a touch, looks further down the alley and recentres
+ // heading faster so it aligns with the حارة instead of the wall.
+ // The near-plane overlap guard also treats traffic as solid, so
+ // the camera no longer sits inside a passing pickup.
  // Phase 17: mode blends are timed per transition (chase<->chase quick,
  // hood/FP slower, top slowest) with the FOV gliding at blend speed
  // instead of lagging behind; cinematic entry no longer snaps pitch
@@ -64,6 +75,9 @@ namespace OjolEgypt.Player {
   float distScale = 1f, distScaleT = 1f; // zoom target, damped (no step)
   float fovVel, fwdKmhSm, shoulderSm, rollSm; // FOV SmoothDamp + smoothed inputs
   float alleySm, blendDur=0.45f; // alley auto-zoom amount / blend length
+  public float AlleyAmount => alleySm; // phase21, for tests/HUD
+  float alleyProbeTimer, alleyL=99f, alleyR=99f, alleyCentreSm;
+  readonly RaycastHit[] probeHits = new RaycastHit[8];
   float yawT, pitchT = 11f; // drag targets, damped into yaw/pitch (no jitter)
   float hoodYaw, hoodPitch;             // look-around offsets, decay to centre
   Vector3 pivotSm; bool pivotInit;
@@ -138,7 +152,8 @@ namespace OjolEgypt.Player {
     shake = Mathf.Min(0.6f, shake + amount);
   public void Snap() { frac = 1f; blendT = 1f; manualTimer = 0f;
     distScale = distScaleT = 1f; fovVel = 0f; fwdKmhSm = 0f; shoulderSm = 0f;
-    rollSm = 0f; alleySm = 0f;
+    rollSm = 0f; alleySm = 0f; alleyCentreSm = 0f;
+    alleyL = alleyR = 99f; alleyProbeTimer = 0f;
     if (target) { pivotSm = target.position;
       pivotInit = true; yaw = yawT = target.eulerAngles.y; } }
 
@@ -183,6 +198,7 @@ namespace OjolEgypt.Player {
                                      : target.eulerAngles.y;
       float rate = riding ? Mathf.Lerp(1.2f, 3.2f, Mathf.Clamp01(speedKmh / 70f))
                             + (bike ? Mathf.Abs(bike.LeanDegrees) / 32f * 1.0f : 0f)
+                            + alleySm * 1.4f // phase21: align with the حارة, not its wall
                           : 0.9f; // lean = turning: recentre sooner in alleys
       if (riding || (player && player.FootSpeed > 0.6f))
         yaw = DampAngle(yaw, heading, rate, dt);
@@ -224,14 +240,19 @@ namespace OjolEgypt.Player {
       float d = (dist > 0f ? dist : 3.6f) * distScale *
         (riding && Mode != CameraMode.Top
           ? 1f + Mathf.Clamp01(speedKmh / 120f) * 0.06f : 1f); // slight pull-back only
-      // alley auto-zoom: frac is last frame's collision pull-in; when
-      // the boom is squeezed the camera rises + centres (FOV widens
-      // below) so the حارة ahead reads instead of the wall behind
-      alleySm = Damp(alleySm,
-        Mode != CameraMode.Top && frac < 0.78f
-          ? Mathf.Clamp01((0.78f - frac) / 0.45f) : 0f, 3f, dt);
+      // alley camera (phase21): side probes + boom squeeze drive
+      // alleySm; the camera pulls in, rises and centres between
+      // the walls (FOV widens below) so the alley ahead reads
+      // instead of the wall behind. In fast, out slower.
+      if (Mode != CameraMode.Top) ProbeAlley(dt);
+      float alleyT = Mode != CameraMode.Top ? AlleyTarget() : 0f;
+      alleySm = Damp(alleySm, alleyT, alleyT > alleySm ? 4.5f : 2.2f, dt);
+      d *= 1f - alleySm * 0.30f;
+      float centreT = alleyL < 3f && alleyR < 3f
+        ? Mathf.Clamp((alleyR - alleyL) * 0.5f, -0.8f, 0.8f) * alleySm : 0f;
+      alleyCentreSm = Damp(alleyCentreSm, centreT, 3f, dt);
       float usePitch = Mode == CameraMode.Top ? pitch
-        : (dist > 0f ? pitch : 14f) + alleySm * 6f;
+        : (dist > 0f ? pitch : 14f) + alleySm * 7f;
       // Top uses pitch too (drag used to do nothing there); at the 72-degree
       // default this matches the old fixed offset.
       // over-shoulder: chase sits a touch right of the rider (fades out
@@ -241,7 +262,7 @@ namespace OjolEgypt.Player {
       shoulderSm = Damp(shoulderSm,
         chase && manualTimer <= 0f ? 0.50f * (1f - alleySm) : 0f, 3.5f, dt);
       Vector3 offset = Quaternion.Euler(usePitch, yaw, 0f) *
-                       new Vector3(shoulderSm, 0f,
+                       new Vector3(shoulderSm + alleyCentreSm, 0f,
                                    Mode == CameraMode.Top ? -d * 1.05f : -d);
       Vector3 desired = pivotSm + offset;
       Vector3 pos = desired;
@@ -258,10 +279,15 @@ namespace OjolEgypt.Player {
         ? bike.transform.right *
           Mathf.Clamp(-bike.LeanDegrees / 32f, -1f, 1f) * 0.55f
         : Vector3.zero;
+      // phase21: in an alley look further down it (bike drops in
+      // frame, exit/props read earlier) instead of at the box
+      Vector3 alleyLook = Mode != CameraMode.Top
+        ? Quaternion.Euler(0f, yaw, 0f) * Vector3.forward * (alleySm * 1.3f)
+          - Vector3.up * (alleySm * 0.12f) : Vector3.zero;
       lookTarget = pivotSm - Vector3.up * 0.05f + // frame the bike, not the sky
                    (Mode == CameraMode.Top
                      ? Quaternion.Euler(0f, yaw, 0f) * Vector3.forward * 5f
-                     : ahead + corner);
+                     : ahead + corner + alleyLook);
       camT.LookAt(lookTarget);
       // phase 16: a whisper of camera roll into the lean (chase/
       // cinematic only, damped, capped ~2deg) so corners feel
@@ -285,7 +311,7 @@ namespace OjolEgypt.Player {
     // curved kick: mid-speed already reads, top end still capped;
     // alley squeeze widens a touch more (orbit modes only)
     float kick = Mathf.Pow(Mathf.Clamp01(fwdKmhSm / 115f), 0.85f) *
-                 (fp ? 5f : 5.5f) + (fp ? 0f : alleySm * 2f);
+                 (fp ? 5f : 5.5f) + (fp ? 0f : alleySm * 3.5f);
     float fovTarget = Mathf.Min(baseFov + kick, fp ? 75f : 70f);
     // critically-damped glide: widens with a rush, narrows slowly (no
     // pumping when the rider lifts off for a corner), never overshoots;
@@ -311,6 +337,44 @@ namespace OjolEgypt.Player {
     transform.rotation = Quaternion.Euler(pitch, yaw, 0f);
   }
 
+  // Phase 21: side probes for alley detection. Throttled to 10Hz
+  // (walls do not move; 2 short raycasts), same ignore rules as the
+  // boom cast. Distances feed alleySm + the centring shift in Tick.
+  void ProbeAlley(float dt) {
+    alleyProbeTimer -= dt;
+    if (alleyProbeTimer > 0f || !target) return;
+    alleyProbeTimer = 0.1f;
+    Vector3 origin = target.position + Vector3.up * 1.25f;
+    Vector3 right = Quaternion.Euler(0f, yaw, 0f) * Vector3.right;
+    alleyR = ProbeSide(origin, right);
+    alleyL = ProbeSide(origin, -right);
+  }
+  float ProbeSide(Vector3 origin, Vector3 dir) {
+    float best = 99f;
+    int n = Physics.RaycastNonAlloc(origin, dir, probeHits, 3f, ~0,
+                                    QueryTriggerInteraction.Ignore);
+    for (int i = 0; i < n; i++) {
+      var t = probeHits[i].transform;
+      if (target && (t == target || t.IsChildOf(target))) continue;
+      if (bike && (t == bike.transform || t.IsChildOf(bike.transform))) continue;
+      if (t.GetComponentInParent<TrafficAI>() ||
+          t.GetComponentInParent<PedestrianAI>()) continue;
+      if (probeHits[i].normal.y > 0.65f &&
+          probeHits[i].point.y < origin.y - 0.8f) continue; // street/kerb
+      best = Mathf.Min(best, probeHits[i].distance);
+    }
+    return best;
+  }
+  float AlleyTarget() {
+    float boom = frac < 0.78f ? Mathf.Clamp01((0.78f - frac) / 0.45f) : 0f;
+    // both walls close = a حارة, even before the boom is squeezed
+    float narrow = alleyL < 2.8f && alleyR < 2.8f
+      ? Mathf.Clamp01((2.8f - Mathf.Max(alleyL, alleyR)) / 1.4f) : 0f;
+    // hugging one wall counts too (camera would clip that side)
+    float hug = Mathf.Clamp01((1.0f - Mathf.Min(alleyL, alleyR)) / 0.7f) * 0.7f;
+    return Mathf.Max(boom, Mathf.Max(narrow, hug));
+  }
+
   // Sphere-cast pivot->desired and pull in before walls/ceilings so alleys
   // and interiors never clip. Pull-in is fast, push-out eased (no popping).
   // Player, bike, traffic and pedestrians never block the camera.
@@ -326,8 +390,7 @@ namespace OjolEgypt.Player {
         var t = hits[i].transform;
         if (target && (t == target || t.IsChildOf(target))) continue;
         if (bike && (t == bike.transform || t.IsChildOf(bike.transform))) continue;
-        if (t.GetComponentInParent<TrafficAI>() ||
-            t.GetComponentInParent<PedestrianAI>()) continue;
+        if (t.GetComponentInParent<PedestrianAI>()) continue;
         // the street/ground plane is not a wall: the y-clamp below handles
         // it, and treating it as one collapsed the boom on every slope
         if (hits[i].normal.y > 0.65f && hits[i].point.y < pivot.y - 0.8f)
@@ -351,7 +414,10 @@ namespace OjolEgypt.Player {
     Vector3 pos = pivot + delta * frac;
     // overlap guard: sphere-cast can leave the near plane inside a
     // side wall the boom never crossed; step back toward the pivot
-    // until clear (bounded, same ignore rules as the cast)
+    // until clear (bounded). Phase 21: traffic counts as solid
+    // HERE (not in the boom cast, so a car passing behind does not
+    // yank the boom) -- the camera steps out of a pickup body
+    // instead of framing its interior. Peds stay ignored.
     for (int step = 0; step < 4; step++) {
       int m = Physics.OverlapSphereNonAlloc(pos, 0.22f, overlap,
                                             ~0, QueryTriggerInteraction.Ignore);

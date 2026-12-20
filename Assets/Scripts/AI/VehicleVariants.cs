@@ -945,7 +945,14 @@ namespace OjolEgypt.AI {
  // the delivery box hides meanwhile. Clothing/skin/hijab re-roll per pickup
  // from the same curated palettes as pedestrians (no neon random RGB).
  public class PassengerView : MonoBehaviour {
-  GameObject body, box, hijab; bool boxWasActive; Renderer shirt, head; JobStage lastStage=JobStage.Offered;
+  GameObject body, hijab; Renderer shirt, head; JobStage lastStage=JobStage.Offered;
+  // phase 21: the old transform.Find("DeliveryBox") found the
+  // INACTIVE greybox cube, so the real FBX box never hid and the
+  // passenger sat inside it. Collect the active FBX box + lid +
+  // handle/latch trim deep in the visual (art quads are children
+  // of the box node, so they hide with it).
+  readonly System.Collections.Generic.List<GameObject> boxParts=
+    new System.Collections.Generic.List<GameObject>();
   Vector3 prevPos; float swaySm, leanSm; bool posValid; // phase 19 ride sway
   static readonly Color[] Shirts={ new Color(.75f,.25f,.22f),new Color(.20f,.40f,.70f),
     new Color(.25f,.55f,.35f),new Color(.85f,.60f,.20f),new Color(.80f,.45f,.55f),new Color(.45f,.30f,.60f) };
@@ -997,7 +1004,10 @@ namespace OjolEgypt.AI {
    Part(body,"ScarfTrim",PrimitiveType.Cube,new Vector3(0,0.98f,0.02f),
         new Vector3(0.34f,0.09f,0.34f),new Color(.95f,.52f,.10f));
    body.SetActive(false);
-   var b=transform.Find("DeliveryBox"); if(b){ box=b.gameObject; boxWasActive=box.activeSelf; }
+   foreach(var t in transform.GetComponentsInChildren<Transform>(true))
+    if(t.gameObject.activeInHierarchy&&
+       (t.name.StartsWith("DeliveryBox")||t.name.StartsWith("DtlBox")))
+     boxParts.Add(t.gameObject);
   }
   void Update(){
    var j=JobSystem.I?.Active;
@@ -1009,7 +1019,8 @@ namespace OjolEgypt.AI {
       hijab.GetComponent<Renderer>().sharedMaterial=PedestrianVariants.Mat(Shirts[Random.Range(0,Shirts.Length)]); }
    }
    lastStage=j?.stage??JobStage.Offered;
-   if(body.activeSelf!=show){ body.SetActive(show); if(box&&boxWasActive) box.SetActive(!show); }
+   if(body.activeSelf!=show){ body.SetActive(show);
+    foreach(var p in boxParts) if(p) p.SetActive(!show); }
    // phase 19: passenger rides the bike instead of sitting rigid --
    // lean lags the turn (from lateral velocity change), small bob with
    // speed, breathing at a standstill; all exp-damped, no steps.
