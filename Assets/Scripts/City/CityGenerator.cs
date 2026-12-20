@@ -79,6 +79,7 @@ namespace OjolEgypt.City {
  public static int Phase116Balcony,Phase116Corniche;
  public static int Phase117Alley,Phase117Road;
  public static int Phase118Alley,Phase118Market,Phase118Corniche;
+ public static int Phase119Alley,Phase119Market,Phase119Corniche;
   static readonly Dictionary<Color,Material> Mats=new Dictionary<Color,Material>();
   static Material Mat(Color c){ if(!Mats.TryGetValue(c,out var m)){
     m=new Material(Shader.Find("Universal Render Pipeline/Lit")??Shader.Find("Standard")); m.color=c;
@@ -562,6 +563,7 @@ namespace OjolEgypt.City {
   Phase116Balcony=0;Phase116Corniche=0;
   Phase117Alley=0;Phase117Road=0;
   Phase118Alley=0;Phase118Market=0;Phase118Corniche=0;
+  Phase119Alley=0;Phase119Market=0;Phase119Corniche=0;
    var rng=new System.Random(seed);
    float pitch=blockSize+roadWidth, totalX=blocksX*pitch, totalZ=blocksZ*pitch;
    roadsRoot=new GameObject("Roads").transform; roadsRoot.SetParent(transform,false);
@@ -1094,16 +1096,16 @@ namespace OjolEgypt.City {
           new Vector3(0.03f,0.19f,0.28f),Canvas,parent,false);
       Box("FrontSackPatchStripe",new Vector3(mx2-Mathf.Sign(side)*0.43f,0.46f,z-2.0f),
           new Vector3(0.03f,0.06f,0.28f),ShopSign[1],parent,false);
-      for(int stn=0;stn<3;stn++){
+      for(int stn=0;stn<3;stn++){ Phase119Market++; // p119 stain into slab tone/smaller: p118 grey ovals in cart foreground
        var stain=Cyl("LaneStain",new Vector3(mx2-Mathf.Sign(side)*(0.9f+stn*0.55f),0.152f,
            z-1.6f+stn*1.5f+((s*31+stn*17)%10-5)*0.06f),0.7f,0.004f, // deterministic, no RNG shift
-           stn%2==0?new Color(.466f,.440f,.390f):new Color(.470f,.444f,.394f),parent); // p111 stain near slab, p110 grey ovals
-       stain.transform.localScale=new Vector3(0.34f+((s*13+stn*7)%10)*0.024f,0.004f,
-           0.22f+((s*7+stn*11)%10)*0.018f);
+           stn%2==0?new Color(.452f,.426f,.376f):new Color(.455f,.429f,.379f),parent); // p119 nearer slab tone
+       stain.transform.localScale=new Vector3(0.27f+((s*13+stn*7)%10)*0.019f,0.004f,
+           0.18f+((s*7+stn*11)%10)*0.014f);
        stain.transform.localRotation=Quaternion.Euler(0f,((s*19+stn*23)%60),0f);
        var stain2=Cyl("LaneStain",stain.transform.position+new Vector3(0.18f,0.001f,0.12f),0.7f,0.004f,
-           new Color(.455f,.428f,.378f),parent); // p111 overlap near slab
-       stain2.transform.localScale=new Vector3(0.30f,0.004f,0.20f);
+           new Color(.449f,.423f,.373f),parent); // p119 overlap into slab
+       stain2.transform.localScale=new Vector3(0.24f,0.004f,0.16f);
        stain2.transform.localRotation=Quaternion.Euler(0f,((s*29+stn*31)%80),0f); }
      }
      // phase 16: goods spill to the lane edge (Ojol souk density) -- crate
@@ -1651,9 +1653,11 @@ namespace OjolEgypt.City {
      var shade=Box("PergolaShade",new Vector3(px2-2.2f+sh2*1.1f,3.24f-(sh2%2)*0.03f,-5.5f),
         new Vector3(1.14f,0.04f,4.05f),sh2%2==0?new Color(.72f,.64f,.50f):new Color(.55f,.50f,.40f),parent,false);
      shade.transform.localRotation=Quaternion.Euler(0f,0f,sh2%2==0?1.5f:-1.5f);
-     // hanging striped valance on the promenade face so the shade reads
-     // from the chase camera, not only from above
-     Box("PergolaValance",new Vector3(px2-2.2f+sh2*1.1f,2.74f,-4.08f),
+     // p119: valance was at z=-4.08, the Nile face -- hidden from the
+     // chase camera, pergola read bare in p118. Hang it on the promenade
+     // face (z=-7.22, camera side of the front beam) instead.
+     Phase119Corniche++;
+     Box("PergolaValance",new Vector3(px2-2.2f+sh2*1.1f,2.72f,-7.22f),
          new Vector3(1.14f,0.34f,0.05f),sh2%2==0?new Color(.55f,.50f,.40f):new Color(.72f,.64f,.50f),parent,false); }
     Box("PergolaBeam",new Vector3(px2,2.95f,-7.1f),new Vector3(6f,0.2f,0.24f),WoodD,parent,false);
     Box("PergolaBeam",new Vector3(px2,2.95f,-3.9f),new Vector3(6f,0.2f,0.24f),WoodD,parent,false);
@@ -1674,16 +1678,16 @@ namespace OjolEgypt.City {
      Sph("PergolaBloom",new Vector3(px2+ox,3.30f,-6.82f),
          Vector3.one*0.13f,new Color(.70f,.38f,.44f),parent); }
     foreach(float ox in new[]{-2.6f,2.6f}) // hanging vine strands at posts
-     Sph("PergolaVineDrop",new Vector3(px2+ox,2.74f,-3.95f),new Vector3(0.15f,0.44f,0.15f),
+     Sph("PergolaVineDrop",new Vector3(px2+ox,2.74f,-7.28f),new Vector3(0.15f,0.44f,0.15f), // p119 promenade face
          FieldD,parent); // p83 thinner/shorter strand
     for(int vc=0;vc<5;vc++){ float vx=px2-2.35f+vc*1.18f; // gaps between clusters
-     Sph("PergolaVineFront",new Vector3(vx,3.18f,-3.95f),new Vector3(0.46f,0.19f,0.38f),
+     Sph("PergolaVineFront",new Vector3(vx,3.18f,-7.12f),new Vector3(0.46f,0.19f,0.38f), // p119 promenade face, was Nile side
          vc%2==0?Field:FieldD,parent);
-     Sph("PergolaVineFront",new Vector3(vx+0.30f,3.10f,-3.74f),new Vector3(0.32f,0.16f,0.30f),
+     Sph("PergolaVineFront",new Vector3(vx+0.30f,3.10f,-7.34f),new Vector3(0.32f,0.16f,0.30f), // p119 trailing over promenade face
          vc%2==0?FieldD:Field,parent); // trailing over the front face
-     if(vc%2==0) Sph("PergolaVineDrop",new Vector3(vx-0.18f,2.90f,-3.72f),
+     if(vc%2==0) Sph("PergolaVineDrop",new Vector3(vx-0.18f,2.90f,-7.36f), // p119
          new Vector3(0.15f,0.36f,0.15f),FieldD,parent); // hanging tendril
-     if(vc%2==1) Sph("PergolaBloomFront",new Vector3(vx+0.12f,3.28f,-3.80f),
+     if(vc%2==1) Sph("PergolaBloomFront",new Vector3(vx+0.12f,3.28f,-7.26f), // p119
          Vector3.one*0.13f,new Color(.70f,.38f,.44f),parent); }
     // p42 seated couple on the pergola bench: corniche was empty of people
     foreach(float sx2 in new[]{-0.8f,0.55f}){ // p107 full seated figures: p106 heads only over bench back

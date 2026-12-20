@@ -2774,27 +2774,28 @@ namespace OjolEgypt.City {
        WB(0.21f,1.74f,tc-2.25f,0.32f,0.26f,0.03f,HGlassL);
        WB(0.09f,2.85f,tc-2.25f,0.09f,1.85f,0.08f,HMetal);
       } else { // small painted shop/house sign board, flush
-       WB(0.06f,2.62f,tc+2.3f,0.52f,0.32f,0.06f,DistrictPaint[district][seg%3]); // p118 sign board smaller/flusher
-       WB(0.10f,2.62f,tc+2.3f,0.40f,0.20f,0.03f,HCurtain);
+       CityGenerator.Phase119Alley++; // p119 sign smaller+higher: p118 foreground board filled frame at head height
+       WB(0.06f,2.92f,tc+2.3f,0.44f,0.27f,0.06f,DistrictPaint[district][seg%3]);
+       WB(0.10f,2.92f,tc+2.3f,0.34f,0.17f,0.03f,HCurtain);
        // p107 painted pictogram: p101 fake lettering strokes still read
        // as abstract barcode in the foreground. A tea-glass / scissors /
        // loaf motif reads as a real hand-painted shop sign at any size.
        Phase100Alley++; Phase101Alley++; Phase107Alley++;
        float bx=tc+2.3f; int v101=(seg*7+district)%3;
        if(v101==0){ // tea glass on saucer
-        WB(0.12f,2.66f,bx,0.13f,0.17f,0.02f,HBrickD);
-        WB(0.125f,2.71f,bx,0.09f,0.07f,0.02f,HLit);
-        WB(0.12f,2.545f,bx,0.24f,0.03f,0.02f,HStreak);
+        WB(0.12f,2.96f,bx,0.13f,0.17f,0.02f,HBrickD);
+        WB(0.125f,3.01f,bx,0.09f,0.07f,0.02f,HLit);
+        WB(0.12f,2.845f,bx,0.24f,0.03f,0.02f,HStreak);
        } else if(v101==1){ // crossed scissors blades + finger rings
-        WB(0.12f,2.64f,bx-0.05f,0.035f,0.20f,0.02f,HStreak);
-        WB(0.12f,2.64f,bx+0.05f,0.035f,0.20f,0.02f,HBrickD);
-        WB(0.12f,2.52f,bx-0.09f,0.07f,0.07f,0.02f,HStreak);
-        WB(0.12f,2.52f,bx+0.09f,0.07f,0.07f,0.02f,HBrickD);
+        WB(0.12f,2.94f,bx-0.05f,0.035f,0.20f,0.02f,HStreak);
+        WB(0.12f,2.94f,bx+0.05f,0.035f,0.20f,0.02f,HBrickD);
+        WB(0.12f,2.82f,bx-0.09f,0.07f,0.07f,0.02f,HStreak);
+        WB(0.12f,2.82f,bx+0.09f,0.07f,0.07f,0.02f,HBrickD);
        } else { // baladi loaf with score marks
-        WB(0.12f,2.63f,bx,0.30f,0.13f,0.02f,HLit);
+        WB(0.12f,2.93f,bx,0.30f,0.13f,0.02f,HLit);
         foreach(float sc in new[]{-0.09f,0f,0.09f})
-         WB(0.125f,2.63f,bx+sc,0.03f,0.09f,0.02f,HBrickD); }
-       WB(0.09f,1.55f,tc+2.3f,0.08f,1.6f,0.07f,HBrickD); // drain stub
+         WB(0.125f,2.93f,bx+sc,0.03f,0.09f,0.02f,HBrickD); }
+       WB(0.09f,1.72f,tc+2.3f,0.08f,2.0f,0.07f,HBrickD); // drain stub to raised sign
       }
       if(seg%2==1){ // p100 second small upper shutter window: p99 upper
        // wall between main windows was a blank peach plane in foreground
