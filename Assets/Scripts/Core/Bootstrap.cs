@@ -37,25 +37,19 @@ namespace OjolEgypt.Core {
     var rb=bikeGo.AddComponent<Rigidbody>(); rb.mass=180f; rb.constraints=RigidbodyConstraints.FreezeRotationX|RigidbodyConstraints.FreezeRotationZ;
     var col=bikeGo.AddComponent<CapsuleCollider>(); col.radius=0.35f; col.height=1.9f; col.direction=2; col.center=new Vector3(0,0.1f,0); col.material=new PhysicsMaterial("BikeTyre"){dynamicFriction=0f,staticFriction=0f,frictionCombine=PhysicsMaterialCombine.Minimum}; // lateral grip coded in MotorbikeController; ground friction must not stall drive force
     var visual=new GameObject("Visual"); visual.transform.SetParent(bikeGo.transform,false);
+    // Phase 70: ready-made licensed Mint delivery motorbike + Quaternius
+    // seated hero rider. No primitive bike/rider fallback.
     var bikeModel=LoadModel("DeliveryMotorbike",visual.transform,new Vector3(0,-0.3f,0),Quaternion.Euler(-90f,0,0));
-    var riderModel=LoadModel("Rider",visual.transform,new Vector3(0,-0.3f,0),Quaternion.Euler(-90f,0,0));
-    Part(visual,"Body",PrimitiveType.Cube,new Vector3(0,0.15f,0),new Vector3(0.42f,0.5f,1.7f),new Color(.85f,.15f,.15f));
-    Part(visual,"Seat",PrimitiveType.Cube,new Vector3(0,0.48f,-0.35f),new Vector3(0.4f,0.16f,0.8f),Color.black);
-    Part(visual,"DeliveryBox",PrimitiveType.Cube,new Vector3(0,0.75f,-0.95f),new Vector3(0.55f,0.55f,0.55f),new Color(.1f,.6f,.25f));
-    var fw=Part(visual,"FrontWheel",PrimitiveType.Cylinder,new Vector3(0,-0.25f,0.85f),new Vector3(0.64f,0.09f,0.64f),Color.black);
-    var rw=Part(visual,"RearWheel",PrimitiveType.Cylinder,new Vector3(0,-0.25f,-0.85f),new Vector3(0.64f,0.09f,0.64f),Color.black);
-    fw.transform.rotation=rw.transform.rotation=Quaternion.Euler(0,0,90f);
-    var primRider=Part(visual,"Rider",PrimitiveType.Capsule,new Vector3(0,0.95f,-0.15f),new Vector3(0.55f,0.75f,0.55f),new Color(.15f,.35f,.8f));
-    var primHelmet=Part(visual,"Helmet",PrimitiveType.Sphere,new Vector3(0,1.62f,-0.05f),Vector3.one*0.42f,new Color(.95f,.8f,.1f));
-    if(bikeModel!=null) foreach(Transform t in visual.transform) if(t.gameObject!=bikeModel&&t.gameObject!=riderModel) t.gameObject.SetActive(false);
-    var bike=bikeGo.AddComponent<MotorbikeController>(); bike.visual=visual.transform; bike.frontWheel=fw.transform; bike.rearWheel=rw.transform;
+    var riderModel=LoadCharacter("HeroRiderSeated",visual.transform,new Vector3(0,-0.3f,-0.05f));
+    if(riderModel) riderModel.name="Rider";
+    Transform FindWheel(string n){ foreach(var t in visual.GetComponentsInChildren<Transform>(true)) if(t.name==n)return t; return null; }
+    var bike=bikeGo.AddComponent<MotorbikeController>(); bike.visual=visual.transform;
+    bike.frontWheel=FindWheel("FrontWheel"); bike.rearWheel=FindWheel("RearWheel");
     // player + camera
     var playerGo=new GameObject("Player"); var cc=playerGo.AddComponent<CharacterController>(); cc.enabled=false;
     var pc=playerGo.AddComponent<PlayerController>(); pc.bike=bike; pc.cc=cc;
     var footBody=new GameObject("FootBody"); footBody.transform.SetParent(playerGo.transform,false);
-    Part(footBody,"Body",PrimitiveType.Capsule,new Vector3(0,0.95f,0),new Vector3(0.52f,0.8f,0.52f),new Color(.15f,.35f,.8f));
-    Part(footBody,"Head",PrimitiveType.Sphere,new Vector3(0,1.78f,0),Vector3.one*0.4f,new Color(.85f,.65f,.5f));
-    Part(footBody,"Cap",PrimitiveType.Cylinder,new Vector3(0,1.95f,0),new Vector3(0.44f,0.12f,0.44f),new Color(.95f,.8f,.1f));
+    LoadCharacter("HeroRider",footBody.transform,Vector3.zero); // ready-made on-foot hero
     footBody.SetActive(false);
     var rig=new GameObject("CameraRig"); pc.cameraRig=rig.transform;
     var camGo=new GameObject("Main Camera"); camGo.tag="MainCamera"; camGo.transform.SetParent(rig.transform,false);
@@ -101,8 +95,7 @@ namespace OjolEgypt.Core {
         :i%4==1?VehicleKind.Taxi:i%6==2?VehicleKind.Pickup:VehicleKind.Car;
       var tm=LoadModel(VehicleVariants.ModelName(kind),
         v.transform,new Vector3(0,-0.7f,0),Quaternion.Euler(-90f,0,0));
-      if(tm==null) VehicleVariants.Build(v,kind); // primitive fallback
-      else VehicleVariants.TintPaint(tm); // per-vehicle paint colour
+      if(tm!=null) VehicleVariants.TintPaint(tm); // ready-made licensed fleet only
       var vcol=v.AddComponent<BoxCollider>(); vcol.size=VehicleVariants.ColliderSize(kind);
       vcol.center=new Vector3(0,vcol.size.y/2f-0.7f,0); // root sits at y=0.7: keep box above ground
       var ai=v.AddComponent<TrafficAI>(); ai.kind=kind;
@@ -160,7 +153,7 @@ namespace OjolEgypt.Core {
     var interiors=new GameObject("Interiors").AddComponent<Interiors>(); interiors.player=pc;
     var extra=new GameObject("ExtraInteriors").AddComponent<ExtraInteriors>(); extra.player=pc;
     var riderAnim=visual.AddComponent<RiderAnimator>(); riderAnim.bike=bike; riderAnim.player=pc; riderAnim.footBody=footBody;
-    if(riderModel!=null) riderAnim.Init(riderModel.transform); else riderAnim.Init(primRider.transform,primHelmet.transform);
+    riderAnim.Init(riderModel?riderModel.transform:null);
     visual.AddComponent<PassengerView>();
    // Phase9: rotating events/mini-games + visible bike/house upgrade tiers
    var events=new GameObject("Events").AddComponent<EventsSystem>(); events.player=playerGo.transform;
@@ -605,6 +598,19 @@ namespace OjolEgypt.Core {
     var prefab=Resources.Load<GameObject>("Models/"+name); if(prefab==null){ Debug.LogWarning("Model missing: "+name); return null; }
     var go=Object.Instantiate(prefab,parent); go.name=name; go.transform.localPosition=pos; go.transform.localRotation=rot; go.transform.localScale=Vector3.one*100f;
     foreach(var c in go.GetComponentsInChildren<Collider>()) Object.Destroy(c);
+    return go;
+  }
+  // Armature characters import at metre scale (unlike vehicle FBX x100).
+  static GameObject LoadCharacter(string name,Transform parent,Vector3 pos){
+    var prefab=Resources.Load<GameObject>("Models/"+name);
+    if(prefab==null){ Debug.LogWarning("Character missing: "+name); return null; }
+    var go=Object.Instantiate(prefab,parent); go.name=name;
+    go.transform.localPosition=pos; go.transform.localRotation=Quaternion.identity;
+    go.transform.localScale=Vector3.one;
+    foreach(var c in go.GetComponentsInChildren<Collider>()) Object.Destroy(c);
+    foreach(var r in go.GetComponentsInChildren<Renderer>(true)){
+      r.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.On;
+      if(r is SkinnedMeshRenderer smr) smr.updateWhenOffscreen=true; }
     return go;
   }
   static GameObject Part(GameObject parent,string name,PrimitiveType type,Vector3 pos,Vector3 scale,Color color){

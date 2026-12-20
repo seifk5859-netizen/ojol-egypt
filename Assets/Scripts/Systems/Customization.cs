@@ -167,15 +167,20 @@ namespace OjolEgypt.Systems {
   void Dress(Transform root,Color shirt,Color pants,Color helmet,bool onFoot){
    foreach(var r in root.GetComponentsInChildren<Renderer>(true)){
     string n=r.name.ToLowerInvariant();
-    if(n.Contains("visor")||n.Contains("glove")||n.Contains("shoe")||
+    string mn=r.sharedMaterial?r.sharedMaterial.name.ToLowerInvariant():"";
+    if(mn.Contains("helmet")){ Tint(r,helmet); continue; }
+    if(mn.Contains("pants")||mn.Contains("trouser")){ Tint(r,pants); continue; }
+    if(mn.Contains("jacket")||mn.Contains("shirt")||mn.Contains("vest")){ Tint(r,shirt); continue; }
+    if(n.Contains("visor")||n.Contains("glove")||
        n.Contains("head")||n.Contains("neck")||n.Contains("hand")) continue; // skin/gear
     if(onFoot&&n.Contains("forearm")) continue;
     if(n.Contains("helmetstripe")) Tint(r,Shade(helmet,.55f));
     else if(n.Contains("helmet")||(onFoot&&n=="cap")) Tint(r,helmet);
-    else if(n.Contains("pelvis")||n.Contains("thigh")||n.Contains("shin")||n=="hips")
+    else if(n.Contains("pelvis")||n.Contains("thigh")||n.Contains("shin")||n=="hips"||
+            n.Contains("pants")||n.Contains("feet"))
      Tint(r,pants);
     else if(n.Contains("torso")||n.Contains("jacket")||n.Contains("upperarm")||
-            n.Contains("forearm")||(onFoot&&n=="body")||n=="rider") Tint(r,shirt);
+            n.Contains("forearm")||n.Contains("body")||n=="rider") Tint(r,shirt);
    }
   }
   Color OriginalColor(Renderer r){

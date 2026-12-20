@@ -189,79 +189,17 @@ namespace OjolEgypt.Systems {
     var ch=Chapters[i];
     var go=new GameObject("StoryNpc_"+i); go.transform.SetParent(transform,false);
     go.transform.position=ch.at; npcRoots[i]=go.transform;
-    // p53 detailed NPC: p52 cart shot was a green capsule, arms lost in
-    // the coat, yellow disc cap, no face. Shoulders/placket/sash, arms
-    // angled forward with skin hands, face + beard/moustache, headwear
-    // per character (taqiya/turban/hijab/cap/suit), facing the street.
-    bool female=i==2||i==4||i==8;
-    Color coat=ch.coat, dark=new Color(coat.r*.72f,coat.g*.72f,coat.b*.72f);
-    Color skinI=new Color(.85f-.05f*(i%3),.65f-.04f*(i%3),.5f-.03f*(i%3));
-    go.transform.rotation=Quaternion.Euler(0f,HomeYaw[i],0f); // p54 per-NPC street-facing yaw (p53 sign rule faced عم حسن SW, back to the market lane)
-    Part(go,PrimitiveType.Cylinder,new Vector3(0,.55f,0),new Vector3(.60f,.55f,.56f),coat); // robe skirt
-    Part(go,PrimitiveType.Cylinder,new Vector3(0,.08f,0),new Vector3(.64f,.08f,.60f),dark); // hem
-    Part(go,PrimitiveType.Capsule,new Vector3(0,1.12f,0),new Vector3(.54f,.34f,.46f),coat); // torso
-    Part(go,PrimitiveType.Sphere,new Vector3(0,1.38f,0),new Vector3(.62f,.34f,.48f),coat); // shoulders
-    Part(go,PrimitiveType.Cylinder,new Vector3(0,.98f,0),new Vector3(.56f,.07f,.52f),dark); // sash/belt
-    Part(go,PrimitiveType.Cube,new Vector3(0,1.24f,.24f),new Vector3(.09f,.42f,.04f),dark); // placket
-    for(int b=0;b<3;b++) Part(go,PrimitiveType.Cube,new Vector3(0,1.38f-b*.14f,.27f),
-      Vector3.one*.04f,new Color(.9f,.85f,.7f)); // buttons
-    if(i==2) foreach(float sx in new[]{-1f,1f}) // pharmacist lab-coat lapels
-      Part(go,PrimitiveType.Cube,new Vector3(sx*.13f,1.30f,.24f),new Vector3(.16f,.34f,.03f),
-        new Color(.96f,.96f,.97f));
-    if(i==4) Part(go,PrimitiveType.Cube,new Vector3(0,.92f,.27f),new Vector3(.42f,.52f,.03f),
-      new Color(.92f,.88f,.80f)); // koshary apron
-    if(i==9){ Part(go,PrimitiveType.Cube,new Vector3(0,1.22f,.25f),new Vector3(.20f,.44f,.03f),
-        new Color(.94f,.94f,.95f)); // suit shirt
-      Part(go,PrimitiveType.Cube,new Vector3(0,1.18f,.27f),new Vector3(.07f,.38f,.03f),
-        new Color(.55f,.12f,.16f)); } // tie
-    foreach(float sx in new[]{-1f,1f}){
-     var arm=Part(go,PrimitiveType.Capsule,new Vector3(sx*.35f,1.12f,.10f),
-       new Vector3(.16f,.30f,.16f),coat);
-     arm.transform.localRotation=Quaternion.Euler(38f,0f,sx*14f); // forearms forward
-     Part(go,PrimitiveType.Sphere,new Vector3(sx*.40f,.86f,.28f),Vector3.one*.15f,skinI); // hand
-     Part(go,PrimitiveType.Cube,new Vector3(sx*.16f,.05f,.16f),new Vector3(.18f,.10f,.36f),
-      new Color(.25f,.18f,.12f)); } // shoe
-    Part(go,PrimitiveType.Cylinder,new Vector3(0,1.52f,0),new Vector3(.17f,.12f,.17f),skinI); // neck
-    Part(go,PrimitiveType.Sphere,new Vector3(0,1.72f,0),new Vector3(.42f,.46f,.42f),skinI); // head
-    foreach(float sx in new[]{-1f,1f}){
-     Part(go,PrimitiveType.Sphere,new Vector3(sx*.09f,1.76f,.215f),Vector3.one*.045f,
-       new Color(.08f,.06f,.05f)); // eye
-     Part(go,PrimitiveType.Cube,new Vector3(sx*.09f,1.83f,.20f),new Vector3(.09f,.025f,.02f),
-       new Color(.15f,.10f,.07f)); } // brow
-    Part(go,PrimitiveType.Sphere,new Vector3(0,1.70f,.22f),new Vector3(.07f,.10f,.07f),skinI); // nose
-    if(female){ // hijab drape over head/shoulders, face framed
-     Part(go,PrimitiveType.Sphere,new Vector3(0,1.78f,-.06f),new Vector3(.50f,.52f,.50f),
-       i==2?new Color(.35f,.50f,.75f):i==4?new Color(.92f,.88f,.82f):new Color(.55f,.35f,.65f));
-     Part(go,PrimitiveType.Cylinder,new Vector3(0,1.48f,-.04f),new Vector3(.52f,.16f,.50f),
-       i==2?new Color(.35f,.50f,.75f):i==4?new Color(.92f,.88f,.82f):new Color(.55f,.35f,.65f));
-     Part(go,PrimitiveType.Sphere,new Vector3(0,1.72f,.05f),new Vector3(.40f,.44f,.40f),skinI);
-     foreach(float sx in new[]{-1f,1f})
-       Part(go,PrimitiveType.Sphere,new Vector3(sx*.09f,1.76f,.24f),Vector3.one*.045f,
-         new Color(.08f,.06f,.05f));
-     Part(go,PrimitiveType.Cube,new Vector3(0,1.60f,.24f),new Vector3(.10f,.03f,.02f),
-       new Color(.65f,.30f,.28f)); // lips
-    } else {
-     if(i!=9) Part(go,PrimitiveType.Sphere,new Vector3(0,1.63f,.15f),new Vector3(.32f,.26f,.26f),
-       i==5?new Color(.80f,.80f,.78f):new Color(.16f,.11f,.08f)); // beard
-     Part(go,PrimitiveType.Cube,new Vector3(0,1.63f,.22f),new Vector3(.16f,.04f,.03f),
-       i==5?new Color(.80f,.80f,.78f):new Color(.16f,.11f,.08f)); // moustache
-     if(i==0||i==5){ // turban wrap
-       Part(go,PrimitiveType.Cylinder,new Vector3(0,1.94f,0),new Vector3(.50f,.16f,.50f),
-         new Color(.94f,.92f,.86f));
-       Part(go,PrimitiveType.Sphere,new Vector3(0,2.02f,0),new Vector3(.42f,.24f,.42f),
-         new Color(.94f,.92f,.86f));
-     } else if(i==3||i==6){ // work cap with brim
-       Part(go,PrimitiveType.Sphere,new Vector3(0,1.90f,0),new Vector3(.46f,.26f,.46f),
-         i==3?new Color(.20f,.25f,.45f):new Color(.85f,.55f,.15f));
-       Part(go,PrimitiveType.Cube,new Vector3(0,1.86f,.28f),new Vector3(.34f,.04f,.24f),
-         i==3?new Color(.16f,.20f,.38f):new Color(.72f,.45f,.12f));
-     } else if(i==9){ // suit hair
-       Part(go,PrimitiveType.Sphere,new Vector3(0,1.90f,-.03f),new Vector3(.44f,.28f,.44f),
-         new Color(.10f,.08f,.07f));
-     } else { // taqiya
-       Part(go,PrimitiveType.Cylinder,new Vector3(0,1.93f,0),new Vector3(.44f,.13f,.44f),
-         new Color(.92f,.88f,.80f)); }
-    }
+    // Phase 70: ready-made licensed model per story NPC (Mint Egyptian
+    // dress / Quaternius CC0), Idle clip via shared PedAnim controller.
+    string[] npcModels={"PedGalabeya","PedGalabeya","PedHijab","PedWorker",
+      "PedHijab","PedGalabeya","PedCasual","PedWoman","PedAbaya","PedBusiness"};
+    var visual=new GameObject("Visual"); visual.transform.SetParent(go.transform,false);
+    // TryModelPed expects ped root scale hgt + root y=0.9 convention:
+    // emulate with hgt=0.81 and offset so feet land on go origin.
+    visual.transform.localPosition=new Vector3(0f,0.74f/0.81f,0f);
+    bool female=i==2||i==4||i==7||i==8;
+    OjolEgypt.AI.PedestrianVariants.TryModelPed(visual,npcModels[i],0.81f,female,
+      female?1.68f:1.78f);
     var ring=Part(go,PrimitiveType.Cylinder,new Vector3(0,.05f,0),new Vector3(2.6f,.05f,2.6f),
      Color.gray); ring.name="NpcRing"; // p58: excluded from static combine (state colour)
     rings[i]=ring.GetComponent<Renderer>();
@@ -273,10 +211,7 @@ namespace OjolEgypt.Systems {
     bang.GetComponent<Renderer>().shadowCastingMode=
      UnityEngine.Rendering.ShadowCastingMode.Off;
     bangs[i]=tm;
-    // Phase 58 renderer budget: ~29 detail parts -> one mesh per
-    // material; ring (state colour) and bang (bob/billboard) stay live.
-    StaticCombiner.Combine(go.transform,"P58Npc",
-     t=>t.name=="NpcRing"||t.name=="Bang");
+    // Phase 70: skinned ready-made NPC must not be static-combined.
    }
   }
   static GameObject Part(GameObject parent,PrimitiveType type,Vector3 pos,Vector3 scale,Color c){

@@ -248,7 +248,23 @@ namespace OjolEgypt.City {
   // Parked scooter (17A helper): length along `axis`, shield/headlight at
   // +axis, `out` is the side it faces. Rounded body/seat (scaled spheres)
   // over the box core so it reads moulded, not boxy, at arm's length.
+
+  // Phase 70: ready-made licensed parked vehicle model (Mint/Quaternius CC0).
+  // Holder yaw faces fwd; FBX child uses vehicle convention Euler(-90,0,0) x100.
+  void ParkedModel(Transform parent,string model,Vector3 centre,Vector3 fwd){
+   var prefab=Resources.Load<GameObject>("Models/"+model); if(!prefab) return;
+   var holder=new GameObject("ParkedModel_"+model);
+   holder.transform.SetParent(parent,false);
+   holder.transform.localPosition=centre;
+   holder.transform.localRotation=Quaternion.LookRotation(fwd,Vector3.up);
+   var go=Object.Instantiate(prefab,holder.transform); go.name=model;
+   go.transform.localPosition=Vector3.zero;
+   go.transform.localRotation=Quaternion.Euler(-90f,0,0);
+   go.transform.localScale=Vector3.one*100f;
+   foreach(var c in go.GetComponentsInChildren<Collider>()) Object.Destroy(c);
+  }
   void ParkedScooter(Transform parent,Vector3 p,Vector3 axis,Vector3 outv,Color paint){
+   ParkedModel(parent,"ParkedScooter",new Vector3(p.x,0.16f,p.z),axis); return;
    Vector3 a=p-axis*0.75f, b2=p+axis*0.75f;
    float yaw=Mathf.Atan2(axis.x,axis.z)*Mathf.Rad2Deg-90f;
    foreach(var wp in new[]{a,b2}){
@@ -279,6 +295,7 @@ namespace OjolEgypt.City {
   }
   // Parked bicycle (17A helper): length along `axis`, basket at +axis.
   void ParkedBike(Transform parent,Vector3 p,Vector3 axis,Vector3 outv,Color paint){
+   ParkedModel(parent,"ParkedBicycle",new Vector3(p.x,0.16f,p.z),axis); return;
    Vector3 a=p-axis*0.85f+Vector3.up*0.42f, b2=p+axis*0.85f+Vector3.up*0.42f;
    foreach(var wp in new[]{a,b2}){
     var wheel=HCyl("BikeWheel",wp,0.84f,0.07f,HBlack,parent);
@@ -426,7 +443,7 @@ namespace OjolEgypt.City {
      body=new Color(.70f,.43f,.27f),trim=HStoneD,paint=HTeal,
      shopZ="بقالة الأمين",shopX="ورشة الأمل",signZ=ShopSign[2],
      signX=new Color(.55f,.57f,.60f),setback=false,enclosed=true,detail=1f,faceX=-1,faceZ=-1,style=3,textZ=true,textX=true,closedX=true}};
-   foreach(var s in specs) HeroBuilding(parent,rng,s);
+   foreach(var s in specs) ReadyBuilding(parent,rng,s);
    HeroSidewalks(parent,rng);
    HeroStreetProps(parent,rng);
    HeroAlley(parent,rng);
@@ -476,7 +493,7 @@ namespace OjolEgypt.City {
      textZ=textZ, textX=textX,
      closedZ=rng.NextDouble()<closedP, closedX=rng.NextDouble()<closedP,
      style=rng.Next(4)};
-    HeroBuilding(parent,rng,s);
+    ReadyBuilding(parent,rng,s);
    }
    HeroSidewalks(parent,rng,district,0.6f,true,(bx+bz)%2==0);
    DistrictProps(parent,rng,district,clothOff,goodsOff);
@@ -497,6 +514,64 @@ namespace OjolEgypt.City {
    SignText(p,text,c+t*u+n*v+Vector3.up*y,Mathf.Atan2(n.x,n.z)*Mathf.Rad2Deg+180f,h,maxWidth);
   }
 
+
+  // Phase 70: ready-made licensed city buildings (Kenney/KayKit/Mint CC0,
+  // Egyptian sand/brick/whitewash palettes) replacing procedural building
+  // bodies. Layout, footprint, collider, Arabic shop signs, sidewalks,
+  // props and alleys are unchanged; only the building visual is the model.
+  static readonly string[] CityModels={
+   "CityKenney_CommercialF","CityKenney_CommercialG","CityKenney_CommercialI",
+   "CityKenney_CommercialJ","CityKenney_CommercialK","CityKenney_CommercialL",
+   "CityKenney_CommercialM","CityKenney_CommercialN",
+   "CityKenney_ModularTowerA","CityKenney_ModularTowerC","CityKenney_ModularTowerD"};
+  static readonly System.Collections.Generic.Dictionary<string,Material> CityPalettes=
+    new System.Collections.Generic.Dictionary<string,Material>();
+  void ReadyBuilding(Transform parent,System.Random rng,HeroSpec s){
+   string model=CityModels[rng.Next(CityModels.Length)];
+   var prefab=Resources.Load<GameObject>("Models/City/"+model)
+     ??Resources.Load<GameObject>("Models/"+model);
+   if(!prefab){ HeroBuilding(parent,rng,s); return; }
+   float h=s.floors*s.floorH;
+   int nx=s.faceX!=0?s.faceX:(s.x>0?1:-1), nz=s.faceZ!=0?s.faceZ:(s.z>0?1:-1);
+   var holder=new GameObject("CityModel_"+model);
+   holder.transform.SetParent(parent,false);
+   holder.transform.localPosition=new Vector3(s.x,0f,s.z);
+   // front facade to alternating streets so plain party walls do not
+   // dominate the spawn avenue
+   holder.transform.localRotation=Quaternion.Euler(0f,
+     s.style%2==0?(nx>0?90f:-90f):(nz>0?0f:180f),0f);
+   var go=Object.Instantiate(prefab,holder.transform); go.name=model;
+   go.transform.localPosition=Vector3.zero;
+   go.transform.localRotation=Quaternion.Euler(-90f,0,0);
+   go.transform.localScale=Vector3.one*100f;
+   foreach(var col in go.GetComponentsInChildren<Collider>()) Object.Destroy(col);
+   // normalize model bounds to the spec footprint/height
+   Bounds b=new Bounds(); bool any=false;
+   foreach(var r in go.GetComponentsInChildren<Renderer>(true)){
+     if(!any){b=r.bounds;any=true;} else b.Encapsulate(r.bounds); }
+   if(any&&b.size.x>0.1f&&b.size.y>0.1f&&b.size.z>0.1f)
+     holder.transform.localScale=new Vector3(
+       s.w/b.size.x,h/b.size.y,s.d/b.size.z); // bounds are world-axis aligned
+   // Egyptian palette variant for Kenney atlas buildings
+   string pal=new[]{"sand","brick","whitewash"}[rng.Next(3)];
+   if(model.StartsWith("CityKenney")&&pal!="sand"){
+     foreach(var r in go.GetComponentsInChildren<Renderer>(true)){
+       if(!r.sharedMaterial) continue;
+       string key=r.sharedMaterial.GetInstanceID()+"|"+pal;
+       if(!CityPalettes.TryGetValue(key,out var m)){
+         m=new Material(r.sharedMaterial);
+         var tex=Resources.Load<Texture2D>("Models/City/CityKenney_"+pal)
+           ??Resources.Load<Texture2D>("Models/CityKenney_"+pal);
+         if(tex){ m.mainTexture=tex;
+           if(m.HasProperty("_BaseMap"))m.SetTexture("_BaseMap",tex); }
+         CityPalettes[key]=m; }
+       r.sharedMaterial=m; } }
+   Box("CityHit",new Vector3(s.x,h/2f,s.z),new Vector3(s.w*0.98f,h,s.d*0.98f),
+       s.body,parent,true);
+   var c=new Vector3(s.x,0f,s.z);
+   if(s.textZ) FSign(parent,s.shopZ,c,new Vector3(0,0,nz),0f,3.7f,s.d/2f+0.18f,1.05f,s.w*0.72f);
+   if(s.textX) FSign(parent,s.shopX,c,new Vector3(nx,0,0),0f,3.7f,s.w/2f+0.18f,1.05f,s.d*0.72f);
+  }
   void HeroBuilding(Transform parent,System.Random rng,HeroSpec s){
    float h=s.floors*s.floorH;
    int nx=s.faceX!=0?s.faceX:(s.x>0?1:-1), nz=s.faceZ!=0?s.faceZ:(s.z>0?1:-1);
@@ -1251,10 +1326,12 @@ namespace OjolEgypt.City {
     var size=Mathf.Abs(fwd.z)>0.5f?new Vector3(su,sy,sv):new Vector3(sv,sy,su);
     Box("ParkedCar",centre+side*u+fwd*v+Vector3.up*(y-by),size,col,parent,false);
    }
-   CB(0f,0.036f,0f,2.35f,0.008f,5.0f,new Color(.10f,.10f,.11f)); // 20A flush contact shadow
+   ParkedModel(parent,taxi?"Taxi":new[]{"CarSedan","CarHatch","CarSUV"}[(int)(Mathf.Abs(centre.x*7f+centre.z*13f))%3],
+     new Vector3(centre.x,0.10f,centre.z),fwd);
    Box("ParkedCarHit",centre+Vector3.up*0.75f,
        Mathf.Abs(fwd.z)>0.5f?new Vector3(1.85f,1.5f,4.5f):new Vector3(4.5f,1.5f,1.85f),
        paint,parent,true);
+   return; // phase70 ready-made parked car above
    CB(0f,by+0.58f,0f,1.82f,0.62f,4.45f,paint);                    // lower body
    CB(0f,by+0.92f,0.1f,1.86f,0.16f,4.5f,paint);                   // shoulder line
    CB(0f,by+1.18f,-0.18f,1.68f,0.52f,2.35f,HGlass);               // glasshouse

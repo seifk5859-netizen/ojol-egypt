@@ -32,8 +32,8 @@ namespace OjolEgypt.AI {
    VehicleKind.Car=>new[]{"CarSedan","CarSedan","CarHatch","CarSUV"}[Random.Range(0,4)],
    VehicleKind.Taxi=>"Taxi", VehicleKind.Police=>"Police",
    VehicleKind.Pickup=>Random.value<0.5f?"Pickup":"PickupLoad",
-   VehicleKind.Truck=>Random.value<0.55f?"TruckBox":"TruckTarp",
-   VehicleKind.Trailer=>"TrailerTruck", VehicleKind.Van=>"PanelVan",
+   VehicleKind.Truck=>"TruckBox",
+   VehicleKind.Trailer=>"TrailerTruck", VehicleKind.Van=>Random.value<0.6f?"PanelVan":"CompactVan",
    VehicleKind.Microbus=>"Microbus", VehicleKind.TukTuk=>"TukTuk", _=>null};
   static readonly string[] PaintMats={"CarPaint","PickupPaint","TruckPaint","VanPaint"};
   // phase 19: paint clones pooled by source+colour+finish bucket, so a
@@ -2310,51 +2310,23 @@ namespace OjolEgypt.AI {
     new Color(.25f,.55f,.35f),new Color(.85f,.60f,.20f),new Color(.80f,.45f,.55f),new Color(.45f,.30f,.60f) };
   static readonly Color[] Skins={ new Color(.85f,.65f,.48f),new Color(.76f,.55f,.40f),new Color(.66f,.45f,.32f) };
   void Awake(){
+   // Phase 70: ready-made seated passenger (Quaternius CC0 HeroRiderSeated
+   // pose, helmet hidden), re-tinted per pickup. No procedural person.
    body=new GameObject("Passenger"); body.transform.SetParent(transform,false);
    body.transform.localPosition=new Vector3(0,0.55f,-0.80f);
-   body.transform.localScale=Vector3.one*0.97f; // phase 20: vs rider/box
-   shirt=Part(body,"Torso",PrimitiveType.Capsule,new Vector3(0,0.55f,0),new Vector3(0.48f,0.58f,0.46f),Shirts[0]).GetComponent<Renderer>();
-   Part(body,"Neck",PrimitiveType.Cylinder,new Vector3(0,1.08f,0.02f),new Vector3(0.16f,0.14f,0.16f),Skins[0]);
-   head=Part(body,"Head",PrimitiveType.Sphere,new Vector3(0,1.28f,0.03f),
-     new Vector3(0.32f,0.36f,0.34f),Skins[0]).GetComponent<Renderer>(); // phase19: was bobble 0.38 ball
-   // face reads over the rider's shoulder: eyes/nose/mouth/ears
-   var dark=new Color(.10f,.09f,.10f);
-   foreach(float x in new[]{-0.065f,0.065f}){
-    Part(body,"Eye",PrimitiveType.Sphere,new Vector3(x,1.32f,0.185f),Vector3.one*0.04f,dark);
-    Part(body,"Ear",PrimitiveType.Sphere,new Vector3(x*2.45f,1.28f,0.03f),
-         new Vector3(0.06f,0.10f,0.08f),Skins[0]); }
-   Part(body,"Nose",PrimitiveType.Sphere,new Vector3(0,1.25f,0.20f),
-        new Vector3(0.06f,0.09f,0.07f),Skins[0]);
-   Part(body,"Mouth",PrimitiveType.Cube,new Vector3(0,1.16f,0.185f),
-        new Vector3(0.08f,0.02f,0.025f),new Color(.45f,.28f,.24f));
-   Part(body,"HairBack",PrimitiveType.Sphere,new Vector3(0,1.36f,-0.05f),
-        new Vector3(0.35f,0.30f,0.33f),new Color(.12f,.09f,.07f));
-   hijab=Part(body,"Hijab",PrimitiveType.Sphere,new Vector3(0,1.33f,-0.02f),new Vector3(0.44f,0.52f,0.44f),Shirts[4]);
-   foreach(float x in new[]{-0.22f,0.22f}){ // bent legs + arms holding on
-    var leg=Part(body,"Leg",PrimitiveType.Capsule,new Vector3(x,0.05f,0.22f),new Vector3(0.2f,0.42f,0.2f),new Color(.2f,.22f,.35f));
-    leg.transform.rotation=Quaternion.Euler(55f,0,0);
-    Part(body,"Knee",PrimitiveType.Sphere,new Vector3(x,0.02f,0.44f),
-         Vector3.one*0.19f,new Color(.2f,.22f,.35f));
-    var arm=Part(body,"Arm",PrimitiveType.Capsule,new Vector3(x*1.5f,0.5f,0.25f),new Vector3(0.16f,0.4f,0.16f),Skins[0]);
-    arm.transform.rotation=Quaternion.Euler(50f,0,x>0?-12f:12f);
-    // hands gripping the rider's waist / grab rail, fingers curled
-    Part(body,"Hand",PrimitiveType.Sphere,new Vector3(x*1.35f,0.30f,0.52f),
-         new Vector3(0.13f,0.10f,0.16f),Skins[0]);
-    Part(body,"Fingers",PrimitiveType.Capsule,new Vector3(x*1.35f,0.26f,0.58f),
-         new Vector3(0.045f,0.045f,0.045f),Skins[0]).transform.rotation=
-         Quaternion.Euler(0f,0f,90f); }
-   Part(body,"Zipper",PrimitiveType.Cube,new Vector3(0,0.55f,0.24f),
-        new Vector3(0.035f,0.52f,0.02f),dark);
-   foreach(float x in new[]{-0.22f,0.22f}) // shoes on the pegs
-    Part(body,"Shoe",PrimitiveType.Cube,new Vector3(x,-0.22f,0.42f),
-         new Vector3(0.15f,0.08f,0.28f),new Color(.15f,.15f,.17f));
-   var strap=Part(body,"BagStrap",PrimitiveType.Cube,new Vector3(0,0.55f,0.26f),
-     new Vector3(0.07f,0.55f,0.02f),new Color(.15f,.15f,.17f));
-   strap.transform.rotation=Quaternion.Euler(0,0,35f);
-   Part(body,"BackStripe",PrimitiveType.Cube,new Vector3(0,0.62f,-0.26f),
-        new Vector3(0.40f,0.07f,0.025f),new Color(.88f,.90f,.92f));
-   Part(body,"ScarfTrim",PrimitiveType.Cube,new Vector3(0,0.98f,0.02f),
-        new Vector3(0.34f,0.09f,0.34f),new Color(.95f,.52f,.10f));
+   body.transform.localScale=Vector3.one*0.94f;
+   var prefab=Resources.Load<GameObject>("Models/HeroRiderSeated");
+   if(prefab){
+    var go=Object.Instantiate(prefab,body.transform); go.name="PassengerModel";
+    go.transform.localPosition=new Vector3(0,-0.55f,0.10f);
+    go.transform.localRotation=Quaternion.identity;
+    foreach(var t in go.GetComponentsInChildren<Transform>(true))
+     if(t.name=="Helmet") t.gameObject.SetActive(false);
+    foreach(var r in go.GetComponentsInChildren<Renderer>(true)){
+     r.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.On;
+     if(r.name.Contains("Body")) shirt=r;
+     if(r.name.Contains("Head")) head=r; }
+   }
    body.SetActive(false);
    foreach(var t in transform.GetComponentsInChildren<Transform>(true))
     if(t.gameObject.activeInHierarchy&&
@@ -2365,17 +2337,15 @@ namespace OjolEgypt.AI {
    var j=JobSystem.I?.Active;
    bool show=j!=null&&(j.type==JobType.Passenger||j.type==JobType.VipPassenger)&&j.stage==JobStage.ToDropoff;
    if(show&&lastStage!=JobStage.ToDropoff){
-    if(shirt) shirt.sharedMaterial=PedestrianVariants.Mat(Shirts[Random.Range(0,Shirts.Length)]);
-    if(head) head.sharedMaterial=PedestrianVariants.Mat(Skins[Random.Range(0,Skins.Length)]);
-    if(hijab){ hijab.SetActive(Random.value<0.4f);
-      hijab.GetComponent<Renderer>().sharedMaterial=PedestrianVariants.Mat(Shirts[Random.Range(0,Shirts.Length)]); }
+    // Egyptian outfit re-roll: jacket colour on the ready-made model
+    if(shirt){ var m=new Material(shirt.sharedMaterial);
+      m.color=Shirts[Random.Range(0,Shirts.Length)];
+      if(m.HasProperty("_Color"))m.SetColor("_Color",m.color);
+      shirt.sharedMaterial=m; }
    }
    lastStage=j?.stage??JobStage.Offered;
    if(body.activeSelf!=show){ body.SetActive(show);
-    foreach(var p in boxParts) if(p) p.SetActive(!show); }
-   // phase 19: passenger rides the bike instead of sitting rigid --
-   // lean lags the turn (from lateral velocity change), small bob with
-   // speed, breathing at a standstill; all exp-damped, no steps.
+    foreach(var bp in boxParts) if(bp) bp.SetActive(!show); }
    float dt=Mathf.Min(Time.deltaTime,0.05f);
    if(show&&dt>0f){
     Vector3 pos=transform.position;
@@ -2386,8 +2356,7 @@ namespace OjolEgypt.AI {
      swaySm=Mathf.Lerp(swaySm,Mathf.Clamp(lat*1.6f,-7f,7f),1f-Mathf.Exp(-3.5f*dt));
      leanSm=Mathf.Lerp(leanSm,Mathf.Clamp(fwd*0.35f,0f,5f),1f-Mathf.Exp(-2.5f*dt));
      float bob=Mathf.Sin(Time.time*(4f+Mathf.Abs(fwd)*0.55f))*
-       0.008f*Mathf.Clamp01(Mathf.Abs(fwd)/6f)
-       +Mathf.Sin(Time.time*1.7f)*0.006f; // breathing
+       0.008f*Mathf.Clamp01(Mathf.Abs(fwd)/6f)+Mathf.Sin(Time.time*1.7f)*0.006f;
      body.transform.localPosition=new Vector3(0f,0.55f+bob,-0.80f);
      body.transform.localRotation=Quaternion.Euler(leanSm,swaySm*0.4f,-swaySm);
     }
