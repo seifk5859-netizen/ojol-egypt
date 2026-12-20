@@ -77,6 +77,7 @@ namespace OjolEgypt.City {
  public static int Phase114Road,Phase114Median,Phase114Alley;
  public static int Phase115Laundry,Phase115Lane;
  public static int Phase116Balcony,Phase116Corniche;
+ public static int Phase117Alley,Phase117Road;
   static readonly Dictionary<Color,Material> Mats=new Dictionary<Color,Material>();
   static Material Mat(Color c){ if(!Mats.TryGetValue(c,out var m)){
     m=new Material(Shader.Find("Universal Render Pipeline/Lit")??Shader.Find("Standard")); m.color=c;
@@ -558,6 +559,7 @@ namespace OjolEgypt.City {
   Phase114Road=0;Phase114Median=0;Phase114Alley=0;
   Phase115Laundry=0;Phase115Lane=0;
   Phase116Balcony=0;Phase116Corniche=0;
+  Phase117Alley=0;Phase117Road=0;
    var rng=new System.Random(seed);
    float pitch=blockSize+roadWidth, totalX=blocksX*pitch, totalZ=blocksZ*pitch;
    roadsRoot=new GameObject("Roads").transform; roadsRoot.SetParent(transform,false);

@@ -234,11 +234,13 @@ namespace OjolEgypt.City {
   // Gas bottles (أنبوبة): rusty body, shoulder band, neck + valve, so they
   // stop reading as plain orange cylinders. Row along `along`.
   void GasBottles(Transform parent,Vector3 centre,Vector3 along,int count=3){
-   for(int g=0;g<count;g++){ var p=centre+along*(g-(count-1)/2f)*0.85f;
-    HCyl("GasBottle",p+Vector3.up*0.62f,0.66f,0.56f,HGas,parent);
-    HCyl("GasBand",p+Vector3.up*0.95f,0.70f,0.09f,HMetal,parent);
-    HCyl("GasNeck",p+Vector3.up*1.28f,0.26f,0.14f,HGas,parent);
-    Box("GasValve",p+Vector3.up*1.48f,new Vector3(0.3f,0.14f,0.14f),HMetalL,parent,false); } }
+   // p117 real butagaz scale (~0.34 dia x 0.62 tall): p116 alley shot
+   // showed 1.55m orange towers blocking the حارة channel
+   for(int g=0;g<count;g++){ Phase117Alley++; var p=centre+along*(g-(count-1)/2f)*0.46f;
+    HCyl("GasBottle",p+Vector3.up*0.30f,0.34f,0.27f,HGas,parent);
+    HCyl("GasBand",p+Vector3.up*0.47f,0.37f,0.045f,HMetal,parent);
+    HCyl("GasNeck",p+Vector3.up*0.60f,0.15f,0.06f,HGas,parent);
+    Box("GasValve",p+Vector3.up*0.70f,new Vector3(0.16f,0.07f,0.07f),HMetalL,parent,false); } }
   // Wooden crate with top battens (wood-plank texture does the rest).
   void Crate(Transform parent,Vector3 pos,float size,Color col){
    Box("Crate",pos,Vector3.one*size,col,parent,false);
@@ -485,12 +487,12 @@ namespace OjolEgypt.City {
   // discs still read as pale plates against the .155 asphalt).
   // Real cover scale (0.70m), cast-iron close to the road.
   void ManholeCover(Transform parent,Vector3 p,float y){
-   Phase111Road++; Phase112Road++; CityGenerator.Phase113Road++; // p113 manhole a touch darker: p112 night pale disc
-   CylHi("ManholeRing",p+Vector3.up*y,0.62f,0.004f,new Color(.198f,.201f,.208f),parent);
-   CylHi("Manhole",p+Vector3.up*(y+0.003f),0.52f,0.005f,new Color(.215f,.218f,.225f),parent);
-   CylHi("ManholeInner",p+Vector3.up*(y+0.006f),0.34f,0.004f,new Color(.206f,.209f,.216f),parent);
+   Phase111Road++; Phase112Road++; CityGenerator.Phase113Road++; CityGenerator.Phase117Road++; // p117 smaller discs: p116 closeup dark ellipses
+   CylHi("ManholeRing",p+Vector3.up*y,0.54f,0.004f,new Color(.198f,.201f,.208f),parent);
+   CylHi("Manhole",p+Vector3.up*(y+0.003f),0.44f,0.005f,new Color(.215f,.218f,.225f),parent);
+   CylHi("ManholeInner",p+Vector3.up*(y+0.006f),0.28f,0.004f,new Color(.206f,.209f,.216f),parent);
    foreach(float sd in new[]{-1f,1f})
-    Box("ManholeSlot",p+new Vector3(sd*0.17f,y+0.009f,0f),
+    Box("ManholeSlot",p+new Vector3(sd*0.14f,y+0.009f,0f),
         new Vector3(0.13f,0.004f,0.045f),new Color(.192f,.194f,.200f),parent,false); // p112 slot darker
   }
   // Phase 74 trash bag: knotted top + tie so bags stop reading as
@@ -2904,7 +2906,7 @@ namespace OjolEgypt.City {
     PottedPlant(parent,rng,P(0.54f,0.08f,0f),A,pot,0.65f);
     PottedPlant(parent,rng,P(0.46f,0.08f,0.85f),A,pot,0.52f);
    } else if(r<0.62&&district<=1){ // gas bottles waiting for the cart
-    Hit(0.52f,0.80f,1.7f,1.6f,0.75f);
+    Hit(0.52f,0.42f,1.2f,0.85f,0.65f); // p117 hit follows real bottle height
     GasBottles(parent,P(0.55f,0.08f),A,2);
    } else if(r<0.72){ // barrel + grain sacks
     Hit(0.56f,0.65f,2.7f,1.3f,0.90f);
@@ -2927,8 +2929,10 @@ namespace OjolEgypt.City {
     HBeam("StoopLampArm",P(0.05f,1.95f,0.85f),P(0.5f,2.72f,0.85f),0.06f,HMetal,parent);
     HSph("StoopLamp",P(0.52f,2.58f,0.85f),Vector3.one*0.29f,HLit,parent);
    } else if(r<0.90){ // AC unit dripping into a bucket over a puddle
-    AB(0.34f,2.75f,0f,1.15f,0.82f,0.58f,HWhite);
-    AB(0.65f,2.75f,0f,0.95f,0.62f,0.05f,HMetalL);                    // grille
+    Phase117Alley++; // p117 real AC scale + grille slats: p116 beige slabs at frame top
+    AB(0.30f,2.75f,0f,0.86f,0.60f,0.50f,HWhite);
+    AB(0.57f,2.75f,0f,0.70f,0.44f,0.05f,HMetalL);                    // grille
+    for(int gs=0;gs<3;gs++) AB(0.60f,2.62f+gs*0.13f,0f,0.66f,0.035f,0.03f,HMetal);
     AB(0.04f,1.55f,0.4f,0.22f,1.6f,0.04f,HStreak);                   // wet streak
     AB(0.55f,1.9f,0.45f,0.08f,0.95f,0.08f,HMetalL);                  // drip pipe
     Hit(0.60f,0.36f,0.65f,0.72f,0.70f); // bucket only; AC is overhead
