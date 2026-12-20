@@ -105,6 +105,7 @@ namespace OjolEgypt.City {
  public static int Phase142Alley,Phase142Market,Phase142Corniche;
  public static int Phase143Alley,Phase143Market,Phase143Corniche;
  public static int Phase144Alley,Phase144Market,Phase144Corniche;
+ public static int Phase145Alley,Phase145Market,Phase145Corniche;
   static readonly Dictionary<Color,Material> Mats=new Dictionary<Color,Material>();
   static Material Mat(Color c){ if(!Mats.TryGetValue(c,out var m)){
     m=new Material(Shader.Find("Universal Render Pipeline/Lit")??Shader.Find("Standard")); m.color=c;
@@ -614,6 +615,7 @@ namespace OjolEgypt.City {
   Phase142Alley=0;Phase142Market=0;Phase142Corniche=0;
   Phase143Alley=0;Phase143Market=0;Phase143Corniche=0;
   Phase144Alley=0;Phase144Market=0;Phase144Corniche=0;
+  Phase145Alley=0;Phase145Market=0;Phase145Corniche=0;
    var rng=new System.Random(seed);
    float pitch=blockSize+roadWidth, totalX=blocksX*pitch, totalZ=blocksZ*pitch;
    roadsRoot=new GameObject("Roads").transform; roadsRoot.SetParent(transform,false);
@@ -1230,13 +1232,13 @@ namespace OjolEgypt.City {
      // p143 sugarcane bundle: p142 s%3==1 lane edges were bare paving
      // between tea corners and crates. Leaning cane stalks tied at the
      // waist + cut pieces in a crate, Goods[2]/HWood already in chunk.
-     if(s%3==1){ Phase143Market++; Phase144Market++; // p144 cane fix: p143 2.75m thin stalks read as green bamboo fence piercing awning; shorter/thicker, leaning back onto stall, drooping leaves, same Goods[2]/HWood
+     if(s%3==1){ Phase143Market++; Phase144Market++; Phase145Market++; // p145 cane fix: p144 uniform bright-green stalks still read as bamboo fence; pale Canvas cane alternating with green, varied heights, drooping leaves (Canvas already in market chunk via cane pieces/cloth trim)
       float scx=side-Mathf.Sign(side)*4.05f, scz=z+2.45f;
-      for(int sc=0;sc<7;sc++){ float so=(sc-3)*0.10f;
-       Beam("Sugarcane",new Vector3(scx+so*0.4f,0.16f,scz+so),
-           new Vector3(scx+Mathf.Sign(side)*0.48f+so,1.68f,scz+so*1.25f),0.115f,Goods[2],parent);
-       Beam("CaneLeaf",new Vector3(scx+Mathf.Sign(side)*0.48f+so,1.68f,scz+so*1.25f),
-           new Vector3(scx+Mathf.Sign(side)*0.92f+so*1.8f,1.92f,scz+so*2.1f),0.05f,Goods[2],parent); }
+      for(int sc=0;sc<7;sc++){ float so=(sc-3)*0.11f; float topY=1.50f+(sc%3)*0.13f;
+       Beam("Sugarcane",new Vector3(scx+so*0.4f,0.16f,scz+so*1.35f),
+           new Vector3(scx+Mathf.Sign(side)*0.48f+so,topY,scz+so*1.25f),0.115f,sc%2==0?Canvas:Goods[2],parent);
+       Beam("CaneLeaf",new Vector3(scx+Mathf.Sign(side)*0.48f+so,topY,scz+so*1.25f),
+           new Vector3(scx+Mathf.Sign(side)*0.95f+so*1.8f,topY+0.10f,scz+so*2.1f),0.05f,Goods[2],parent); }
       Beam("CaneTie",new Vector3(scx+Mathf.Sign(side)*0.26f,0.95f,scz-0.40f),
           new Vector3(scx+Mathf.Sign(side)*0.26f,0.95f,scz+0.40f),0.14f,HWood,parent);
       Box("CaneCrate",new Vector3(scx-Mathf.Sign(side)*0.75f,0.38f,scz+0.95f),
@@ -1960,13 +1962,13 @@ namespace OjolEgypt.City {
      Sph("GrassShrub",new Vector3(shx+(sh%2==0?0.34f:-0.36f),0.33f,-14.10f),new Vector3(0.24f,0.13f,0.22f),Field,parent); }
     // p126 clipped hedge row on the bed front edge: p125 foreground bed
     // read as flat green slab with grey stones from the chase camera
-    for(int hg=0;hg<18;hg++){ Phase126Corniche++; Phase127Corniche++; // p127 hedge continuous: p126 separated discs floating on tile
+    for(int hg=0;hg<18;hg++){ Phase126Corniche++; Phase127Corniche++; Phase145Corniche++; // p145 hedge fix: p144 wide flat discs read as lily pads in foreground; narrower taller varied clumps, same Field/FieldD
      float hgx=gx-6.8f+hg*0.80f;
-     Sph("BedHedge",new Vector3(hgx,0.29f+(hg%3)*0.015f,-13.24f),
-         new Vector3(0.88f,0.24f+(hg%2)*0.04f,0.44f),hg%2==0?FieldD:Field,parent);
-     Sph("BedHedgeBack",new Vector3(hgx+0.40f,0.27f,-13.48f),
-         new Vector3(0.72f,0.20f,0.38f),hg%2==0?Field:FieldD,parent);
-     if(hg%3==0) Sph("BedHedgeBloom",new Vector3(hgx,0.42f,-13.16f),Vector3.one*0.07f,
+     Sph("BedHedge",new Vector3(hgx,0.34f+(hg%3)*0.03f,-13.24f),
+         new Vector3(0.62f,0.36f+(hg%3)*0.06f,0.40f),hg%2==0?FieldD:Field,parent);
+     Sph("BedHedgeBack",new Vector3(hgx+0.40f,0.31f,-13.48f),
+         new Vector3(0.54f,0.28f+(hg%2)*0.05f,0.34f),hg%2==0?Field:FieldD,parent);
+     if(hg%3==0) Sph("BedHedgeBloom",new Vector3(hgx,0.52f,-13.16f),Vector3.one*0.055f,
          hg%6==0?new Color(.80f,.34f,.38f):new Color(.85f,.62f,.25f),parent); }
     for(int fl=0;fl<10;fl++){ float flx=gx-6.4f+fl*1.42f, flz=-13.85f+(fl%3-1)*0.42f; // p95 denser flower clusters, smaller heads (p94 toy lollipops)
      Box("FlowerStem",new Vector3(flx,0.27f,flz),new Vector3(0.03f,0.10f,0.03f),FieldD,parent,false);

@@ -2873,19 +2873,19 @@ namespace OjolEgypt.City {
       // between pot and window. Two-shelf rack with slipper pairs, flush
       // to wall, palette colours already in chunk. p141b every segment:
       // even-only racks were cropped/hidden in the alley shot.
-      { CityGenerator.Phase141Alley++;
+      { CityGenerator.Phase141Alley++; CityGenerator.Phase145Alley++; // p145 shoe fix: p144 foreground rack shoes read as teal/black bricks; real-scale slippers, staggered pairs, same HBlack/HTeal
        float srT=tc+0.85f;
        foreach(float sy2 in new[]{0.18f,0.52f})
-        WB(0.26f,sy2,srT,1.20f,0.06f,0.52f,HWoodD); // shelves
+        WB(0.24f,sy2,srT,1.20f,0.06f,0.44f,HWoodD); // shelves
        foreach(float sx4 in new[]{-0.57f,0.57f})
-        WB(0.26f,0.35f,srT+sx4,0.06f,0.68f,0.52f,HWood); // sides
-       for(int pr=0;pr<4;pr++){ float py2=pr<2?0.25f:0.59f;
-        float pt2=srT+(pr%2==0?-0.30f:0.30f);
+        WB(0.24f,0.35f,srT+sx4,0.06f,0.68f,0.44f,HWood); // sides
+       for(int pr=0;pr<4;pr++){ float py2=pr<2?0.24f:0.58f;
+        float pt2=srT+(pr%2==0?-0.30f:0.30f)+(pr<2?0.04f:-0.04f);
         Color shoeC=pr%2==0?HBlack:HTeal; // p141b two shoe colours only (renderer budget)
-        foreach(float so2 in new[]{-0.09f,0.09f}){
-         WB(0.28f,py2,pt2+so2,0.14f,0.05f,0.42f,shoeC); // sole, toe out
-         WB(0.16f,py2+0.07f,pt2+so2,0.14f,0.10f,0.16f,shoeC); // heel cup
-         WB(0.38f,py2+0.05f,pt2+so2,0.14f,0.06f,0.18f,shoeC); } } } // toe cap
+        foreach(float so2 in new[]{-0.075f,0.075f}){
+         WB(0.26f,py2,pt2+so2,0.11f,0.035f,0.32f,shoeC); // sole, toe out
+         WB(0.17f,py2+0.05f,pt2+so2,0.11f,0.07f,0.12f,shoeC); // heel cup
+         WB(0.34f,py2+0.035f,pt2+so2,0.11f,0.045f,0.14f,shoeC); } } } // toe cap
       // p142 hanging sabat basket: p141 upper alley wall between poster
       // and planter was blank plaster. Rope from above + woven basket with
       // groceries, proud of wall, palette colours already in chunk.
