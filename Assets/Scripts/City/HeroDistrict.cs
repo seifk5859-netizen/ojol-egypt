@@ -278,7 +278,7 @@ namespace OjolEgypt.City {
       int id=ms[i].GetInstanceID();
       if(!seen.TryGetValue(id,out var cl)){ cl=new Material(ms[i]);
        float lum=cl.color.grayscale;
-       cl.color=Color.Lerp(cl.color,new Color(lum,lum,lum),0.65f)*0.72f; // p74 second pass, still toy-bright
+       cl.color=Color.Lerp(cl.color,new Color(lum,lum,lum),0.85f)*0.55f; // p76 third pass, still toy-green in p75 hud
        seen[id]=cl; }
       ms[i]=cl; ch=true; }
      if(ch)r.sharedMaterials=ms; } }
@@ -608,7 +608,7 @@ namespace OjolEgypt.City {
       int id=ms[i].GetInstanceID();
       if(!seen.TryGetValue(id,out var cl)){ cl=new Material(ms[i]);
        float lum=cl.color.grayscale;
-       cl.color=Color.Lerp(cl.color,new Color(lum,lum,lum),0.65f)*0.72f; // p74 second pass, still toy-bright
+       cl.color=Color.Lerp(cl.color,new Color(lum,lum,lum),0.85f)*0.55f; // p76 third pass, still toy-green in p75 hud
        seen[id]=cl; }
       ms[i]=cl; ch=true; }
      if(ch)r.sharedMaterials=ms; } }
@@ -772,7 +772,7 @@ namespace OjolEgypt.City {
       int id=ms[i].GetInstanceID();
       if(!seen.TryGetValue(id,out var cl)){ cl=new Material(ms[i]);
        float lum=cl.color.grayscale;
-       cl.color=Color.Lerp(cl.color,new Color(lum,lum,lum),0.65f)*0.72f; // p74 second pass, still toy-bright
+       cl.color=Color.Lerp(cl.color,new Color(lum,lum,lum),0.85f)*0.55f; // p76 third pass, still toy-green in p75 hud
        seen[id]=cl; }
       ms[i]=cl; ch=true; }
      if(ch)r.sharedMaterials=ms; } }
@@ -1824,13 +1824,10 @@ namespace OjolEgypt.City {
      int hedges=district==3?2:3;
      for(int i=0;i<hedges;i++){
       float t=seg[0]+len*(i+0.5f)/hedges+(float)(rng.NextDouble()-0.5)*0.8f;
-      var hedge=HSph("MedianHedge",MP(t,0.62f), // p75 taller hedge, was green pancake
-          east?new Vector3(0.92f,0.58f,1.8f):new Vector3(1.8f,0.58f,0.92f),
-          district==3?HLeaf:(i%2==0?HLeafD:HLeaf),parent);
-      hedge.transform.localRotation=Quaternion.Euler(0f,(float)rng.NextDouble()*40f,0f);
-      HSph("MedianHedgeTop",MP(t+0.5f,0.82f),
-          east?new Vector3(0.72f,0.42f,1.15f):new Vector3(1.15f,0.42f,0.72f),
-          HLeafL,parent);
+      // p76 trimmed hedge: clipped box + lighter top slab, sphere read as green blob row in p75
+      Box("MedianHedge",MP(t,0.58f),MS(0.95f,2.2f,0.62f),
+          new Color(.10f,.26f,.11f),parent,false); // p76 deep clipped green, leaf mats rendered neon
+      Box("MedianHedgeTop",MP(t,0.92f),MS(0.82f,2.05f,0.10f),new Color(.14f,.32f,.13f),parent,false);
       // p29 bougainvillea dots so hedges stop reading as green blobs
       for(int fl=0;fl<4;fl++){ float ft=t-0.8f+fl*0.55f;
        HSph("MedianFlower",MP(ft,0.74f),new Vector3(0.17f,0.13f,0.17f),

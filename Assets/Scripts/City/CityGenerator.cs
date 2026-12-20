@@ -102,7 +102,7 @@ namespace OjolEgypt.City {
   // Facade bodies: cube side UVs run 0..1 over the whole wall, so plaster is
   // authored at wall scale (grain, streaks, patches, foot grime, faint brick
   // courses showing through on warm shaabi brick). Other surfaces tile.
-  static readonly Color ShopGlowC=new Color(.85f,.62f,.34f); // lit shop interior
+  static readonly Color ShopGlowC=new Color(.72f,.50f,.27f); // p76 deeper amber, p75 night shopfront blew white-yellow
   static readonly Dictionary<int,Texture2D> TexCache=new Dictionary<int,Texture2D>();
   static float TexHash(int x,int y,int seed){ unchecked{
     int h=x*374761393+y*668265263+seed*974634711; h=(h^(h>>13))*1274126177;
@@ -1303,9 +1303,9 @@ namespace OjolEgypt.City {
    // p36 finer 3.25x4m tiles (6.5x8m slabs still read as giant planks)
    // p37 finer 1.63x2m tiles in close warm tones: 3.25x4 checker read
    // as giant bathroom tiles filling the p36 corniche foreground
-   for(int tx=0;tx<48;tx++) for(int tz=0;tz<8;tz++)
-    Box("Promenade",new Vector3(-38.2f+tx*1.625f,0.09f,-15f+tz*2f),
-        new Vector3(1.625f,0.18f,2f),(tx+tz)%2==0?new Color(.58f,.49f,.37f):new Color(.565f,.475f,.355f),parent,false); // p75 near-tone slabs, p74 foreground checker
+   for(int tx=0;tx<96;tx++) for(int tz=0;tz<16;tz++) // p76 half-size tiles, p75 foreground slabs giant
+    Box("Promenade",new Vector3(-38.2f+tx*0.8125f,0.09f,-15f+tz*1f),
+        new Vector3(0.79f,0.18f,0.98f),(tx+tz)%2==0?new Color(.56f,.47f,.355f):new Color(.545f,.455f,.34f),parent,false);
    for(int tx=0;tx<48;tx++) Box("WalkStrip",new Vector3(-38.2f+tx*1.625f,0.20f,-8f),
        new Vector3(1.625f,0.04f,3.2f),tx%2==0?new Color(.60f,.43f,.33f):new Color(.58f,.415f,.32f),parent,false); // p75 muted terracotta runner
    // p38 inlaid runner: teal/stone diamonds down the walk strip + edge
@@ -1848,7 +1848,7 @@ namespace OjolEgypt.City {
   static Material RoadMat(bool vertical){
    var m=vertical?roadMatV:roadMatH;
    if(!m){ m=new Material(Shader.Find("Universal Render Pipeline/Lit")??Shader.Find("Standard"));
-    var asphalt=new Color(.185f,.190f,.205f); // p63 cool dark asphalt: p62 warm grey read beige slab in noon sun, no contrast vs pavement
+    var asphalt=new Color(.155f,.158f,.172f); // p76 darker, p75 road washed mid-grey vs pavement // p63 cool dark asphalt: p62 warm grey read beige slab in noon sun, no contrast vs pavement
     m.color=asphalt; // set both names: grazing-angle shots washed pale in testing
     if(m.HasProperty("_BaseColor")) m.SetColor("_BaseColor",asphalt);
     if(m.HasProperty("_Color")) m.SetColor("_Color",asphalt);
