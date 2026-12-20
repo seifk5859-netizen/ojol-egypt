@@ -151,6 +151,7 @@ namespace OjolEgypt.City {
  public static int Phase188Alley,Phase188Market,Phase188Corniche;
  public static int Phase189Alley,Phase189Market,Phase189Corniche;
  public static int Phase190Alley,Phase190Market,Phase190Corniche;
+ public static int Phase191Alley,Phase191Market,Phase191Corniche;
   static readonly Dictionary<Color,Material> Mats=new Dictionary<Color,Material>();
   static Material Mat(Color c){ if(!Mats.TryGetValue(c,out var m)){
     m=new Material(Shader.Find("Universal Render Pipeline/Lit")??Shader.Find("Standard")); m.color=c;
@@ -706,6 +707,7 @@ namespace OjolEgypt.City {
   Phase188Alley=0;Phase188Market=0;Phase188Corniche=0;
   Phase189Alley=0;Phase189Market=0;Phase189Corniche=0;
   Phase190Alley=0;Phase190Market=0;Phase190Corniche=0;
+  Phase191Alley=0;Phase191Market=0;Phase191Corniche=0;
    var rng=new System.Random(seed);
    float pitch=blockSize+roadWidth, totalX=blocksX*pitch, totalZ=blocksZ*pitch;
    roadsRoot=new GameObject("Roads").transform; roadsRoot.SetParent(transform,false);
@@ -1248,33 +1250,33 @@ namespace OjolEgypt.City {
      // paving between mats and runner. Wood deck on two big spoked wheels,
      // handles toward the lane, crates+produce load, inner edge |x|~3.7
      // so the riding channel stays clear. Palette colours only.
-     if(s%3==0){ Phase182Market++; Phase172Market++; Phase169Market++; Phase139Market++; // p182 handcart fix: p181 cart still tan structure foreground left; smaller deck/rails/wheels/crates/produce tucked to stall, same colours/geometry. Was p172 handcart fix: p171 cart deck/crates/wheels tan structure foreground left; smaller deck/rails/wheels/crates/produce, same colours/geometry. Was p169 handcart fix: p168 cart deck/crates tan blocks foreground left; smaller deck/rails/crates/produce, same colours/geometry
-      float hcx=side-Mathf.Sign(side)*5.02f, hcz=z+2.35f; // p139b prouder: first pass cropped at frame edge
-      var deck=Box("HandcartDeck",new Vector3(hcx,0.74f,hcz),new Vector3(1.08f,0.07f,0.74f),
+     if(s%3==0){ Phase191Market++; Phase182Market++; // p191 handcart fix: p190 cart still tan structure foreground left; smaller deck/rails/wheels/crates/produce tucked to stall, same colours/geometry Phase172Market++; Phase169Market++; Phase139Market++; // p182 handcart fix: p181 cart still tan structure foreground left; smaller deck/rails/wheels/crates/produce tucked to stall, same colours/geometry. Was p172 handcart fix: p171 cart deck/crates/wheels tan structure foreground left; smaller deck/rails/wheels/crates/produce, same colours/geometry. Was p169 handcart fix: p168 cart deck/crates tan blocks foreground left; smaller deck/rails/crates/produce, same colours/geometry
+      float hcx=side-Mathf.Sign(side)*5.08f, hcz=z+2.35f; // p139b prouder: first pass cropped at frame edge
+      var deck=Box("HandcartDeck",new Vector3(hcx,0.70f,hcz),new Vector3(0.96f,0.06f,0.66f),
           HWood,parent,false);
       deck.transform.localRotation=Quaternion.Euler(0f,0f,Mathf.Sign(side)*4f);
       foreach(float dz2 in new[]{-0.48f,0.48f})
-       Box("HandcartRail",new Vector3(hcx,0.85f,hcz+dz2*0.72f),new Vector3(1.08f,0.13f,0.05f),HWoodD,parent,false);
+       Box("HandcartRail",new Vector3(hcx,0.80f,hcz+dz2*0.64f),new Vector3(0.96f,0.11f,0.045f),HWoodD,parent,false);
       foreach(float wz in new[]{-0.60f,0.60f}){
-       var hub=new Vector3(hcx+Mathf.Sign(side)*0.20f,0.46f,hcz+wz*0.80f);
-       Cyl("HandcartHub",hub,0.16f,0.07f,HBlack,parent).transform.localRotation=Quaternion.Euler(90f,0f,0f);
+       var hub=new Vector3(hcx+Mathf.Sign(side)*0.18f,0.42f,hcz+wz*0.72f);
+       Cyl("HandcartHub",hub,0.14f,0.06f,HBlack,parent).transform.localRotation=Quaternion.Euler(90f,0f,0f);
        for(int sp2=0;sp2<8;sp2++){ float a1=sp2/8f*Mathf.PI*2f,a2=(sp2+1)/8f*Mathf.PI*2f;
-        Beam("HandcartRim",hub+new Vector3(Mathf.Cos(a1)*0.44f,Mathf.Sin(a1)*0.44f,0f),
-            hub+new Vector3(Mathf.Cos(a2)*0.44f,Mathf.Sin(a2)*0.44f,0f),0.055f,HWoodD,parent); // p172 smaller wheels
+        Beam("HandcartRim",hub+new Vector3(Mathf.Cos(a1)*0.39f,Mathf.Sin(a1)*0.39f,0f),
+            hub+new Vector3(Mathf.Cos(a2)*0.39f,Mathf.Sin(a2)*0.39f,0f),0.055f,HWoodD,parent); // p172 smaller wheels
         if(sp2%2==0) Beam("HandcartSpoke",hub,
-            hub+new Vector3(Mathf.Cos(a1)*0.42f,Mathf.Sin(a1)*0.42f,0f),0.04f,HWood,parent); } }
+            hub+new Vector3(Mathf.Cos(a1)*0.37f,Mathf.Sin(a1)*0.37f,0f),0.035f,HWood,parent); } }
       foreach(float hz2 in new[]{-0.42f,0.42f}){
-       Beam("HandcartHandle",new Vector3(hcx-Mathf.Sign(side)*0.55f,0.78f,hcz+hz2*0.80f),
-           new Vector3(hcx-Mathf.Sign(side)*1.12f,0.52f,hcz+hz2*0.80f),0.06f,HWoodD,parent);
-       Beam("HandcartLeg",new Vector3(hcx-Mathf.Sign(side)*0.48f,0.74f,hcz+hz2*0.80f),
-           new Vector3(hcx-Mathf.Sign(side)*0.56f,0.15f,hcz+hz2*0.80f),0.06f,HWoodD,parent); }
-      Box("HandcartCrate",new Vector3(hcx+Mathf.Sign(side)*0.21f,0.96f,hcz-0.15f),
-          new Vector3(0.50f,0.33f,0.42f),new Color(.55f,.4f,.25f),parent,false);
-      Box("HandcartCrate",new Vector3(hcx-Mathf.Sign(side)*0.29f,0.94f,hcz+0.17f),
-          new Vector3(0.41f,0.28f,0.37f),new Color(.62f,.47f,.30f),parent,false);
+       Beam("HandcartHandle",new Vector3(hcx-Mathf.Sign(side)*0.50f,0.74f,hcz+hz2*0.72f),
+           new Vector3(hcx-Mathf.Sign(side)*1.02f,0.50f,hcz+hz2*0.72f),0.055f,HWoodD,parent);
+       Beam("HandcartLeg",new Vector3(hcx-Mathf.Sign(side)*0.44f,0.70f,hcz+hz2*0.72f),
+           new Vector3(hcx-Mathf.Sign(side)*0.51f,0.15f,hcz+hz2*0.72f),0.055f,HWoodD,parent); }
+      Box("HandcartCrate",new Vector3(hcx+Mathf.Sign(side)*0.19f,0.90f,hcz-0.13f),
+          new Vector3(0.44f,0.29f,0.37f),new Color(.55f,.4f,.25f),parent,false);
+      Box("HandcartCrate",new Vector3(hcx-Mathf.Sign(side)*0.26f,0.88f,hcz+0.15f),
+          new Vector3(0.36f,0.25f,0.33f),new Color(.62f,.47f,.30f),parent,false);
       for(int hp=0;hp<5;hp++) Sph("HandcartProduce",
-          new Vector3(hcx+Mathf.Sign(side)*0.21f+(hp%3-1)*0.12f,1.19f,hcz-0.15f+(hp/3-0.5f)*0.16f),
-          Vector3.one*0.17f,Goods[(s+hp)%Goods.Length],parent); }
+          new Vector3(hcx+Mathf.Sign(side)*0.19f+(hp%3-1)*0.11f,1.11f,hcz-0.13f+(hp/3-0.5f)*0.14f),
+          Vector3.one*0.15f,Goods[(s+hp)%Goods.Length],parent); }
      // p140 striped ground mats on lane edges: p139 cart foreground was
      // wide bare paving between runner and stalls. Flat woven strips with
      // fringe, existing palette colours only (renderer budget), no collide.
@@ -2045,11 +2047,11 @@ namespace OjolEgypt.City {
      float tfz=-13.85f+(float)(rng.NextDouble()-.5)*1.15f;
      // p100 low clustered domes: p99 crossed thin boxes read as green
      // X/+ marks from the chase camera. Same palette, merged chunk.
-     Phase100Tufts++; Phase148Corniche++; Phase170Corniche++; Phase186Corniche++; // p170 tuft fix: p169 foreground bed still dotted lily discs; smaller lower tufts, same colours // p148 tuft fix: p147 foreground bed still dotted lily discs + cactus spikes; smaller lower tufts, same colours
-     float ts2=0.112f+((tf*37)%10)*0.007f;
-     Sph("GrassTuft",new Vector3(tfx,0.222f,tfz),new Vector3(ts2,0.048f,ts2*0.80f), // p110 low tufts, p109 domes dotted the bed
+     Phase100Tufts++; Phase191Corniche++; Phase148Corniche++; Phase170Corniche++; Phase186Corniche++; // p191 tuft fix: p190 foreground bed still dotted discs; smaller lower tufts, same colours/geometry // p170 tuft fix: p169 foreground bed still dotted lily discs; smaller lower tufts, same colours // p148 tuft fix: p147 foreground bed still dotted lily discs + cactus spikes; smaller lower tufts, same colours
+     float ts2=0.098f+((tf*37)%10)*0.006f;
+     Sph("GrassTuft",new Vector3(tfx,0.218f,tfz),new Vector3(ts2,0.042f,ts2*0.80f), // p110 low tufts, p109 domes dotted the bed
          tf%3==0?Field:tf%3==1?FieldD:new Color(.29f,.34f,.20f),parent);
-     Sph("GrassTuft",new Vector3(tfx+0.06f,0.235f,tfz+0.035f),new Vector3(ts2*0.58f,0.042f,ts2*0.50f),
+     Sph("GrassTuft",new Vector3(tfx+0.05f,0.228f,tfz+0.03f),new Vector3(ts2*0.58f,0.037f,ts2*0.50f),
          tf%3==0?FieldD:Field,parent);
      float spin=(float)rng.NextDouble()*90f; // keep RNG stream position of old tuft rotation
      if(spin<-1f) Debug.Log(spin); }

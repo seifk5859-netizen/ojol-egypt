@@ -2889,19 +2889,19 @@ namespace OjolEgypt.City {
       // between pot and window. Two-shelf rack with slipper pairs, flush
       // to wall, palette colours already in chunk. p141b every segment:
       // even-only racks were cropped/hidden in the alley shot.
-      { CityGenerator.Phase172Alley++; CityGenerator.Phase154Alley++; CityGenerator.Phase141Alley++; CityGenerator.Phase145Alley++; CityGenerator.Phase146Alley++; // p172 shoe-rack fix: p171 rack slatted board foreground right; smaller flush shelves/sides/slippers, same colours/geometry. // p154 shoe-rack fix: p153 rack huge slatted bench foreground; smaller flush rack, same colours // p146 slipper fix: p145 same-colour sole+toe still read as teal/black bricks; HWoodD sole + thin strap + heel, colours already in chunk
+      { CityGenerator.Phase191Alley++; CityGenerator.Phase172Alley++; // p191 shoe-rack fix: p190 rack slatted board foreground right; smaller flush shelves/sides/slippers, same colours/geometry CityGenerator.Phase154Alley++; CityGenerator.Phase141Alley++; CityGenerator.Phase145Alley++; CityGenerator.Phase146Alley++; // p172 shoe-rack fix: p171 rack slatted board foreground right; smaller flush shelves/sides/slippers, same colours/geometry. // p154 shoe-rack fix: p153 rack huge slatted bench foreground; smaller flush rack, same colours // p146 slipper fix: p145 same-colour sole+toe still read as teal/black bricks; HWoodD sole + thin strap + heel, colours already in chunk
        float srT=tc+0.85f;
-       foreach(float sy2 in new[]{0.15f,0.42f})
-        WB(0.15f,sy2,srT,0.82f,0.045f,0.28f,HWoodD); // shelves
-       foreach(float sx4 in new[]{-0.39f,0.39f})
-        WB(0.15f,0.285f,srT+sx4,0.045f,0.52f,0.28f,HWood); // sides
-       for(int pr=0;pr<4;pr++){ float py2=pr<2?0.20f:0.47f;
-        float pt2=srT+(pr%2==0?-0.19f:0.19f)+(pr<2?0.025f:-0.025f);
+       foreach(float sy2 in new[]{0.14f,0.38f})
+        WB(0.13f,sy2,srT,0.72f,0.04f,0.24f,HWoodD); // shelves
+       foreach(float sx4 in new[]{-0.34f,0.34f})
+        WB(0.13f,0.26f,srT+sx4,0.04f,0.46f,0.24f,HWood); // sides
+       for(int pr=0;pr<4;pr++){ float py2=pr<2?0.18f:0.42f;
+        float pt2=srT+(pr%2==0?-0.16f:0.16f)+(pr<2?0.02f:-0.02f);
         Color shoeC=pr%2==0?HBlack:HTeal; // p141b two shoe colours only (renderer budget)
-        foreach(float so2 in new[]{-0.065f,0.065f}){
-         WB(0.17f,py2,pt2+so2,0.09f,0.028f,0.26f,HWoodD); // dark sole (shelf colour), toe out
-         WB(0.24f,py2+0.035f,pt2+so2,0.09f,0.03f,0.055f,shoeC); // strap over toes
-         WB(0.13f,py2+0.03f,pt2+so2,0.08f,0.04f,0.04f,shoeC); } } } // heel pad
+        foreach(float so2 in new[]{-0.058f,0.058f}){
+         WB(0.15f,py2,pt2+so2,0.08f,0.025f,0.22f,HWoodD); // dark sole (shelf colour), toe out
+         WB(0.21f,py2+0.032f,pt2+so2,0.08f,0.028f,0.05f,shoeC); // strap over toes
+         WB(0.11f,py2+0.028f,pt2+so2,0.07f,0.036f,0.036f,shoeC); } } } // heel pad
       // p142 hanging sabat basket: p141 upper alley wall between poster
       // and planter was blank plaster. Rope from above + woven basket with
       // groceries, proud of wall, palette colours already in chunk.
