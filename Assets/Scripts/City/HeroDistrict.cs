@@ -3140,14 +3140,14 @@ namespace OjolEgypt.City {
         ms%2==0?Cloth[(clothOff+ms)%Cloth.Length]:HBrick); } // p125b terracotta weave, not white slabs
     AB(0.80f,0.175f,0.45f,1.05f,0.03f,0.34f,HStoneD);                  // step nosing
     PottedPlant(parent,rng,P(0.46f,0.45f,-0.75f),A,HBrick,0.6f); // phase27: was 0.8
-    CityGenerator.Phase155Alley++; // p155 stoop chair fix: p154 yellow cushion/chair filled alley foreground; smaller chair tucked to wall, same colours
-    AB(0.42f,0.72f,0.50f,0.46f,0.08f,0.46f,HWood);                    // chair seat
-    AB(0.42f,0.79f,0.50f,0.40f,0.05f,0.40f,Cloth[(clothOff+2)%Cloth.Length]); // seat cushion
+    CityGenerator.Phase189Alley++; CityGenerator.Phase155Alley++; // p189 stoop-chair fix: p188 yellow cushion/chair still broad slab foreground left; smaller chair/cushion/back tucked to wall, same colours/geometry. Was p155 stoop chair fix
+    AB(0.38f,0.70f,0.50f,0.40f,0.07f,0.40f,HWood);                    // chair seat
+    AB(0.38f,0.76f,0.50f,0.34f,0.045f,0.34f,Cloth[(clothOff+2)%Cloth.Length]); // seat cushion
     // p125 slatted chair back: p124 solid wood slab
-    foreach(float cp in new[]{-0.21f,0.21f})
-     AB(0.20f,1.08f,0.50f+cp,0.06f,0.68f,0.07f,HWoodD);              // back posts
-    for(int cs=0;cs<3;cs++) AB(0.20f,0.89f+cs*0.21f,0.50f,0.46f,0.11f,0.05f,HWood);
-    AB(0.60f,0.50f,0.50f,0.38f,0.34f,0.07f,HWoodD);                    // chair legs slab
+    foreach(float cp in new[]{-0.18f,0.18f})
+     AB(0.18f,1.02f,0.50f+cp,0.05f,0.60f,0.06f,HWoodD);              // back posts
+    for(int cs=0;cs<3;cs++) AB(0.18f,0.85f+cs*0.19f,0.50f,0.40f,0.10f,0.045f,HWood);
+    AB(0.54f,0.49f,0.50f,0.33f,0.30f,0.06f,HWoodD);                    // chair legs slab
     // p126 stoop lamp bracket: p125 single diagonal stick + square cage
     // read as a black sign on a pole; wall plate + level arm + brace + drop
     CityGenerator.Phase175Alley++; CityGenerator.Phase126Alley++; // p175 stoop-lamp fix: p174 bracket/globe prominent foreground left; shorter arm, slimmer plate, smaller globe/cage, same colours/geometry
