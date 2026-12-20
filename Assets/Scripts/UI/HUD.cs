@@ -27,6 +27,16 @@ namespace OjolEgypt.UI {
  // shrunk, quest line truncated to fit, bottom stack lowered (mount
  // 10..50, camera 56..88, toast 94..142), speed pill follows the smaller
  // touch cluster, job line now states pay AND estimated net.
+ // Phase 20 declutter (phase19 shot: top still crowded, quest line
+ // competing with the job line, bottom a row of small pills): status
+ // card 170x100 -> 148x92, objective 520 -> <=460 wide with the job
+ // line at 17px and the quest line ONE short source (story OR daily,
+ // <=28 chars, 12px) instead of story+daily joined; money/phone
+ // narrowed to 148; drawer grown to 220x448 to take the lights +
+ // joystick-toggle buttons TouchControls now parks in it (camera/horn
+ // stay out, they are used while riding); speed pill raised clear of
+ // the bigger pedals/secondary row. Minimap keeps its own layout
+ // (Minimap.cs, 84px under the status card, menu pill beside it).
  // Phase 17 declutter (phase16-hud.png: camera pill sat ON the bottom
  // mount row, menu pill touched the status card/minimap, quest line +
  // 0 km/h pill were permanent noise): bottom stack re-spaced with real
@@ -52,7 +62,8 @@ namespace OjolEgypt.UI {
   Text reviewTitle, reviewBody, guideArrow, guideDist;
   Text[] barIcons=new Text[3];
   Transform root;
-  bool laidOut, portrait, questShown=true;
+  bool laidOut, portrait, questShown=true, externPlaced;
+  int externTries; // cap the late-widget relayout attempts
   float etaSpeedSm; // smoothed speed feeding the ETA (no jumping estimate)
   Vector2 lastCanvas=Vector2.zero;
   float surgeYJob=-152f, surgeYFree=-106f;
@@ -60,8 +71,8 @@ namespace OjolEgypt.UI {
   Job reviewJob; Button[] replyBtns; // phase 12 rating dialogue
   Image fuelFill, staminaFill, bikeFill, guideBg;
 
-  static readonly Color Panel=new Color(0.04f,0.07f,0.12f,0.40f);
-  static readonly Color JobPanel=new Color(0.04f,0.10f,0.07f,0.46f);
+  static readonly Color Panel=new Color(0.04f,0.07f,0.12f,0.36f);
+  static readonly Color JobPanel=new Color(0.04f,0.10f,0.07f,0.42f);
   static readonly Color SurgePanel=new Color(0.16f,0.10f,0.03f,0.68f);
   static readonly Color PickupCol=new Color(1f,.75f,.2f);
   static readonly Color DropCol=new Color(.45f,1f,.55f);
@@ -158,8 +169,8 @@ namespace OjolEgypt.UI {
     bar.transform.SetParent(card,false);
     var rt=bar.GetComponent<RectTransform>();
     rt.anchorMin=rt.anchorMax=new Vector2(.5f,1f);
-    rt.anchoredPosition=new Vector2(-17f,y); // room for the icon on the right
-    rt.sizeDelta=new Vector2(126f,10f);
+    rt.anchoredPosition=new Vector2(-15f,y); // room for the icon on the right
+    rt.sizeDelta=new Vector2(104f,9f);
     bar.direction=Slider.Direction.RightToLeft; // RTL: drains toward the left
     var bg=bar.GetComponent<Image>();
     if(bg){ bg.sprite=Bootstrap.RoundedSprite; bg.type=Image.Type.Sliced;
@@ -178,72 +189,72 @@ namespace OjolEgypt.UI {
     // Rows are spaced so the Arabic line-height of the rating label
     // clears the bike bar (phase15: they overlapped).
     statusCard=MakePanel(root,"HudStatusCard",new Vector2(0f,1f),
-                       new Vector2(95f,-60f),new Vector2(170f,100f),Panel);
+                       new Vector2(84f,-56f),new Vector2(148f,92f),Panel);
     PlaceText(clockText,statusCard.transform,new Vector2(.5f,1f),
-              new Vector2(0f,-15f),new Vector2(154f,24f),17,Color.white,13);
-    PlaceBar(fuelBar,statusCard.transform,-36f,new Color(.95f,.55f,.1f),out fuelFill);
-    PlaceBar(staminaBar,statusCard.transform,-52f,new Color(.3f,.85f,.4f),out staminaFill);
-    PlaceBar(bikeBar,statusCard.transform,-68f,new Color(.4f,.6f,1f),out bikeFill);
+              new Vector2(0f,-14f),new Vector2(132f,22f),15,Color.white,12);
+    PlaceBar(fuelBar,statusCard.transform,-31f,new Color(.95f,.55f,.1f),out fuelFill);
+    PlaceBar(staminaBar,statusCard.transform,-46f,new Color(.3f,.85f,.4f),out staminaFill);
+    PlaceBar(bikeBar,statusCard.transform,-61f,new Color(.4f,.6f,1f),out bikeFill);
     string[] icons={"⛽","♥","🏍"}; // fuel / stamina / bike health
     Color[] iconColors={new Color(.95f,.55f,.1f),new Color(.95f,.45f,.55f),
                         new Color(.4f,.6f,1f)};
     for(int i=0;i<3;i++){
-      barIcons[i]=Bootstrap.Txt(statusCard.transform,icons[i],14,
-        new Vector2(.5f,1f),new Vector2(66f,-36f-i*16f),iconColors[i]);
+      barIcons[i]=Bootstrap.Txt(statusCard.transform,icons[i],13,
+        new Vector2(.5f,1f),new Vector2(58f,-31f-i*15f),iconColors[i]);
       barIcons[i].rectTransform.sizeDelta=new Vector2(24f,22f);
       barIcons[i].raycastTarget=false;
     }
     PlaceText(ratingText,statusCard.transform,new Vector2(.5f,1f),
-              new Vector2(0f,-87f),new Vector2(154f,22f),15,
-              new Color(1f,.9f,.55f),13);
+              new Vector2(0f,-79f),new Vector2(132f,20f),13,
+              new Color(1f,.9f,.55f),11);
     // ---- objective card: job + quest, never overlapping -----------------
     jobCard=MakePanel(root,"HudJobCard",new Vector2(.5f,1f),
-                          new Vector2(0f,-41f),new Vector2(520f,62f),JobPanel);
+                          new Vector2(0f,-38f),new Vector2(460f,56f),JobPanel);
     // Wrap (not Overflow) so best-fit shrinks long lines to the card
     PlaceText(jobText,jobCard.transform,new Vector2(.5f,.5f),
-              new Vector2(0f,13f),new Vector2(496f,30f),19,
-              DropCol,minFont:13);
+              new Vector2(0f,11f),new Vector2(436f,26f),17,
+              DropCol,minFont:12);
     if(questText) PlaceText(questText,jobCard.transform,new Vector2(.5f,.5f),
-              new Vector2(0f,-18f),new Vector2(496f,24f),14,
-              new Color(1f,.9f,.6f),minFont:10);
+              new Vector2(0f,-16f),new Vector2(436f,18f),12,
+              new Color(1f,.9f,.6f),minFont:9);
     // guidance pill under the card: arrow (right, RTL start) rotates
     // toward the target; stage + distance + ETA beside it
     guidePill=MakePanel(root,"HudGuide",new Vector2(.5f,1f),
-                        new Vector2(0f,-100f),new Vector2(320f,38f),Panel);
+                        new Vector2(0f,-92f),new Vector2(320f,36f),Panel);
     guideBg=guidePill.GetComponent<Image>();
     guideArrow=Bootstrap.Txt(guidePill.transform,"▲",22,new Vector2(.5f,.5f),
                              new Vector2(134f,0f),PickupCol);
     guideArrow.rectTransform.sizeDelta=new Vector2(36f,36f);
     guideArrow.raycastTarget=false;
-    guideDist=Bootstrap.Txt(guidePill.transform,"",18,new Vector2(.5f,.5f),
+    guideDist=Bootstrap.Txt(guidePill.transform,"",16,new Vector2(.5f,.5f),
                             new Vector2(-24f,0f),Color.white);
     guideDist.rectTransform.sizeDelta=new Vector2(268f,34f);
     guideDist.horizontalOverflow=HorizontalWrapMode.Wrap;
     guideDist.resizeTextForBestFit=true;
-    guideDist.resizeTextMinSize=13; guideDist.resizeTextMaxSize=18;
+    guideDist.resizeTextMinSize=12; guideDist.resizeTextMaxSize=16;
     guideDist.raycastTarget=false;
     guidePill.SetActive(false);
     // surge only while live; Update stacks it under the guidance pill
-    surgePill=Pill(surgeText,new Vector2(.5f,1f),new Vector2(0f,-106f),
-         new Vector2(520f,36f),17,new Color(1f,.75f,.2f));
+    surgePill=Pill(surgeText,new Vector2(.5f,1f),new Vector2(0f,-98f),
+         new Vector2(460f,34f),16,new Color(1f,.75f,.2f));
     if(surgePill) surgePill.GetComponent<Image>()?.SetColor(SurgePanel);
     if(surgeText){ surgeText.horizontalOverflow=HorizontalWrapMode.Wrap;
       surgeText.resizeTextForBestFit=true;
-      surgeText.resizeTextMinSize=12; surgeText.resizeTextMaxSize=17; }
+      surgeText.resizeTextMinSize=11; surgeText.resizeTextMaxSize=16; }
     // ---- money + phone, matched width, top-right -------------------------
-    moneyPill=Pill(moneyText,new Vector2(1f,1f),new Vector2(-92f,-29f),
-         new Vector2(164f,38f),22,new Color(1f,.85f,.2f));
+    moneyPill=Pill(moneyText,new Vector2(1f,1f),new Vector2(-84f,-28f),
+         new Vector2(148f,36f),20,new Color(1f,.85f,.2f));
     // ---- toast + transient camera pill + speed ---------------------------
     if(toastPanel){ var timg=toastPanel.GetComponent<Image>();
       if(timg){ Color c=timg.color; c.a=0.66f; timg.color=c; } }
     if(toastLabel){ toastLabel.fontSize=21; toastLabel.resizeTextForBestFit=true;
       toastLabel.resizeTextMinSize=13; toastLabel.resizeTextMaxSize=21;
       toastLabel.horizontalOverflow=HorizontalWrapMode.Wrap; }
-    camPill=Pill(camText,new Vector2(.5f,0f),new Vector2(0f,72f),
+    camPill=Pill(camText,new Vector2(.5f,0f),new Vector2(0f,76f),
                  new Vector2(200f,32f),15,new Color(.8f,.9f,1f));
     if(camPill) camPill.SetActive(false);
-    speedPill=Pill(speedText,new Vector2(1f,0f),new Vector2(-72f,170f),
-                   new Vector2(128f,34f),21,Color.white);
+    speedPill=Pill(speedText,new Vector2(1f,0f),new Vector2(-76f,191f),
+                   new Vector2(136f,34f),20,Color.white);
     ApplyLayout(true);
   }
   // Positions every HUD-owned widget for the current canvas size.
@@ -256,66 +267,66 @@ namespace OjolEgypt.UI {
     lastCanvas=s; portrait=s.x<920f;
     float W=s.x;
     // status card (inner rows keep their offsets; widths follow card)
-    float sw=portrait?160f:170f;
+    float sw=portrait?140f:148f;
     Place(statusCard.GetComponent<RectTransform>(),new Vector2(0f,1f),
-          new Vector2(10f+sw/2f,-60f),new Vector2(sw,100f));
-    if(clockText) clockText.rectTransform.sizeDelta=new Vector2(sw-16f,24f);
-    if(ratingText) ratingText.rectTransform.sizeDelta=new Vector2(sw-16f,22f);
+          new Vector2(10f+sw/2f,-56f),new Vector2(sw,92f));
+    if(clockText) clockText.rectTransform.sizeDelta=new Vector2(sw-16f,22f);
+    if(ratingText) ratingText.rectTransform.sizeDelta=new Vector2(sw-16f,20f);
     Slider[] bars={fuelBar,staminaBar,bikeBar};
     for(int i=0;i<3;i++){
       if(bars[i]){ var brt=bars[i].GetComponent<RectTransform>();
-        brt.anchoredPosition=new Vector2(-17f,-36f-i*16f);
-        brt.sizeDelta=new Vector2(sw-58f,10f); }
+        brt.anchoredPosition=new Vector2(-15f,-31f-i*15f);
+        brt.sizeDelta=new Vector2(sw-52f,9f); }
       if(barIcons[i]) barIcons[i].rectTransform.anchoredPosition=
-        new Vector2(sw/2f-18f,-36f-i*16f); }
+        new Vector2(sw/2f-16f,-31f-i*15f); }
     // objective + guidance + surge. Quest line hides during a job
     // (phase17): card shrinks to one line, stack below rises with it.
-    float jw=portrait?W-16f:Mathf.Clamp(W-520f,400f,520f);
-    float jh=questShown?(portrait?68f:62f):40f;
+    float jw=portrait?W-16f:Mathf.Clamp(W-660f,360f,460f);
+    float jh=questShown?(portrait?62f:56f):38f;
     float jobTop=portrait?118f:10f; // top edge stays put, card grows down
     Place(jobCard.GetComponent<RectTransform>(),new Vector2(.5f,1f),
           new Vector2(0f,-(jobTop+jh/2f)),new Vector2(jw,jh));
-    if(jobText){ jobText.rectTransform.sizeDelta=new Vector2(jw-24f,30f);
+    if(jobText){ jobText.rectTransform.sizeDelta=new Vector2(jw-24f,26f);
       jobText.rectTransform.anchoredPosition=
-        new Vector2(0f,questShown?13f:0f); }
-    if(questText){ questText.rectTransform.sizeDelta=new Vector2(jw-24f,24f);
-      questText.rectTransform.anchoredPosition=new Vector2(0f,-18f); }
-    float guideY=-(jobTop+jh+27f); // 8px gap + half the 38px pill
-    float gw=portrait?Mathf.Min(332f,W-16f):Mathf.Min(440f,W-24f); // room for place+ETA
+        new Vector2(0f,questShown?11f:0f); }
+    if(questText){ questText.rectTransform.sizeDelta=new Vector2(jw-24f,18f);
+      questText.rectTransform.anchoredPosition=new Vector2(0f,-16f); }
+    float guideY=-(jobTop+jh+24f); // 6px gap + half the 36px pill
+    float gw=portrait?Mathf.Min(332f,W-16f):Mathf.Min(400f,W-24f); // room for place+ETA
     Place(guidePill.GetComponent<RectTransform>(),new Vector2(.5f,1f),
-          new Vector2(0f,guideY),new Vector2(gw,38f));
+          new Vector2(0f,guideY),new Vector2(gw,36f));
     if(guideArrow) guideArrow.rectTransform.anchoredPosition=
       new Vector2(gw/2f-26f,0f); // RTL start: arrow first, on the right
     if(guideDist){ guideDist.rectTransform.anchoredPosition=
         new Vector2(-24f,0f);
-      guideDist.rectTransform.sizeDelta=new Vector2(gw-76f,34f); }
+      guideDist.rectTransform.sizeDelta=new Vector2(gw-76f,32f); }
     surgeYFree=guideY;
     surgeYJob=portrait?-376f:guideY-43f; // portrait: below minimap/menu/strip row
-    if(surgePill){ float uw=portrait?Mathf.Min(332f,W-16f):Mathf.Min(520f,W-24f); // portrait: guide width, clear of minimap/strip
+    if(surgePill){ float uw=portrait?Mathf.Min(332f,W-16f):Mathf.Min(460f,W-24f); // portrait: guide width, clear of minimap/strip
       Place(surgePill.GetComponent<RectTransform>(),new Vector2(.5f,1f),
-            new Vector2(0f,surgeYFree),new Vector2(uw,36f));
-      if(surgeText) surgeText.rectTransform.sizeDelta=new Vector2(uw-16f,32f); }
+            new Vector2(0f,surgeYFree),new Vector2(uw,34f));
+      if(surgeText) surgeText.rectTransform.sizeDelta=new Vector2(uw-16f,30f); }
     // money + phone (phone button is Bootstrap's; find it incl. inactive)
-    float mw=portrait?144f:164f;
+    float mw=portrait?140f:148f;
     Place(moneyPill.GetComponent<RectTransform>(),new Vector2(1f,1f),
-          new Vector2(-(10f+mw/2f),-29f),new Vector2(mw,38f));
-    if(moneyText) moneyText.rectTransform.sizeDelta=new Vector2(mw-16f,34f);
+          new Vector2(-(10f+mw/2f),-28f),new Vector2(mw,36f));
+    if(moneyText) moneyText.rectTransform.sizeDelta=new Vector2(mw-16f,32f);
     var phoneBtn=FindDeep(root,"PhoneBtn");
     if(phoneBtn){ Place(phoneBtn.GetComponent<RectTransform>(),
-        new Vector2(1f,1f),new Vector2(-(10f+mw/2f),-75f),
-        new Vector2(mw,42f));
+        new Vector2(1f,1f),new Vector2(-(10f+mw/2f),-70f),
+        new Vector2(mw,40f));
       var pimg=phoneBtn.GetComponent<Image>();
       if(pimg){ Color c=pimg.color; c.a=0.80f; pimg.color=c; }
       var plbl=phoneBtn.GetComponentInChildren<Text>();
-      if(plbl){ plbl.fontSize=21;
-        plbl.rectTransform.sizeDelta=new Vector2(mw,42f); } }
+      if(plbl){ plbl.fontSize=19;
+        plbl.rectTransform.sizeDelta=new Vector2(mw,40f); } }
     // menu toggle: compact pill (was the huge 72x138 wall in phase15).
     // Landscape beside the minimap, portrait under it; drawer below.
     var toggle=FindDeep(root,"MenuToggleBtn");
     var drawer=FindDeep(root,"MenuDrawer");
     if(toggle){ Place(toggle.GetComponent<RectTransform>(),new Vector2(0f,1f),
         portrait?new Vector2(52f,-318f):new Vector2(138f,-139f), // beside minimap (ends x94), aligned top118
-        portrait?new Vector2(88f,44f):new Vector2(76f,42f));
+        portrait?new Vector2(88f,44f):new Vector2(72f,40f));
       var timg=toggle.GetComponent<Image>();
       if(timg){ Color c=timg.color; c.a=0.50f; timg.color=c; }
       var tlbl=toggle.GetComponentInChildren<Text>();
@@ -324,31 +335,38 @@ namespace OjolEgypt.UI {
         tlbl.resizeTextForBestFit=true; tlbl.resizeTextMinSize=12;
         tlbl.resizeTextMaxSize=16;
         tlbl.rectTransform.sizeDelta=portrait?new Vector2(88f,44f)
-                                             :new Vector2(76f,42f); } }
+                                             :new Vector2(72f,40f); } }
+    // 448 tall: Bootstrap's five 48px rows (-68..-292) plus the
+    // lights + control-scheme rows TouchControls parks at -348/-404.
+    // Bootstrap builds toggle+drawer AFTER BuildReview/Layout, so the
+    // first ApplyLayout finds neither; externPlaced forces one more
+    // pass from Update once they exist (else the drawer kept its
+    // Bootstrap 336 height and the parked rows hung below it).
+    externPlaced=toggle&&drawer;
     if(drawer) Place(drawer.GetComponent<RectTransform>(),new Vector2(0f,1f),
-        portrait?new Vector2(118f,-516f):new Vector2(120f,-378f),
-        new Vector2(220f,336f));
+        portrait?new Vector2(118f,-572f):new Vector2(120f,-434f),
+        new Vector2(220f,448f));
     // toast / camera pill / speed: stacked clear of the mount row and
-    // the smaller touch cluster (phase19C)
-    // (landscape mount 10..50, camera 56..88, toast 94..142, speed
-    //  153..187 over the secondary row ending 148;
+    // the bigger touch cluster (phase20)
+    // (landscape mount 10..54, camera 60..92, toast 98..146, speed
+    //  174..208 over the secondary row ending 168;
     //  portrait mount 182..230, camera 284..316, toast 344..392 --
     //  clear of minimap/menu on the left, which the old left-anchored
     //  camera pill overlapped)
     if(toastPanel){ float tw=Mathf.Min(540f,W-24f);
       Place(toastPanel.GetComponent<RectTransform>(),new Vector2(.5f,0f),
-            new Vector2(0f,portrait?368f:118f),new Vector2(tw,48f));
+            new Vector2(0f,portrait?368f:122f),new Vector2(tw,48f));
       if(toastLabel) toastLabel.rectTransform.sizeDelta=new Vector2(tw-24f,42f); }
     if(camPill) Place(camPill.GetComponent<RectTransform>(),
         new Vector2(.5f,0f),
-        new Vector2(0f,portrait?300f:72f),
+        new Vector2(0f,portrait?300f:76f),
         new Vector2(200f,32f));
     if(speedPill) Place(speedPill.GetComponent<RectTransform>(),
         new Vector2(1f,0f),
-        portrait?new Vector2(-62f,172f):new Vector2(-72f,170f),
-        portrait?new Vector2(108f,34f):new Vector2(128f,34f));
+        portrait?new Vector2(-64f,190f):new Vector2(-76f,191f),
+        portrait?new Vector2(112f,34f):new Vector2(136f,34f));
     if(speedText) speedText.rectTransform.sizeDelta=
-      new Vector2((portrait?108f:128f)-16f,30f);
+      new Vector2((portrait?112f:136f)-16f,30f);
     FitPanel(reviewPanel);
   }
 
@@ -423,9 +441,9 @@ namespace OjolEgypt.UI {
     int cut=s.IndexOf(" — ");
     if(cut>0) s=s.Substring(0,cut);
     s=s.Trim();
-    // phase19C: hard cap -- best-fit alone let the shaped line render
-    // wider than the card in phase18-avenue-hud.png
-    if(s.Length>34) s=s.Substring(0,33).TrimEnd()+"…";
+    // phase20: hard cap 28 -- one short line under the job line,
+    // never a second competing sentence across the top centre
+    if(s.Length>28) s=s.Substring(0,27).TrimEnd()+"…";
     return s; }
   void LateUpdate(){
     if(!questText) return;
@@ -434,10 +452,11 @@ namespace OjolEgypt.UI {
     if(q.CurrentText!=questRaw){
       questRaw=q.CurrentText;
       bool storyDone=q.StoryText.Contains("خلصت كل");
-      string daily=q.DailyText.Contains("خلصت")?"اليوم خلص ✓":CleanQuest(q.DailyText);
+      // phase20: ONE quest at a time (story until done, then daily);
+      // story+daily+weekly joined was the top-centre clutter
       string line=storyDone
-        ? daily+"  •  "+CleanQuest(q.WeeklyText)
-        : CleanQuest(q.StoryText)+"  •  "+daily;
+        ? (q.DailyText.Contains("خلصت")?"اليوم خلص ✓":CleanQuest(q.DailyText))
+        : CleanQuest(q.StoryText);
       questShaped=line.Trim(' ','•').Length>0
         ?ArabicShaper.Shape("★ "+line):""; }
     if(questShaped!=null&&questText.text!=questShaped)
@@ -445,7 +464,7 @@ namespace OjolEgypt.UI {
   static Color BarColor(float v,Color ok)=>
     v<0.18f?new Color(.9f,.2f,.2f):v<0.35f?new Color(.95f,.65f,.15f):ok;
   void Update(){
-    ApplyLayout(); // rotation / resize / big-text toggle
+    ApplyLayout(!externPlaced&&externTries++<180); // rotation/resize + late widgets
     if(reviewPanel&&reviewPanel.activeSelf){
       reviewTimer-=Time.deltaTime;
       if(reviewTimer<=0f) reviewPanel.SetActive(false);
@@ -575,7 +594,7 @@ namespace OjolEgypt.UI {
           surge+="  |  ⏱★"; // early bonus still available
         int net=JobSystem.EstimatedNet(a);
         jobText.text=ArabicShaper.Shape(
-          $"{head}{stops}  |  الأجر {a.pay} ج.م (صافي ~{net})  |  ⏱ " +
+          $"{head}{stops}  |  {a.pay} ج.م (صافي ~{net})  |  ⏱ " +
           $"{JobSystem.FormatClock(a.timeLeft)}{fragile}{surge}");
         // stage colour matches arrow/beam; urgent jobs read red <20s
         jobText.color=!a.late&&a.timeLeft<20f?new Color(1f,.5f,.45f)

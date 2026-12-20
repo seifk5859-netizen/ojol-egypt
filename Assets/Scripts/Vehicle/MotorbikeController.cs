@@ -86,6 +86,22 @@ namespace OjolEgypt.Vehicle {
   // Bootstrap wires the primitive greybox wheels/handlebar, then hides them
   // when the hero FBX loads -- so the model's wheels never spun and its
   // bars never turned. Rewire to the FBX parts by name when present.
+  // Phase 20: axis-mapped scaling (same trick as VehicleVariants):
+  // each local axis takes the factor of the visual axis it points
+  // along, so FBX import orientation/scale does not matter. Equal
+  // radial factors keep wheel spin shear-free.
+  void ScaleAlongAxes(Transform t,float fx,float fy,float fz){
+    Transform refT=visual?visual:transform;
+    Vector3 ls=t.localScale; float[] f={fx,fy,fz};
+    Vector3[] axes={refT.right,refT.up,refT.forward};
+    for(int i=0;i<3;i++){
+      Vector3 unit=i==0?Vector3.right:i==1?Vector3.up:Vector3.forward;
+      Vector3 dir=t.TransformDirection(unit).normalized;
+      int best=0; float bestDot=-1f;
+      for(int a=0;a<3;a++){ float d=Mathf.Abs(Vector3.Dot(dir,axes[a]));
+        if(d>bestDot){ bestDot=d; best=a; } }
+      ls[i]*=f[best]; }
+    t.localScale=ls; }
   void WireModelParts(){
     if(!visual) return;
     foreach(var t in visual.GetComponentsInChildren<Transform>(true)){
@@ -95,6 +111,16 @@ namespace OjolEgypt.Vehicle {
       else if(n.Contains("rearwheel")) rearWheel=t;
       else if(n.Contains("handlebar")||n=="bars") handlebar=t; }
     if(handlebar){ handlebarBase=handlebar.rotation; handlebarWired=true; }
+    // phase 20: tyres read thin vs the rider/box -- fatten width and
+    // radius a touch, lifted so the contact patch stays put. Only the
+    // hero FBX wheels (greybox fallback is already chunky); measured
+    // radius in Start picks the new size up for spin speed.
+    foreach(var wheel in new[]{frontWheel,rearWheel}){
+      if(!wheel||wheel.parent==visual) continue; // greybox wheel: skip
+      var rend=wheel.GetComponentInChildren<Renderer>();
+      float radius=rend?rend.bounds.size.y*0.5f:0.32f;
+      ScaleAlongAxes(wheel,1.14f,1.03f,1.03f);
+      wheel.position+=(visual?visual.up:Vector3.up)*(radius*0.03f); }
     AddWheelReflectors(frontWheel); AddWheelReflectors(rearWheel);
   }
   // Amber spoke reflectors that ride the wheel spin (children of the wheel
@@ -135,6 +161,21 @@ namespace OjolEgypt.Vehicle {
     Destroy(lensGo.GetComponent<Collider>());
     lensGo.transform.SetParent(go.transform,false);
     lensGo.transform.localScale=new Vector3(0.20f,0.20f,0.10f);
+    // phase 20: dark housing + chrome rim behind the lens so the lamp
+    // sits in the cowl instead of floating as a glowing ball at night
+    foreach(var (n,sc,col,sm) in new[]{
+        ("HeadlightHouse",new Vector3(0.26f,0.14f,0.26f),
+         new Color(.13f,.13f,.15f),0.4f),
+        ("HeadlightRim",new Vector3(0.235f,0.05f,0.235f),
+         new Color(.62f,.64f,.68f),0.75f)}){
+      var part=GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+      part.name=n; Destroy(part.GetComponent<Collider>());
+      part.transform.SetParent(go.transform,false);
+      part.transform.localPosition=new Vector3(0f,0f,
+        n=="HeadlightHouse"?-0.045f:0.005f);
+      part.transform.localRotation=Quaternion.Euler(90f,0f,0f);
+      part.transform.localScale=sc;
+      part.GetComponent<Renderer>().sharedMaterial=DetailMat(col,sm); }
     lensMat=new Material(Shader.Find("Universal Render Pipeline/Lit")
                          ??Shader.Find("Standard"));
     lensMat.color=new Color(0.85f,0.85f,0.75f);
@@ -170,11 +211,20 @@ namespace OjolEgypt.Vehicle {
   void BuildTailAndPlate(){
     tailMat=LampMat(new Color(0.65f,0.08f,0.08f));
     indMatL=LampMat(new Color(0.9f,0.5f,0.08f)); indMatR=LampMat(new Color(0.9f,0.5f,0.08f));
+    // phase 20: housings behind tail/indicator lenses, indicators are
+    // flattened spheres (were floating emissive cubes at night)
+    var houseMat=LampMat(new Color(0.13f,0.13f,0.15f));
+    houseMat.DisableKeyword("_EMISSION");
+    Lens("TailHouse",new Vector3(0f,0.38f,-0.975f),new Vector3(0.24f,0.15f,0.08f),houseMat);
     Lens("TailLens",new Vector3(0f,0.38f,-1.0f),new Vector3(0.20f,0.11f,0.07f),tailMat);
-    Lens("IndicatorFL",new Vector3(-0.27f,0.47f,0.86f),Vector3.one*0.075f,indMatL,cube:true);
-    Lens("IndicatorRL",new Vector3(-0.23f,0.37f,-0.99f),Vector3.one*0.07f,indMatL,cube:true);
-    Lens("IndicatorFR",new Vector3(0.27f,0.47f,0.86f),Vector3.one*0.075f,indMatR,cube:true);
-    Lens("IndicatorRR",new Vector3(0.23f,0.37f,-0.99f),Vector3.one*0.07f,indMatR,cube:true);
+    foreach(var (n,pos,mat) in new[]{
+        ("IndicatorFL",new Vector3(-0.27f,0.47f,0.86f),indMatL),
+        ("IndicatorRL",new Vector3(-0.23f,0.37f,-0.99f),indMatL),
+        ("IndicatorFR",new Vector3(0.27f,0.47f,0.86f),indMatR),
+        ("IndicatorRR",new Vector3(0.23f,0.37f,-0.99f),indMatR)}){
+      Lens(n+"House",pos+new Vector3(0f,0f,pos.z>0f?-0.025f:0.025f),
+           new Vector3(0.095f,0.095f,0.07f),houseMat);
+      Lens(n,pos,new Vector3(0.08f,0.08f,0.06f),mat); }
     var plate=new GameObject("RearPlate");
     plate.transform.SetParent(visual?visual:transform,false);
     plate.transform.localPosition=new Vector3(0f,0.20f,-1.0f);
@@ -438,6 +488,15 @@ namespace OjolEgypt.Vehicle {
     foreach(var t in v.GetComponentsInChildren<Transform>(true))
       if(t.name=="DeliveryBox"&&t.gameObject.activeInHierarchy){ box=t; break; }
     if(!box) return;
+    // phase 20: the box dominated the chase view vs the rider. Shrink
+    // it ~12% (0.50x0.54x0.46 -> ~0.44x0.48x0.41 + lid), drop it back
+    // onto the rack and nudge it forward so the overhang shrinks;
+    // trim below is measured from the shrunk bounds. Chevrons kept.
+    if(box.localScale.magnitude>2f||box.GetComponentInChildren<Renderer>()){
+      var pre=box.GetComponentInChildren<Renderer>();
+      float preHy=pre?pre.bounds.size.y*0.5f:0.23f;
+      ScaleAlongAxes(box,0.88f,0.90f,0.89f);
+      box.position+=v.up*(-preHy*0.10f)+v.forward*0.025f; }
     var rend=box.GetComponentInChildren<Renderer>(); if(!rend) return;
     Bounds b=rend.bounds;
     Vector3 c=v.InverseTransformPoint(b.center);
@@ -515,8 +574,35 @@ namespace OjolEgypt.Vehicle {
       foreach(float sy in new[]{-1f,1f}) foreach(float szz in new[]{-1f,1f})
         BoxPart("BoxCorner",PrimitiveType.Sphere,
                 new Vector3(sx*hx,sy*(hy-.03f),szz*hz),
-                Vector3.one*.075f,dark);
+                Vector3.one*.065f,dark);
     }
+    // phase 20 bevel-ish trim: 45-degree edge bars on the four
+    // vertical corners, lid seam band around the upper third, and a
+    // recessed rear panel frame -- the slab edges catch light like a
+    // moulded top-box instead of a sharp cube. ~20 cubes, shared mats.
+    foreach(float sx in new[]{-1f,1f}) foreach(float szz in new[]{-1f,1f})
+      BoxPart("BoxEdgeBar",PrimitiveType.Cube,
+              new Vector3(sx*(hx-.008f),0f,szz*(hz-.008f)),
+              new Vector3(.045f,sz.y*.92f,.045f),dark,
+              new Vector3(0f,45f,0f));
+    foreach(float sx in new[]{-1f,1f}){
+      BoxPart("BoxLidSeam",PrimitiveType.Cube,
+              new Vector3(sx*(hx+.003f),hy-.085f,0),
+              new Vector3(.012f,.028f,sz.z*.96f),dark);
+      BoxPart("BoxLidSeam",PrimitiveType.Cube,
+              new Vector3(0,hy-.085f,sx*(hz+.003f)),
+              new Vector3(sz.x*.96f,.028f,.012f),dark);
+      // rear panel frame uprights (chevrons stay inside the frame)
+      BoxPart("BoxRearFrame",PrimitiveType.Cube,
+              new Vector3(sx*(hx-.035f),-.02f,-hz-.003f),
+              new Vector3(.03f,sz.y*.78f,.012f),dark); }
+    BoxPart("BoxRearFrame",PrimitiveType.Cube,
+            new Vector3(0,-hy+.045f,-hz-.003f),
+            new Vector3(sz.x*.86f,.03f,.012f),dark);
+    // reflective band across the lid top edge, visible from behind/above
+    BoxPart("BoxTopReflector",PrimitiveType.Cube,
+            new Vector3(0,hy+.002f,-hz+.05f),
+            new Vector3(sz.x*.70f,.012f,.045f),white,default,0.7f);
   }
   public void Honk(){ OnHorn?.Invoke();
     if(Systems.AudioManager.I) Systems.AudioManager.I.Horn(); }

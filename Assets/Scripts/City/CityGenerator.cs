@@ -47,6 +47,12 @@ namespace OjolEgypt.City {
  // sidewalk clutter with cardboard/bucket/bottle props. No new palette
  // colours (combined renderer/material count flat); offsets: corner
  // slab rolls hero-only, fewer turn guides/patch streaks/shop mullions.
+ // Phase 20A flush paint: every road marking/patch/drain/manhole is now a
+ // <=12mm skin whose underside sits on the asphalt top (NS 0.030 / EW
+ // 0.032), not a 25-60mm slab floating over it -- the pale polygons with
+ // lit side faces in the phase-19 shots. Layer order above asphalt:
+ // shoulder band < kerb dust < tyre polish < patch seam < patch/crack <
+ // paint. Corner hatching and the rotated centre diamond are gone.
  public partial class CityGenerator : MonoBehaviour {
   public int blocksX=8, blocksZ=8; public float blockSize=64f, roadWidth=14f; public int seed=1407;
   public List<Transform> chunks=new List<Transform>();
@@ -468,13 +474,26 @@ namespace OjolEgypt.City {
     if(signMat.HasProperty("_Color")) signMat.SetColor("_Color",new Color(1f,.96f,.85f,1f));
     if(signMat.HasProperty("_Surface")) signMat.SetFloat("_Surface",1f); // transparent
     if(signMat.HasProperty("_Blend")) signMat.SetFloat("_Blend",0f);     // alpha blend
-    if(signMat.HasProperty("_SrcBlend")) signMat.SetInt("_SrcBlend",
-        (int)UnityEngine.Rendering.BlendMode.SrcAlpha);
-    if(signMat.HasProperty("_DstBlend")) signMat.SetInt("_DstBlend",
-        (int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
-    if(signMat.HasProperty("_ZWrite")) signMat.SetInt("_ZWrite",0);
-    if(signMat.HasProperty("_Cull")) signMat.SetInt("_Cull",
-        (int)UnityEngine.Rendering.CullMode.Back);
+    // URP declares these as float properties: SetFloat is the call that
+    // reliably lands (cf. palm _Cull in Palm()); SetInt kept alongside.
+    // Phase 20A: if _Cull/_ZTest silently kept shader defaults a sign
+    // could read mirrored through its board from behind (phase-19 قهوة).
+    if(signMat.HasProperty("_SrcBlend")){ signMat.SetFloat("_SrcBlend",
+        (float)UnityEngine.Rendering.BlendMode.SrcAlpha);
+     signMat.SetInt("_SrcBlend",(int)UnityEngine.Rendering.BlendMode.SrcAlpha); }
+    if(signMat.HasProperty("_DstBlend")){ signMat.SetFloat("_DstBlend",
+        (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+     signMat.SetInt("_DstBlend",
+        (int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha); }
+    if(signMat.HasProperty("_ZWrite")){ signMat.SetFloat("_ZWrite",0f);
+     signMat.SetInt("_ZWrite",0); }
+    if(signMat.HasProperty("_ZTest")){ signMat.SetFloat("_ZTest",
+        (float)UnityEngine.Rendering.CompareFunction.LessEqual);
+     signMat.SetInt("_ZTest",
+        (int)UnityEngine.Rendering.CompareFunction.LessEqual); }
+    if(signMat.HasProperty("_Cull")){ signMat.SetFloat("_Cull",
+        (float)UnityEngine.Rendering.CullMode.Back);
+     signMat.SetInt("_Cull",(int)UnityEngine.Rendering.CullMode.Back); }
     signMat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
     signMat.renderQueue=(int)UnityEngine.Rendering.RenderQueue.Transparent; }
    return signMat; } }
@@ -497,6 +516,7 @@ namespace OjolEgypt.City {
    tm.alignment=TextAlignment.Center; tm.color=new Color(1f,.96f,.85f);
    var r=go.GetComponent<Renderer>(); r.sharedMaterial=SignMat??SignFont.material;
    r.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
+   go.transform.localScale=Vector3.one; // never negative: no mirrored text
    if(maxWidth>0f){ // squeeze (never stretch) long names onto their board.
     // Estimate from glyph count: renderer.bounds is unreliable here (mesh
     // generation timing squeezed signs to a sliver in testing).
@@ -611,9 +631,9 @@ namespace OjolEgypt.City {
    foreach(float sd in new[]{-1f,1f})
     Box("StallShadow",new Vector3(sd*9f,0.03f,0f),new Vector3(5.6f,0.06f,62f),
         new Color(.10f,.10f,.11f),parent,false);
-   for(int i=0;i<8;i++) Box("LaneBand",new Vector3(0,0.15f,-28f+i*8f),
-       new Vector3(13.5f,0.03f,0.55f),HBrick,parent,false);
-   Box("LaneDrain",new Vector3(0,0.15f,0),new Vector3(0.5f,0.03f,62f),HMetal,parent,false);
+   for(int i=0;i<8;i++) Box("LaneBand",new Vector3(0,0.144f,-28f+i*8f),
+       new Vector3(13.5f,0.008f,0.55f),HBrick,parent,false); // 20A flush
+   Box("LaneDrain",new Vector3(0,0.144f,0),new Vector3(0.5f,0.008f,62f),HMetal,parent,false);
    // rows of stalls with coloured canopies/umbrellas + goods along a pedestrian lane
    for(int s=0;s<10;s++){ float z=-blockSize/2+4f+s*6.2f;
     foreach(float side in new[]{-9f,9f}){
@@ -668,6 +688,8 @@ namespace OjolEgypt.City {
           new Vector3(side-sgn*2.48f,2.78f,z),sgn>0?90f:-90f,0.52f,2.5f);
       Box("StallSignGlow",new Vector3(side-sgn*2.44f,2.32f,z),new Vector3(0.07f,0.09f,2.7f),
           HLit,parent,false);
+      Box("StallSignBack",new Vector3(side-sgn*2.27f,2.78f,z),new Vector3(0.05f,0.55f,2.3f),
+          HWhite,parent,false); // 20A finished back face, text stays lane-side
      }
     } }
    // string lights + banner flags across the lane
@@ -736,6 +758,7 @@ namespace OjolEgypt.City {
     Box("ArchBeam",new Vector3(0,6.9f,gz),new Vector3(17f,1.5f,0.9f),DomeTeal,parent,false);
     Box("ArchSign",new Vector3(0,6.9f,gz+outDir*0.5f),new Vector3(9f,1.25f,0.14f),Color.white,parent,false);
     SignText(parent,"سوق الحارة",new Vector3(0,6.9f,gz+outDir*0.62f),outDir<0?0f:180f,0.85f,8.6f);
+    SignText(parent,"سوق الحارة",new Vector3(0,6.9f,gz-outDir*0.62f),outDir<0?180f:0f,0.85f,8.6f); // 20A inner face too
     for(int f=0;f<7;f++){ var flag=Box("Flag",new Vector3(-6f+f*2f,5.85f,gz),
         new Vector3(0.85f,1.05f,0.06f),Cloth[f%Cloth.Length],parent,false);
      flag.transform.localRotation=Quaternion.Euler(0f,0f,10f); }
@@ -1081,7 +1104,7 @@ namespace OjolEgypt.City {
     var surf=Box("BridgeRoad",new Vector3(x,y+0.32f,0),new Vector3(9.6f,0.1f,10.6f),
         new Color(.16f,.16f,.17f),parent,false);
     surf.transform.localRotation=Quaternion.Euler(0f,0f,slope);
-    var dash=Box("Dash",new Vector3(x,y+0.4f,0),new Vector3(3.2f,0.04f,0.35f),
+    var dash=Box("Dash",new Vector3(x,y+0.375f,0),new Vector3(3.2f,0.01f,0.35f),
         new Color(.9f,.85f,.6f),parent,false);
     dash.transform.localRotation=Quaternion.Euler(0f,0f,slope);
     foreach(float pz in new[]{-5.75f,5.75f}){
@@ -1108,7 +1131,8 @@ namespace OjolEgypt.City {
    SignText(parent,"كوبري الترعة",new Vector3(0,DeckY(0)+0.95f,-6.2f),0f,0.68f,8.6f);
    // east landing: road stub into the fields + palms + crates
    Box("LandingRoad",new Vector3(52f,0.22f,0),new Vector3(26f,0.44f,10.6f),new Color(.16f,.16f,.17f),parent,true);
-   Box("LandingDash",new Vector3(52f,0.47f,0),new Vector3(20f,0.04f,0.35f),new Color(.9f,.85f,.6f),parent,false);
+   for(int ld=0;ld<4;ld++) Box("LandingDash",new Vector3(43f+ld*6f,0.445f,0),
+       new Vector3(3f,0.01f,0.35f),new Color(.9f,.85f,.6f),parent,false); // 20A flush dashes
    Palm(parent,rng,46f,-9f); Palm(parent,rng,58f,9f); Palm(parent,rng,63f,-8f);
    Box("Crate",new Vector3(44f,0.45f,7.5f),Vector3.one*0.9f,Wood,parent,false);
    Box("Crate",new Vector3(44f,1.32f,7.5f),Vector3.one*0.82f,new Color(.62f,.47f,.30f),parent,false);
@@ -1259,14 +1283,18 @@ namespace OjolEgypt.City {
    // 4 long boxes per street, under the dashes/zebras). The 14m carriageway
    // stops reading as one empty slab; tracks run through junctions like
    // real tyre polish. Lane centres match TrafficAI's +-3.2 offset.
+   // 20A flush skins (asphalt top = pos.y+0.020): tyre polish is two
+   // 0.55m bands per lane at the +-0.75m tyre lines, not one 1.35m slab;
+   // kerb dust narrows to the gutter. Tops: dust +0.024, polish +0.025.
    foreach(float sd in new[]{-1f,1f}){
-    Box("WheelTrack",pos+(vertical?new Vector3(sd*3.2f,0.022f,0f)
-                                   :new Vector3(0f,0.022f,sd*3.2f)),
-        vertical?new Vector3(1.35f,0.012f,size.z):new Vector3(size.x,0.012f,1.35f),
-        new Color(.14f,.14f,.15f),roadsRoot,false); // 19A narrower/softer polish
-    Box("KerbDust",pos+(vertical?new Vector3(sd*6.6f,0.020f,0f)
-                                 :new Vector3(0f,0.020f,sd*6.6f)),
-        vertical?new Vector3(0.7f,0.010f,size.z):new Vector3(size.x,0.010f,0.7f),
+    foreach(float tw in new[]{-0.75f,0.75f})
+     Box("WheelTrack",pos+(vertical?new Vector3(sd*3.2f+tw,0.0225f,0f)
+                                    :new Vector3(0f,0.0225f,sd*3.2f+tw)),
+         vertical?new Vector3(0.55f,0.005f,size.z):new Vector3(size.x,0.005f,0.55f),
+         new Color(.14f,.14f,.15f),roadsRoot,false);
+    Box("KerbDust",pos+(vertical?new Vector3(sd*6.72f,0.022f,0f)
+                                 :new Vector3(0f,0.022f,sd*6.72f)),
+        vertical?new Vector3(0.45f,0.004f,size.z):new Vector3(size.x,0.004f,0.45f),
         new Color(.45f,.42f,.38f),roadsRoot,false);
    }
    int n=Mathf.FloorToInt((vertical?size.z:size.x)/8f);
@@ -1281,34 +1309,46 @@ namespace OjolEgypt.City {
     float along=vertical?p.z:p.x;
     if(Mathf.Abs(along/78f-Mathf.Round(along/78f))*78f<10f) continue;
     Color dash=i%3==0?new Color(.72f,.68f,.52f):new Color(.9f,.85f,.6f); // worn paint
-    Box("Dash",p+Vector3.up*0.03f,vertical?new Vector3(0.35f,0.02f,3f):new Vector3(3f,0.02f,0.35f),dash,roadsRoot,false);
+    // 20A paint skin: underside on the asphalt, top 8mm over it, same
+    // 3m/8m rhythm on every street (was a 20mm slab, top 20mm over).
+    Box("Dash",p+Vector3.up*0.024f,vertical?new Vector3(0.35f,0.008f,3f):new Vector3(3f,0.008f,0.35f),dash,roadsRoot,false);
     float h1=Hash(along,vertical?pos.x:pos.z), h2=Hash(along*1.7f,vertical?pos.x+9f:pos.z+9f);
     float lat=(h1-0.5f)*9f; // lateral offset inside the carriageway
     Vector3 q=p+(vertical?new Vector3(lat,0f,(h2-0.5f)*4f):new Vector3((h2-0.5f)*4f,0f,lat));
     if(h1<0.42f){ // patched asphalt, 19A hand-size with tarred seam border
      float pw2=1.2f+h2*1.5f, pl2=1.7f+h1*2.2f;
-     Box("RoadPatchSeam",q+Vector3.up*0.010f,
-         vertical?new Vector3(pw2+0.22f,0.014f,pl2+0.22f):new Vector3(pl2+0.22f,0.014f,pw2+0.22f),
+     // 20A: seam/patch tops +0.027/+0.030 over pos.y (seam was buried
+     // under the asphalt top, patch only 2mm proud and z-fighting).
+     Box("RoadPatchSeam",q+Vector3.up*0.024f,
+         vertical?new Vector3(pw2+0.22f,0.006f,pl2+0.22f):new Vector3(pl2+0.22f,0.006f,pw2+0.22f),
          new Color(.10f,.10f,.11f),roadsRoot,false);
-     Box("RoadPatch",q+Vector3.up*0.014f,
-         vertical?new Vector3(pw2,0.016f,pl2):new Vector3(pl2,0.016f,pw2),
+     Box("RoadPatch",q+Vector3.up*0.026f,
+         vertical?new Vector3(pw2,0.008f,pl2):new Vector3(pl2,0.008f,pw2),
          h2<0.5f?new Color(.20f,.20f,.21f):new Color(.14f,.14f,.15f),roadsRoot,false);
     } else if(h1<0.62f){ // tar snake: two thin angled segments, not a plank
      for(int cs=0;cs<2;cs++){
       var cq=q+(vertical?new Vector3((cs-0.5f)*0.5f,0f,(cs-0.5f)*1.9f)
                         :new Vector3((cs-0.5f)*1.9f,0f,(cs-0.5f)*0.5f));
-      var crack=Box("Crack",cq+Vector3.up*0.014f,
-          vertical?new Vector3(0.08f,0.016f,2.1f):new Vector3(2.1f,0.016f,0.08f),
+      var crack=Box("Crack",cq+Vector3.up*0.025f,
+          vertical?new Vector3(0.08f,0.008f,2.1f):new Vector3(2.1f,0.008f,0.08f),
           new Color(.10f,.10f,.11f),roadsRoot,false);
       crack.transform.localRotation=Quaternion.Euler(0f,(h2-0.5f)*44f+(cs==0?-13f:13f),0f); } }
-    if(i%4==1) Cyl("Manhole",p+(vertical?new Vector3(h2<0.5f?-3.4f:3.4f,0.025f,2f)
-                                          :new Vector3(2f,0.025f,h2<0.5f?-3.4f:3.4f)),
-        1.05f,0.04f,new Color(.28f,.28f,.30f),roadsRoot);
+    // 20A manhole flush: HCyl height is a half-height, so 0.04 meant an
+    // 80mm disc standing 45mm proud of the road (blob in the shots).
+    if(i%4==1){ var mp=p+(vertical?new Vector3(h2<0.5f?-3.4f:3.4f,0f,2f)
+                                   :new Vector3(2f,0f,h2<0.5f?-3.4f:3.4f));
+     Cyl("ManholeRing",mp+Vector3.up*0.023f,1.25f,0.004f,new Color(.10f,.10f,.11f),roadsRoot);
+     Cyl("Manhole",mp+Vector3.up*0.026f,1.05f,0.005f,new Color(.28f,.28f,.30f),roadsRoot); }
     if(i%3==0){ // gutter drain grate against alternate kerbs
      float side=(i/3)%2==0?-6.35f:6.35f;
-     Box("GutterDrain",p+(vertical?new Vector3(side,0.02f,-2f):new Vector3(-2f,0.02f,side)),
-         vertical?new Vector3(0.85f,0.03f,1.7f):new Vector3(1.7f,0.03f,0.85f),
-         new Color(.30f,.32f,.34f),roadsRoot,false); }
+     var dp=p+(vertical?new Vector3(side,0f,-2f):new Vector3(-2f,0f,side));
+     Box("GutterDrain",dp+Vector3.up*0.024f,
+         vertical?new Vector3(0.85f,0.008f,1.7f):new Vector3(1.7f,0.008f,0.85f),
+         new Color(.30f,.32f,.34f),roadsRoot,false);
+     foreach(float ds in new[]{-0.45f,0.45f}) // grate slots, flush on top
+      Box("DrainSlot",dp+(vertical?new Vector3(0f,0.029f,ds):new Vector3(ds,0.029f,0f)),
+          vertical?new Vector3(0.6f,0.004f,0.16f):new Vector3(0.16f,0.004f,0.6f),
+          new Color(.10f,.10f,.11f),roadsRoot,false); }
    }
    // Sidewalks in per-block segments: the old full-length slabs ran straight
    // across every intersection mouth (pale strips over the carriageway in
@@ -1317,12 +1357,21 @@ namespace OjolEgypt.City {
    float hw=roadWidth/2f+1.5f, pitch2=blockSize+roadWidth;
    int segs=vertical?blocksZ:blocksX; float total=(vertical?blocksZ:blocksX)*pitch2;
    for(int i=0;i<segs;i++){ float along=-total/2f+(i+0.5f)*pitch2;
+    // 20A shoulder band: a flush lighter-asphalt parking lane against
+    // each kerb (stops at junctions like the walks) so the 14m carriage-
+    // way reads as parking + two lanes, not one empty slab.
     if(vertical){
      Box("Walk",new Vector3(pos.x-hw,0.06f,along),new Vector3(3f,0.12f,blockSize),HPave,roadsRoot,false);
      Box("Walk",new Vector3(pos.x+hw,0.06f,along),new Vector3(3f,0.12f,blockSize),HPave,roadsRoot,false);
+     foreach(float sd in new[]{-1f,1f})
+      Box("Shoulder",new Vector3(pos.x+sd*5.85f,pos.y+0.0215f,along),
+          new Vector3(2.3f,0.003f,blockSize),new Color(.20f,.20f,.21f),roadsRoot,false);
     } else {
      Box("Walk",new Vector3(along,0.06f,pos.z-hw),new Vector3(blockSize,0.12f,3f),HPave,roadsRoot,false);
      Box("Walk",new Vector3(along,0.06f,pos.z+hw),new Vector3(blockSize,0.12f,3f),HPave,roadsRoot,false);
+     foreach(float sd in new[]{-1f,1f})
+      Box("Shoulder",new Vector3(along,pos.y+0.0215f,pos.z+sd*5.85f),
+          new Vector3(blockSize,0.003f,2.3f),new Color(.20f,.20f,.21f),roadsRoot,false);
     } }
   }
   // Zebra crossings + stop lines on all four arms of every intersection.
@@ -1331,51 +1380,53 @@ namespace OjolEgypt.City {
    var white=new Color(.92f,.92f,.88f);
    for(int ix=0;ix<=blocksX;ix++) for(int iz=0;iz<=blocksZ;iz++){
     float cx=-totalX/2+ix*pitch, cz=-totalZ/2+iz*pitch;
+    // 20A flush paint (top 0.040, ~10mm over the EW asphalt): six
+    // stripes spanning kerb to kerb, worn alternate only slightly dimmer
+    // (the old alternate read as yellow slabs). Stripes stay elongated
+    // along the road they cross, centred on each arm.
     foreach(int s in new[]{-1,1}){
-     for(int i=0;i<5;i++){ // stripes across the NS road (19A worn alternate)
-      Color zc=i%2==0?white:new Color(.72f,.68f,.52f);
-      Box("Zebra",new Vector3(cx-5.2f+i*2.6f,0.045f,cz+s*9.6f),new Vector3(1.3f,0.03f,3.0f),zc,roadsRoot,false);
-      Box("Zebra",new Vector3(cx+s*9.6f,0.045f,cz-5.2f+i*2.6f),new Vector3(3.0f,0.03f,1.3f),zc,roadsRoot,false);
+     for(int i=0;i<6;i++){
+      Color zc=i%2==0?white:HLine;
+      Box("Zebra",new Vector3(cx-5.9f+i*2.36f,0.036f,cz+s*9.6f),new Vector3(1.25f,0.008f,3.0f),zc,roadsRoot,false);
+      Box("Zebra",new Vector3(cx+s*9.6f,0.036f,cz-5.9f+i*2.36f),new Vector3(3.0f,0.008f,1.25f),zc,roadsRoot,false);
      }
      // stop lines on the approach lane only (right-hand traffic, lane offset 3.2)
-     Box("StopLine",new Vector3(cx-s*3.2f,0.045f,cz+s*11.6f),new Vector3(5.6f,0.03f,0.5f),
+     Box("StopLine",new Vector3(cx-s*3.2f,0.036f,cz+s*11.6f),new Vector3(5.6f,0.008f,0.5f),
          new Color(.72f,.68f,.52f),roadsRoot,false);
-     Box("StopLine",new Vector3(cx+s*11.6f,0.045f,cz+s*3.2f),new Vector3(0.5f,0.03f,5.6f),
+     Box("StopLine",new Vector3(cx+s*11.6f,0.036f,cz+s*3.2f),new Vector3(0.5f,0.008f,5.6f),
          new Color(.72f,.68f,.52f),roadsRoot,false);
     }
-    Cyl("Manhole",new Vector3(cx+2.5f,0.04f,cz-2.5f),1.1f,0.05f,new Color(.28f,.28f,.30f),roadsRoot);
+    Cyl("ManholeRing",new Vector3(cx+2.5f,0.033f,cz-2.5f),1.3f,0.004f,new Color(.10f,.10f,.11f),roadsRoot);
+    Cyl("Manhole",new Vector3(cx+2.5f,0.036f,cz-2.5f),1.1f,0.005f,new Color(.28f,.28f,.30f),roadsRoot);
     // Phase 15A intersection dressing (paint/drains only, no colliders, so
     // traffic paths are untouched): worn centre diamond, turning-guide
     // dashes, corner hatching, gutter drains, a second manhole and a street
     // sign pole on the corner the traffic lights/police lamps do not use.
     var worn=new Color(.72f,.68f,.52f); var drainC=new Color(.30f,.32f,.34f);
-    var centre=Box("CentrePatch",new Vector3(cx,0.038f,cz),new Vector3(5.4f,0.015f,5.4f),
-        new Color(.20f,.20f,.21f),roadsRoot,false);
-    centre.transform.localRotation=Quaternion.Euler(0f,45f,0f);
-    for(int q=0;q<4;q++) for(int dsh=0;dsh<2;dsh++){ // 19A trim pays for wear detail
+    // 20A: rotated centre diamond + diagonal corner hatches deleted --
+    // they were the angled light polygons floating over the junction.
+    // Turn guides stay as small flush tangent dashes on the turning arc.
+    for(int q=0;q<4;q++) for(int dsh=0;dsh<2;dsh++){
      float a=(q*90f+24f+dsh*42f)*Mathf.Deg2Rad;
-     var guide=Box("TurnGuide",new Vector3(cx+Mathf.Cos(a)*5.6f,0.05f,cz+Mathf.Sin(a)*5.6f),
-         new Vector3(1.5f,0.025f,0.32f),worn,roadsRoot,false);
+     var guide=Box("TurnGuide",new Vector3(cx+Mathf.Cos(a)*5.6f,0.036f,cz+Mathf.Sin(a)*5.6f),
+         new Vector3(1.1f,0.008f,0.24f),worn,roadsRoot,false);
      guide.transform.localRotation=Quaternion.Euler(0f,-a*Mathf.Rad2Deg-90f,0f); }
-    foreach(float sx in new[]{-1f,1f}) foreach(float sz in new[]{-1f,1f}){
-     var hatch=Box("CornerHatch",new Vector3(cx+sx*8.9f,0.05f,cz+sz*8.9f),
-         new Vector3(3.6f,0.025f,0.55f),new Color(.9f,.85f,.6f),roadsRoot,false);
-     hatch.transform.localRotation=Quaternion.Euler(0f,sx*sz*45f,0f); }
-    Box("GutterDrain",new Vector3(cx+6.55f,0.05f,cz+9.8f),new Vector3(0.85f,0.03f,1.7f),drainC,roadsRoot,false);
-    Box("GutterDrain",new Vector3(cx-6.55f,0.05f,cz-9.8f),new Vector3(0.85f,0.03f,1.7f),drainC,roadsRoot,false);
-    Box("GutterDrain",new Vector3(cx+9.8f,0.05f,cz-6.55f),new Vector3(1.7f,0.03f,0.85f),drainC,roadsRoot,false);
-    Box("GutterDrain",new Vector3(cx-9.8f,0.05f,cz+6.55f),new Vector3(1.7f,0.03f,0.85f),drainC,roadsRoot,false);
-    Cyl("ManholeRing",new Vector3(cx-3f,0.04f,cz+3f),1.35f,0.04f,new Color(.10f,.10f,.11f),roadsRoot);
-    Cyl("Manhole",new Vector3(cx-3f,0.055f,cz+3f),1.05f,0.04f,new Color(.28f,.28f,.30f),roadsRoot);
+    Box("GutterDrain",new Vector3(cx+6.55f,0.036f,cz+9.8f),new Vector3(0.85f,0.008f,1.7f),drainC,roadsRoot,false);
+    Box("GutterDrain",new Vector3(cx-6.55f,0.036f,cz-9.8f),new Vector3(0.85f,0.008f,1.7f),drainC,roadsRoot,false);
+    Box("GutterDrain",new Vector3(cx+9.8f,0.036f,cz-6.55f),new Vector3(1.7f,0.008f,0.85f),drainC,roadsRoot,false);
+    Box("GutterDrain",new Vector3(cx-9.8f,0.036f,cz+6.55f),new Vector3(1.7f,0.008f,0.85f),drainC,roadsRoot,false);
+    Cyl("ManholeRing",new Vector3(cx-3f,0.033f,cz+3f),1.35f,0.004f,new Color(.10f,.10f,.11f),roadsRoot);
+    Cyl("Manhole",new Vector3(cx-3f,0.036f,cz+3f),1.05f,0.005f,new Color(.28f,.28f,.30f),roadsRoot);
     // street-name sign pole, SW corner (NE has the police lamp, NW/SE lights)
     var sp=new Vector3(cx-8.6f,0f,cz-8.6f);
     Box("SignPole",sp+Vector3.up*1.7f,new Vector3(0.18f,3.4f,0.18f),HMetal,roadsRoot,false);
     Cyl("SignPoleBase",sp+Vector3.up*0.25f,0.55f,0.25f,HStoneD,roadsRoot);
     Color boardC=(ix+iz)%2==0?ShopSign[1]:ShopSign[2];
     Box("StreetSign",sp+Vector3.up*3.15f,new Vector3(2.3f,0.58f,0.1f),boardC,roadsRoot,false);
-    Box("StreetSignStripe",sp+new Vector3(0f,3.15f,-0.07f),new Vector3(1.9f,0.3f,0.05f),HWhite,roadsRoot,false);
+    foreach(float sf in new[]{-1f,1f}){ // 20A stripe both faces
+     Box("StreetSignStripe",sp+new Vector3(0f,3.15f,sf*0.07f),new Vector3(1.9f,0.3f,0.05f),HWhite,roadsRoot,false);
+     Box("StreetSignStripe",sp+new Vector3(sf*0.07f,2.5f,0f),new Vector3(0.05f,0.3f,1.9f),HWhite,roadsRoot,false); }
     Box("StreetSign",sp+Vector3.up*2.5f,new Vector3(0.1f,0.58f,2.3f),boardC,roadsRoot,false);
-    Box("StreetSignStripe",sp+new Vector3(-0.07f,2.5f,0f),new Vector3(0.05f,0.3f,1.9f),HWhite,roadsRoot,false);
    }
   }
   static Mesh cubeMesh;

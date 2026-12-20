@@ -12,6 +12,13 @@ namespace OjolEgypt.World {
  // sun (SunDim); clear weather gets a nearer, softer haze from here because
  // WeatherSystem's clear distances (170..560) left the skyline unfogged
  // against a hard horizon line.
+ // Phase 20: night lifted to readable (moon 0.30 -> 0.42 blue, sky/
+ // equator/ground ambient all raised with a warm streetlight bounce
+ // on the equator, sky exposure 0.55 -> 0.78, horizon brighter blue,
+ // nearer night fog for depth) -- facades and the road must read
+ // without the headlight; golden hour warmer (sun low colour deeper
+ // apricot, equator/horizon blends stronger, dawn horizon now warms
+ // like dusk). Noon values untouched: pale dusty sky stays.
  // Phase 14: noon sky desaturated further toward dusty blue-grey and the
  // sun disc shrunk (the phase-13 horizon glowed saturated yellow-green
  // where warm sun scatter met the blue tint); dusk horizon/sun pulled from
@@ -38,25 +45,28 @@ namespace OjolEgypt.World {
     float weatherDim=WeatherSystem.I?WeatherSystem.I.SunDim:1f;
     if(sun){
      sun.transform.rotation=Quaternion.Euler(Mathf.Max(elev,4f),azim,0f);
-     Color warm=new Color(1f,0.68f,0.47f), noon=new Color(1f,0.95f,0.87f);
-     sun.color=dayF<0.03f?new Color(0.55f,0.63f,0.85f)
+     Color warm=new Color(1f,0.62f,0.40f), noon=new Color(1f,0.95f,0.87f);
+     sun.color=dayF<0.03f?new Color(0.62f,0.72f,0.95f) // moonlight blue
                           :Color.Lerp(warm,noon,Mathf.Clamp01(elev/45f));
-     sun.intensity=(dayF<0.03f?0.30f:Mathf.Lerp(0.38f,0.92f,dayF))*weatherDim;
-     sun.shadowStrength=Mathf.Lerp(0.35f,0.78f,dayF); // defined noon shadows
+     sun.intensity=(dayF<0.03f?0.42f:Mathf.Lerp(0.45f,0.92f,dayF))*weatherDim;
+     sun.shadowStrength=Mathf.Lerp(0.25f,0.78f,dayF); // soft moon, defined noon
     }
     float golden=(hour>16f&&hour<20f)?Mathf.Sin((hour-16f)/4f*Mathf.PI)
                :(hour>5f&&hour<8f)?Mathf.Sin((hour-5f)/3f*Mathf.PI):0f;
-    RenderSettings.ambientSkyColor=Color.Lerp(new Color(.20f,.26f,.42f),
+    RenderSettings.ambientSkyColor=Color.Lerp(new Color(.30f,.38f,.58f),
         new Color(.38f,.46f,.56f),dayF); // pale dusty blue-grey, not saturated
     RenderSettings.ambientEquatorColor=Color.Lerp(
-        Color.Lerp(new Color(.16f,.17f,.24f),new Color(.60f,.53f,.44f),dayF),
-        new Color(.85f,.58f,.40f),golden*0.5f); // warm dusk bounce
-    RenderSettings.ambientGroundColor=Color.Lerp(new Color(.10f,.10f,.13f),
+        // night equator is warm sodium streetlight bounce, not blue
+        Color.Lerp(new Color(.30f,.28f,.30f),new Color(.60f,.53f,.44f),dayF),
+        new Color(.92f,.60f,.38f),golden*0.65f); // warm golden bounce
+    RenderSettings.ambientGroundColor=Color.Lerp(new Color(.16f,.14f,.16f),
         new Color(.40f,.34f,.27f),dayF);
-    RenderSettings.ambientIntensity=Mathf.Lerp(1.05f,0.84f,dayF);
-    Color horizon=Color.Lerp(new Color(.20f,.25f,.38f),new Color(.77f,.76f,.71f),dayF);
-    if(hour>16.5f&&hour<19.5f) horizon=Color.Lerp(horizon,new Color(.90f,.63f,.45f),
-        Mathf.Sin((hour-16.5f)/3f*Mathf.PI)*0.6f); // apricot, not yellow
+    RenderSettings.ambientIntensity=Mathf.Lerp(1.25f,0.84f,dayF);
+    Color horizon=Color.Lerp(new Color(.32f,.38f,.55f),new Color(.77f,.76f,.71f),dayF);
+    if(hour>16.5f&&hour<19.5f) horizon=Color.Lerp(horizon,new Color(.95f,.62f,.40f),
+        Mathf.Sin((hour-16.5f)/3f*Mathf.PI)*0.75f); // apricot, not yellow
+    if(hour>5f&&hour<8f) horizon=Color.Lerp(horizon,new Color(.92f,.64f,.44f),
+        Mathf.Sin((hour-5f)/3f*Mathf.PI)*0.55f); // dawn warms like dusk
     if(WeatherSystem.I&&WeatherSystem.I.Current==WeatherKind.Dust)
      horizon=Color.Lerp(horizon,new Color(.82f,.68f,.47f),0.75f);
     if(WeatherSystem.I&&WeatherSystem.I.Current==WeatherKind.Rain)
@@ -65,13 +75,15 @@ namespace OjolEgypt.World {
     if(!WeatherSystem.I||WeatherSystem.I.Current==WeatherKind.Clear){
      // Soft midday haze: skyline chunks (~240m cull radius) sit ~30% into
      // the fog and melt into the warm horizon instead of ending on a line.
-     RenderSettings.fogStartDistance=130f; RenderSettings.fogEndDistance=500f;
+     // nearer at night so the brighter horizon still gives depth
+     RenderSettings.fogStartDistance=Mathf.Lerp(100f,130f,dayF);
+     RenderSettings.fogEndDistance=Mathf.Lerp(430f,500f,dayF);
     }
     if(sky){
-     sky.SetColor("_SkyTint",Color.Lerp(new Color(.16f,.22f,.38f),
+     sky.SetColor("_SkyTint",Color.Lerp(new Color(.28f,.36f,.58f),
          new Color(.57f,.61f,.66f),dayF)); // dusty blue-grey noon zenith
-     sky.SetColor("_GroundColor",Color.Lerp(new Color(.12f,.13f,.18f),new Color(.58f,.56f,.52f),dayF)); // grey-warm: warm ground + blue sky = yellow-green horizon
-     sky.SetFloat("_Exposure",Mathf.Lerp(0.55f,0.80f,dayF)*Mathf.Lerp(0.75f,1f,weatherDim));
+     sky.SetColor("_GroundColor",Color.Lerp(new Color(.20f,.20f,.26f),new Color(.58f,.56f,.52f),dayF)); // grey-warm: warm ground + blue sky = yellow-green horizon
+     sky.SetFloat("_Exposure",Mathf.Lerp(0.78f,0.80f,dayF)*Mathf.Lerp(0.75f,1f,weatherDim));
      sky.SetFloat("_AtmosphereThickness",Mathf.Lerp(1.0f,1.05f,dayF));
      if(sky.HasProperty("_SunSize")) sky.SetFloat("_SunSize",0.035f);
      if(sky.HasProperty("_SunSizeConvergence")) sky.SetFloat("_SunSizeConvergence",6f);
@@ -80,7 +92,7 @@ namespace OjolEgypt.World {
      clouds.position+=Vector3.right*(Time.deltaTime*1.6f);
      if(clouds.position.x>420f) clouds.position-=Vector3.right*840f;
      var r=clouds.GetComponent<Renderer>();
-     if(r) r.sharedMaterial.color=new Color(1f,0.97f,0.92f,Mathf.Lerp(0.18f,0.55f,dayF)*
+     if(r) r.sharedMaterial.color=new Color(1f,0.97f,0.92f,Mathf.Lerp(0.12f,0.55f,dayF)*
         (WeatherSystem.I&&WeatherSystem.I.Current==WeatherKind.Clear?0.8f:1f));
     }
   }

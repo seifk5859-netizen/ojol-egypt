@@ -104,6 +104,257 @@ namespace OjolEgypt.AI {
                                (i&4)==0?b.min.z:b.max.z);
     Vector3 local=root.InverseTransformPoint(corner);
     min=Vector3.Min(min,local); max=Vector3.Max(max,local); } }
+
+  // ---- phase 20 proportion pass -------------------------------------------
+  // User judged the hero fleet boxy vs Ojol Life: sedan hood/trunk read
+  // as one slab, wheels small/thin, microbus a flat slab, headlights
+  // floating squares at night. The Blender sources are out of scope
+  // here, so proportions are corrected at spawn: the model child is
+  // scaled per kind (wider stance, slightly shorter/lower body so the
+  // cabin sits in the mass instead of on a plank), wheels are fattened
+  // (radial + width, tucked in, lifted so the contact patch stays on
+  // the ground), and a merged trim batch (arch lips, flush light
+  // bands, valances, shut lines, pillars, microbus window band +
+  // route sign) integrates the faces. Scaling is axis-mapped: each
+  // local axis takes the factor of the vehicle axis it points along,
+  // so FBX import orientation does not matter. Wheel radial factors
+  // are equal on both radial axes, so spin stays shear-free.
+  static void ScaleAlongAxes(Transform t,Transform refT,float fx,float fy,float fz){
+   Vector3 ls=t.localScale; float[] f={fx,fy,fz};
+   Vector3[] axes={refT.right,refT.up,refT.forward};
+   for(int i=0;i<3;i++){
+    Vector3 unit=i==0?Vector3.right:i==1?Vector3.up:Vector3.forward;
+    Vector3 dir=t.TransformDirection(unit).normalized;
+    int best=0; float bestDot=-1f;
+    for(int a=0;a<3;a++){ float d=Mathf.Abs(Vector3.Dot(dir,axes[a]));
+     if(d>bestDot){ bestDot=d; best=a; } }
+    ls[i]*=f[best]; }
+   t.localScale=ls; }
+  static string ApplyProportions(Transform root,VehicleKind kind,
+                                 List<Transform> wheels){
+   string model=null;
+   foreach(Transform child in root){
+    if(child.localScale.magnitude<10f) continue; // hero FBX child (x100)
+    model=child.name;
+    // (width, height, length): wider + a touch shorter/lower
+    Vector3 f=model switch{
+     "CarSedan" or "Taxi" or "Police"=>new Vector3(1.035f,0.99f,0.965f),
+     "CarHatch"=>new Vector3(1.03f,0.97f,0.99f),
+     "CarSUV"=>new Vector3(1.02f,0.97f,0.98f),
+     "Pickup" or "PickupLoad"=>new Vector3(1.02f,0.98f,0.97f),
+     "Microbus"=>new Vector3(1.03f,0.985f,0.98f),
+     "TukTuk"=>new Vector3(1.04f,0.98f,0.97f),
+     "PanelVan"=>new Vector3(1.025f,0.98f,0.98f),
+     "TruckBox" or "TruckTarp"=>new Vector3(1.02f,0.99f,0.98f),
+     "TrailerTruck"=>new Vector3(1.01f,0.99f,0.99f),
+     _=>Vector3.one};
+    ScaleAlongAxes(child,root,f.x,f.y,f.z);
+    break; }
+   if(model==null) return null; // primitive fallback: built to size below
+   // police light bar / taxi sign read oversized on the roof: slim them
+   foreach(var t in root.GetComponentsInChildren<Transform>(true)){
+    if(t.name=="SirenR"||t.name=="SirenB")
+     ScaleAlongAxes(t,root,0.94f,0.82f,0.92f);
+    else if(t.name=="TaxiSign")
+     ScaleAlongAxes(t,root,0.95f,0.90f,0.95f); }
+   float radial=kind switch{VehicleKind.Car=>1.055f,VehicleKind.Taxi=>1.055f,
+     VehicleKind.Police=>1.055f,VehicleKind.Microbus=>1.05f,
+     VehicleKind.Pickup=>1.045f,VehicleKind.Van=>1.045f,
+     VehicleKind.TukTuk=>1.04f,_=>1.03f};
+   float widthF=kind switch{VehicleKind.Car=>1.18f,VehicleKind.Taxi=>1.18f,
+     VehicleKind.Police=>1.18f,VehicleKind.Microbus=>1.15f,
+     VehicleKind.Pickup=>1.12f,VehicleKind.Van=>1.14f,
+     VehicleKind.TukTuk=>1.12f,_=>1.06f};
+   float tuck=kind switch{VehicleKind.Pickup=>0.04f,VehicleKind.Truck=>0.04f,
+     VehicleKind.Trailer=>0.04f,VehicleKind.TukTuk=>0.01f,_=>0.03f};
+   foreach(var wheel in wheels){
+    float radius=0.34f;
+    foreach(var r in wheel.GetComponentsInChildren<Renderer>(true))
+     radius=Mathf.Max(radius,r.bounds.size.y*0.5f);
+    ScaleAlongAxes(wheel,root,widthF,radial,radial);
+    Vector3 c=root.InverseTransformPoint(wheel.position);
+    float side=Mathf.Abs(c.x)>0.15f?Mathf.Sign(c.x):0f;
+    wheel.position+=root.up*(radius*(radial-1f))
+                    -root.right*(side*tuck); }
+   return model; }
+  // Merged phase-20 trim: everything is a cube in the shared-material
+  // batch (arch lips 7/wheel, the rest ~30 boxes = well under 1k tris
+  // and no new draw calls beyond the batch's per-material meshes).
+  static void AddPhase20Trim(DetailBatch batch,VehicleKind kind,string model,
+    float ground,float top,Vector3 min,Vector3 max,float bodyHalf,float halfL,
+    List<(Vector3 c,float r)> wheelInfo,Color accent){
+   var dark=DetailMat(new Color(.13f,.13f,.15f));
+   var cladding=DetailMat(new Color(.20f,.20f,.23f));
+   var chrome=DetailMat(new Color(.62f,.64f,.68f),0.75f);
+   var white=DetailMat(new Color(.93f,.94f,.95f),0.5f);
+   var accentMat=DetailMat(accent,0.55f);
+   bool car=kind==VehicleKind.Car||kind==VehicleKind.Taxi||
+            kind==VehicleKind.Police;
+   // wheel-arch lips: thick dark arc hugging each tyre so the fatter
+   // wheel fills the arch instead of floating in a thin tube outline
+   foreach(var (c,r) in wheelInfo){
+    if(Mathf.Abs(c.x)<0.15f) continue; // tuk-tuk front wheel
+    float side=Mathf.Sign(c.x), R=r+0.05f;
+    for(int i=0;i<7;i++){ float a=Mathf.Lerp(-72f,72f,i/6f)*Mathf.Deg2Rad;
+     batch.Add(cladding,PrimitiveType.Cube,
+       new Vector3(side*(bodyHalf-0.012f),c.y+Mathf.Cos(a)*R,
+                   c.z+Mathf.Sin(a)*R),
+       new Vector3(0.055f,0.05f,R*0.46f),
+       new Vector3(a*Mathf.Rad2Deg,0f,0f)); } }
+   if(kind==VehicleKind.TukTuk){
+    // front apron panel + canopy side rails + rear stripe: breaks the
+    // plain cowl/canopy slabs without touching the fringe detail
+    batch.Add(accentMat,PrimitiveType.Cube,
+      new Vector3(0f,ground+0.72f,max.z-0.10f),
+      new Vector3(bodyHalf*1.15f,0.34f,0.04f),new Vector3(10f,0f,0f));
+    foreach(float sx in new[]{-1f,1f})
+     batch.Add(dark,PrimitiveType.Cube,
+       new Vector3(sx*(bodyHalf+0.01f),top-0.10f,-halfL*0.18f),
+       new Vector3(0.03f,0.045f,halfL*1.25f));
+    batch.Add(white,PrimitiveType.Cube,
+      new Vector3(0f,ground+0.62f,min.z+0.03f),
+      new Vector3(bodyHalf*1.5f,0.09f,0.03f));
+    return; }
+   // flush front/rear light bands: a dark panel set just behind the
+   // lens faces, so at night the lit lenses sit IN a housing band
+   // instead of reading as floating squares; chrome strip + lower
+   // valance tie the bumper into the body, plate gets a frame lip.
+   float bandY=kind switch{VehicleKind.Microbus=>0.97f,
+     VehicleKind.Pickup=>0.90f,VehicleKind.Van=>1.00f,
+     VehicleKind.Truck=>1.02f,VehicleKind.Trailer=>1.02f,_=>0.72f};
+   float insetF=kind switch{VehicleKind.Microbus=>0.17f,
+     VehicleKind.Pickup=>0.12f,VehicleKind.Van=>0.13f,_=>0.105f};
+   if(kind!=VehicleKind.Trailer){
+    batch.Add(dark,PrimitiveType.Cube,
+      new Vector3(0f,ground+bandY,max.z-insetF),
+      new Vector3(bodyHalf*1.74f,0.26f,0.035f));
+    batch.Add(chrome,PrimitiveType.Cube,
+      new Vector3(0f,ground+bandY-0.16f,max.z-insetF+0.012f),
+      new Vector3(bodyHalf*1.60f,0.035f,0.03f)); }
+   if(car||kind==VehicleKind.Pickup||kind==VehicleKind.Van){
+    float tailY=car?0.76f:kind==VehicleKind.Pickup?0.88f:0.98f;
+    batch.Add(dark,PrimitiveType.Cube,
+      new Vector3(0f,ground+tailY,min.z+0.10f),
+      new Vector3(bodyHalf*1.70f,0.24f,0.035f)); }
+   foreach(float sz in new[]{-1f,1f}){ // valances front + rear
+    if(kind==VehicleKind.Trailer&&sz>0f) continue;
+    batch.Add(cladding,PrimitiveType.Cube,
+      new Vector3(0f,ground+0.27f,sz>0f?max.z-0.13f:min.z+0.13f),
+      new Vector3(bodyHalf*1.72f,0.20f,0.05f)); }
+   // plate frame lips (hero plates are decals; the lip gives depth)
+   float plateYF=car?0.52f:0.46f, plateYR=car?0.68f:0.72f;
+   if(kind!=VehicleKind.Trailer&&kind!=VehicleKind.Truck){
+    foreach(var (py,pz) in new[]{(plateYF,max.z-0.012f),
+                                 (plateYR,min.z+0.012f)}){
+     batch.Add(dark,PrimitiveType.Cube,new Vector3(0f,ground+py-0.135f,pz),
+       new Vector3(0.52f,0.035f,0.025f));
+     batch.Add(dark,PrimitiveType.Cube,new Vector3(0f,ground+py+0.135f,pz),
+       new Vector3(0.52f,0.035f,0.025f)); } }
+   if(car||kind==VehicleKind.Pickup){
+    // rocker shadow strip + door shut lines + chrome handles +
+    // glasshouse pillars: the slab flank gains panel structure
+    foreach(float sx in new[]{-1f,1f}){
+     batch.Add(cladding,PrimitiveType.Cube,
+       new Vector3(sx*(bodyHalf-0.015f),ground+0.30f,0f),
+       new Vector3(0.04f,0.13f,halfL*1.02f));
+     float[] shut=car?new[]{0.39f,-0.02f,-0.43f}:new[]{0.42f,0.02f};
+     foreach(float fz in shut)
+      batch.Add(dark,PrimitiveType.Cube,
+        new Vector3(sx*(bodyHalf+0.004f),ground+0.63f,fz*halfL),
+        new Vector3(0.014f,0.54f,0.02f));
+     float[] handles=car?new[]{0.06f,-0.38f}:new[]{0.08f};
+     foreach(float fz in handles)
+      batch.Add(chrome,PrimitiveType.Cube,
+        new Vector3(sx*(bodyHalf+0.008f),ground+0.86f,fz*halfL),
+        new Vector3(0.02f,0.035f,0.17f));
+     bool suv=model=="CarSUV";
+     float pillarY=ground+(suv?1.36f:kind==VehicleKind.Pickup?1.42f:1.17f);
+     float[] pillars=suv?new[]{0.38f,0.05f,-0.55f}
+       :kind==VehicleKind.Pickup?new[]{0.40f,-0.02f}
+       :new[]{0.36f,-0.03f,-0.40f};
+     foreach(float fz in pillars)
+      batch.Add(dark,PrimitiveType.Cube,
+        new Vector3(sx*bodyHalf*0.885f,pillarY,fz*halfL),
+        new Vector3(0.028f,suv?0.56f:0.46f,0.075f)); }
+    // hood shut lines + trunk lip: hood and deck read as panels with
+    // a ratio, not one continuous slab top
+    foreach(float sx in new[]{-1f,1f})
+     batch.Add(dark,PrimitiveType.Cube,
+       new Vector3(sx*bodyHalf*0.64f,ground+(car?0.93f:1.085f),halfL*0.70f),
+       new Vector3(0.018f,0.014f,halfL*0.44f),new Vector3(3f,0f,0f));
+    if(model=="CarSedan"||model=="Taxi"||model=="Police")
+     batch.Add(cladding,PrimitiveType.Cube,
+       new Vector3(0f,ground+0.90f,-halfL*0.88f),
+       new Vector3(bodyHalf*1.38f,0.035f,0.15f),new Vector3(-6f,0f,0f));
+    if(kind==VehicleKind.Pickup) // bed rail caps + side steps
+     foreach(float sx in new[]{-1f,1f}){
+      batch.Add(dark,PrimitiveType.Cube,
+        new Vector3(sx*(bodyHalf-0.035f),ground+1.13f,-halfL*0.62f),
+        new Vector3(0.075f,0.045f,halfL*0.64f));
+      batch.Add(cladding,PrimitiveType.Cube,
+        new Vector3(sx*(bodyHalf+0.02f),ground+0.33f,halfL*0.28f),
+        new Vector3(0.17f,0.04f,0.95f)); }
+   }
+   if(kind==VehicleKind.Microbus){
+    // window band: rubber seals top/bottom + pillars over the glass,
+    // side route sign below the windows, door outlines -- the flat
+    // slab side becomes a glazed band over a panelled lower body
+    foreach(float sx in new[]{-1f,1f}){
+     foreach(float sy in new[]{1.885f,1.225f})
+      batch.Add(dark,PrimitiveType.Cube,
+        new Vector3(sx*(bodyHalf+0.005f),ground+sy,-0.10f),
+        new Vector3(0.02f,0.05f,3.55f));
+     foreach(float pz in new[]{-1.55f,-0.50f,0.55f,1.45f})
+      batch.Add(dark,PrimitiveType.Cube,
+        new Vector3(sx*(bodyHalf+0.005f),ground+1.555f,pz),
+        new Vector3(0.022f,0.62f,0.075f));
+     batch.Add(white,PrimitiveType.Cube, // route sign board
+       new Vector3(sx*(bodyHalf+0.010f),ground+1.06f,halfL*0.16f),
+       new Vector3(0.02f,0.27f,1.18f));
+     batch.Add(accentMat,PrimitiveType.Cube,
+       new Vector3(sx*(bodyHalf+0.022f),ground+1.155f,halfL*0.16f),
+       new Vector3(0.012f,0.07f,1.18f));
+     for(int i=0;i<4;i++) // route digit bars
+      batch.Add(dark,PrimitiveType.Cube,
+        new Vector3(sx*(bodyHalf+0.022f),ground+1.00f,
+                    halfL*0.16f-0.36f+i*0.24f),
+        new Vector3(0.012f,0.11f,0.13f));
+     foreach(float fz in new[]{0.83f,0.59f,0.14f,-0.39f}) // door edges
+      batch.Add(dark,PrimitiveType.Cube,
+        new Vector3(sx*(bodyHalf+0.004f),ground+0.72f,fz*halfL),
+        new Vector3(0.014f,1.02f,0.02f));
+     batch.Add(chrome,PrimitiveType.Cube,
+       new Vector3(sx*(bodyHalf+0.008f),ground+1.12f,halfL*0.64f),
+       new Vector3(0.02f,0.04f,0.18f)); }
+   }
+   if(kind==VehicleKind.Truck||kind==VehicleKind.Trailer){
+    // side guard rails + rear underrun chevron bar + cab step
+    foreach(float sx in new[]{-1f,1f}){
+     foreach(float sy in new[]{0.52f,0.74f})
+      batch.Add(chrome,PrimitiveType.Cube,
+        new Vector3(sx*(bodyHalf-0.02f),ground+sy,-halfL*0.28f),
+        new Vector3(0.035f,0.045f,halfL*0.95f));
+     batch.Add(cladding,PrimitiveType.Cube,
+       new Vector3(sx*(bodyHalf+0.03f),ground+0.34f,halfL*0.72f),
+       new Vector3(0.20f,0.045f,0.55f)); }
+    for(int i=0;i<6;i++)
+     batch.Add(i%2==0?accentMat:white,PrimitiveType.Cube,
+       new Vector3(-bodyHalf*0.75f+i*bodyHalf*0.30f,ground+0.44f,
+                   min.z+0.035f),
+       new Vector3(bodyHalf*0.28f,0.13f,0.03f),new Vector3(0f,0f,24f));
+   }
+   if(kind==VehicleKind.Van) // sliding-door rail + shut line + handle
+    foreach(float sx in new[]{-1f,1f}){
+     batch.Add(dark,PrimitiveType.Cube,
+       new Vector3(sx*(bodyHalf+0.004f),ground+1.22f,-halfL*0.30f),
+       new Vector3(0.014f,0.03f,halfL*0.85f));
+     batch.Add(dark,PrimitiveType.Cube,
+       new Vector3(sx*(bodyHalf+0.004f),ground+0.85f,halfL*0.18f),
+       new Vector3(0.014f,1.15f,0.02f));
+     batch.Add(chrome,PrimitiveType.Cube,
+       new Vector3(sx*(bodyHalf+0.008f),ground+1.08f,halfL*0.10f),
+       new Vector3(0.02f,0.04f,0.18f)); }
+  }
   public static void AddCloseUpDetail(GameObject v,VehicleKind kind){
    if(v.transform.Find("P19Trim")) return; // once per vehicle
    var rng=new System.Random(v.GetInstanceID()*31+(int)kind);
@@ -119,6 +370,7 @@ namespace OjolEgypt.AI {
     for(var a=t.parent;a!=null&&a!=root;a=a.parent)
      if(a.name.ToLowerInvariant().Contains("wheel")){ nested=true; break; }
     if(!nested) wheels.Add(t); }
+   string model=ApplyProportions(root,kind,wheels); // phase 20
    foreach(var r in v.GetComponentsInChildren<Renderer>(true)){
     LocalBounds(root,r,out var rMin,out var rMax);
     min=Vector3.Min(min,rMin); max=Vector3.Max(max,rMax); }
@@ -130,12 +382,20 @@ namespace OjolEgypt.AI {
    float bodyHalf=kind switch{VehicleKind.Microbus=>0.93f,VehicleKind.TukTuk=>0.65f,
      VehicleKind.Truck=>1.08f,VehicleKind.Trailer=>1.18f,
      VehicleKind.Pickup=>0.92f,VehicleKind.Van=>0.92f,_=>0.905f};
+   if(model!=null){ // phase 20: flank/length after proportion scaling
+    bodyHalf*=kind switch{VehicleKind.Microbus=>1.03f,VehicleKind.TukTuk=>1.04f,
+      VehicleKind.Truck=>1.02f,VehicleKind.Trailer=>1.01f,
+      VehicleKind.Pickup=>1.02f,VehicleKind.Van=>1.025f,_=>1.035f};
+    halfL*=kind switch{VehicleKind.Microbus=>0.98f,VehicleKind.TukTuk=>0.97f,
+      VehicleKind.Truck=>0.98f,VehicleKind.Trailer=>0.99f,
+      VehicleKind.Pickup=>0.97f,VehicleKind.Van=>0.98f,_=>0.965f}; }
    var batch=new DetailBatch();
    var dark=DetailMat(new Color(.13f,.13f,.15f));
    var chrome=DetailMat(new Color(.62f,.64f,.68f),0.75f);
    var redLens=DetailMat(new Color(.72f,.10f,.10f),0.65f);
    var amber=DetailMat(new Color(.92f,.52f,.10f),0.65f);
    var white=DetailMat(new Color(.93f,.94f,.95f),0.5f);
+   var wheelInfo=new List<(Vector3,float)>();
    // wheels: spinning brake disc behind the spokes + static caliper,
    // mudflap reflector behind each rear wheel
    foreach(var wheel in wheels){
@@ -146,6 +406,7 @@ namespace OjolEgypt.AI {
      radius=Mathf.Max(radius,(wMax.y-wMin.y)*0.5f);
      width=Mathf.Max(width,wMax.x-wMin.x); }
     radius=Mathf.Clamp(radius,0.22f,0.62f);
+    wheelInfo.Add((c,radius));
     float side=c.x>=0f?1f:-1f;
     if(Mathf.Abs(c.x)>0.15f){ // side wheels get discs; tuk-tuk front is centred
      var disc=GameObject.CreatePrimitive(PrimitiveType.Cylinder);
@@ -277,139 +538,403 @@ namespace OjolEgypt.AI {
         new Vector3(halfW*1.9f,0.045f,0.07f)); // strap over the bed load
      break;
    }
+   AddPhase20Trim(batch,kind,model,ground,top,min,max,bodyHalf,halfL,
+                  wheelInfo,accent); // phase 20
    batch.Flush(root);
   }
+  // ---- primitive fallback (phase 20) --------------------------------------
+  // Only used if a hero model is missing from Resources, but rebuilt to
+  // real proportions anyway: root y=0.7, ground at local y=-0.7. Sedan
+  // 4.55 long, belt 0.96 / roof 1.47 world, hood 1.37 / cabin 2.05 /
+  // trunk 1.13, wheels r0.34 w0.24 filling arch liners; microbus/van/
+  // tuk-tuk get their own bodies instead of a tall sedan slab. Lights
+  // sit flush in dark housings with a DRL strip, bumpers are integrated
+  // valances, plates carry the blue band + digit bars.
   public static void Build(GameObject v,VehicleKind kind){
    switch(kind){
     case VehicleKind.Taxi: // Cairo taxi: white, orange band, roof sign
-     Body(v,Color.white,0); Stripe(v,new Color(.95f,.5f,.08f));
-     Part(v,"TaxiSign",PrimitiveType.Cube,new Vector3(0,1.32f,-0.2f),new Vector3(0.7f,0.28f,0.35f),new Color(1f,.85f,.15f));
+     Body(v,Color.white,0); Stripe(v,new Color(.95f,.5f,.08f),4.55f,1.82f,0.02f);
+     Part(v,"TaxiSignBase",PrimitiveType.Cube,new Vector3(0,0.83f,-0.1f),new Vector3(0.56f,0.05f,0.28f),Tyre);
+     Part(v,"TaxiSign",PrimitiveType.Cube,new Vector3(0,0.98f,-0.1f),new Vector3(0.60f,0.24f,0.28f),new Color(1f,.85f,.15f));
      break;
-    case VehicleKind.Police: // white/blue, flashing light bar (PoliceSystem toggles SirenR/B)
-     Body(v,Color.white,0); Stripe(v,new Color(.1f,.25f,.75f));
-     Part(v,"LightBar",PrimitiveType.Cube,new Vector3(0,1.28f,-0.2f),new Vector3(1.3f,0.14f,0.4f),Color.black);
-     Part(v,"SirenR",PrimitiveType.Cube,new Vector3(-0.34f,1.42f,-0.2f),new Vector3(0.55f,0.2f,0.36f),new Color(1f,.1f,.1f));
-     Part(v,"SirenB",PrimitiveType.Cube,new Vector3(0.34f,1.42f,-0.2f),new Vector3(0.55f,0.2f,0.36f),new Color(.15f,.3f,1f));
+    case VehicleKind.Police: // white/blue, slim light bar (SirenR/B toggled)
+     Body(v,Color.white,0); Stripe(v,new Color(.1f,.25f,.75f),4.55f,1.82f,0.04f);
+     Part(v,"LightBar",PrimitiveType.Cube,new Vector3(0,0.84f,-0.1f),new Vector3(1.16f,0.07f,0.32f),Tyre);
+     Part(v,"SirenR",PrimitiveType.Cube,new Vector3(-0.30f,0.96f,-0.1f),new Vector3(0.52f,0.16f,0.28f),new Color(1f,.1f,.1f));
+     Part(v,"SirenB",PrimitiveType.Cube,new Vector3(0.30f,0.96f,-0.1f),new Vector3(0.52f,0.16f,0.28f),new Color(.15f,.3f,1f));
      break;
+    case VehicleKind.Microbus: Body(v,Color.white,3);
+     Stripe(v,Pick2(),4.8f,1.86f,-0.02f); break;
+    case VehicleKind.Van: Body(v,Color.white,4);
+     Stripe(v,new Color(.15f,.55f,.27f),4.35f,1.84f,-0.05f); break;
+    case VehicleKind.TukTuk: TukTukBody(v); break;
     case VehicleKind.Truck: { // cab + cargo: box / tarp / open crates
      Color cab=CarColors[Random.Range(0,CarColors.Length)];
-     Part(v,"Cab",PrimitiveType.Cube,new Vector3(0,0.25f,2.35f),new Vector3(2f,1.7f,1.7f),cab);
-     Part(v,"Windshield",PrimitiveType.Cube,new Vector3(0,0.62f,3.05f),new Vector3(1.8f,0.8f,0.15f),Glass);
-     Part(v,"Grille",PrimitiveType.Cube,new Vector3(0,-0.25f,3.22f),new Vector3(1.5f,0.45f,0.08f),Chrome);
+     Part(v,"Cab",PrimitiveType.Cube,new Vector3(0,0.72f,2.58f),new Vector3(2.08f,2.62f,1.72f),cab);
+     Part(v,"Windshield",PrimitiveType.Cube,new Vector3(0,1.42f,3.42f),new Vector3(1.84f,0.86f,0.08f),Glass);
+     Part(v,"Grille",PrimitiveType.Cube,new Vector3(0,0.12f,3.45f),new Vector3(1.30f,0.42f,0.06f),Tyre);
+     foreach(float gy in new[]{0.02f,0.14f,0.26f})
+      Part(v,"GrilleSlat",PrimitiveType.Cube,new Vector3(0,gy,3.49f),new Vector3(1.20f,0.035f,0.02f),Chrome);
+     Part(v,"Bumper",PrimitiveType.Cube,new Vector3(0,-0.42f,3.44f),new Vector3(2.14f,0.34f,0.16f),new Color(.22f,.22f,.25f));
+     Plate(v,3.53f,-0.42f); Plate(v,-3.28f,0.05f);
      float load=Random.value;
-     if(load<0.55f) Part(v,"Cargo",PrimitiveType.Cube,new Vector3(0,0.75f,-0.9f),new Vector3(2.25f,2.5f,4.6f),
+     if(load<0.55f){ Part(v,"Cargo",PrimitiveType.Cube,new Vector3(0,1.02f,-0.95f),new Vector3(2.26f,2.52f,4.55f),
        new[]{new Color(.85f,.85f,.85f),new Color(.2f,.5f,.75f),new Color(.8f,.45f,.15f)}[Random.Range(0,3)]);
+       foreach(float sx in new[]{-1.14f,1.14f}) // cargo side ribs
+        for(int i=0;i<4;i++) Part(v,"CargoRib",PrimitiveType.Cube,
+          new Vector3(sx,1.02f,-2.7f+i*1.15f),new Vector3(0.03f,2.3f,0.07f),new Color(.3f,.3f,.33f)); }
      else if(load<0.8f){ // canvas tarp over the bed
-       Part(v,"Bed",PrimitiveType.Cube,new Vector3(0,0.05f,-0.9f),new Vector3(2.25f,1.1f,4.6f),cab);
-       Part(v,"Tarp",PrimitiveType.Cylinder,new Vector3(0,0.75f,-0.9f),new Vector3(2.2f,2.3f,1.3f),
+       Part(v,"Bed",PrimitiveType.Cube,new Vector3(0,0.05f,-0.95f),new Vector3(2.26f,1.15f,4.55f),cab);
+       Part(v,"Tarp",PrimitiveType.Cylinder,new Vector3(0,0.72f,-0.95f),new Vector3(2.2f,2.28f,1.35f),
          new Color(.45f,.50f,.38f)).transform.rotation=Quaternion.Euler(90f,0,0);
      } else { // open bed stacked with crates / gas cylinders
-       Part(v,"Bed",PrimitiveType.Cube,new Vector3(0,0.05f,-0.9f),new Vector3(2.25f,1.1f,4.6f),cab);
+       Part(v,"Bed",PrimitiveType.Cube,new Vector3(0,0.05f,-0.95f),new Vector3(2.26f,1.15f,4.55f),cab);
        for(int i=0;i<6;i++) Part(v,"Crate",PrimitiveType.Cube,
-         new Vector3(i%2==0?-0.55f:0.55f,0.95f,-2.4f+(i/2)*1.5f),Vector3.one*0.95f,
+         new Vector3(i%2==0?-0.56f:0.56f,0.98f,-2.5f+(i/2)*1.5f),Vector3.one*0.98f,
          new[]{new Color(.65f,.5f,.3f),new Color(.4f,.6f,.3f),new Color(.8f,.6f,.25f)}[i%3]);
      }
-     Wheels(v,0.95f,2.35f,-2.2f,0.55f,-0.15f); Lights(v,3.22f,-3.22f); Mirrors(v,0.75f,2.9f); break; }
-    case VehicleKind.Pickup: { // Egyptian single/double-cab pickup, loaded bed
+     Wheels(v,0.92f,2.55f,-2.05f,0.48f,-0.22f,0.34f);
+     Lights(v,3.46f,-3.24f,0.78f,0.55f,0.42f); Mirrors(v,1.35f,3.25f,1.16f,true); break; }
+    case VehicleKind.Pickup: { // Egyptian double/single-cab pickup, loaded bed
      Color c=CarColors[Random.Range(0,CarColors.Length)];
      bool dbl=Random.value<0.5f;
-     Part(v,"Body",PrimitiveType.Cube,new Vector3(0,-0.05f,0),new Vector3(1.85f,0.85f,4.9f),c);
-     Part(v,"Cabin",PrimitiveType.Cube,new Vector3(0,0.62f,dbl?0.75f:1.15f),
-       new Vector3(1.65f,0.72f,dbl?1.9f:1.15f),Glass);
-     Part(v,"Roof",PrimitiveType.Cube,new Vector3(0,1.02f,dbl?0.75f:1.15f),
-       new Vector3(1.7f,0.10f,dbl?1.95f:1.2f),c);
-     float bedZ=dbl?-1.45f:-1.05f;
-     foreach(float sx in new[]{-0.88f,0.88f}) // bed walls
-      Part(v,"BedWall",PrimitiveType.Cube,new Vector3(sx,0.42f,bedZ),new Vector3(0.10f,0.55f,dbl?1.9f:2.7f),c);
-     Part(v,"Tailgate",PrimitiveType.Cube,new Vector3(0,0.42f,-2.42f),new Vector3(1.85f,0.55f,0.10f),c);
+     Part(v,"Body",PrimitiveType.Cube,new Vector3(0,-0.02f,0),new Vector3(1.88f,0.88f,5.04f),c);
+     var hood=Part(v,"Hood",PrimitiveType.Cube,new Vector3(0,0.43f,1.95f),new Vector3(1.72f,0.05f,1.15f),c);
+     hood.transform.rotation=Quaternion.Euler(4f,0,0);
+     float cabZ=dbl?0.55f:0.95f, cabLen=dbl?1.95f:1.25f;
+     Part(v,"Cabin",PrimitiveType.Cube,new Vector3(0,0.72f,cabZ),
+       new Vector3(1.68f,0.62f,cabLen),Glass);
+     Part(v,"Roof",PrimitiveType.Cube,new Vector3(0,1.06f,cabZ),
+       new Vector3(1.72f,0.09f,cabLen+0.08f),c);
+     var shield=Part(v,"Windshield",PrimitiveType.Cube,
+       new Vector3(0,0.72f,cabZ+cabLen/2f+0.10f),new Vector3(1.52f,0.66f,0.03f),Glass);
+     shield.transform.rotation=Quaternion.Euler(-34f,0,0);
+     float bedZ=dbl?-1.55f:-1.15f, bedLen=dbl?1.85f:2.65f;
+     foreach(float sx in new[]{-0.90f,0.90f}){ // bed walls + rail caps
+      Part(v,"BedWall",PrimitiveType.Cube,new Vector3(sx,0.55f,bedZ),new Vector3(0.09f,0.52f,bedLen),c);
+      Part(v,"BedRail",PrimitiveType.Cube,new Vector3(sx,0.83f,bedZ),new Vector3(0.13f,0.05f,bedLen),Tyre); }
+     Part(v,"Tailgate",PrimitiveType.Cube,new Vector3(0,0.55f,-2.48f),new Vector3(1.88f,0.52f,0.09f),c);
+     Part(v,"TailgateHandle",PrimitiveType.Cube,new Vector3(0,0.72f,-2.54f),new Vector3(0.32f,0.05f,0.03f),Tyre);
+     Part(v,"BumperF",PrimitiveType.Cube,new Vector3(0,-0.34f,2.52f),new Vector3(1.92f,0.32f,0.16f),new Color(.22f,.22f,.25f));
+     Part(v,"BumperR",PrimitiveType.Cube,new Vector3(0,-0.34f,-2.52f),new Vector3(1.92f,0.32f,0.16f),new Color(.22f,.22f,.25f));
+     Part(v,"Grille",PrimitiveType.Cube,new Vector3(0,0.16f,2.53f),new Vector3(1.05f,0.30f,0.05f),Tyre);
+     Plate(v,2.61f,-0.34f); Plate(v,-2.61f,-0.10f);
      float load=Random.value;
      if(load<0.4f) for(int i=0;i<4;i++) // gas cylinders standing in the bed
-       Part(v,"GasCyl",PrimitiveType.Cylinder,new Vector3(i%2==0?-0.45f:0.45f,0.75f,bedZ-0.5f+(i/2)*0.9f),
-         new Vector3(0.55f,0.55f,0.55f),new Color(.25f,.45f,.70f));
+       Part(v,"GasCyl",PrimitiveType.Cylinder,new Vector3(i%2==0?-0.45f:0.45f,0.78f,bedZ-0.45f+(i/2)*0.9f),
+         new Vector3(0.55f,0.58f,0.55f),new Color(.25f,.45f,.70f));
      else if(load<0.75f) for(int i=0;i<4;i++) // crates / produce boxes
-       Part(v,"Crate",PrimitiveType.Cube,new Vector3(i%2==0?-0.45f:0.45f,0.72f,bedZ-0.5f+(i/2)*0.95f),
+       Part(v,"Crate",PrimitiveType.Cube,new Vector3(i%2==0?-0.45f:0.45f,0.72f,bedZ-0.45f+(i/2)*0.95f),
          new Vector3(0.85f,0.6f,0.85f),new[]{new Color(.65f,.5f,.3f),new Color(.75f,.35f,.2f)}[i%2]);
-     Wheels(v,0.85f,1.65f,-1.65f,0.45f,-0.25f); Lights(v,2.47f,-2.47f); Mirrors(v,0.62f,1.55f); break; }
+     Wheels(v,0.84f,1.62f,-1.62f,0.39f,-0.31f,0.27f);
+     Lights(v,2.53f,-2.53f,0.68f,0.22f,0.30f); Mirrors(v,0.88f,cabZ+cabLen/2f-0.1f,1.02f,false);
+     DoorLines(v,0.945f,dbl?new[]{1.45f,0.55f,-0.35f}:new[]{1.55f,0.35f},0.05f,0.62f);
+     break; }
     case VehicleKind.Trailer: { // tractor + container (fallback primitives)
-     Part(v,"Cab",PrimitiveType.Cube,new Vector3(0,0.75f,4.85f),new Vector3(2.2f,2.5f,1.8f),Color.white);
-     Part(v,"Windshield",PrimitiveType.Cube,new Vector3(0,1.35f,5.72f),new Vector3(1.9f,0.9f,0.12f),Glass);
-     Part(v,"Container",PrimitiveType.Cube,new Vector3(0,1.7f,-1.2f),new Vector3(2.44f,2.44f,8.8f),
+     Part(v,"Cab",PrimitiveType.Cube,new Vector3(0,1.05f,4.85f),new Vector3(2.3f,3.3f,1.85f),Color.white);
+     Part(v,"Windshield",PrimitiveType.Cube,new Vector3(0,1.95f,5.76f),new Vector3(1.95f,0.95f,0.08f),Glass);
+     Part(v,"Grille",PrimitiveType.Cube,new Vector3(0,0.45f,5.79f),new Vector3(1.4f,0.55f,0.06f),Tyre);
+     Part(v,"Bumper",PrimitiveType.Cube,new Vector3(0,-0.35f,5.80f),new Vector3(2.34f,0.36f,0.16f),new Color(.22f,.22f,.25f));
+     Part(v,"Container",PrimitiveType.Cube,new Vector3(0,1.38f,-1.25f),new Vector3(2.44f,2.56f,8.7f),
        new Color(.05f,.43f,.47f));
-     Wheels(v,0.95f,4.85f,-4.5f,0.52f,-0.18f); Lights(v,5.78f,-5.62f); Mirrors(v,1.5f,5.5f); break; }
-    case VehicleKind.Van: { // panel van fallback
-     Body(v,Color.white,2); Stripe(v,new Color(.15f,.55f,.27f)); break; }
-    default: // plain car in 3 body styles; microbus/tuk-tuk fallback bodies
-     if(kind==VehicleKind.Microbus){ Body(v,Color.white,2); Stripe(v,Pick2()); }
-     else if(kind==VehicleKind.TukTuk) Body(v,new Color(.12f,.12f,.14f),1);
-     else Body(v,CarColors[Random.Range(0,CarColors.Length)],Random.Range(0,3));
-     break;
+     foreach(float sx in new[]{-1.23f,1.23f})
+      for(int i=0;i<6;i++) Part(v,"ContainerRib",PrimitiveType.Cube,
+        new Vector3(sx,1.38f,-5.0f+i*1.5f),new Vector3(0.03f,2.35f,0.08f),new Color(.04f,.32f,.36f));
+     Plate(v,5.89f,-0.35f); Plate(v,-5.66f,0.1f);
+     Wheels(v,0.98f,4.85f,-4.35f,0.50f,-0.20f,0.34f);
+     Lights(v,5.80f,-5.62f,0.85f,0.85f,0.35f); Mirrors(v,1.95f,5.55f,1.30f,true); break; }
+    default: Body(v,CarColors[Random.Range(0,CarColors.Length)],Random.Range(0,3)); break;
    }
   }
   static Color Pick2()=>new[]{new Color(.85f,.3f,.2f),new Color(.2f,.45f,.8f),new Color(.25f,.6f,.35f)}[Random.Range(0,3)];
-  // style 0 sedan, 1 hatchback (short, tall cabin), 2 SUV/van (tall, long cabin)
+  // style 0 sedan, 1 hatchback, 2 SUV, 3 microbus, 4 panel van
   static void Body(GameObject v,Color c,int style){
-   float len=style==1?3.7f:4.2f, cabinH=style==0?0.72f:0.92f;
-   float cabinZ=style==0?-0.25f:style==1?-0.45f:-0.15f, cabinLen=style==0?2.1f:style==1?1.9f:2.7f;
-   Part(v,"Body",PrimitiveType.Cube,Vector3.zero,new Vector3(1.8f,0.95f,len),c);
-   Part(v,"Cabin",PrimitiveType.Cube,new Vector3(0,0.45f+cabinH/2f,cabinZ),new Vector3(1.6f,cabinH,cabinLen),Glass);
-   Part(v,"Roof",PrimitiveType.Cube,new Vector3(0,0.48f+cabinH,cabinZ),new Vector3(1.64f,0.09f,cabinLen+0.06f),c);
-   if(style==2&&Random.value<0.5f) // roof rack with luggage
-    Part(v,"RoofLoad",PrimitiveType.Cube,new Vector3(0,0.48f+cabinH+0.22f,cabinZ),new Vector3(1.2f,0.35f,1.6f),
-      Pick2());
-   Part(v,"Grille",PrimitiveType.Cube,new Vector3(0,-0.12f,len/2f+0.02f),new Vector3(1.1f,0.32f,0.07f),Chrome);
-   foreach(float z in new[]{len/2f+0.03f,-len/2f-0.03f}) // bumpers + plates
-    Part(v,"Bumper",PrimitiveType.Cube,new Vector3(0,-0.38f,z),new Vector3(1.84f,0.28f,0.10f),
-      new Color(.22f,.22f,.25f));
-   Part(v,"Plate",PrimitiveType.Cube,new Vector3(0,-0.05f,-len/2f-0.04f),new Vector3(0.62f,0.20f,0.04f),Color.white);
-   Part(v,"PlateF",PrimitiveType.Cube,new Vector3(0,-0.05f,len/2f+0.04f),new Vector3(0.62f,0.20f,0.04f),Color.white);
-   foreach(float sx in new[]{-0.91f,0.91f}){ // door handles + side skirt
-    foreach(float hz in new[]{0.55f,-0.55f})
-     Part(v,"DoorHandle",PrimitiveType.Cube,new Vector3(sx,0.18f,hz),
-          new Vector3(0.03f,0.05f,0.22f),Chrome);
-    Part(v,"SideSkirt",PrimitiveType.Cube,new Vector3(sx,-0.42f,0),
-         new Vector3(0.03f,0.16f,len*0.62f),new Color(.22f,.22f,.25f)); }
-   Part(v,"Exhaust",PrimitiveType.Cube,new Vector3(0.55f,-0.42f,-len/2f-0.08f),
-        new Vector3(0.09f,0.09f,0.22f),Chrome);
+   if(style>=3){ BusBody(v,c,style==3); return; }
+   float len=style==0?4.55f:style==1?4.20f:4.65f;
+   float wid=style==2?1.88f:1.82f, belt=style==2?0.44f:0.26f;
+   float bodyH=style==2?0.92f:0.76f, bodyY=belt-bodyH/2f;
+   float cabLen=style==0?2.05f:style==1?2.30f:2.85f;
+   float cabZ=style==0?-0.12f:style==1?-0.28f:-0.30f;
+   float cabH=style==2?0.56f:0.48f, cabY=belt+cabH/2f-0.02f;
+   float wheelR=style==2?0.385f:0.34f, wheelZ=style==2?1.48f:1.42f;
+   Part(v,"Body",PrimitiveType.Cube,new Vector3(0,bodyY,0),new Vector3(wid,bodyH,len),c);
+   // hood + trunk decks as sloped panels, not a flat slab top
+   float hoodZ=cabZ+cabLen/2f, hoodLen=len/2f-hoodZ;
+   var hood=Part(v,"Hood",PrimitiveType.Cube,
+     new Vector3(0,belt+0.015f,hoodZ+hoodLen/2f),
+     new Vector3(wid-0.16f,0.05f,hoodLen),c);
+   hood.transform.rotation=Quaternion.Euler(4.5f,0,0);
+   float trunkZ=cabZ-cabLen/2f, trunkLen=trunkZ+len/2f;
+   if(trunkLen>0.25f){ var deck=Part(v,"TrunkDeck",PrimitiveType.Cube,
+     new Vector3(0,belt+0.02f,trunkZ-trunkLen/2f),
+     new Vector3(wid-0.16f,0.05f,trunkLen),c);
+    deck.transform.rotation=Quaternion.Euler(-3f,0,0);
+    if(style==0) Part(v,"TrunkLip",PrimitiveType.Cube,
+      new Vector3(0,belt+0.055f,-len/2f+0.10f),
+      new Vector3(wid*0.72f,0.035f,0.14f),new Color(.22f,.22f,.25f)); }
+   Part(v,"Cabin",PrimitiveType.Cube,new Vector3(0,cabY,cabZ),
+        new Vector3(wid-0.20f,cabH,cabLen),Glass);
+   Part(v,"Roof",PrimitiveType.Cube,new Vector3(0,cabY+cabH/2f+0.03f,cabZ),
+        new Vector3(wid-0.16f,0.08f,cabLen+0.06f),c);
+   var shield=Part(v,"Windshield",PrimitiveType.Cube,
+     new Vector3(0,cabY,hoodZ+0.12f),new Vector3(wid-0.34f,cabH+0.16f,0.03f),Glass);
+   shield.transform.rotation=Quaternion.Euler(-36f,0,0);
+   var rearGlass=Part(v,"RearGlass",PrimitiveType.Cube,
+     new Vector3(0,cabY,trunkZ-0.10f),new Vector3(wid-0.38f,cabH+0.12f,0.03f),Glass);
+   rearGlass.transform.rotation=Quaternion.Euler(style==1?46f:38f,0,0);
+   foreach(float sx in new[]{-1f,1f}){ // A/B/C pillars over the glass
+    foreach(float pz in new[]{hoodZ-0.06f,cabZ+0.05f,trunkZ+0.08f})
+     Part(v,"Pillar",PrimitiveType.Cube,
+       new Vector3(sx*(wid/2f-0.085f),cabY,pz),
+       new Vector3(0.035f,cabH,0.09f),Tyre);
+    Part(v,"SideSkirt",PrimitiveType.Cube,
+      new Vector3(sx*(wid/2f-0.01f),bodyY-bodyH/2f+0.10f,0),
+      new Vector3(0.04f,0.16f,len*0.58f),
+      style==2?new Color(.20f,.20f,.23f):c);
+    if(style==2) Part(v,"RoofRail",PrimitiveType.Cube,
+      new Vector3(sx*0.62f,cabY+cabH/2f+0.10f,cabZ),
+      new Vector3(0.05f,0.05f,cabLen*0.85f),Chrome); }
+   DoorLines(v,wid/2f+0.004f,
+     style==2?new[]{1.05f,0.05f,-1.05f}:new[]{0.88f,-0.05f,-0.95f},
+     bodyY+0.02f,bodyH*0.72f);
+   // integrated bumpers + flush grille between the headlights
+   foreach(float sz in new[]{-1f,1f})
+    Part(v,"Bumper",PrimitiveType.Cube,
+      new Vector3(0,bodyY-bodyH/2f+0.20f,sz*(len/2f-0.02f)),
+      new Vector3(wid+0.02f,0.34f,0.17f),new Color(.22f,.22f,.25f));
+   Part(v,"Grille",PrimitiveType.Cube,new Vector3(0,belt-0.22f,len/2f+0.015f),
+        new Vector3(0.95f,0.24f,0.05f),Tyre);
+   foreach(float gy in new[]{-0.06f,0.03f})
+    Part(v,"GrilleSlat",PrimitiveType.Cube,
+      new Vector3(0,belt-0.22f+gy,len/2f+0.045f),
+      new Vector3(0.88f,0.03f,0.02f),Chrome);
+   var emblem=Part(v,"Emblem",PrimitiveType.Cylinder,
+     new Vector3(0,belt-0.22f,len/2f+0.05f),new Vector3(0.11f,0.02f,0.11f),Chrome);
+   emblem.transform.rotation=Quaternion.Euler(90f,0,0);
+   Plate(v,len/2f+0.075f,bodyY-bodyH/2f+0.20f);
+   Plate(v,-len/2f-0.045f,belt-0.30f);
+   Part(v,"Exhaust",PrimitiveType.Cube,new Vector3(0.55f,-0.50f,-len/2f-0.06f),
+        new Vector3(0.09f,0.09f,0.20f),Chrome);
    var wiper=Part(v,"Wiper",PrimitiveType.Cube,
-     new Vector3(-0.30f,0.62f,cabinZ+cabinLen/2f+0.03f),
+     new Vector3(-0.30f,belt+0.06f,hoodZ+0.30f),
      new Vector3(0.55f,0.025f,0.02f),Tyre);
-   wiper.transform.rotation=Quaternion.Euler(0,0,18f);
-   if(Random.value<0.5f) // roof antenna
+   wiper.transform.rotation=Quaternion.Euler(-30f,0,18f);
+   if(Random.value<0.5f)
     Part(v,"Antenna",PrimitiveType.Cube,
-      new Vector3(0.62f,0.68f+cabinH,cabinZ-cabinLen/2f+0.15f),
-      new Vector3(0.02f,0.42f,0.02f),Tyre);
-   Wheels(v,0.82f,len/2f-0.75f,-len/2f+0.75f,0.42f,-0.28f);
-   Lights(v,len/2f+0.02f,-len/2f-0.02f); Mirrors(v,0.62f,cabinZ+cabinLen/2f-0.15f);
+      new Vector3(0.60f,cabY+cabH/2f+0.24f,trunkZ+0.18f),
+      new Vector3(0.02f,0.40f,0.02f),Tyre);
+   Wheels(v,wid/2f-0.11f,wheelZ,-wheelZ,wheelR,wheelR-0.70f,
+          style==2?0.26f:0.24f);
+   Lights(v,len/2f+0.02f,-len/2f-0.02f,wid/2f-0.28f,belt-0.20f,belt-0.16f);
+   Mirrors(v,belt+0.20f,hoodZ-0.12f,wid/2f+0.10f,false);
   }
-  static void Stripe(GameObject v,Color c){
-   Part(v,"Stripe",PrimitiveType.Cube,new Vector3(0,-0.05f,0),new Vector3(1.84f,0.3f,4.24f),c); }
-  static void Wheels(GameObject v,float x,float zf,float zr,float r,float y){ // vehicle root sits at y=0.7
-   foreach(var p in new[]{new Vector3(-x,y,zf),new Vector3(x,y,zf),new Vector3(-x,y,zr),new Vector3(x,y,zr)}){
-    var w=Part(v,"Wheel",PrimitiveType.Cylinder,p,new Vector3(r*2f,0.16f,r*2f),Tyre);
-    w.transform.rotation=Quaternion.Euler(0,0,90f);
-    var hub=Part(v,"Hubcap",PrimitiveType.Cylinder,p+new Vector3(Mathf.Sign(p.x)*0.09f,0,0),
-      new Vector3(r*0.9f,0.04f,r*0.9f),Chrome);
-    hub.transform.rotation=Quaternion.Euler(0,0,90f);
-    // spoke cross on the outer face (2 cubes/wheel, reads at close range)
-    Vector3 face=p+new Vector3(Mathf.Sign(p.x)*0.105f,0,0);
-    var spokeC=new Color(.35f,.36f,.38f);
-    Part(v,"SpokeV",PrimitiveType.Cube,face,new Vector3(0.02f,r*1.55f,0.07f),spokeC);
-    Part(v,"SpokeH",PrimitiveType.Cube,face,new Vector3(0.02f,0.07f,r*1.55f),spokeC); }
+  // Microbus (glazed band, route sign, sliding door) / panel van.
+  static void BusBody(GameObject v,Color c,bool microbus){
+   float len=microbus?4.80f:4.35f, wid=microbus?1.86f:1.84f;
+   float top=microbus?1.35f:1.22f; // local; world 2.05 / 1.92
+   Part(v,"Body",PrimitiveType.Cube,new Vector3(0,-0.05f,0),
+        new Vector3(wid,1.30f,len),c); // lower body to belt 0.60
+   if(microbus){
+    Part(v,"WindowBand",PrimitiveType.Cube,new Vector3(0,0.92f,-0.08f),
+         new Vector3(wid-0.06f,0.62f,len-0.28f),Glass);
+    foreach(float sx in new[]{-1f,1f}){
+     foreach(float sy in new[]{1.245f,0.595f}) // rubber seals
+      Part(v,"WindowSeal",PrimitiveType.Cube,
+        new Vector3(sx*(wid/2f-0.02f),sy,-0.08f),
+        new Vector3(0.04f,0.05f,len-0.24f),Tyre);
+     foreach(float pz in new[]{1.55f,0.55f,-0.45f,-1.45f,-2.05f})
+      Part(v,"WindowPillar",PrimitiveType.Cube,
+        new Vector3(sx*(wid/2f-0.02f),0.92f,pz),
+        new Vector3(0.045f,0.62f,0.09f),c);
+     // side route sign below the windows
+     Part(v,"RouteSign",PrimitiveType.Cube,
+       new Vector3(sx*(wid/2f+0.012f),0.36f,0.35f),
+       new Vector3(0.02f,0.28f,1.20f),Color.white);
+     Part(v,"RouteStripe",PrimitiveType.Cube,
+       new Vector3(sx*(wid/2f+0.024f),0.455f,0.35f),
+       new Vector3(0.012f,0.07f,1.20f),new Color(.95f,.5f,.08f));
+     for(int i=0;i<4;i++) Part(v,"RouteDigit",PrimitiveType.Cube,
+       new Vector3(sx*(wid/2f+0.024f),0.30f,-0.02f+i*0.25f),
+       new Vector3(0.012f,0.12f,0.14f),Tyre); }
+    DoorLines(v,wid/2f+0.004f,new[]{2.02f,1.42f,0.35f,-0.95f},0.02f,1.05f);
+    // front route board above the windshield
+    Part(v,"RouteBoard",PrimitiveType.Cube,new Vector3(0,1.16f,len/2f+0.02f),
+         new Vector3(1.05f,0.24f,0.04f),Color.white);
+    Part(v,"RouteBoardStripe",PrimitiveType.Cube,
+         new Vector3(0,1.235f,len/2f+0.045f),
+         new Vector3(1.05f,0.06f,0.015f),new Color(.95f,.5f,.08f));
+    Part(v,"RoofAC",PrimitiveType.Cube,new Vector3(0,top+0.09f,0.3f),
+         new Vector3(0.95f,0.13f,1.7f),Color.white);
+   } else {
+    Part(v,"CargoBox",PrimitiveType.Cube,new Vector3(0,0.92f,-0.55f),
+         new Vector3(wid-0.04f,0.62f,len-1.55f),c);
+    foreach(float sx in new[]{-1f,1f}){
+     Part(v,"DriverWindow",PrimitiveType.Cube,
+       new Vector3(sx*(wid/2f-0.02f),0.92f,1.55f),
+       new Vector3(0.04f,0.55f,0.75f),Glass);
+     Part(v,"SlidingRail",PrimitiveType.Cube,
+       new Vector3(sx*(wid/2f+0.004f),0.55f,-0.55f),
+       new Vector3(0.015f,0.03f,1.9f),Tyre); }
+    DoorLines(v,wid/2f+0.004f,new[]{1.95f,1.15f,0.35f},0.05f,1.1f);
+   }
+   Part(v,"Roof",PrimitiveType.Cube,new Vector3(0,top-0.04f,0),
+        new Vector3(wid-0.08f,0.12f,len-0.10f),c);
+   var shield=Part(v,"Windshield",PrimitiveType.Cube,
+     new Vector3(0,0.92f,len/2f-0.06f),new Vector3(wid-0.30f,0.66f,0.04f),Glass);
+   shield.transform.rotation=Quaternion.Euler(-12f,0,0);
+   Part(v,"RearWindow",PrimitiveType.Cube,new Vector3(0,0.92f,-len/2f-0.01f),
+        new Vector3(wid-0.42f,0.58f,0.04f),Glass);
+   Part(v,"Grille",PrimitiveType.Cube,new Vector3(0,0.05f,len/2f+0.015f),
+        new Vector3(1.02f,0.30f,0.05f),Tyre);
+   foreach(float sz in new[]{-1f,1f})
+    Part(v,"Bumper",PrimitiveType.Cube,
+      new Vector3(0,-0.42f,sz*(len/2f-0.01f)),
+      new Vector3(wid+0.02f,0.30f,0.17f),new Color(.22f,.22f,.25f));
+   Plate(v,len/2f+0.085f,-0.42f); Plate(v,-len/2f-0.05f,-0.05f);
+   Wheels(v,wid/2f-0.11f,microbus?1.52f:1.42f,microbus?-1.52f:-1.42f,
+          microbus?0.36f:0.35f,microbus?-0.34f:-0.35f,0.24f);
+   Lights(v,len/2f+0.02f,-len/2f-0.02f,wid/2f-0.28f,0.32f,0.30f);
+   Mirrors(v,0.85f,len/2f-0.28f,wid/2f+0.14f,true);
+  }
+  static void TukTukBody(GameObject v){
+   Color c=new[]{new Color(.12f,.12f,.14f),new Color(.95f,.75f,.10f),
+     new Color(.15f,.45f,.25f)}[Random.Range(0,3)];
+   Part(v,"Floor",PrimitiveType.Cube,new Vector3(0,-0.34f,-0.05f),
+        new Vector3(1.30f,0.10f,2.45f),Tyre);
+   var cowl=Part(v,"Cowl",PrimitiveType.Sphere,new Vector3(0,-0.02f,0.92f),
+        new Vector3(0.78f,0.95f,0.72f),c); // rounded front apron
+   Part(v,"CowlStripe",PrimitiveType.Cube,new Vector3(0,-0.10f,1.26f),
+        new Vector3(0.40f,0.09f,0.04f),Chrome);
+   var shield=Part(v,"Windshield",PrimitiveType.Cube,
+     new Vector3(0,0.52f,0.78f),new Vector3(0.92f,0.62f,0.03f),Glass);
+   shield.transform.rotation=Quaternion.Euler(-16f,0,0);
+   var canopy=Part(v,"Canopy",PrimitiveType.Sphere,new Vector3(0,0.92f,-0.28f),
+        new Vector3(1.42f,0.42f,2.05f),new Color(.16f,.16f,.18f));
+   foreach(float sx in new[]{-0.62f,0.62f}) // canopy posts
+    Part(v,"CanopyPost",PrimitiveType.Cylinder,new Vector3(sx,0.45f,-1.15f),
+         new Vector3(0.05f,0.48f,0.05f),Tyre);
+   Part(v,"Bench",PrimitiveType.Cube,new Vector3(0,0.02f,-0.72f),
+        new Vector3(1.15f,0.16f,0.55f),new Color(.65f,.16f,.16f));
+   Part(v,"BenchBack",PrimitiveType.Cube,new Vector3(0,0.34f,-1.02f),
+        new Vector3(1.15f,0.50f,0.12f),new Color(.65f,.16f,.16f));
+   Part(v,"Saddle",PrimitiveType.Cube,new Vector3(0,0.02f,0.28f),
+        new Vector3(0.52f,0.16f,0.55f),Tyre);
+   Part(v,"RearPanel",PrimitiveType.Cube,new Vector3(0,-0.18f,-1.22f),
+        new Vector3(1.28f,0.62f,0.08f),c);
+   Part(v,"RearStripe",PrimitiveType.Cube,new Vector3(0,-0.02f,-1.27f),
+        new Vector3(1.10f,0.09f,0.03f),Color.white);
+   foreach(float sx in new[]{-0.64f,0.64f})
+    Part(v,"SidePanel",PrimitiveType.Cube,new Vector3(sx,-0.18f,-0.55f),
+         new Vector3(0.06f,0.55f,1.35f),c);
+   // single centre headlight in a chrome ring + rear lights + plate
+   var ring=Part(v,"HeadlightRing",PrimitiveType.Cylinder,
+     new Vector3(0,0.30f,1.24f),new Vector3(0.34f,0.05f,0.34f),Chrome);
+   ring.transform.rotation=Quaternion.Euler(90f,0,0);
+   Part(v,"Headlight",PrimitiveType.Sphere,new Vector3(0,0.30f,1.27f),
+        new Vector3(0.27f,0.27f,0.10f),Head);
+   foreach(float sx in new[]{-0.50f,0.50f})
+    Part(v,"Taillight",PrimitiveType.Cube,new Vector3(sx,0.02f,-1.27f),
+         new Vector3(0.16f,0.12f,0.04f),Tail);
+   Plate(v,-1.28f,-0.34f);
+   WheelOne(v,new Vector3(0,-0.43f,0.95f),0.27f,0.14f);
+   WheelOne(v,new Vector3(-0.56f,-0.41f,-0.78f),0.29f,0.16f);
+   WheelOne(v,new Vector3(0.56f,-0.41f,-0.78f),0.29f,0.16f);
+   Mirrors(v,0.62f,0.72f,0.62f,false);
+  }
+  static void DoorLines(GameObject v,float x,float[] zs,float y,float h){
+   foreach(float sx in new[]{-x,x}){
+    foreach(float z in zs)
+     Part(v,"DoorLine",PrimitiveType.Cube,new Vector3(sx,y,z),
+          new Vector3(0.014f,h,0.02f),Tyre);
+    for(int i=0;i+1<zs.Length;i++) // handle near each door's rear edge
+     Part(v,"DoorHandle",PrimitiveType.Cube,
+       new Vector3(sx,y+h*0.34f,zs[i+1]+0.14f),
+       new Vector3(0.02f,0.035f,0.17f),Chrome); } }
+  static void Plate(GameObject v,float z,float y){
+   float dir=Mathf.Sign(z);
+   Part(v,"Plate",PrimitiveType.Cube,new Vector3(0,y,z),
+        new Vector3(0.46f,0.23f,0.02f),Color.white);
+   Part(v,"PlateStrip",PrimitiveType.Cube,
+        new Vector3(0,y+0.082f,z+dir*0.012f),
+        new Vector3(0.46f,0.065f,0.008f),new Color(.15f,.35f,.75f));
+   for(int i=0;i<4;i++) Part(v,"PlateDigit",PrimitiveType.Cube,
+     new Vector3(-0.135f+i*0.09f,y-0.04f,z+dir*0.012f),
+     new Vector3(0.05f,0.09f,0.008f),Tyre); }
+  static void Stripe(GameObject v,Color c,float len,float wid,float y){
+   foreach(float sx in new[]{-1f,1f})
+    Part(v,"Stripe",PrimitiveType.Cube,new Vector3(sx*(wid/2f+0.006f),y,0),
+         new Vector3(0.015f,0.20f,len*0.92f),c);
+   Part(v,"StripeF",PrimitiveType.Cube,new Vector3(0,y,len/2f+0.006f),
+        new Vector3(wid*0.92f,0.20f,0.015f),c); }
+  static void WheelOne(GameObject v,Vector3 p,float r,float width){
+   float side=Mathf.Abs(p.x)>0.05f?Mathf.Sign(p.x):1f;
+   // arch liner disc behind the tyre + lip arc segments over it
+   var liner=Part(v,"ArchLiner",PrimitiveType.Cylinder,
+     p-new Vector3(side*(width/2f+0.02f),0,0),
+     new Vector3(r*2.30f,0.04f,r*2.30f),Tyre);
+   liner.transform.rotation=Quaternion.Euler(0,0,90f);
+   var w=Part(v,"Wheel",PrimitiveType.Cylinder,p,
+     new Vector3(r*2f,width/2f,r*2f),Tyre);
+   w.transform.rotation=Quaternion.Euler(0,0,90f);
+   var rim=Part(v,"Rim",PrimitiveType.Cylinder,
+     p+new Vector3(side*(width/2f-0.015f),0,0),
+     new Vector3(r*1.18f,0.025f,r*1.18f),new Color(.55f,.57f,.60f));
+   rim.transform.rotation=Quaternion.Euler(0,0,90f);
+   var hub=Part(v,"Hubcap",PrimitiveType.Cylinder,
+     p+new Vector3(side*(width/2f+0.005f),0,0),
+     new Vector3(r*0.42f,0.03f,r*0.42f),Chrome);
+   hub.transform.rotation=Quaternion.Euler(0,0,90f);
+   Vector3 face=p+new Vector3(side*(width/2f+0.012f),0,0);
+   var spokeC=new Color(.35f,.36f,.38f);
+   foreach(float a in new[]{0f,60f,120f}){
+    var spoke=Part(v,"Spoke",PrimitiveType.Cube,face,
+      new Vector3(0.02f,r*1.55f,0.07f),spokeC);
+    spoke.transform.rotation=Quaternion.Euler(a,0,0); }
+   if(Mathf.Abs(p.x)>0.05f) for(int i=0;i<5;i++){
+    float a=Mathf.Lerp(-64f,64f,i/4f)*Mathf.Deg2Rad;
+    var lip=Part(v,"ArchLip",PrimitiveType.Cube,
+      new Vector3(side*(Mathf.Abs(p.x)+width/2f-0.01f),
+                  p.y+Mathf.Cos(a)*(r+0.045f),p.z+Mathf.Sin(a)*(r+0.045f)),
+      new Vector3(0.05f,0.045f,(r+0.045f)*0.55f),
+      new Color(.20f,.20f,.23f));
+    lip.transform.rotation=Quaternion.Euler(a*Mathf.Rad2Deg,0,0); } }
+  static void Wheels(GameObject v,float x,float zf,float zr,float r,float y,
+                     float width){
+   foreach(var p in new[]{new Vector3(-x,y,zf),new Vector3(x,y,zf),
+                          new Vector3(-x,y,zr),new Vector3(x,y,zr)})
+    WheelOne(v,p,r,width);
    foreach(float sx in new[]{-x,x}) // mudflaps behind the rear wheels
-    Part(v,"Mudflap",PrimitiveType.Cube,new Vector3(sx,y-0.05f,zr-r-0.06f),
-         new Vector3(0.30f,0.42f,0.03f),Tyre); }
-  static void Lights(GameObject v,float zf,float zr){
-   foreach(float x in new[]{-0.6f,0.6f}){
-    Part(v,"Headlight",PrimitiveType.Cube,new Vector3(x,0.05f,zf),new Vector3(0.38f,0.22f,0.08f),Head);
-    Part(v,"Taillight",PrimitiveType.Cube,new Vector3(x,0.08f,zr),new Vector3(0.36f,0.20f,0.08f),Tail); } }
-  static void Mirrors(GameObject v,float y,float z){
-   foreach(float x in new[]{-0.98f,0.98f}){
+    Part(v,"Mudflap",PrimitiveType.Cube,new Vector3(sx,y-0.08f,zr-r-0.07f),
+         new Vector3(width+0.04f,0.40f,0.03f),Tyre); }
+  // Flush lights: dark housing proud of the panel, lens inset in it,
+  // DRL strip across the top -- no floating emissive squares at night.
+  static void Lights(GameObject v,float zf,float zr,float x,float yf,float yr){
+   foreach(float sx in new[]{-x,x}){
+    Part(v,"HeadlightHouse",PrimitiveType.Cube,new Vector3(sx,yf,zf),
+         new Vector3(0.50f,0.22f,0.07f),Tyre);
+    Part(v,"Headlight",PrimitiveType.Cube,
+         new Vector3(sx,yf-0.01f,zf+Mathf.Sign(zf)*0.035f),
+         new Vector3(0.43f,0.15f,0.03f),Head);
+    Part(v,"DRL",PrimitiveType.Cube,
+         new Vector3(sx,yf+0.075f,zf+Mathf.Sign(zf)*0.04f),
+         new Vector3(0.40f,0.028f,0.02f),new Color(.90f,.96f,1f));
+    Part(v,"Indicator",PrimitiveType.Cube,
+         new Vector3(sx+Mathf.Sign(sx)*0.29f,yf,zf),
+         new Vector3(0.07f,0.18f,0.06f),new Color(.92f,.52f,.10f));
+    Part(v,"TaillightHouse",PrimitiveType.Cube,new Vector3(sx,yr,zr),
+         new Vector3(0.48f,0.20f,0.07f),Tyre);
+    Part(v,"Taillight",PrimitiveType.Cube,
+         new Vector3(sx,yr,zr+Mathf.Sign(zr)*0.035f),
+         new Vector3(0.42f,0.13f,0.03f),Tail); } }
+  static void Mirrors(GameObject v,float y,float z,float x,bool big){
+   foreach(float sx in new[]{-x,x}){
     Part(v,"MirrorStalk",PrimitiveType.Cube,
-         new Vector3(Mathf.Sign(x)*0.90f,y-0.06f,z),
-         new Vector3(0.16f,0.04f,0.04f),Tyre);
-    Part(v,"Mirror",PrimitiveType.Cube,new Vector3(x,y,z),new Vector3(0.10f,0.22f,0.16f),Tyre);
-    Part(v,"MirrorGlass",PrimitiveType.Cube,new Vector3(x,y,z-0.085f),
-         new Vector3(0.09f,0.18f,0.015f),new Color(.65f,.78f,.88f)); } }
+         new Vector3(Mathf.Sign(sx)*(x-0.09f),y-0.05f,z),
+         new Vector3(0.18f,0.04f,0.04f),Tyre);
+    Part(v,"Mirror",PrimitiveType.Cube,new Vector3(sx,y,z),
+         new Vector3(0.09f,big?0.32f:0.21f,0.15f),Tyre);
+    Part(v,"MirrorGlass",PrimitiveType.Cube,new Vector3(sx,y,z-0.082f),
+         new Vector3(0.075f,big?0.27f:0.17f,0.015f),new Color(.65f,.78f,.88f)); } }
   static GameObject Part(GameObject parent,string name,PrimitiveType type,Vector3 pos,Vector3 scale,Color color){
    var go=GameObject.CreatePrimitive(type); go.name=name; go.transform.SetParent(parent.transform,false);
    go.transform.localPosition=pos; go.transform.localScale=scale;
@@ -427,7 +952,8 @@ namespace OjolEgypt.AI {
   static readonly Color[] Skins={ new Color(.85f,.65f,.48f),new Color(.76f,.55f,.40f),new Color(.66f,.45f,.32f) };
   void Awake(){
    body=new GameObject("Passenger"); body.transform.SetParent(transform,false);
-   body.transform.localPosition=new Vector3(0,0.55f,-0.78f);
+   body.transform.localPosition=new Vector3(0,0.55f,-0.80f);
+   body.transform.localScale=Vector3.one*0.97f; // phase 20: vs rider/box
    shirt=Part(body,"Torso",PrimitiveType.Capsule,new Vector3(0,0.55f,0),new Vector3(0.48f,0.58f,0.46f),Shirts[0]).GetComponent<Renderer>();
    Part(body,"Neck",PrimitiveType.Cylinder,new Vector3(0,1.08f,0.02f),new Vector3(0.16f,0.14f,0.16f),Skins[0]);
    head=Part(body,"Head",PrimitiveType.Sphere,new Vector3(0,1.28f,0.03f),
@@ -499,7 +1025,7 @@ namespace OjolEgypt.AI {
      float bob=Mathf.Sin(Time.time*(4f+Mathf.Abs(fwd)*0.55f))*
        0.008f*Mathf.Clamp01(Mathf.Abs(fwd)/6f)
        +Mathf.Sin(Time.time*1.7f)*0.006f; // breathing
-     body.transform.localPosition=new Vector3(0f,0.55f+bob,-0.78f);
+     body.transform.localPosition=new Vector3(0f,0.55f+bob,-0.80f);
      body.transform.localRotation=Quaternion.Euler(leanSm,swaySm*0.4f,-swaySm);
     }
     prevPos=pos; posValid=true;

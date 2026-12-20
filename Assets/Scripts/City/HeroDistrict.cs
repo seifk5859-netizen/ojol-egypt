@@ -147,8 +147,10 @@ namespace OjolEgypt.City {
   // Fake contact shadow: flattened dark disc (colour already in every
   // chunk via the manhole ring, so no new combined renderer). Grounds
   // props/trees/cars where the directional shadow is soft or absent.
-  static void ContactShadow(Transform parent,Vector3 pos,float dia,float y=0.30f)=>
-   HCyl("ContactShadow",new Vector3(pos.x,y,pos.z),dia,0.018f,
+  // 20A: 12mm skin, not a 36mm disc (blob shadows in the phase-19 shots).
+  // Default y sits the skin on the 0.28 pavement top.
+  static void ContactShadow(Transform parent,Vector3 pos,float dia,float y=0.286f)=>
+   HCyl("ContactShadow",new Vector3(pos.x,y,pos.z),dia,0.006f,
         new Color(.10f,.10f,.11f),parent);
   void FicusTree(Transform parent,System.Random rng,Vector3 tp,Color planterCol){
    ContactShadow(parent,tp,3.4f);
@@ -164,9 +166,11 @@ namespace OjolEgypt.City {
     var tip=top+new Vector3(Mathf.Cos(a)*1.5f,1.15f,Mathf.Sin(a)*1.5f);
     HBeam("Branch",top-Vector3.up*0.35f,tip,0.22f,HWoodD,parent); }
    void Blob(Vector3 off,Vector3 scale,Color col){
-    // non-uniform jitter: no two canopy masses share a silhouette
-    scale=new Vector3(scale.x*(0.88f+(float)rng.NextDouble()*0.24f),scale.y,
-                      scale.z*(0.88f+(float)rng.NextDouble()*0.24f));
+    // non-uniform jitter: no two canopy masses share a silhouette.
+    // 20A wider + flatter (x/z x1.14, y x0.80): layered ficus crown
+    // instead of stacked spheres on a stick (lollipop in the shots).
+    scale=new Vector3(scale.x*1.14f*(0.88f+(float)rng.NextDouble()*0.24f),scale.y*0.80f,
+                      scale.z*1.14f*(0.88f+(float)rng.NextDouble()*0.24f));
     var b=HPrim("Canopy",HCanopyMesh,top+off,scale,col,parent);
     b.transform.localRotation=Quaternion.Euler((float)rng.NextDouble()*40f,
         (float)rng.NextDouble()*360f,(float)rng.NextDouble()*40f); }
@@ -414,6 +418,10 @@ namespace OjolEgypt.City {
          new Vector3(s.x+sd*(s.w/2f+0.16f),0.92f,s.z+s.d/2f),0.3f,HStoneD,parent);
    }
    Box("PaintBand",c+Vector3.up*1.15f,new Vector3(s.w+0.18f,0.55f,s.d+0.18f),s.paint,parent,false);
+   // 20A ground-floor depth: dark damp course at the foot + shadow line
+   // where the painted band meets the wall above it (existing colours).
+   Box("DampCourse",c+Vector3.up*0.14f,new Vector3(s.w+0.88f,0.28f,s.d+0.88f),HStreak,parent,false); // proud of skirt/plinth
+   Box("BandShadow",c+Vector3.up*1.47f,new Vector3(s.w+0.10f,0.09f,s.d+0.10f),HStreak,parent,false);
    // main cornice: two stepped ledges + dentil row on outward faces
    Box("Cornice",c+Vector3.up*(h+0.10f),new Vector3(s.w+0.55f,0.24f,s.d+0.55f),s.trim,parent,false);
    Box("Cornice",c+Vector3.up*(h+0.34f),new Vector3(s.w+0.95f,0.26f,s.d+0.95f),s.trim,parent,false);
@@ -486,13 +494,15 @@ namespace OjolEgypt.City {
   // chunk, so no new combined materials. Also used on setback walls.
   void AlleyWindow(Transform parent,System.Random rng,HeroSpec s,Vector3 c,Vector3 n,
                    float u,float y,float w,float hh){
-   FBox(parent,c,n,u,y,0.02f,w+0.36f,hh+0.36f,0.10f,s.trim);          // surround plate (19A layered)
+   // 20A layer order: surround face at v=0.09, glass front at 0.075 --
+   // glass was proud of the surround and read pasted on the wall.
+   FBox(parent,c,n,u,y,0.03f,w+0.36f,hh+0.36f,0.12f,s.trim);          // surround plate
    bool lit=rng.NextDouble()<0.26;
-   FBox(parent,c,n,u,y,0.06f,w,hh,0.06f,                              // glass recessed in reveal
+   FBox(parent,c,n,u,y,0.05f,w,hh,0.05f,                              // glass recessed in reveal
         lit?HLit:(rng.NextDouble()<(s.district==3?0.7:0.5)?HGlassL:HGlass));
    if(s.detail>=1f&&rng.NextDouble()<0.4) // curtain strip (hero only)
-    FBox(parent,c,n,u-w*0.27f,y+0.06f,0.11f,w*0.4f,hh*0.84f,0.04f,HCurtain);
-   FBox(parent,c,n,u,y,0.12f,0.08f,hh,0.05f,HWoodD);                  // mullion
+    FBox(parent,c,n,u-w*0.27f,y+0.06f,0.085f,w*0.4f,hh*0.84f,0.04f,HCurtain);
+   FBox(parent,c,n,u,y,0.10f,0.08f,hh,0.05f,HWoodD);                  // mullion
    FBox(parent,c,n,u,y-hh/2f-0.12f,0.20f,w+0.5f,0.14f,0.38f,s.trim); // sill
    if(s.district==3){ // roller shutter housing, no شيش in new blocks
     if(rng.NextDouble()<0.75)
@@ -588,7 +598,7 @@ namespace OjolEgypt.City {
       if(hero||rng.NextDouble()<0.65){
        FBox(parent,c,n,au+0.4f,y0-0.35f,0.05f,0.22f,1.5f,0.04f,HStreak);
        if(hero) FBox(parent,c,n,au+0.45f,y0+0.05f,0.3f,0.09f,0.75f,0.09f,HMetalL);
-       HCyl("DripPuddle",c+t*(au+0.4f)+n*0.62f+Vector3.up*0.10f,0.95f,0.015f,
+       HCyl("DripPuddle",c+t*(au+0.4f)+n*0.62f+Vector3.up*0.086f,0.95f,0.004f,
             new Color(.10f,.10f,.11f),parent);
       }
      }
@@ -685,6 +695,8 @@ namespace OjolEgypt.City {
    for(int f=1;f<s.floors;f++){
     if(s.style==2&&f<s.floors-1) continue; // style 2: no floor bands
     FBox(parent,c,n,0f,f*s.floorH-0.12f,0.09f,len,s.style==1?0.38f:0.26f,0.2f,s.trim);
+    // 20A shadow line under the band ledge: flat facades get a floor rhythm
+    FBox(parent,c,n,0f,f*s.floorH-0.30f,0.05f,len,0.08f,0.1f,HStreak);
     if(s.style==3) FBox(parent,c,n,0f,f*s.floorH-0.42f,0.07f,len,0.12f,0.16f,s.paint);
    }
    float dentil=s.detail>=1f?1.7f:5.8f; // 15A/17A trim (pays for alley dressing)
@@ -742,8 +754,8 @@ namespace OjolEgypt.City {
       if(s.detail>=1f){ // hero: drip pipe + wall streak + pavement puddle
        FBox(parent,c,n,au+0.45f,y0+0.1f,0.18f,0.09f,0.7f,0.09f,HMetalL);
        FBox(parent,c,n,au+0.4f,y0-0.4f,0.05f,0.22f,1.4f,0.04f,HStreak);
-       HCyl("DripPuddle",c+new Vector3(n.z,0f,-n.x)*(au+0.4f)+n*0.85f+Vector3.up*0.30f,
-            0.95f,0.015f,new Color(.10f,.10f,.11f),parent);
+       HCyl("DripPuddle",c+new Vector3(n.z,0f,-n.x)*(au+0.4f)+n*0.85f+Vector3.up*0.286f,
+            0.95f,0.004f,new Color(.10f,.10f,.11f),parent);
       }
      }
     }
@@ -759,18 +771,20 @@ namespace OjolEgypt.City {
    // the glass set back at 0.10m; upper floors keep the layered plate
    // stack (surround/reveal/glass borders) at no extra item cost.
    Color frameC=s.detail>=1f?HStone:s.trim;
-   if(!simple&&y<7f){ // first floor: closest to the rider's eye
+   // 20A real jambs on hero every floor + district two street floors
+   // (was first floor only); glass front v=0.09 behind jamb face 0.29.
+   if(!simple&&(s.detail>=1f||y<8.5f)){
     foreach(float sd in new[]{-1f,1f})
      FBox(parent,c,n,u+sd*(w/2f+0.11f),y,0.14f,0.22f,hh+0.42f,0.30f,frameC);
     FBox(parent,c,n,u,y+hh/2f+0.11f,0.14f,w+0.44f,0.22f,0.30f,frameC);
-   } else FBox(parent,c,n,u,y,0.02f,w+0.42f,hh+0.42f,0.10f,frameC); // surround plate
-   if(!simple) FBox(parent,c,n,u,y,0.06f,w+0.14f,hh+0.14f,0.14f,HBlack); // dark reveal
+   } else FBox(parent,c,n,u,y,0.04f,w+0.42f,hh+0.42f,0.16f,frameC); // surround plate
+   if(!simple) FBox(parent,c,n,u,y,0.07f,w+0.14f,hh+0.14f,0.10f,HBlack); // dark reveal
    bool lit=rng.NextDouble()<0.32;
-   FBox(parent,c,n,u,y,0.07f,w,hh,0.06f,lit?HLit:(rng.NextDouble()<(s.district==3?0.7:0.5)?HGlassL:HGlass)); // glass set back
+   FBox(parent,c,n,u,y,0.06f,w,hh,0.06f,lit?HLit:(rng.NextDouble()<(s.district==3?0.7:0.5)?HGlassL:HGlass)); // glass set back
    if(!simple&&rng.NextDouble()<(s.detail>=1f?0.55:0.12)) // curtain behind the glass
-    FBox(parent,c,n,u-w*0.26f,y+0.08f,0.12f,w*0.44f,hh*0.86f,0.04f,HCurtain);
-   FBox(parent,c,n,u,y,0.14f,0.09f,hh,0.06f,HWoodD);                  // mullions
-   if(!simple) FBox(parent,c,n,u,y+hh*0.18f,0.14f,w,0.09f,0.06f,HWoodD);
+    FBox(parent,c,n,u-w*0.26f,y+0.08f,0.095f,w*0.44f,hh*0.86f,0.04f,HCurtain);
+   FBox(parent,c,n,u,y,0.11f,0.09f,hh,0.06f,HWoodD);                  // mullions
+   if(!simple) FBox(parent,c,n,u,y+hh*0.18f,0.11f,w,0.09f,0.06f,HWoodD);
    FBox(parent,c,n,u,y-hh/2f-0.16f,0.26f,w+0.55f,0.16f,0.46f,s.detail>=1f?HStone:s.trim); // sill
    if(!simple&&(s.detail>=1f||y<8.5f)) // lintel: hero all floors, district street floors
     FBox(parent,c,n,u,y+hh/2f+0.30f,0.20f,w+0.6f,0.2f,0.34f,s.detail>=1f?HStone:s.trim);
@@ -928,6 +942,7 @@ namespace OjolEgypt.City {
    HBeam("SignRoll",c+st2*(su-(sw+1.6f)/2f)+n*0.6f+Vector3.up*(signY+signH/2f),
          c+st2*(su+(sw+1.6f)/2f)+n*0.6f+Vector3.up*(signY+signH/2f),0.3f,signC,parent);
    FBox(parent,c,n,su,signY-signH/2f-0.06f,0.66f,sw+1.6f,0.1f,0.08f,HLit);   // lit underline
+   FBox(parent,c,n,su,signY-signH/2f-0.20f,0.30f,sw+1.2f,0.14f,0.34f,HStreak); // 20A sign shadow gap
    if(textSign) FSign(parent,shop,c,n,su,signY+(s.style==3?0.14f:0f),0.78f,
                       s.style==2?1.15f:1.0f,sw+0.9f);
    else for(int b=0;b<3;b++) // board with lettering bars (no TextMesh)
@@ -941,10 +956,17 @@ namespace OjolEgypt.City {
    var blade=Box("BladeSign",c+bt*(su-dir*(sw/2f+0.4f))+n*1.35f+Vector3.up*3.6f,
        Mathf.Abs(n.z)>0.5f?new Vector3(0.18f,1.9f,2.0f):new Vector3(2.0f,1.9f,0.18f),
        s.detail>=1f?ShopSign[rng.Next(ShopSign.Length)]:signC,parent,false);
-   foreach(float sd in new[]{-1f,1f}) // white inset panel on both blade faces
+   foreach(float sd in new[]{-1f,1f}){ // white inset + lettering bars, BOTH
+    // blade faces (20A): reads signed from either direction along the
+    // street, no TextMesh and no mirrored-text risk.
     Box("BladeInset",c+bt*(su-dir*(sw/2f+0.4f)+sd*0.11f)+n*1.35f+Vector3.up*3.6f,
         Mathf.Abs(n.z)>0.5f?new Vector3(0.05f,1.45f,1.55f):new Vector3(1.55f,1.45f,0.05f),
         HWhite,parent,false);
+    foreach(float by in new[]{3.85f,3.42f})
+     Box("BladeBar",c+bt*(su-dir*(sw/2f+0.4f)+sd*0.145f)+n*1.35f+Vector3.up*by,
+         Mathf.Abs(n.z)>0.5f?new Vector3(0.04f,0.24f,1.05f):new Vector3(1.05f,0.24f,0.04f),
+         signC,parent,false);
+   }
    Box("BladeArm",c+bt*(su-dir*(sw/2f+0.4f))+n*0.65f+Vector3.up*4.45f,
        Mathf.Abs(n.z)>0.5f?new Vector3(0.12f,0.12f,1.5f):new Vector3(1.5f,0.12f,0.12f),
        HMetal,parent,false);
@@ -975,9 +997,14 @@ namespace OjolEgypt.City {
    if(s.style<2) // rounded awning front edge where the valance hangs (17A)
     HBeam("AwningRoll",c+st2*(su-sw/2f)+n*2.95f+Vector3.up*3.02f,
          c+st2*(su+sw/2f)+n*2.95f+Vector3.up*3.02f,0.22f,signC,parent);
-   foreach(float sd in new[]{-1f,1f})
+   foreach(float sd in new[]{-1f,1f}){
     HBeam("AwningRod",c+bt*(su+sd*sw*0.46f)+n*0.25f+Vector3.up*2.1f,
          c+bt*(su+sd*sw*0.46f)+n*2.85f+Vector3.up*2.95f,0.07f,HMetal,parent);
+    // 20A awning front poles to the pavement (style 3 has no awning):
+    // shopfront gets real depth/scale at rider eye level, 2 batch items.
+    if(s.style<3) HBeam("AwningPole",c+bt*(su+sd*sw*0.46f)+n*2.85f+Vector3.up*0.28f,
+         c+bt*(su+sd*sw*0.46f)+n*2.85f+Vector3.up*2.95f,0.09f,HMetal,parent);
+   }
    // pavement display: crates, goods piles, menu A-board, lanterns, step
    FBox(parent,c,n,su,0.10f,1.05f,sw*0.7f,0.2f,1.7f,HStone);
    int crates=s.detail>=1f||s.district==1?3:2;
@@ -1024,7 +1051,7 @@ namespace OjolEgypt.City {
     var size=Mathf.Abs(fwd.z)>0.5f?new Vector3(su,sy,sv):new Vector3(sv,sy,su);
     Box("ParkedCar",centre+side*u+fwd*v+Vector3.up*(y-by),size,col,parent,false);
    }
-   CB(0f,0.05f,0f,2.35f,0.05f,5.0f,new Color(.10f,.10f,.11f)); // contact shadow (road level)
+   CB(0f,0.036f,0f,2.35f,0.008f,5.0f,new Color(.10f,.10f,.11f)); // 20A flush contact shadow
    Box("ParkedCarHit",centre+Vector3.up*0.75f,
        Mathf.Abs(fwd.z)>0.5f?new Vector3(1.85f,1.5f,4.5f):new Vector3(4.5f,1.5f,1.85f),
        paint,parent,true);
@@ -1070,14 +1097,15 @@ namespace OjolEgypt.City {
     float joint=hero?4f:8f; int nj=Mathf.FloorToInt(60f/joint); // 19A finer slab joints
     for(int i=0;i<nj;i++){
      float t=-28f+i*joint+joint/2f;
-     Box("TileJoint",new Vector3(sd*30.6f,0.29f,t),new Vector3(3.6f,0.03f,0.09f),HPaveD,parent,false);
-     Box("TileJoint",new Vector3(t,0.29f,sd*30.6f),new Vector3(0.09f,0.03f,3.6f),HPaveD,parent,false);
+     // 20A flush skins on the 0.28 pavement top (was 25mm strips)
+     Box("TileJoint",new Vector3(sd*30.6f,0.284f,t),new Vector3(3.6f,0.008f,0.09f),HPaveD,parent,false);
+     Box("TileJoint",new Vector3(t,0.284f,sd*30.6f),new Vector3(0.09f,0.008f,3.6f),HPaveD,parent,false);
     }
     // 19A longitudinal joint splitting the pavement into two slab rows
-    Box("TileJoint",new Vector3(sd*30.6f,0.29f,0f),new Vector3(0.09f,0.03f,56.8f),HPaveD,parent,false);
-    Box("TileJoint",new Vector3(0f,0.29f,sd*30.6f),new Vector3(64f,0.03f,0.09f),HPaveD,parent,false);
-    Box("PaveBand",new Vector3(sd*29.15f,0.29f,0f),new Vector3(0.55f,0.03f,56.8f),band,parent,false);
-    Box("PaveBand",new Vector3(0f,0.29f,sd*29.15f),new Vector3(64f,0.03f,0.55f),band,parent,false);
+    Box("TileJoint",new Vector3(sd*30.6f,0.284f,0f),new Vector3(0.09f,0.008f,56.8f),HPaveD,parent,false);
+    Box("TileJoint",new Vector3(0f,0.284f,sd*30.6f),new Vector3(64f,0.008f,0.09f),HPaveD,parent,false);
+    Box("PaveBand",new Vector3(sd*29.15f,0.284f,0f),new Vector3(0.55f,0.008f,56.8f),band,parent,false);
+    Box("PaveBand",new Vector3(0f,0.284f,sd*29.15f),new Vector3(64f,0.008f,0.55f),band,parent,false);
    }
    // painted curb segments (أسود وأبيض); hero keeps plain stone west/south
    float seg=hero?2f:3.2f; int nseg=Mathf.RoundToInt(64f/seg); // 19A finer paint blocks
@@ -1091,21 +1119,33 @@ namespace OjolEgypt.City {
    // corner ramp (+ tactile strip on the hero corner)
    var ramp=Box("CurbRamp",new Vector3(33.4f,0.10f,33.4f),new Vector3(3.2f,0.2f,3.2f),HPaveD,parent,true);
    ramp.transform.localRotation=Quaternion.Euler(0f,45f,0f);
-   if(hero) for(int i=0;i<4;i++) HCyl("Tactile",new Vector3(31.6f+i*0.55f,0.31f,31.6f+i*0.55f),
-       0.34f,0.03f,new Color(.95f,.75f,.2f),parent);
-   // road edge lines on all four streets (64m: stop at the intersections)
+   if(hero) for(int i=0;i<4;i++) HCyl("Tactile",new Vector3(31.6f+i*0.55f,0.29f,31.6f+i*0.55f),
+       0.34f,0.008f,new Color(.95f,.75f,.2f),parent);
+   // 20A gutter shadow line at the kerb foot + flush edge lines (top
+   // 0.040): the black/white curb now sits between a dark gutter and a
+   // pale line instead of melting into pale pavement and dark asphalt.
    foreach(int sd in new[]{-1,1}){
-    Box("EdgeLine",new Vector3(sd*33.6f,0.055f,0f),new Vector3(0.32f,0.03f,64f),HLine,parent,false);
-    Box("EdgeLine",new Vector3(0f,0.055f,sd*33.6f),new Vector3(64f,0.03f,0.32f),HLine,parent,false);
+    Box("GutterShadow",new Vector3(sd*33.02f,0.034f,0f),new Vector3(0.38f,0.006f,64f),
+        new Color(.10f,.10f,.11f),parent,false);
+    Box("GutterShadow",new Vector3(0f,0.034f,sd*33.02f),new Vector3(64f,0.006f,0.38f),
+        new Color(.10f,.10f,.11f),parent,false);
+    Box("EdgeLine",new Vector3(sd*33.6f,0.036f,0f),new Vector3(0.32f,0.008f,64f),HLine,parent,false);
+    Box("EdgeLine",new Vector3(0f,0.036f,sd*33.6f),new Vector3(64f,0.008f,0.32f),HLine,parent,false);
    }
    // lane arrows, rotated consistently round the block (hero pattern):
    // +x street points +z, -x street -z, +z street +x, -z street -x.
    void Arrow(float x,float z,float dx,float dz){
-    Box("ArrowShaft",new Vector3(x,0.055f,z),
-        Mathf.Abs(dz)>0.5f?new Vector3(0.55f,0.03f,4.4f):new Vector3(4.4f,0.03f,0.55f),HLine,parent,false);
-    var head=Box("ArrowHead",new Vector3(x+dx*2.9f,0.055f,z+dz*2.9f),
-        new Vector3(1.9f,0.03f,1.9f),HLine,parent,false);
-    head.transform.localRotation=Quaternion.Euler(0f,45f,0f);
+    // 20A flush paint + chevron head (the rotated 1.9m diamond read as a
+    // floating light polygon, not an arrow).
+    Box("ArrowShaft",new Vector3(x,0.036f,z),
+        Mathf.Abs(dz)>0.5f?new Vector3(0.45f,0.008f,3.6f):new Vector3(3.6f,0.008f,0.45f),HLine,parent,false);
+    var dir=new Vector3(dx,0f,dz); var perp=new Vector3(dz,0f,-dx);
+    var tip=new Vector3(x,0.036f,z)+dir*2.55f;
+    foreach(float sd in new[]{-1f,1f}){
+     var v=(-dir*0.77f+perp*sd*0.64f).normalized; // bar axis, 40deg off shaft
+     var bar=Box("ArrowHead",tip+v*0.72f,new Vector3(1.55f,0.008f,0.45f),HLine,parent,false);
+     bar.transform.localRotation=Quaternion.Euler(0f,Mathf.Atan2(-v.z,v.x)*Mathf.Rad2Deg,0f);
+    }
    }
    if(hero){ Arrow(42.2f,-18f,0f,1f); Arrow(42.2f,14f,0f,1f);
              Arrow(-14f,35.8f,1f,0f); Arrow(18f,35.8f,1f,0f); }
@@ -1114,13 +1154,13 @@ namespace OjolEgypt.City {
    // parking bays along two sides (hero: east; district: alternating pair)
    void Bays(bool eastSide,int sd){
     for(int i=0;i<5;i++){ float t=-26f+i*6.4f;
-     Box("BayLine",eastSide?new Vector3(sd*35.4f,0.055f,t):new Vector3(t,0.055f,sd*35.4f),
-         eastSide?new Vector3(3.4f,0.03f,0.28f):new Vector3(0.28f,0.03f,3.4f),HLine,parent,false);
-     if(i==4) Box("BayLine",eastSide?new Vector3(sd*35.4f,0.055f,t+6.4f):new Vector3(t+6.4f,0.055f,sd*35.4f),
-         eastSide?new Vector3(3.4f,0.03f,0.28f):new Vector3(0.28f,0.03f,3.4f),HLine,parent,false);
+     Box("BayLine",eastSide?new Vector3(sd*35.4f,0.036f,t):new Vector3(t,0.036f,sd*35.4f),
+         eastSide?new Vector3(3.4f,0.008f,0.28f):new Vector3(0.28f,0.008f,3.4f),HLine,parent,false);
+     if(i==4) Box("BayLine",eastSide?new Vector3(sd*35.4f,0.036f,t+6.4f):new Vector3(t+6.4f,0.036f,sd*35.4f),
+         eastSide?new Vector3(3.4f,0.008f,0.28f):new Vector3(0.28f,0.008f,3.4f),HLine,parent,false);
     }
-    Box("BayLine",eastSide?new Vector3(sd*37.05f,0.055f,-13.2f):new Vector3(-13.2f,0.055f,sd*37.05f),
-        eastSide?new Vector3(0.28f,0.03f,32f):new Vector3(32f,0.03f,0.28f),HLine,parent,false);
+    Box("BayLine",eastSide?new Vector3(sd*37.05f,0.036f,-13.2f):new Vector3(-13.2f,0.036f,sd*37.05f),
+        eastSide?new Vector3(0.28f,0.008f,32f):new Vector3(32f,0.008f,0.28f),HLine,parent,false);
    }
    if(hero) Bays(true,1);
    else if(baysEastNorth){ Bays(true,1); Bays(false,1); }
@@ -1159,18 +1199,22 @@ namespace OjolEgypt.City {
     }
    }
    // drain grate + patched asphalt (+ oil stain on the hero corner)
-   Box("Drain",new Vector3(33.9f,0.06f,24f),new Vector3(0.9f,0.04f,1.8f),HMetal,parent,false);
-   for(int i=0;i<(hero?5:3);i++) Box("DrainSlot",new Vector3(33.9f,0.085f,23.35f+i*0.33f),
-       new Vector3(0.7f,0.02f,0.13f),HBlack,parent,false);
-   if(hero||district!=3) Box("Patch",new Vector3(40f,0.045f,-6f),new Vector3(5.5f,0.025f,4f),
-       new Color(.20f,.20f,.21f),parent,false);
-   if(hero) HCyl("OilStain",new Vector3(36.5f,0.05f,8f),2.6f,0.02f,new Color(.10f,.10f,.11f),parent);
+   // 20A all flush skins on the asphalt (tops 0.037-0.041)
+   Box("Drain",new Vector3(33.9f,0.036f,24f),new Vector3(0.9f,0.008f,1.8f),HMetal,parent,false);
+   for(int i=0;i<(hero?5:3);i++) Box("DrainSlot",new Vector3(33.9f,0.041f,23.35f+i*0.33f),
+       new Vector3(0.7f,0.004f,0.13f),HBlack,parent,false);
+   if(hero||district!=3){ // smaller, darker, tar-seamed (was a pale 5.5x4 slab)
+    Box("PatchSeam",new Vector3(40f,0.034f,-6f),new Vector3(4.0f,0.006f,3.0f),
+        new Color(.10f,.10f,.11f),parent,false);
+    Box("Patch",new Vector3(40f,0.037f,-6f),new Vector3(3.8f,0.008f,2.8f),
+        new Color(.14f,.14f,.15f),parent,false); }
+   if(hero) HCyl("OilStain",new Vector3(36.5f,0.034f,8f),2.6f,0.004f,new Color(.10f,.10f,.11f),parent);
    // second gutter drain (north street) + kerbside manhole with dark ring
-   Box("Drain",new Vector3(-18f,0.06f,33.9f),new Vector3(1.8f,0.04f,0.9f),HMetal,parent,false);
-   for(int i=0;i<3;i++) Box("DrainSlot",new Vector3(-18.65f+i*0.65f,0.085f,33.9f),
-       new Vector3(0.3f,0.02f,0.7f),HBlack,parent,false);
-   HCyl("ManholeRing",new Vector3(36.8f,0.05f,14f),1.35f,0.03f,new Color(.10f,.10f,.11f),parent);
-   HCyl("Manhole",new Vector3(36.8f,0.065f,14f),1.05f,0.03f,new Color(.28f,.28f,.30f),parent);
+   Box("Drain",new Vector3(-18f,0.036f,33.9f),new Vector3(1.8f,0.008f,0.9f),HMetal,parent,false);
+   for(int i=0;i<3;i++) Box("DrainSlot",new Vector3(-18.65f+i*0.65f,0.041f,33.9f),
+       new Vector3(0.3f,0.004f,0.7f),HBlack,parent,false);
+   HCyl("ManholeRing",new Vector3(36.8f,0.033f,14f),1.35f,0.004f,new Color(.10f,.10f,.11f),parent);
+   HCyl("Manhole",new Vector3(36.8f,0.036f,14f),1.05f,0.005f,new Color(.28f,.28f,.30f),parent);
    // bollards guarding the corner pavement
    if(pavement) foreach(float t in (hero?new[]{24f,28f,32f}:new[]{27f,31f})){
     HCyl("Bollard",new Vector3(31.9f,0.55f,t),0.34f,0.55f,HMetal,parent);
@@ -1180,23 +1224,23 @@ namespace OjolEgypt.City {
     HSph("BollardCap",new Vector3(31.9f,1.1f,t),new Vector3(0.38f,0.3f,0.38f),HMetal,parent);
     HSph("BollardCap",new Vector3(t,1.1f,31.9f),new Vector3(0.38f,0.3f,0.38f),HMetal,parent);
    }
-   if(hero&&pavement) // rounded kerb rolls on the two spawn streets (17A),
+   // 20A kerb rolls lowered/flattened (centre 0.30, dia 0.26: top 0.43,
+   // was a 0.36 log topping at 0.51 over a 0.34 curb). District blocks
+   // lose the long stone roll entirely -- it capped the black/white
+   // painted curb and killed the edge contrast; paint now reads from
+   // above as well as from the street. Hero keeps paint-matched rolls
+   // on the spawn streets and a stone roll on its stone W/S curbs.
+   if(hero&&pavement)
     for(int i=0;i<32;i++){ float t=-32f+i*2f; // segments match the curb paint
      Color curb=i%2==0?HBlack:HWhite;
-     HBeam("KerbRoll",new Vector3(32.55f,0.33f,t),new Vector3(32.55f,0.33f,t+2f),
-           0.36f,curb,parent);
-     HBeam("KerbRoll",new Vector3(t,0.33f,32.55f),new Vector3(t+2f,0.33f,32.55f),
-           0.36f,curb,parent);
+     HBeam("KerbRoll",new Vector3(32.55f,0.30f,t),new Vector3(32.55f,0.30f,t+2f),
+           0.26f,curb,parent);
+     HBeam("KerbRoll",new Vector3(t,0.30f,32.55f),new Vector3(t+2f,0.30f,32.55f),
+           0.26f,curb,parent);
     }
-   if(pavement){ // 19A stone kerb roll: one long beam per side (hero E/N
-    // already have paint-matched segmented rolls above)
-    if(!hero) foreach(float sd in new[]{-1f,1f}){
-     HBeam("KerbRoll",new Vector3(sd*32.55f,0.33f,-32f),new Vector3(sd*32.55f,0.33f,32f),0.34f,HStoneD,parent);
-     HBeam("KerbRoll",new Vector3(-32f,0.33f,sd*32.55f),new Vector3(32f,0.33f,sd*32.55f),0.34f,HStoneD,parent);
-    } else {
-     HBeam("KerbRoll",new Vector3(-32.55f,0.33f,-32f),new Vector3(-32.55f,0.33f,32f),0.34f,HStoneD,parent);
-     HBeam("KerbRoll",new Vector3(-32f,0.33f,-32.55f),new Vector3(32f,0.33f,-32.55f),0.34f,HStoneD,parent);
-    }
+   if(hero&&pavement){
+     HBeam("KerbRoll",new Vector3(-32.55f,0.30f,-32f),new Vector3(-32.55f,0.30f,32f),0.26f,HStoneD,parent);
+     HBeam("KerbRoll",new Vector3(-32f,0.30f,-32.55f),new Vector3(32f,0.30f,-32.55f),0.26f,HStoneD,parent);
    }
    if(pavement) SidewalkClutter(parent,rng,district,hero,baysEastNorth);
   }
@@ -1220,7 +1264,7 @@ namespace OjolEgypt.City {
              :edge==2?new Vector3(t,0f,31.65f):new Vector3(t,0f,-31.65f); // kerb side, clear of shop displays
     Vector3 fwd=edge==0?Vector3.right:edge==1?Vector3.left:edge==2?Vector3.forward:Vector3.back;
     Vector3 side=new Vector3(fwd.z,0f,-fwd.x);
-    ContactShadow(parent,p,2.1f,0.295f); // phase 16 grounding for clutter
+    ContactShadow(parent,p,2.1f,0.286f); // phase 16 grounding for clutter
     double kind=rng.NextDouble();
     if(kind<0.22){ // litter bin
      HCyl("Bin",p+Vector3.up*0.55f,0.72f,0.55f,district==3?HMetalL:HMetal,parent);
@@ -1593,23 +1637,35 @@ namespace OjolEgypt.City {
   void Hawari(Transform parent,System.Random rng,int district,float gapX,float gapZ,
               int clothOff,bool hero){
    Color trim=district==3?HStoneD:DistrictPaint[district][0];
-   // paved floor arms (collide: the player walks the حارة) + drain/bands
-   Box("AlleyFloor",new Vector3(0f,0f,0f),new Vector3(gapX,0.16f,57.6f),HPave,parent,true);
-   Box("AlleyFloor",new Vector3(0f,0.006f,0f),new Vector3(57.6f,0.16f,gapZ),HPave,parent,true);
+   // Paved floor arms (collide: the player walks the حارة) + drain/bands.
+   // 20A worn concrete, not pale planks: darker HPaveD body (the HPave
+   // top UV stretched its tile joints into long pale strips), flush
+   // transverse slab joints every 3.2m, damp strips along both walls.
+   Box("AlleyFloor",new Vector3(0f,0f,0f),new Vector3(gapX,0.16f,57.6f),HPaveD,parent,true);
+   Box("AlleyFloor",new Vector3(0f,0.006f,0f),new Vector3(57.6f,0.16f,gapZ),HPaveD,parent,true);
    foreach(bool armZ in new[]{true,false}){
-    float gap=armZ?gapX:gapZ;
-    Box("AlleyDrain",new Vector3(0f,armZ?0.085f:0.09f,0f),
-        armZ?new Vector3(0.45f,0.03f,57.6f):new Vector3(57.6f,0.03f,0.45f),
+    float gap=armZ?gapX:gapZ; float top=armZ?0.08f:0.086f;
+    Box("AlleyDrain",new Vector3(0f,top+0.004f,0f),
+        armZ?new Vector3(0.45f,0.008f,57.6f):new Vector3(57.6f,0.008f,0.45f),
         HMetal,parent,false);
-    for(int i=0;i<6;i++){ float t=-24f+i*9.6f; // cross bands
-     Box("AlleyBand",armZ?new Vector3(0f,0.085f,t):new Vector3(t,0.09f,0f),
-         armZ?new Vector3(gap,0.03f,0.55f):new Vector3(0.55f,0.03f,gap),
+    foreach(float sd in new[]{-1f,1f}) // damp/worn strip at each wall foot
+     Box("AlleyEdge",armZ?new Vector3(sd*(gap/2f-0.28f),top+0.003f,0f)
+                         :new Vector3(0f,top+0.003f,sd*(gap/2f-0.28f)),
+         armZ?new Vector3(0.56f,0.006f,57.6f):new Vector3(57.6f,0.006f,0.56f),
+         HStreak,parent,false);
+    for(int i=0;i<17;i++){ float t=-25.6f+i*3.2f; // slab joints
+     Box("AlleyJoint",armZ?new Vector3(0f,top+0.004f,t):new Vector3(t,top+0.004f,0f),
+         armZ?new Vector3(gap,0.008f,0.09f):new Vector3(0.09f,0.008f,gap),
+         HStreak,parent,false); }
+    for(int i=0;i<6;i++){ float t=-24f+i*9.6f; // cross bands, flush
+     Box("AlleyBand",armZ?new Vector3(0f,top+0.005f,t):new Vector3(t,top+0.005f,0f),
+         armZ?new Vector3(gap,0.01f,0.55f):new Vector3(0.55f,0.01f,gap),
          district<=1?HBrick:HStoneD,parent,false); }
-    for(int i=0;i<3;i++){ // worn dark patches
+    for(int i=0;i<3;i++){ // worn dark patches, flush skins
      float t=-18f+i*17f+(float)rng.NextDouble()*4f;
      float off=(rng.NextDouble()<0.5?-1f:1f)*gap*0.26f;
-     HCyl("AlleyPatch",armZ?new Vector3(off,0.09f,t):new Vector3(t,0.095f,off),
-          1.5f,0.015f,new Color(.10f,.10f,.11f),parent); }
+     HCyl("AlleyPatch",armZ?new Vector3(off,top+0.004f,t):new Vector3(t,top+0.004f,off),
+          1.5f,0.004f,new Color(.10f,.10f,.11f),parent); }
     foreach(float sgn in new[]{-1f,1f}){ // entrance steps up to the pavement
      Box("AlleyStep",armZ?new Vector3(0f,0.10f,sgn*28.35f):new Vector3(sgn*28.35f,0.10f,0f),
          armZ?new Vector3(gap-0.3f,0.20f,0.95f):new Vector3(0.95f,0.20f,gap-0.3f),
@@ -1796,9 +1852,11 @@ namespace OjolEgypt.City {
          centre+Vector3.up*0.48f,0.07f,HMetal,parent);
    HSph("BladeLantern",C*(side*(gap/2f-1.35f))+A*t+Vector3.up*2.42f,
         Vector3.one*0.28f,HLit,parent);
-   if(text!=null){ // reader approaches from the +along mouth
+   if(text!=null){ // 20A text on BOTH faces, each rotated for its own
+    // reader (never seen mirrored through the board from behind)
     float rotY=armZ?180f:270f;
     SignText(parent,text,centre+A*0.10f,rotY,0.52f,1.35f);
+    SignText(parent,text,centre-A*0.10f,rotY+180f,0.52f,1.35f);
    }
   }
 
@@ -1817,7 +1875,7 @@ namespace OjolEgypt.City {
    void Hit(float inset,float y,float sAlong,float sY,float sAcross)=>
     AlleyHit(parent,P(inset,y),armZ?new Vector3(sAcross,sY,sAlong)
                                    :new Vector3(sAlong,sY,sAcross));
-   ContactShadow(parent,P(0.62f,0f),2.0f,0.10f);
+   ContactShadow(parent,P(0.62f,0f),2.0f,0.088f);
    double r=rng.NextDouble();
    if(r<0.20){ // crate stack with goods on top
     Hit(0.52f,0.95f,1.05f,1.9f,0.95f);
@@ -1866,7 +1924,7 @@ namespace OjolEgypt.City {
     AB(0.55f,1.9f,0.45f,0.08f,0.95f,0.08f,HMetalL);                  // drip pipe
     Hit(0.60f,0.36f,0.65f,0.72f,0.70f); // bucket only; AC is overhead
     HCyl("DripBucket",P(0.62f,0.36f,0.45f),0.46f,0.28f,HMetal,parent);
-    HCyl("DripPuddle",P(0.78f,0.10f,0.45f),1.05f,0.015f,
+    HCyl("DripPuddle",P(0.78f,0.088f,0.45f),1.05f,0.004f,
          new Color(.10f,.10f,.11f),parent);
    } else if(r<0.95){ // bench against the wall + pot
     Hit(0.56f,0.68f,2.45f,1.36f,0.85f);

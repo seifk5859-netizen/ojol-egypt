@@ -56,6 +56,23 @@ namespace OjolEgypt.Player {
   static Material visorMat, reflMat, redMat; bool riderDetailBuilt;
 
   public void Init(params Transform[] riderRoots){
+   // Phase 20 proportions vs bike/box: the rider read slight next to
+   // the delivery box. Broaden the hero rider 4% and add 1.5% height
+   // (hands move ~1.5cm out, still on the grips; box shrinks ~12% in
+   // MotorbikeController, so the rider now owns the silhouette).
+   // Axis-mapped like the vehicle pass; done before basePos capture.
+   foreach(var r in riderRoots){
+    if(!r||r.localScale.magnitude<10f) continue; // hero FBX only
+    Vector3 ls=r.localScale; float[] f={1.04f,1.015f,1.0f};
+    Vector3[] axes={transform.right,transform.up,transform.forward};
+    for(int i=0;i<3;i++){
+     Vector3 unit=i==0?Vector3.right:i==1?Vector3.up:Vector3.forward;
+     Vector3 dir=r.TransformDirection(unit).normalized;
+     int best=0; float bestDot=-1f;
+     for(int a=0;a<3;a++){ float d=Mathf.Abs(Vector3.Dot(dir,axes[a]));
+      if(d>bestDot){ bestDot=d; best=a; } }
+     ls[i]*=f[best]; }
+    r.localScale=ls; }
    foreach(var r in riderRoots){ if(!r) continue;
     AddPart(r,Classify(r.name,true),true);
     foreach(var c in r.GetComponentsInChildren<Transform>(true)){
@@ -233,7 +250,7 @@ namespace OjolEgypt.Player {
      vestMat=Mat(new Color(.95f,.52f,.10f)); trimMat=Mat(new Color(.88f,.90f,.92f));
      soleMat=Mat(Color.white); }
    var body=footBody.transform.Find("Body");
-   if(body){ body.localPosition=new Vector3(0,1.14f,0); body.localScale=new Vector3(.52f,.40f,.40f); }
+   if(body){ body.localPosition=new Vector3(0,1.14f,0); body.localScale=new Vector3(.50f,.40f,.38f); } // phase20: less barrel torso
    Limb(footBody.transform,"Hips",new Vector3(0,.84f,0),PrimitiveType.Capsule,
         Vector3.zero,new Vector3(.46f,.20f,.36f),pantsMat);
    Limb(footBody.transform,"Neck",new Vector3(0,1.60f,0),PrimitiveType.Cylinder,
@@ -263,10 +280,10 @@ namespace OjolEgypt.Player {
    // proportions: Bootstrap's head (0.40) read bobble-headed against a 0.52
    // torso; shrink head/cap toward real ratios (face parts are placed in
    // world units divided by parent scale, so they follow automatically)
-   if(footHead){ footHead.localScale=Vector3.one*0.34f;
-     footHead.localPosition=new Vector3(0,1.74f,0); }
-   if(footCap){ footCap.localScale=new Vector3(0.38f,0.11f,0.38f);
-     footCap.localPosition=new Vector3(0,1.90f,0); }
+   if(footHead){ footHead.localScale=Vector3.one*0.325f; // phase20
+     footHead.localPosition=new Vector3(0,1.73f,0); }
+   if(footCap){ footCap.localScale=new Vector3(0.365f,0.105f,0.365f);
+     footCap.localPosition=new Vector3(0,1.885f,0); }
    // shoulder bag: diagonal strap + satchel at the left hip, sways with lag
    var strap=Limb2(footBody.transform,"BagStrap",new Vector3(0.02f,1.22f,0.20f),
      PrimitiveType.Cube,new Vector3(0.07f,0.62f,0.02f),darkMat);
@@ -345,7 +362,7 @@ namespace OjolEgypt.Player {
    return go.transform; }
   Transform Arm(int side){
    var shoulder=Pivot(footBody.transform,side<0?"ShoulderL":"ShoulderR",
-     new Vector3(side*.32f,1.40f,0));
+     new Vector3(side*.30f,1.40f,0)); // phase20 shoulders in
    Limb(shoulder,"ShoulderPad",Vector3.zero,PrimitiveType.Sphere,
      Vector3.zero,Vector3.one*.21f,shirtMat);
    Limb(shoulder,"UpperArm",Vector3.zero,PrimitiveType.Capsule,

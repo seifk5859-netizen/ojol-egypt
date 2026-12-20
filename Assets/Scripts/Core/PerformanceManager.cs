@@ -5,6 +5,14 @@ namespace OjolEgypt.Core {
  // render resolution, LOD, cull distance, AA) as the CEILING, plus dynamic
  // resolution/quality scaling under it when fps sags. Target 60fps mid
  // Android, never below 30. Built-in RP, so QualitySettings apply directly.
+ // Phase 20: hysteresis kept and a post-change COOLDOWN added (8s
+ // after stepping down, 12s after stepping up, 5s after a preset
+ // change) during which windows are counted but cannot flip the tier
+ // again -- ResizeBuffers hitches and the fps rebound right after a
+ // step-down were the two oscillation paths left. Up-threshold
+ // 55 -> 56 (a phone hovering at 55-56 stays put), EMA softened
+ // 0.5 -> 0.4, and a genuinely drowning phone (<27fps EMA) steps
+ // down on ONE window instead of waiting two.
  // Phase 19C: adaptation is two-tier with hysteresis (2 bad windows to
  // step down, 3 good to step up, EMA fps, loading hitches ignored) so
  // it cannot oscillate; every tier/preset change also drives the
@@ -19,6 +27,7 @@ namespace OjolEgypt.Core {
   float baseLodBias=0.85f;
   float fpsTimer; int frames; float avgFps=60f;
   float warmup=3f; int lowWindows, highWindows; // phase19C hysteresis
+  float tierCooldown; // phase20: no tier flip right after a flip
   Systems.ChunkCuller culler;
   void Awake(){
     I=this;
@@ -57,6 +66,7 @@ namespace OjolEgypt.Core {
     if(Application.isBatchMode) QualitySettings.shadows=ShadowQuality.Disable; // headless tests stay fast
     lowWindows=highWindows=0;
     ApplyTier(0); // full preset; adaptation steps down from here
+    tierCooldown=5f; // let the new preset settle before judging it
   }
   // One place that pushes a tier (0 full / 1 reduced / 2 minimal) to
   // buffers, shadows, LOD, camera culling AND the chunk culler, so
@@ -81,22 +91,27 @@ namespace OjolEgypt.Core {
   }
   void Update(){
     float dt=Time.unscaledDeltaTime;
+    if(tierCooldown>0f) tierCooldown-=dt;
     if(warmup>0f){ warmup-=dt; return; } // scene load hitch != slow phone
     if(dt>0.25f) return; // pause / focus loss frame, not a perf signal
     frames++; fpsTimer+=dt;
     if(fpsTimer>=1f){
       float inst=frames/fpsTimer; frames=0; fpsTimer=0f;
-      avgFps=avgFps*0.5f+inst*0.5f; // EMA: one bad second cannot flip tier
+      avgFps=avgFps*0.6f+inst*0.4f; // EMA: one bad second cannot flip tier
       Adapt(); }
   }
   int tier; // 0 full, 1 reduced, 2 minimal (under the preset ceiling)
   public int Tier=>tier;
   void Adapt(){
+    if(tierCooldown>0f){ lowWindows=highWindows=0; return; } // settle first
     if(avgFps<38f){ lowWindows++; highWindows=0;
-      if(lowWindows>=2&&tier<2){ lowWindows=0; ApplyTier(tier+1); } }
-    else if(avgFps>55f){ highWindows++; lowWindows=0;
-      if(highWindows>=3&&tier>0){ highWindows=0; ApplyTier(tier-1); } }
-    else { lowWindows=highWindows=0; } // dead band: hold current tier
+      // <27fps is drowning: one window is enough evidence
+      if((lowWindows>=2||avgFps<27f)&&tier<2){
+        lowWindows=0; ApplyTier(tier+1); tierCooldown=8f; } }
+    else if(avgFps>56f){ highWindows++; lowWindows=0;
+      if(highWindows>=3&&tier>0){
+        highWindows=0; ApplyTier(tier-1); tierCooldown=12f; } }
+    else { lowWindows=highWindows=0; } // dead band 38..56: hold tier
   }
   public float AvgFps=>avgFps;
  }
