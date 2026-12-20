@@ -52,13 +52,13 @@ namespace OjolEgypt.Player {
    if(riderRoot){
      bool show=MountPhase>0.35f;
      if(riderRoot.gameObject.activeSelf!=show) riderRoot.gameObject.SetActive(show);
-     float pitch=2f+7f*k+Mathf.Clamp(-accelSm*2.2f,-9f,9f)
-       +(bike?bike.WheelieAmount*10f:0f);
-     float roll=-steerSm*(11f*k-3f*(1f-k))
-       +(bike?bike.LeanDegrees*0.10f:0f)
+     float pitch=2f+10f*k+Mathf.Clamp(-accelSm*3f,-12f,12f)
+       +(bike?bike.WheelieAmount*13f:0f);
+     float roll=-steerSm*(16f*k-3f*(1f-k))
+       +(bike?bike.LeanDegrees*0.22f:0f)
        +(IsTransitioning?mountSide*(1f-e)*14f:0f);
-     float yaw=steerSm*7f*k;
-     Vector3 off=new Vector3(steerSm*0.055f*k,bounce,
+     float yaw=steerSm*12f*k; // head/shoulders look into the corner p202
+     Vector3 off=new Vector3(steerSm*0.09f*k,bounce,
        Mathf.Clamp(-accelSm*0.012f,-0.05f,0.05f));
      if(IsTransitioning)
        off+=new Vector3(mountSide*(1f-e)*0.55f,swing*0.18f-(1f-e)*0.25f,-(1f-e)*0.1f);

@@ -9,7 +9,7 @@ namespace OjolEgypt.UI {
  // the first was never seen. Queue is capped; a queued message gets a
  // shorter slot so a burst cannot backlog for half a minute.
  public class Toast : MonoBehaviour {
-  public static Toast I; public Text label; float hideAt;
+  public static Toast I; public Text label; float hideAt, punch; public float Punch=>punch;
   readonly Queue<string> pending=new Queue<string>();
   void Awake(){ I=this; }
   public void Show(string msg){
@@ -18,6 +18,7 @@ namespace OjolEgypt.UI {
       if(pending.Count>=3) pending.Dequeue(); // drop oldest, keep newest
       pending.Enqueue(msg); return; }
     Display(msg); }
+  public void ShowCash(string msg){ Show(msg); punch=1f; } // p202 cash popup
   void Display(string msg){
     label.text=ArabicShaper.Shape(msg);
     label.fontSize=msg.Length<=34?22:msg.Length<=55?19:16;
@@ -28,6 +29,9 @@ namespace OjolEgypt.UI {
     if(pending.Count>0) slot=Mathf.Min(slot,2.8f); // keep the queue moving
     hideAt=Time.time+slot; }
   void Update(){
+    if(punch>0.001f){ punch=Mathf.Max(0f,punch-Time.deltaTime*2.2f);
+      if(label) label.transform.localScale=Vector3.one*(1f+Mathf.Sin(punch*Mathf.PI)*0.22f); }
+    else if(label&&label.transform.localScale!=Vector3.one) label.transform.localScale=Vector3.one;
     if(!label||!label.gameObject.activeSelf||Time.time<=hideAt) return;
     if(pending.Count>0) Display(pending.Dequeue());
     else label.gameObject.SetActive(false); }

@@ -253,7 +253,7 @@ namespace OjolEgypt.Player {
       distScale = Damp(distScale, distScaleT, 9f, dt); // smooth zoom glide
       float d = (dist > 0f ? dist : 3.6f) * distScale *
         (riding && Mode != CameraMode.Top
-          ? 1f + Mathf.Clamp01(speedKmh / 115f) * 0.13f : 1f); // phase23: real speed pull-back, traffic reads earlier
+          ? 1f + Mathf.Clamp01(speedKmh / 115f) * 0.18f : 1f); // phase23: real speed pull-back, traffic reads earlier
       // alley camera (phase21): side probes + boom squeeze drive
       // alleySm; the camera pulls in, rises and centres between
       // the walls (FOV widens below) so the alley ahead reads
@@ -310,7 +310,7 @@ namespace OjolEgypt.Player {
       // cinematic only, damped, capped ~2deg) so corners feel
       // banked instead of the horizon staying dead level
       float rollTarget = riding && bike && Mode != CameraMode.Top
-        ? Mathf.Clamp(bike.LeanDegrees * 0.065f, -2.2f, 2.2f) : 0f;
+        ? Mathf.Clamp(bike.LeanDegrees * 0.11f, -3.6f, 3.6f) : 0f;
       rollSm = Damp(rollSm, rollTarget, 5f, dt);
       if (Mathf.Abs(rollSm) > 0.01f)
         camT.rotation = camT.rotation *
@@ -328,8 +328,8 @@ namespace OjolEgypt.Player {
     // curved kick: mid-speed already reads, top end still capped;
     // alley squeeze widens a touch more (orbit modes only)
     float kick = nightSm * 2.0f + Mathf.Pow(Mathf.Clamp01(fwdKmhSm / 115f), 0.85f) *
-                 (fp ? 5f : 5.5f) + (fp ? 0f : alleySm * 3.5f);
-    float fovTarget = Mathf.Min(baseFov + kick, fp ? 75f : 70f);
+                 (fp ? 8f : 9f) + (fp ? 0f : alleySm * 3.5f); // p202 speed rush
+    float fovTarget = Mathf.Min(baseFov + kick, fp ? 78f : 74f);
     // critically-damped glide: widens with a rush, narrows slowly (no
     // pumping when the rider lifts off for a corner), never overshoots;
     // during a mode blend it glides at blend speed, not behind it
@@ -344,6 +344,11 @@ namespace OjolEgypt.Player {
       camT.position = Vector3.Lerp(pivotSm + blendOffset, camT.position, e);
       camT.rotation = Quaternion.Slerp(blendRot, camT.rotation, e);
     }
+    // p202: whisper of speed vibration (road buzz), far below impact shake
+    float buzz = riding && bike ? Mathf.Pow(Mathf.Clamp01(fwdKmhSm / 115f), 2f) * 0.012f : 0f;
+    if (buzz > 0.001f)
+      camT.position += new Vector3(Mathf.Sin(Time.time * 47f),
+        Mathf.Cos(Time.time * 59f), 0f) * buzz;
     if (shake > 0.001f) {
       shake = Damp(shake, 0f, 7f, dt);
       float t = Time.time * 55f;

@@ -46,7 +46,9 @@ namespace OjolEgypt.AI {
   // traffic in both directions (phase 18); Start keeps the heading.
   public void SeedHeading(int dx,int dz){ dirX=dx; dirZ=dz; headingValid=false;
     transform.rotation=Quaternion.LookRotation(new Vector3(dx,0,dz)); }
-  public float Speed=>speed; // m/s, for audio/camera consumers
+  public float Speed=>speed;
+  public float AccelSm=>accelSm; public bool BrakeLit=>brakeLit; // p202 metrics
+  bool brakeLit; // m/s, for audio/camera consumers
   public bool JunctionHeld{get;private set;} // p64 anti-gridlock hold (test/diagnostic)
   public float LeaderGap{get;private set;}=999f; // p64 analytic queue gap
   float HalfLen=>kind switch{VehicleKind.Trailer=>5.6f,VehicleKind.Truck=>3.4f,
@@ -279,9 +281,9 @@ namespace OjolEgypt.AI {
    foreach(var l in lamps){
      float glow=l.kind switch{
        0=>lightsOn?2.4f:0f,
-       1=>braking?2.6f:lightsOn?0.9f:0.12f,
-       2=>indL?2.2f:0f,
-       _=>indR?2.2f:0f };
+       1=>braking?3.6f:lightsOn?0.9f:0.12f,
+       2=>indL?3f:0f,
+       _=>indR?3f:0f };
      if(l.mat.HasProperty("_EmissionColor")){
        if(glow>0f) l.mat.EnableKeyword("_EMISSION");
        l.mat.SetColor("_EmissionColor",l.baseCol*glow); }
@@ -511,13 +513,13 @@ namespace OjolEgypt.AI {
     accelSm=Mathf.Lerp(accelSm,accelNow,1f-Mathf.Exp(-5f*dt));
     float soft=kind switch{VehicleKind.TukTuk=>1.45f,VehicleKind.Microbus=>1.3f,
       VehicleKind.Truck=>1.25f,VehicleKind.Trailer=>1.15f,_=>1f}; // tall/soft bodies move more
-    float pitchTarget=Mathf.Clamp(-accelSm*0.55f*soft,-2.4f,3.2f); // brake = nose dive
+    float pitchTarget=Mathf.Clamp(-accelSm*0.8f*soft,-3.4f,4.4f); // p202 dive/squat // brake = nose dive
     Vector3 face=transform.forward;
     float yaw=Mathf.Atan2(face.x,face.z)*Mathf.Rad2Deg;
     if(yawValid){ float yawRate=Mathf.Clamp(Mathf.DeltaAngle(prevYaw,yaw)/dt,-90f,90f);
       yawRateSm=Mathf.Lerp(yawRateSm,yawRate,1f-Mathf.Exp(-4f*dt)); }
     prevYaw=yaw; yawValid=true;
-    float rollTarget=Mathf.Clamp(yawRateSm*speed*0.045f*soft,-2.6f,2.6f); // lean out of the turn
+    float rollTarget=Mathf.Clamp(yawRateSm*speed*0.065f*soft,-3.6f,3.6f); // lean out of the turn
     if(svcState==2) // passengers boarding/alighting rock the body
       rollTarget+=Mathf.Exp(-svcElapsed*1.1f)*Mathf.Sin(svcElapsed*8.5f)*0.9f
         +(svcDwell<1.2f?Mathf.Sin(svcElapsed*10f)*0.35f:0f);
@@ -557,9 +559,9 @@ namespace OjolEgypt.AI {
       foreach(var w in frontWheels) if(w) w.Rotate(Vector3.up,steerDelta,Space.World);
     // lamps: brake glow while shedding speed or held in a queue, hazards
     // after a long stuck spell, indicators from the pre-decided turn
-    bool braking=accelSm<-0.8f||(speed<0.4f&&(blocked||lightStop))
+    bool braking=accelSm<-0.35f||(speed<0.4f&&(blocked||lightStop))
       ||(svcState==2&&svcElapsed<1.5f); // brake held as the stop begins
-    UpdateLamps(dt,braking,blockedFor>6f||svcHazard,svcInd);
+    brakeLit=braking; UpdateLamps(dt,braking,blockedFor>6f||svcHazard,svcInd);
     // pre-decide the turn at the next intersection while still approaching,
     // so the indicator blinks before the junction, not inside it
     {

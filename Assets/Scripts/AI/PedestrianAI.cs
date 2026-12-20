@@ -29,7 +29,8 @@ namespace OjolEgypt.AI {
   float idleTimer, phase, decideCooldown, speedSm, neighbourK=1f, checkTimer;
   int idleStyle;          // 0 chat, 1 phone, 2 weight-shift / window-shop
   float gestureSeed, headYawSm, headPitchSm;
-  float recycleTimer, gaitK=1f; // phase 16 density + personal stride
+  float recycleTimer, gaitK=1f, armK=1f, bobK=1f, leanK=1f, animK=1f;
+  public float GaitVariety=>gaitK*armK*bobK; // p202 test metric // phase 16 density + personal stride
   const int NearCap=56;         // max peds kept within 95m
   // phase 17 state
   float modeTimer, crossCentre, crossSpeedK=1f, waitCheck, sideOffset, sideTarget;
@@ -105,7 +106,10 @@ namespace OjolEgypt.AI {
    dir=Random.value<0.5f?-1:1;
    if(vertical) p.x=lane; else p.z=lane;
    p.y=0.9f; transform.position=p;
-   gaitK=Random.Range(0.85f,1.15f); // no two strides alike
+   gaitK=Random.Range(0.82f,1.2f); // no two strides alike p202
+   armK=Random.Range(0.55f,1.35f); bobK=Random.Range(0.6f,1.4f);
+   leanK=Random.Range(0.6f,1.5f); animK=Random.Range(0.88f,1.14f);
+   if(anim) anim.speed=animK;
    recycleTimer=Random.Range(1f,4f);
    MaybeRecycle(force:true); // start near the player (see TrafficAI)
    if(mode==Mode.Walk&&Random.value<0.08f) BecomeVendor();
@@ -419,22 +423,24 @@ namespace OjolEgypt.AI {
    if(visual&&anim){
      // Phase 68 model ped: the Walk/Idle clip carries bob/sway/lean, and
      // Visual's offset must stay put or the feet leave the pavement.
-     visual.localPosition=Vector3.zero;
-     visual.localRotation=visualBase;
+     visual.localPosition=Vector3.zero; // feet stay planted
+     float mSway=walking?s*1.6f*bobK:Mathf.Sin(t*0.45f)*0.8f;
+     float mCounter=walking?s*3.2f*armK:0f;
+     visual.localRotation=Quaternion.Euler(walking?speed*1.4f*leanK:0f,mCounter,mSway)*visualBase;
    } else if(visual){
      // sin^2 bob: same shape as |cos| without the velocity cusp at strike
      float bobShape=c*c;
-     float bob=walking?bobShape*0.055f*gaitK*Mathf.Clamp01(speed/1.4f)
+     float bob=walking?bobShape*0.055f*gaitK*bobK*Mathf.Clamp01(speed/1.4f)
                       :Mathf.Sin(t*1.7f)*0.012f;             // breathing
-     float sway=walking?s*2.6f:Mathf.Sin(t*0.45f)*1.8f;     // hip sway / weight shift
-     float counter=walking?s*5f:0f;                          // shoulders vs hips
-     float lean=fleeing?13f:walking?speed*2.2f:0f;
+     float sway=walking?s*2.6f*bobK:Mathf.Sin(t*0.45f)*1.8f;     // hip sway / weight shift
+     float counter=walking?s*5f*armK:0f;                          // shoulders vs hips
+     float lean=fleeing?13f:walking?speed*2.2f*leanK:0f;
      if(mode==Mode.Wait) lean+=2.5f;                         // poised at the kerb
      visual.localPosition=new Vector3(0,bob,0);
      visual.localRotation=Quaternion.Euler(lean,counter,sway)*visualBase;
    }
    float idleSwing=Mathf.Sin(t*1.7f)*3f*idleK;
-   float armAmp=walking?amp*0.8f:idleSwing;
+   float armAmp=walking?amp*0.8f*armK:idleSwing;
    float chat=(mode==Mode.Walk&&idleStyle==0)
      ?idleK*(Mathf.Sin(t*3.1f)*16f+Mathf.Sin(t*5.3f)*7f):0f;
    float phone=(mode==Mode.Walk&&idleStyle==1)?idleK:0f;

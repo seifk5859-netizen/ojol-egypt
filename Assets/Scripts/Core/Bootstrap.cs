@@ -132,8 +132,11 @@ namespace OjolEgypt.Core {
     var audio=new GameObject("Audio").AddComponent<AudioManager>(); audio.bike=bike; audio.player=playerGo.transform;
     new GameObject("Quests").AddComponent<QuestSystem>();
     new GameObject("JobMarker").AddComponent<JobMarker>();
-    jobs.OnCompleted+=j=>{ if(AudioManager.I) AudioManager.I.Cash(); if(Toast.I) Toast.I.Show($"خلصت الطلب! +{j.pay} ج.م ★"); };
-    jobs.OnStageChanged+=j=>{ if(j.stage==JobStage.ToDropoff&&AudioManager.I) AudioManager.I.Pickup(); };
+    var feedback=new GameObject("DeliveryFeedback").AddComponent<DeliveryFeedback>(); // p202 juice
+    jobs.OnCompleted+=j=>{ if(AudioManager.I) AudioManager.I.Cash(); if(Toast.I) Toast.I.ShowCash($"خلصت الطلب! +{j.pay} ج.م ★");
+      feedback.Burst(bikeGo.transform.position,true); };
+    jobs.OnStageChanged+=j=>{ if(j.stage==JobStage.ToDropoff){ if(AudioManager.I) AudioManager.I.Pickup();
+      feedback.Burst(bikeGo.transform.position,false); } };
     float lastPing=-99f; // fresh-offer phone ding, at most every 25s and only while idle
     jobs.OnOffer+=j=>{ if(jobs.Active==null&&Time.time-lastPing>25f){ lastPing=Time.time;
       if(AudioManager.I) AudioManager.I.OfferPing(); } };

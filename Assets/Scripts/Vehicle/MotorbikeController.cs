@@ -19,7 +19,7 @@ namespace OjolEgypt.Vehicle {
   public float[] topSpeeds={16f,20f,24f,28f,33f};       // m/s ~58..119 km/h
   public float[] accelerations={9f,11f,13f,15f,18f};
   public float brakeForce=22f, handbrakeForce=30f, steerRate=95f,
-               leanMax=32f, grip=8f, reverseTopSpeed=6f; // ~22 km/h reverse
+               leanMax=38f, grip=8f, reverseTopSpeed=6f; // ~22 km/h reverse
 
   public Transform visual; public Transform frontWheel, rearWheel, handlebar;
   public float SteerInput=>steer; public float ThrottleInput=>throttle;
@@ -28,6 +28,10 @@ namespace OjolEgypt.Vehicle {
   public float WheelieAmount{get;private set;}
   public float StoppieAmount{get;private set;}
   public float LeanDegrees{get;private set;}   // visual roll, for camera/rider
+ public float DriftAmount{get;private set;}   // p202 lateral slip 0..1
+ public float LongitudinalAccel{get;private set;} // p202 m/s^2 smoothed
+ public float SuspensionTravel=>suspY;        // p202 visual spring metres
+ public float VisualPitch=>pitchSm;           // p202 dive/squat/wheelie deg
   public bool Grounded{get;private set;}
   public bool LightsOn{get;private set;}
   public Vector3 Velocity=>rb?rb.linearVelocity:Vector3.zero;
@@ -43,7 +47,7 @@ namespace OjolEgypt.Vehicle {
   float impactCooldown, damageCooldown;
   readonly RaycastHit[] groundHits=new RaycastHit[8];
   Light headlight, headFill; Material lensMat, tailMat, indMatL, indMatR;
-  float leanDegSm, pitchSm, barSm;      // smoothed visual pose (phase 15B)
+  float leanDegSm, pitchSm, barSm, prevFs, accelSm;      // smoothed visual pose (phase 15B)
   // phase 17 render-rate visual state
   float steerVis, leanVis, throttleVis, wheelieVis, stoppieVis, fsVis;
   bool groundedVis=true;
@@ -898,13 +902,14 @@ namespace OjolEgypt.Vehicle {
     float speedK=Mathf.Clamp01(Mathf.Abs(fsVis)/12f);
     // roll builds a touch faster than it recovers: the settle back
     // to upright is where steppiness showed in close chase
-    float leanTarget=-steerVis*leanMax*speedK-leanVis*15f;
+    float leanTarget=Mathf.Clamp(-steerVis*leanMax*speedK-leanVis*18f,-42f,42f);
     leanDegSm=DampF(leanDegSm,leanTarget,
-      Mathf.Abs(leanTarget)>Mathf.Abs(leanDegSm)?7f:5.2f,dt);
+      Mathf.Abs(leanTarget)>Mathf.Abs(leanDegSm)?9f:6f,dt);
     LeanDegrees=leanDegSm;
-    pitchSm=DampF(pitchSm,-wheelieVis*26f+stoppieVis*15f
-      +(braking||handbrake?2.5f*speedK:0f)      // fork dive
-      -Mathf.Max(0f,throttleVis)*1.6f*speedK,7f,dt); // squat on power
+    pitchSm=DampF(pitchSm,-wheelieVis*30f+stoppieVis*17f
+      +(braking||handbrake?4.2f*speedK:0f)      // fork dive p202
+      -Mathf.Max(0f,throttleVis)*2.8f*speedK   // squat on power
+      -Mathf.Clamp(accelSm,-6f,6f)*0.35f,8f,dt);
     // suspension: spring kicked by vertical-velocity breaks (landing,
     // kerb), plus a small distance-tied road bob and idle engine shake
     float vy=rb?rb.linearVelocity.y:0f;
@@ -912,17 +917,17 @@ namespace OjolEgypt.Vehicle {
     if(Mathf.Abs(dVy)>0.9f) suspVel-=Mathf.Clamp(dVy,-4f,4f)*0.22f;
     int steps=dt>0.02f?2:1; float h=dt/steps;
     for(int i=0;i<steps;i++){
-      suspVel+=(-115f*suspY-13f*suspVel)*h;
-      suspY=Mathf.Clamp(suspY+suspVel*h,-0.055f,0.055f); }
+      suspVel+=(-95f*suspY-11f*suspVel)*h;
+      suspY=Mathf.Clamp(suspY+suspVel*h,-0.08f,0.08f); }
     roadPhase+=fsVis*dt;
     float bobRoad=groundedVis
-      ?(Mathf.Sin(roadPhase*2.6f)*0.0065f
-        +Mathf.Sin(roadPhase*6.1f+1.3f)*0.0032f)*speedK:0f;
+      ?(Mathf.Sin(roadPhase*2.6f)*0.009f
+        +Mathf.Sin(roadPhase*6.1f+1.3f)*0.0045f)*speedK:0f;
     float idleShake=groundedVis&&Mathf.Abs(fsVis)<1f
       ?Mathf.Sin(Time.time*43f)*0.0022f*(0.4f+Mathf.Max(0f,throttleVis)):0f;
     if(visual){ visual.localRotation=Quaternion.Euler(pitchSm,0f,LeanDegrees);
       visual.localPosition=visualBasePos
-        +Vector3.up*(suspY+bobRoad+idleShake); }
+        +Vector3.up*(suspY+bobRoad+idleShake-Mathf.Clamp(accelSm,-6f,6f)*0.004f); }
     // wheel spin states: surface speed eases to road speed on the ground;
     // airborne front free-spins down, rear spins up under throttle, and
     // the handbrake visibly locks the rear while the bike still slides
@@ -953,7 +958,7 @@ namespace OjolEgypt.Vehicle {
         mirrorBasePos[i]+Vector3.up*mirrorBuzz;
     if(handlebar){ // bar angle tapers with speed (counter-steer range);
       // applied as a yaw delta in visual axes over the model's base pose
-      barSm=DampF(barSm,(steerVis*30f+leanVis*6f)
+      barSm=DampF(barSm,(steerVis*34f+leanVis*8f-Mathf.Sign(steerVis)*DriftAmount*10f)
         /(1f+Mathf.Abs(fsVis)*0.055f),13f,dt);
       if(handlebarWired&&visual)
         handlebar.rotation=visual.rotation*Quaternion.Euler(0f,barSm,0f)
@@ -1035,7 +1040,7 @@ namespace OjolEgypt.Vehicle {
       // steering: authority falls with speed, handbrake/wheelie trade-offs,
       // body lean adds yaw so Q/E actually helps tighten a corner.
       float authority=(steerRate+10f)/(1f+Mathf.Abs(fs)*0.04f);
-      if(handbrake) authority*=1.45f;
+      if(handbrake) authority*=1.6f;
       authority*=1f-WheelieAmount*0.65f;
       float crawl=Mathf.Clamp01(Mathf.Abs(fs)/2.5f);
       float yawRate=(steer*authority+lean*16f*crawl)
@@ -1048,11 +1053,16 @@ namespace OjolEgypt.Vehicle {
       // lateral grip: kill sideways slide; handbrake cuts it (drift),
       // rain/dust scale it via WeatherSystem.
       float gripNow=grip*(WeatherSystem.I?WeatherSystem.I.GripMultiplier:1f)
-                    *(handbrake?0.22f:1f)*(1f-WheelieAmount*0.3f);
+                    *(handbrake?0.16f:1f)*(1f-WheelieAmount*0.3f);
       Vector3 lateral=transform.right*Vector3.Dot(vel,transform.right);
       rb.AddForce(-lateral*gripNow*mass*0.35f);
     }
 
+    float lat=Vector3.Dot(vel,transform.right);
+    DriftAmount=DampF(DriftAmount,Mathf.Clamp01(Mathf.Abs(lat)/6f)
+      *(Mathf.Abs(fs)>3f?1f:0f),8f,dt);
+    accelSm=DampF(accelSm,Mathf.Clamp((fs-prevFs)/dt,-9f,9f),5f,dt);
+    LongitudinalAccel=accelSm; prevFs=fs;
     // visual pose is posed at render rate in UpdateVisual; publish the
     // fixed-step state it interpolates from
     fsVis=fs; groundedVis=Grounded;
