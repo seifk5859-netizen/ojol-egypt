@@ -1130,11 +1130,11 @@ namespace OjolEgypt.City {
      // p114 smaller sun-faded garments, varied drop: p113 beige slabs
      // filled the alley frame top. p81: 3 hanging strips with folds.
      Phase114Alley++;
-     Color clothC=Color.Lerp(PickCloth(s,rng),HWhite,0.38f);
+     Color clothC=Color.Lerp(PickCloth(s,rng),HWhite,0.46f); Phase115Laundry++; // p115
      for(int fs=0;fs<3;fs++)
-      FBox(parent,c,n,u-0.29f+fs*0.29f,
-           y-0.50f-(u+len/3f)/(len*2f/3f)*0.3f-(fs%2)*0.09f,
-           0.97f+(fs%2)*0.045f,0.27f,0.86f-(fs%2)*0.18f,0.05f,clothC);
+      FBox(parent,c,n,u-0.23f+fs*0.23f,
+           y-0.44f-(u+len/3f)/(len*2f/3f)*0.3f-(fs%2)*0.09f,
+           0.97f+(fs%2)*0.045f,0.21f,0.72f-(fs%2)*0.16f,0.04f,clothC); // p115b
     }
    }
    // soil/drain pipes: main stack opposite the door + thinner painted pipe
@@ -1400,9 +1400,15 @@ namespace OjolEgypt.City {
      FBox(parent,c,n,u,y0+1.62f,depth+0.05f,bw*0.82f,0.045f,0.045f,HBlack);
      int items=s.detail>=1f?2+rng.Next(0,3):2+rng.Next(0,2);
      for(int i=0;i<items;i++){
-      float iw=0.6f+(float)rng.NextDouble()*0.42f, ih=0.62f+(float)rng.NextDouble()*0.5f;
+      // p115: balcony items were single 1.0x1.1m slabs (the overhead
+      // boards p114 still showed). Garment scale, 3 folded strips.
+      Phase115Laundry++;
+      float iw=0.48f+(float)rng.NextDouble()*0.28f, ih=0.52f+(float)rng.NextDouble()*0.34f;
       float iu=u-bw*0.32f+i*(bw*0.64f/Mathf.Max(1,items-1))+(float)(rng.NextDouble()-0.5)*0.3f;
-      FBox(parent,c,n,iu,y0+1.62f-ih/2f,depth+0.07f,iw,ih,0.06f,PickCloth(s,rng));
+      Color bc=Color.Lerp(PickCloth(s,rng),HWhite,0.36f);
+      for(int fs=0;fs<3;fs++)
+       FBox(parent,c,n,iu-iw/3f+fs*(iw/3f),y0+1.62f-(ih-(fs%2)*0.14f)/2f-(fs%2)*0.05f,
+            depth+0.07f+(fs%2)*0.03f,iw/3f-0.02f,ih-(fs%2)*0.14f,0.04f,bc);
      }
     }
     if(rng.NextDouble()<(s.district==2?0.55:0.4)) HSph("BalconyPlant",
@@ -2487,12 +2493,12 @@ namespace OjolEgypt.City {
     HBeam("AlleyLine",da,dm,0.045f,HBlack,parent);
     HBeam("AlleyLine",dm,db,0.045f,HBlack,parent);
     for(int cl=0;cl<2;cl++){
-     var lp=Vector3.Lerp(da,db,0.32f+cl*0.36f)+Vector3.down*0.85f;
+     var lp=Vector3.Lerp(da,db,0.32f+cl*0.36f)+Vector3.down*0.62f; Phase115Laundry++;
      // p81: folded strips, was one flat rectangle
      for(int fs=0;fs<3;fs++){
-      var cloth=Box("Laundry",lp+new Vector3(-0.20f+fs*0.20f,-(fs%2)*0.07f,0.20f-fs*0.20f),
-          new Vector3(0.27f,0.88f-(fs%2)*0.14f,0.05f), // p110 smaller sun-faded, p109 saturated slabs overhead
-          Color.Lerp(Cloth[(clothOff+cl*2)%Cloth.Length],Canvas,0.42f),parent,false);
+      var cloth=Box("Laundry",lp+new Vector3(-0.17f+fs*0.17f,-(fs%2)*0.08f,0.17f-fs*0.17f),
+          new Vector3(0.23f,0.68f-(fs%2)*0.16f,0.04f), // p115 garment scale
+          Color.Lerp(Cloth[(clothOff+cl*2)%Cloth.Length],Canvas,0.55f),parent,false);
       cloth.transform.localRotation=Quaternion.Euler(0f,45f,0f); }
     }
    }
@@ -2618,19 +2624,19 @@ namespace OjolEgypt.City {
    int items=hero?4:3;
    for(int cl=0;cl<items;cl++){
     float f=(cl+0.5f)/items;
-    Phase110Alley++; float w=0.58f+(float)rng.NextDouble()*0.26f, hh=0.66f+(float)rng.NextDouble()*0.34f; // p110 real garment scale, p109 1.1m slabs filled alley frame top
+    Phase110Alley++; Phase115Laundry++; float w=0.44f+(float)rng.NextDouble()*0.20f, hh=0.48f+(float)rng.NextDouble()*0.26f; // p115 smaller // p110 real garment scale, p109 1.1m slabs filled alley frame top
     var lp=Vector3.Lerp(a,b,f)
            +Vector3.down*(Mathf.Sin(f*Mathf.PI)*0.32f+hh/2f);
     // p81: p80 alley laundry read as flat grey/red slabs overhead.
     // Three folded strips per item with hem offsets break the slab.
-    Color clothC=Color.Lerp(Cloth[(clothOff+rng.Next(hero?Cloth.Length:4))%Cloth.Length],Canvas,0.45f); // p110 more sun-faded
+    Color clothC=Color.Lerp(Cloth[(clothOff+rng.Next(hero?Cloth.Length:4))%Cloth.Length],Canvas,0.56f); // p115 more sun-faded
     for(int fs=0;fs<3;fs++){
      float off=-w/3f+fs*(w/3f);
      var sp=lp+(armZ?new Vector3(off,-(fs%2)*0.08f,(fs%2)*0.05f)
                     :new Vector3((fs%2)*0.05f,-(fs%2)*0.08f,off));
      var cloth=Box("Laundry",sp,
-        armZ?new Vector3(w/3f-0.02f,hh-(fs%2)*0.16f,0.05f)
-            :new Vector3(0.05f,hh-(fs%2)*0.16f,w/3f-0.02f),
+        armZ?new Vector3(w/3f-0.02f,hh-(fs%2)*0.16f,0.035f)
+            :new Vector3(0.035f,hh-(fs%2)*0.16f,w/3f-0.02f),
         clothC,parent,false);
      cloth.transform.localRotation=armZ
         ?Quaternion.Euler((float)(rng.NextDouble()-0.5)*10f,0f,0f)

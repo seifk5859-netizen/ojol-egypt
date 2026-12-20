@@ -75,6 +75,7 @@ namespace OjolEgypt.City {
  public static int Phase112Glass,Phase112Road,Phase112Median,Phase112Market,Phase112Corniche;
  public static int Phase113Alley,Phase113Glass,Phase113Market,Phase113Road;
  public static int Phase114Road,Phase114Median,Phase114Alley;
+ public static int Phase115Laundry,Phase115Lane;
   static readonly Dictionary<Color,Material> Mats=new Dictionary<Color,Material>();
   static Material Mat(Color c){ if(!Mats.TryGetValue(c,out var m)){
     m=new Material(Shader.Find("Universal Render Pipeline/Lit")??Shader.Find("Standard")); m.color=c;
@@ -554,6 +555,7 @@ namespace OjolEgypt.City {
   Phase112Glass=0;Phase112Road=0;Phase112Median=0;Phase112Market=0;Phase112Corniche=0;
   Phase113Alley=0;Phase113Glass=0;Phase113Market=0;Phase113Road=0;
   Phase114Road=0;Phase114Median=0;Phase114Alley=0;
+  Phase115Laundry=0;Phase115Lane=0;
    var rng=new System.Random(seed);
    float pitch=blockSize+roadWidth, totalX=blocksX*pitch, totalZ=blocksZ*pitch;
    roadsRoot=new GameObject("Roads").transform; roadsRoot.SetParent(transform,false);
@@ -1182,12 +1184,14 @@ namespace OjolEgypt.City {
     HBeam("LaneLaundryLine",lm,lb,0.045f,HBlack,parent);
     for(int cl=0;cl<4;cl++){
      float t=(cl+0.5f)/4f;
-     var lp=Vector3.Lerp(la,lb,t)+Vector3.down*(Mathf.Sin(t*Mathf.PI)*0.45f+0.62f);
+     var lp=Vector3.Lerp(la,lb,t)+Vector3.down*(Mathf.Sin(t*Mathf.PI)*0.45f+0.46f);
+     // p115 garment scale: p114 lane items 1.14x1.15m slabs overhead.
      // p37 cloth in 3 hanging strips with varied lengths/folds, not slabs
+     Phase115Lane++;
      for(int fs=0;fs<3;fs++){
-      var cloth=Box("LaneLaundry",lp+new Vector3(-0.38f+fs*0.38f,-fs*0.07f,(fs%2)*0.05f),
-          new Vector3(0.36f,1.15f-fs*0.14f,0.05f),
-          Color.Lerp(Cloth[(cl+(lz>0?3:0))%Cloth.Length],Canvas,0.30f),parent,false); // p94 sun-faded
+      var cloth=Box("LaneLaundry",lp+new Vector3(-0.30f+fs*0.30f,-(fs%2)*0.09f,(fs%2)*0.05f),
+          new Vector3(0.28f,0.82f-(fs%2)*0.18f,0.04f),
+          Color.Lerp(Cloth[(cl+(lz>0?3:0))%Cloth.Length],Canvas,0.52f),parent,false); // p115 sun-faded
       cloth.transform.localRotation=Quaternion.Euler((fs-1)*5f,0f,(cl%2==0?4f:-4f)+(fs-1)*3f); }
     }
    }
