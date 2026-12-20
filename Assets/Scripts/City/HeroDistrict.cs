@@ -3037,8 +3037,12 @@ namespace OjolEgypt.City {
            0.46f,0.58f,0.03f,Cloth[(n+i+district)%Cloth.Length]);
        WB(0.16f,3.02f,t,1.55f,0.16f,0.30f,HWood);
       }
-      // weather streak under the string course, alternating stations
-      if(i%2==0) WB(0.03f,2.45f,t+1.9f,0.55f,1.25f,0.05f,HStreak);
+      // p149 IDENTIFIED grey board: this weather streak (0.55x1.25m
+      // HStreak slab under the string course) was the plain grey
+      // vertical board on the p148 alley right wall. Now a narrow
+      // flush damp runnel hanging from the course, same colour/count.
+      if(i%2==0){ CityGenerator.Phase149Alley++;
+       WB(0.015f,2.66f,t+1.9f,0.24f,0.88f,0.03f,HStreak); }
      }
     }
    }
