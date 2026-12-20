@@ -1714,6 +1714,62 @@ namespace OjolEgypt.AI {
       new Vector3(0f,ground+1.56f,min.z-0.02f),
       new Vector3(0.05f,0.86f,0.02f)); // rear flap centre seam
     b64.Flush(root,"P64Trim"); } }
+   if(!root.Find("P65Trim")&&(kind==VehicleKind.Pickup||kind==VehicleKind.Trailer||kind==VehicleKind.Truck)){
+    // p65: p64 closeup/night pickups still read as skeletal flatbeds:
+    // only rails/trim showed on the flank. Add inset solid lower body
+    // panels (behind wheel outer faces) + cab flank so no road shows
+    // through the vehicle side at chase distance.
+    var b65=new DetailBatch();
+    var paint65=DetailMat(new Color(.90f,.88f,.82f),0.45f);
+    var canvas65=DetailMat(new Color(.52f,.50f,.37f),0.25f);
+    var dark65=DetailMat(new Color(.30f,.31f,.34f),0.35f);
+    var glass65=DetailMat(new Color(.16f,.28f,.38f),0.8f);
+    var stripe65=DetailMat(accent,0.5f);
+    foreach(float sx in new[]{-1f,1f}){
+     if(kind==VehicleKind.Pickup){
+      // full lower flank: nose-to-tailgate solid bed/cab side
+      b65.Add(paint65,PrimitiveType.Cube,
+        new Vector3(sx*(bodyHalf-0.055f),ground+0.72f,-halfL*0.08f),
+        new Vector3(0.05f,0.78f,halfL*1.72f));
+      // cab upper flank: glass band + painted pillars/roof rail
+      b65.Add(glass65,PrimitiveType.Cube,
+        new Vector3(sx*(bodyHalf-0.07f),ground+1.42f,halfL*0.36f),
+        new Vector3(0.04f,0.52f,halfL*0.50f));
+      b65.Add(paint65,PrimitiveType.Cube,
+        new Vector3(sx*(bodyHalf-0.055f),ground+1.72f,halfL*0.36f),
+        new Vector3(0.05f,0.09f,halfL*0.56f));
+      foreach(float pz in new[]{halfL*0.10f,halfL*0.62f})
+       b65.Add(paint65,PrimitiveType.Cube,
+         new Vector3(sx*(bodyHalf-0.055f),ground+1.42f,pz),
+         new Vector3(0.05f,0.58f,0.09f));
+      // bed inner wall visible over canvas bottom + accent waist stripe
+      b65.Add(canvas65,PrimitiveType.Cube,
+        new Vector3(sx*(bodyHalf-0.045f),ground+1.22f,-halfL*0.58f),
+        new Vector3(0.04f,0.28f,halfL*0.72f));
+      b65.Add(stripe65,PrimitiveType.Cube,
+        new Vector3(sx*(bodyHalf-0.02f),ground+0.88f,-halfL*0.08f),
+        new Vector3(0.02f,0.09f,halfL*1.68f));
+      b65.Add(dark65,PrimitiveType.Cube,
+        new Vector3(sx*(bodyHalf-0.03f),ground+0.34f,-halfL*0.08f),
+        new Vector3(0.04f,0.10f,halfL*1.70f)); }
+     else {
+      // trailer: extend curtain down to chassis + solid tractor flank
+      b65.Add(canvas65,PrimitiveType.Cube,
+        new Vector3(sx*(bodyHalf-0.045f),ground+0.78f,-halfL*0.28f),
+        new Vector3(0.05f,0.72f,halfL*1.18f));
+      b65.Add(dark65,PrimitiveType.Cube,
+        new Vector3(sx*(bodyHalf-0.03f),ground+0.40f,-halfL*0.28f),
+        new Vector3(0.04f,0.12f,halfL*1.20f));
+      b65.Add(paint65,PrimitiveType.Cube,
+        new Vector3(sx*(bodyHalf-0.055f),ground+1.05f,halfL*0.72f),
+        new Vector3(0.05f,1.35f,halfL*0.42f));
+      b65.Add(glass65,PrimitiveType.Cube,
+        new Vector3(sx*(bodyHalf-0.04f),ground+1.62f,halfL*0.74f),
+        new Vector3(0.03f,0.48f,halfL*0.34f));
+      b65.Add(stripe65,PrimitiveType.Cube,
+        new Vector3(sx*(bodyHalf-0.02f),ground+0.72f,halfL*0.72f),
+        new Vector3(0.02f,0.10f,halfL*0.40f)); } }
+    b65.Flush(root,"P65Trim"); }
    }
   }
   // ---- primitive fallback (phase 20) --------------------------------------

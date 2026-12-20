@@ -800,7 +800,7 @@ namespace OjolEgypt.City {
    foreach(float lx in new[]{-3.4f,3.4f}) Box("LaneJoint",new Vector3(lx,0.146f,0),
        new Vector3(0.09f,0.006f,62f),HPaveD,parent,false);
    for(int rs=0;rs<20;rs++) Box("LaneRunner",new Vector3(0,0.1505f,-29.5f+rs*3.1f),
-       new Vector3(3.9f,0.005f,3.0f),rs%2==0?new Color(.54f,.44f,.36f):new Color(.52f,.42f,.35f),parent,false); // p60 runner near slab tone
+       new Vector3(3.9f,0.005f,3.0f),rs%2==0?new Color(.46f,.38f,.31f):new Color(.44f,.36f,.30f),parent,false); // p60 runner near slab tone
    for(int d2=0;d2<14;d2++){ float dz=-28f+d2*4.3f+(float)rng.NextDouble()*2f;
     float dx=(d2%2==0?-1f:1f)*(3.8f+(float)rng.NextDouble()*1.8f); // p46 hug stall rows
     Cyl("LaneDust",new Vector3(dx,0.148f,dz),0.75f+(float)rng.NextDouble()*0.55f,0.004f,
@@ -826,7 +826,7 @@ namespace OjolEgypt.City {
     float tone=((row+col)%2==0?0f:0.018f)+((row*7+col*13)%5)*0.005f;
     Box("LaneSlab",new Vector3(-5.83f+col*1.665f,0.147f,-30.2f+row*1.55f),
         new Vector3(1.62f,0.005f,1.50f),
-        new Color(.56f+tone,.50f+tone,.42f+tone*0.8f),parent,false); } // p61 warm market stone
+        new Color(.47f+tone,.42f+tone,.35f+tone*0.8f),parent,false); } // p65 deeper stone, p64 cart washed pale
    // drain grates along the centre channel + worn stall-front strips
    for(int gr=0;gr<10;gr++){
     Box("LaneGrate",new Vector3(0,0.153f,-27.9f+gr*6.2f),
@@ -1331,11 +1331,11 @@ namespace OjolEgypt.City {
        lf%3==0?new Color(.55f,.42f,.20f):lf%3==1?new Color(.35f,.45f,.22f):new Color(.62f,.50f,.28f),parent,false);
     leaf.transform.localRotation=Quaternion.Euler(0f,(float)rng.NextDouble()*180f,0f); }
    for(int g=0;g<4;g++){ float gx=-29.25f+g*19.5f; // grass + flower beds
-    Box("GrassBed",new Vector3(gx,0.26f,-14.6f),new Vector3(15f,0.22f,2.4f),new Color(.24f,.48f,.22f),parent,false); // p61 grass revival
+    Box("GrassBed",new Vector3(gx,0.26f,-14.6f),new Vector3(15f,0.22f,2.4f),new Color(.26f,.36f,.22f),parent,false); // p61 grass revival
     // p44 mow stripes + soil border both sides: flat green strip with two
     // cut-off blobs filled the p43 foreground
     for(int ms=0;ms<10;ms++) Box("GrassStripe",new Vector3(gx-6.75f+ms*1.5f,0.375f,-14.6f),
-        new Vector3(1.5f,0.015f,2.3f),ms%2==0?new Color(.30f,.55f,.25f):new Color(.24f,.47f,.21f),parent,false); // p49 mow stripes muted
+        new Vector3(1.5f,0.015f,2.3f),ms%2==0?new Color(.29f,.39f,.24f):new Color(.25f,.35f,.21f),parent,false); // p49 mow stripes muted
     Box("GrassEdge",new Vector3(gx,0.30f,-13.32f),new Vector3(15f,0.30f,0.22f),StoneD,parent,false); // p38 stone edging
     Box("GrassEdge",new Vector3(gx,0.30f,-15.88f),new Vector3(15f,0.30f,0.22f),StoneD,parent,false); // p44 road-side edging
     for(int st2=0;st2<3;st2++) Cyl("SteppingStone",new Vector3(gx-4f+st2*4f,0.40f,-14.6f),
