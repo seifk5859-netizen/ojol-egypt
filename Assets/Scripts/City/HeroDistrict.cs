@@ -39,7 +39,7 @@ namespace OjolEgypt.City {
    HGlass=new Color(.13f,.20f,.27f), HGlassL=new Color(.25f,.38f,.45f),
    HLit=new Color(.98f,.78f,.42f), HCurtain=new Color(.92f,.88f,.80f),
    HPave=new Color(.64f,.57f,.47f), HPaveD=new Color(.49f,.43f,.35f), // phase23: less pale/plank-like
-   HAsphalt=new Color(.16f,.16f,.17f), HLine=new Color(.92f,.90f,.82f),
+   HAsphalt=new Color(.215f,.205f,.19f), HLine=new Color(.92f,.90f,.82f),
    HBlack=new Color(.13f,.13f,.14f), HWhite=new Color(.94f,.93f,.90f),
    // leaf greens match PalmLeaf[0]/[1] exactly: ficus + palm share materials
    HLeaf=new Color(.12f,.33f,.15f), HLeafL=new Color(.19f,.43f,.18f), HLeafD=new Color(.07f,.22f,.10f),
@@ -175,10 +175,10 @@ namespace OjolEgypt.City {
     var b=HPrim("Canopy",HCanopyMesh,top+off,scale,col,parent);
     b.transform.localRotation=Quaternion.Euler((float)rng.NextDouble()*40f,
         (float)rng.NextDouble()*360f,(float)rng.NextDouble()*40f); }
-   Blob(new Vector3(0f,1.0f,0f),new Vector3(4.1f,2.1f,4.1f),HLeaf);           // dark underside
+   Blob(new Vector3(0f,1.0f,0f),new Vector3(3.5f,1.9f,3.5f),HLeaf); // p29 tighter crown           // dark underside
    for(int i=0;i<4;i++){ float a=phase+0.6f+i/4f*Mathf.PI*2f;                  // mid layer (15A: 3)
     Blob(new Vector3(Mathf.Cos(a)*1.55f,1.7f,Mathf.Sin(a)*1.55f),
-         new Vector3(2.5f,1.9f,2.5f),i%2==0?HLeafL:HLeaf); }
+         new Vector3(2.15f,1.7f,2.15f),i%2==0?HLeafL:HLeaf); }
    Blob(new Vector3(0.3f,2.6f,-0.2f),new Vector3(3.0f,2.0f,3.0f),HLeafL);     // light crown
    Blob(new Vector3(-1.15f,2.25f,0.95f),new Vector3(2.3f,1.8f,2.3f),PalmLeaf[2]);
    Blob(new Vector3(1.25f,2.35f,0.8f),new Vector3(2.0f,1.6f,2.0f),PalmLeaf[2]); // sun-side tuft
@@ -1485,13 +1485,17 @@ namespace OjolEgypt.City {
      int hedges=district==3?2:3;
      for(int i=0;i<hedges;i++){
       float t=seg[0]+len*(i+0.5f)/hedges+(float)(rng.NextDouble()-0.5)*0.8f;
-      var hedge=HSph("MedianHedge",MP(t,0.62f),
-          east?new Vector3(1.55f,0.58f,2.6f):new Vector3(2.6f,0.58f,1.55f),
+      var hedge=HSph("MedianHedge",MP(t,0.55f),
+          east?new Vector3(1.2f,0.44f,2.0f):new Vector3(2.0f,0.44f,1.2f),
           district==3?HLeaf:(i%2==0?HLeafD:HLeaf),parent);
       hedge.transform.localRotation=Quaternion.Euler(0f,(float)rng.NextDouble()*40f,0f);
-      HSph("MedianHedgeTop",MP(t+0.6f,0.84f),
-          east?new Vector3(1.05f,0.42f,1.5f):new Vector3(1.5f,0.42f,1.05f),
-          HLeaf,parent);
+      HSph("MedianHedgeTop",MP(t+0.5f,0.72f),
+          east?new Vector3(0.8f,0.32f,1.15f):new Vector3(1.15f,0.32f,0.8f),
+          HLeafL,parent);
+      // p29 bougainvillea dots so hedges stop reading as green blobs
+      for(int fl=0;fl<4;fl++){ float ft=t-0.8f+fl*0.55f;
+       HSph("MedianFlower",MP(ft,0.78f),new Vector3(0.22f,0.16f,0.22f),
+           fl%2==0?new Color(.72f,.22f,.32f):new Color(.88f,.62f,.18f),parent); }
      }
     }
     // one date palm per avenue (not in new blocks), offset from the lamp

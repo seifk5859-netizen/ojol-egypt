@@ -854,6 +854,21 @@ namespace OjolEgypt.AI {
       new Vector3(sx*bodyHalf*0.70f,tailY,tailZ-0.035f),
       new Vector3(bodyHalf*0.27f,0.16f,0.04f)); }
    b27.Flush(root,"P27Trim");
+   // p29: chrome window strip, mudflaps, antenna, bumper scuff strip
+   if(!root.Find("P29Trim")){
+    var b29=new DetailBatch();
+    float winY=ground+(kind==VehicleKind.TukTuk?1.18f:big27?1.72f:1.14f);
+    foreach(float sx in new[]{-1f,1f}){
+     b29.Add(chrome,PrimitiveType.Cube,new Vector3(sx*(bodyHalf+0.008f),winY,0f),
+       new Vector3(0.02f,0.035f,halfL*1.05f));
+     foreach(var (wc,wr) in wheelInfo) if(Mathf.Abs(wc.x)>0.15f&&Mathf.Sign(wc.x)==sx)
+      b29.Add(trim27,PrimitiveType.Cube,new Vector3(sx*(bodyHalf-0.02f),ground+0.16f,wc.z-wr-0.06f),
+        new Vector3(0.28f,0.32f,0.03f)); }
+    b29.Add(trim27,PrimitiveType.Cylinder,new Vector3(bodyHalf*0.72f,ground+1.62f,halfL*0.55f),
+      new Vector3(0.025f,0.34f,0.025f),new Vector3(8f,0f,-6f));
+    b29.Add(trim27,PrimitiveType.Cube,new Vector3(0f,ground+0.34f,max.z+0.01f),
+      new Vector3(bodyHalf*1.55f,0.07f,0.03f));
+    b29.Flush(root,"P29Trim"); }
    }
   }
   // ---- primitive fallback (phase 20) --------------------------------------

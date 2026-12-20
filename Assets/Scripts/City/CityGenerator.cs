@@ -1256,7 +1256,7 @@ namespace OjolEgypt.City {
   static Material RoadMat(bool vertical){
    var m=vertical?roadMatV:roadMatH;
    if(!m){ m=new Material(Shader.Find("Universal Render Pipeline/Lit")??Shader.Find("Standard"));
-    var asphalt=new Color(.145f,.14f,.135f); // phase23 darker: markings/vehicles pop, less washed grey
+    var asphalt=new Color(.215f,.205f,.19f); // p29 warm sunlit asphalt, not near-black slab
     m.color=asphalt; // set both names: grazing-angle shots washed pale in testing
     if(m.HasProperty("_BaseColor")) m.SetColor("_BaseColor",asphalt);
     if(m.HasProperty("_Color")) m.SetColor("_Color",asphalt);
@@ -1279,8 +1279,8 @@ namespace OjolEgypt.City {
     foreach(float tw in new[]{-0.75f,0.75f})
      Box("WheelTrack",pos+(vertical?new Vector3(sd*3.2f+tw,0.0225f,0f)
                                     :new Vector3(0f,0.0225f,sd*3.2f+tw)),
-         vertical?new Vector3(0.55f,0.005f,size.z):new Vector3(size.x,0.005f,0.55f),
-         new Color(.13f,.13f,.14f),roadsRoot,false); // p25 tracks not black grid at night
+         vertical?new Vector3(0.42f,0.005f,size.z):new Vector3(size.x,0.005f,0.42f),
+         new Color(.185f,.18f,.17f),roadsRoot,false); // p29 subtle polish, no black grid
     Box("KerbDust",pos+(vertical?new Vector3(sd*6.72f,0.022f,0f)
                                  :new Vector3(0f,0.022f,sd*6.72f)),
         vertical?new Vector3(0.45f,0.004f,size.z):new Vector3(size.x,0.004f,0.45f),
@@ -1354,19 +1354,19 @@ namespace OjolEgypt.City {
      Box("Walk",new Vector3(pos.x+hw,0.06f,along),new Vector3(3f,0.12f,blockSize),HPave,roadsRoot,false);
      foreach(float sd in new[]{-1f,1f})
       Box("Shoulder",new Vector3(pos.x+sd*5.85f,pos.y+0.0215f,along),
-          new Vector3(2.3f,0.003f,blockSize),new Color(.20f,.20f,.21f),roadsRoot,false);
+          new Vector3(2.3f,0.003f,blockSize),new Color(.235f,.225f,.21f),roadsRoot,false); // p29 shoulder
     } else {
      Box("Walk",new Vector3(along,0.06f,pos.z-hw),new Vector3(blockSize,0.12f,3f),HPave,roadsRoot,false);
      Box("Walk",new Vector3(along,0.06f,pos.z+hw),new Vector3(blockSize,0.12f,3f),HPave,roadsRoot,false);
      foreach(float sd in new[]{-1f,1f})
       Box("Shoulder",new Vector3(along,pos.y+0.0215f,pos.z+sd*5.85f),
-          new Vector3(blockSize,0.003f,2.3f),new Color(.20f,.20f,.21f),roadsRoot,false);
+          new Vector3(blockSize,0.003f,2.3f),new Color(.235f,.225f,.21f),roadsRoot,false); // p29 shoulder
     } }
   }
   // Zebra crossings + stop lines on all four arms of every intersection.
   // Combined into the roads root: ~20 boxes each, a handful of draw calls total.
   void Crosswalks(float pitch,float totalX,float totalZ){
-   var white=new Color(.84f,.84f,.80f); // p25 worn zebra, not fresh slabs
+   var white=new Color(.78f,.77f,.72f); // p29 worn zebra
    for(int ix=0;ix<=blocksX;ix++) for(int iz=0;iz<=blocksZ;iz++){
     float cx=-totalX/2+ix*pitch, cz=-totalZ/2+iz*pitch;
     // 20A flush paint (top 0.040, ~10mm over the EW asphalt): six
@@ -1375,7 +1375,7 @@ namespace OjolEgypt.City {
     // along the road they cross, centred on each arm.
     foreach(int s in new[]{-1,1}){
      for(int i=0;i<8;i++){ // p25: 65cm stripes, real zebra rhythm
-      Color zc=i%2==0?white:new Color(.74f,.74f,.70f);
+      Color zc=i%2==0?white:new Color(.68f,.67f,.63f);
       Box("Zebra",new Vector3(cx-5.95f+i*1.7f,0.036f,cz+s*9.6f),new Vector3(0.65f,0.008f,2.7f),zc,roadsRoot,false);
       Box("Zebra",new Vector3(cx+s*9.6f,0.036f,cz-5.95f+i*1.7f),new Vector3(2.7f,0.008f,0.65f),zc,roadsRoot,false);
      }
