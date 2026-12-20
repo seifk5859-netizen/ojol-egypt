@@ -2826,6 +2826,16 @@ namespace OjolEgypt.City {
       for(int br=0;br<5;br++) for(int bc=0;bc<3;bc++)
        WB(0.03f,1.70f+br*0.15f,tc+2.08f+bc*0.26f+(br%2)*0.11f,0.23f,0.12f,0.025f,
           (br+bc)%2==0?HBrick:HBrickD);
+      // p138 wall posters: p137 alley foreground walls still had blank
+      // plaster/grey slabs between window and brick patch. Two overlapping
+      // faded posters with headline bars, flush, palette colours only.
+      if(winT<0f){ CityGenerator.Phase138Alley++;
+       WB(0.06f,1.95f,tc+1.28f,0.78f,1.05f,0.04f,HCurtain); // p138b bigger/prouder: first pass lost on wall
+       WB(0.09f,2.28f,tc+1.28f,0.58f,0.18f,0.03f,DistrictPaint[district][seg%3]);
+       foreach(float pl3 in new[]{0f,1f,2f})
+        WB(0.065f,1.98f-pl3*0.16f,tc+1.28f,0.40f-pl3*0.07f,0.045f,0.02f,HStreak);
+       WB(0.055f,1.62f,tc+1.52f,0.44f,0.55f,0.025f,DistrictPaint[district][(seg+1)%3]);
+       WB(0.075f,1.74f,tc+1.52f,0.30f,0.09f,0.02f,HCurtain); }
       // p135 doorstep potted plant: p134 alley foreground wall base was
       // bare plaster. Terracotta pot + rim + leaf clumps, flush to wall.
       CityGenerator.Phase135Alley++; CityGenerator.Phase136Alley++; // p136 round leaves: p135 pot foliage read as green cubes

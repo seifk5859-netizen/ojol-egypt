@@ -98,6 +98,7 @@ namespace OjolEgypt.City {
  public static int Phase135Alley,Phase135Market,Phase135Corniche;
  public static int Phase136Alley,Phase136Market,Phase136Corniche;
  public static int Phase137Alley,Phase137Market,Phase137Corniche;
+ public static int Phase138Alley,Phase138Market,Phase138Corniche;
   static readonly Dictionary<Color,Material> Mats=new Dictionary<Color,Material>();
   static Material Mat(Color c){ if(!Mats.TryGetValue(c,out var m)){
     m=new Material(Shader.Find("Universal Render Pipeline/Lit")??Shader.Find("Standard")); m.color=c;
@@ -600,6 +601,7 @@ namespace OjolEgypt.City {
   Phase135Alley=0;Phase135Market=0;Phase135Corniche=0;
   Phase136Alley=0;Phase136Market=0;Phase136Corniche=0;
   Phase137Alley=0;Phase137Market=0;Phase137Corniche=0;
+  Phase138Alley=0;Phase138Market=0;Phase138Corniche=0;
    var rng=new System.Random(seed);
    float pitch=blockSize+roadWidth, totalX=blocksX*pitch, totalZ=blocksZ*pitch;
    roadsRoot=new GameObject("Roads").transform; roadsRoot.SetParent(transform,false);
@@ -1043,6 +1045,10 @@ namespace OjolEgypt.City {
           new Color(.4f,.3f,.2f),parent,false);
       Box("AwningPole",new Vector3(side-Mathf.Sign(side)*2.45f,1.35f,z+1.8f),new Vector3(0.12f,2.7f,0.12f),
           new Color(.4f,.3f,.2f),parent,false);
+      Phase138Market++; // p138 awning struts: p137 striped roofs floated on two bare poles, no structure to fascia
+      foreach(float pz3 in new[]{-1.8f,1.8f})
+       Beam("AwningStrut",new Vector3(side-Mathf.Sign(side)*2.45f,1.55f,z+pz3),
+           new Vector3(side-Mathf.Sign(side)*2.62f,2.52f,z+pz3*0.55f),0.075f,HWoodD,parent); // p138b longer/thicker: first pass invisible in cart shot
       Phase123Market++; // p123 awning valance: p122 striped roof read as flat slab, no front edge
       for(int st=0;st<5;st++){
        Box("AwningValance",new Vector3(side-Mathf.Sign(side)*2.58f,2.44f-(st%2)*0.05f,z-1.68f+st*0.84f),
@@ -1994,6 +2000,15 @@ namespace OjolEgypt.City {
    for(int p=0;p<104;p++){ Phase125Corniche++; // p125 denser balusters: p124 1.5m gaps read as bare rails
     Box("Baluster",new Vector3(-38.625f+p*0.75f,0.95f,-0.3f),
        new Vector3(0.055f,0.85f,0.055f),RailGreen,parent,false); }
+   // p138 fishing rods on railing: p137 corniche rail/water edge was bare
+   // green bars. Leaning rods + line + bucket + tackle box, palette only.
+   for(int fr=0;fr<6;fr++){ Phase138Corniche++;
+    float frx=-32.5f+fr*13f;
+    Beam("FishRod",new Vector3(frx,0.35f,-1.55f),new Vector3(frx+0.55f,2.85f,0.75f),0.055f,HBlack,parent); // p138b thicker: first pass hairline
+    Beam("FishLine",new Vector3(frx+0.55f,2.85f,0.75f),new Vector3(frx+0.62f,0.55f,1.05f),0.012f,HMetalL,parent);
+    Cyl("FishBucket",new Vector3(frx-0.45f,0.46f,-1.35f),0.56f,0.50f,RailGreen,parent);
+    Box("TackleBox",new Vector3(frx+0.42f,0.34f,-1.42f),new Vector3(0.52f,0.26f,0.34f),HWoodD,parent,false);
+    Box("TackleLid",new Vector3(frx+0.42f,0.50f,-1.42f),new Vector3(0.56f,0.07f,0.38f),HMetal,parent,false); }
    foreach(float px in new[]{-26f,0f,26f}){
     Box("Planter",new Vector3(px,0.35f,-12.5f),new Vector3(3.4f,0.7f,3.4f),new Color(.62f,.45f,.35f),parent,false);
     Box("PlanterRim",new Vector3(px,0.74f,-12.5f),new Vector3(3.65f,0.14f,3.65f),StoneD,parent,false);
