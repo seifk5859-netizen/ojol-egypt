@@ -1,4 +1,4 @@
-using UnityEngine; using OjolEgypt.Vehicle;
+using UnityEngine; using UnityEngine.InputSystem; using OjolEgypt.Vehicle;
 namespace OjolEgypt.Player {
  // On-foot + mount/dismount bike, third-person camera rig, keyboard + touch-ready input abstraction.
  public class PlayerController : MonoBehaviour {
@@ -8,16 +8,25 @@ namespace OjolEgypt.Player {
   public Vector3 Velocity => Riding&&bike? bike.GetComponent<Rigidbody>().linearVelocity : cc?cc.velocity:Vector3.zero;
   float camYaw, camPitch=18f;
   void Update(){
-    float h=Input.GetAxisRaw("Horizontal"), v=Input.GetAxisRaw("Vertical");
-    if(Input.GetKeyDown(KeyCode.F)) ToggleRide();
-    if(Riding&&bike){ bike.SetInput(v,h,Input.GetKey(KeyCode.Space)); transform.position=bike.transform.position; transform.rotation=bike.transform.rotation; }
+    var kb=Keyboard.current; var mouse=Mouse.current;
+    float h=0f, v=0f; bool brake=false, run=false;
+    if(kb!=null){
+      if(kb.dKey.isPressed||kb.rightArrowKey.isPressed) h+=1f;
+      if(kb.aKey.isPressed||kb.leftArrowKey.isPressed) h-=1f;
+      if(kb.wKey.isPressed||kb.upArrowKey.isPressed) v+=1f;
+      if(kb.sKey.isPressed||kb.downArrowKey.isPressed) v-=1f;
+      brake=kb.spaceKey.isPressed;
+      run=kb.leftShiftKey.isPressed||kb.rightShiftKey.isPressed;
+      if(kb.fKey.wasPressedThisFrame) ToggleRide();
+    }
+    if(Riding&&bike){ bike.SetInput(v,h,brake); transform.position=bike.transform.position; transform.rotation=bike.transform.rotation; }
     else if(cc){
       Vector3 move=(Quaternion.Euler(0,camYaw,0)*new Vector3(h,0,v));
       if(move.sqrMagnitude>0.01f){ transform.rotation=Quaternion.RotateTowards(transform.rotation,Quaternion.LookRotation(move),turnSpeed*Time.deltaTime);
-        cc.Move(move.normalized*(Input.GetKey(KeyCode.LeftShift)?runSpeed:walkSpeed)*Time.deltaTime); }
+        cc.Move(move.normalized*(run?runSpeed:walkSpeed)*Time.deltaTime); }
       cc.Move(Vector3.down*9.8f*Time.deltaTime);
     }
-    if(Input.GetMouseButton(1)){ camYaw+=Input.GetAxis("Mouse X")*3f; camPitch=Mathf.Clamp(camPitch-Input.GetAxis("Mouse Y")*3f,-10f,55f); }
+    if(mouse!=null&&mouse.rightButton.isPressed){ Vector2 d=mouse.delta.ReadValue(); camYaw+=d.x*0.25f; camPitch=Mathf.Clamp(camPitch-d.y*0.25f,-10f,55f); }
     else if(Riding&&bike) camYaw=Mathf.LerpAngle(camYaw,bike.transform.eulerAngles.y,Time.deltaTime*2.2f);
     if(cameraRig){ cameraRig.position=transform.position+Vector3.up*1.6f; cameraRig.rotation=Quaternion.Euler(camPitch,camYaw,0f); }
   }

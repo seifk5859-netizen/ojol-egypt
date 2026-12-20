@@ -13,9 +13,10 @@ namespace OjolEgypt.UI {
     if(fuelBar) fuelBar.value=d.fuel/100f;
     if(staminaBar) staminaBar.value=d.stamina/100f;
     if(bikeBar) bikeBar.value=d.bikeHealth/100f;
-    if(jobText) jobText.text = jobs&&jobs.Active!=null
-      ? (jobs.Active.stage==JobStage.ToPickup? $"استلم من: {jobs.Active.pickupName}" : $"وصّل لـ: {jobs.Active.customerName} - {jobs.Active.dropoffName}")
-        + $"  |  {jobs.Active.pay} ج.م  |  {Mathf.Max(0,(int)jobs.Active.timeLeft)} ث"
+    var js=jobs?jobs:JobSystem.I;
+    if(jobText) jobText.text = js&&js.Active!=null
+      ? (js.Active.stage==JobStage.ToPickup? $"استلم من: {js.Active.pickupName}" : $"وصّل لـ: {js.Active.customerName} - {js.Active.dropoffName}")
+        + $"  |  {js.Active.pay} ج.م  |  {Mathf.Max(0,(int)js.Active.timeLeft)} ث"
       : "افتح الموبايل واختار طلب 📱";
   }
  }

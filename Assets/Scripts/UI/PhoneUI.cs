@@ -4,8 +4,9 @@ namespace OjolEgypt.UI {
  public class PhoneUI : MonoBehaviour {
   public GameObject panel; public Transform listRoot; public GameObject offerPrefab;
   void OnEnable(){ Refresh(); }
-  public void Toggle(){ panel.SetActive(!panel.activeSelf); if(panel.activeSelf) Refresh(); }
+  public void Toggle(){ if(!panel) return; panel.SetActive(!panel.activeSelf); if(panel.activeSelf) Refresh(); }
   public void Refresh(){
+    if(!listRoot||!offerPrefab) return;
     foreach(Transform c in listRoot) Destroy(c.gameObject);
     if(JobSystem.I==null) return;
     foreach(var j in JobSystem.I.Offers){
