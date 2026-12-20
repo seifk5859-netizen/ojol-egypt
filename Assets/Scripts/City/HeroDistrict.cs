@@ -42,7 +42,7 @@ namespace OjolEgypt.City {
    HAsphalt=new Color(.232f,.222f,.206f), HLine=new Color(.92f,.90f,.82f), // p98 hero asphalt up with CityGenerator road
    HBlack=new Color(.13f,.13f,.14f), HWhite=new Color(.94f,.93f,.90f),
    // leaf greens match PalmLeaf[0]/[1] exactly: ficus + palm share materials
-   HLeaf=new Color(.17f,.29f,.16f), HLeafL=new Color(.25f,.35f,.19f), HLeafD=new Color(.10f,.20f,.11f), // p82 drier olive, p81 lime median at night
+   HLeaf=new Color(.17f,.29f,.16f), HLeafL=new Color(.27f,.36f,.18f), HLeafD=new Color(.10f,.20f,.11f), // p82 drier olive, p81 lime median at night
    HGas=new Color(.72f,.42f,.22f), // rusty gas-bottle orange, not toy orange
    HSoil=new Color(.36f,.27f,.18f), HStreak=new Color(.45f,.40f,.34f);
   // District trim/paint/sign subsets (quantized; body colours come from
@@ -154,69 +154,70 @@ namespace OjolEgypt.City {
    HCyl("ContactShadow",new Vector3(pos.x,y,pos.z),dia,0.006f,
         new Color(.10f,.10f,.11f),parent);
   void FicusTree(Transform parent,System.Random rng,Vector3 tp,Color planterCol){
+   Phase99Ficus++;
    ContactShadow(parent,tp,3.4f);
-   Box("Planter",tp+Vector3.up*0.4f,new Vector3(2.0f,0.8f,2.0f),planterCol,parent,true);
-   Box("PlanterRim",tp+Vector3.up*0.84f,new Vector3(2.2f,0.14f,2.2f),HStoneD,parent,false);
-   Box("Soil",tp+Vector3.up*0.86f,new Vector3(1.8f,0.08f,1.8f),HSoil,parent,false);
-   float lean=(float)(rng.NextDouble()-0.5)*0.5f;
-   var top=tp+new Vector3(lean,3.1f,(float)(rng.NextDouble()-0.5)*0.5f);
-   HBeam("Trunk",tp+Vector3.up*0.7f,top,0.52f,PalmCrownC,parent); // p77 slimmer grey-brown, p76 pale orange pole
-   HCyl("TrunkBase",tp+Vector3.up*1.0f,0.66f,0.55f,PalmCrownC,parent);
+   // p99 planter less slab-like: lower body, recessed panel groove,
+   // four rim bars + corner caps instead of one flat rim slab, mounded soil.
+   Box("Planter",tp+Vector3.up*0.33f,new Vector3(1.9f,0.66f,1.9f),planterCol,parent,true);
+   foreach(float sd in new[]{-1f,1f}){
+    Box("PlanterGroove",tp+new Vector3(0f,0.36f,sd*0.96f),new Vector3(1.55f,0.10f,0.03f),HBrickD,parent,false);
+    Box("PlanterGroove",tp+new Vector3(sd*0.96f,0.36f,0f),new Vector3(0.03f,0.10f,1.55f),HBrickD,parent,false);
+    Box("PlanterRim",tp+new Vector3(0f,0.70f,sd*0.94f),new Vector3(2.06f,0.12f,0.20f),HStoneD,parent,false);
+    Box("PlanterRim",tp+new Vector3(sd*0.94f,0.70f,0f),new Vector3(0.20f,0.12f,2.06f),HStoneD,parent,false); }
+   foreach(float cx in new[]{-0.94f,0.94f}) foreach(float cz in new[]{-0.94f,0.94f})
+    HSph("PlanterCorner",tp+new Vector3(cx,0.74f,cz),new Vector3(0.26f,0.18f,0.26f),HStoneD,parent);
+   HSph("SoilMound",tp+Vector3.up*0.68f,new Vector3(1.65f,0.34f,1.65f),HSoil,parent);
+   // p99 bent two-segment trunk + 5 uneven branches: p98 straight pole
+   // under stacked discs read as broccoli on a stick.
+   float lean=(float)(rng.NextDouble()-0.5)*0.55f;
+   var mid=tp+new Vector3(lean*0.45f,1.85f,(float)(rng.NextDouble()-0.5)*0.35f);
+   var top=tp+new Vector3(lean,3.05f,(float)(rng.NextDouble()-0.5)*0.5f);
+   HBeam("Trunk",tp+Vector3.up*0.55f,mid,0.54f,PalmCrownC,parent);
+   HBeam("Trunk",mid,top,0.40f,PalmCrownC,parent);
+   HCyl("TrunkBase",tp+Vector3.up*0.92f,0.68f,0.50f,PalmCrownC,parent);
+   HCyl("RootFlare",tp+Vector3.up*0.82f,0.94f,0.26f,PalmCrownC,parent);
    float phase=(float)rng.NextDouble()*Mathf.PI*2f;
-   for(int i=0;i<4;i++){ float a=phase+i/4f*Mathf.PI*2f;
-    var tip=top+new Vector3(Mathf.Cos(a)*1.5f,1.15f,Mathf.Sin(a)*1.5f);
-    HBeam("Branch",top-Vector3.up*0.35f,tip,0.24f,PalmCrownC,parent); }
-   void Blob(Vector3 off,Vector3 scale,Color col){
-    // non-uniform jitter: no two canopy masses share a silhouette.
-    // 20A wider + flatter (x/z x1.14, y x0.80): layered ficus crown
-    // instead of stacked spheres on a stick (lollipop in the shots).
-    // p35: was x1.14/y0.80 = stacked green plates (phase34 closeup);
-    // rounder masses with per-axis jitter read as a real ficus crown.
-    scale=new Vector3(scale.x*1.02f*(0.82f+(float)rng.NextDouble()*0.36f),
-                      scale.y*1.02f*(0.85f+(float)rng.NextDouble()*0.30f),
-                      scale.z*1.02f*(0.82f+(float)rng.NextDouble()*0.36f));
-    off=new Vector3(off.x*0.80f,off.y*0.92f,off.z*0.80f); scale*=0.84f; // p97 crown ~6m wide over 2m planter read as broccoli discs
-    var b=HPrim("Canopy",HCanopyMesh,top+off,scale,col,parent);
-    b.transform.localRotation=Quaternion.Euler((float)rng.NextDouble()*40f,
-        (float)rng.NextDouble()*360f,(float)rng.NextDouble()*40f); }
-   Blob(new Vector3(0f,1.0f,0f),new Vector3(2.7f,1.55f,2.7f),HLeaf); // p77 tighter // p31 tighter crown, less lollipop           // dark underside
-   for(int i=0;i<4;i++){ float a=phase+0.6f+i/4f*Mathf.PI*2f;                  // mid layer (15A: 3)
-    Blob(new Vector3(Mathf.Cos(a)*1.35f,1.7f,Mathf.Sin(a)*1.35f),
-         new Vector3(1.7f,1.4f,1.7f),i%2==0?HLeafL:HLeaf); }
-   Blob(new Vector3(0.3f,2.6f,-0.2f),new Vector3(2.3f,1.6f,2.3f),HLeafL); // p31     // light crown
-   Blob(new Vector3(-1.15f,2.25f,0.95f),new Vector3(2.3f,1.8f,2.3f),PalmLeaf[2]);
-   Blob(new Vector3(1.25f,2.35f,0.8f),new Vector3(2.0f,1.6f,2.0f),PalmLeaf[2]); // sun-side tuft
-   Blob(new Vector3(-0.4f,3.15f,-0.7f),new Vector3(2.2f,1.5f,2.2f),HLeafL);   // top highlight
-   // phase23 hanging tufts: small dark masses under the crown edge so
-   // the silhouette breaks up instead of reading as stacked spheres
-   for(int i=0;i<5;i++){ float a=phase+0.35f+i/5f*Mathf.PI*2f;
-    Blob(new Vector3(Mathf.Cos(a)*2.15f,0.55f+(float)rng.NextDouble()*0.5f,
-                     Mathf.Sin(a)*2.15f),
-         new Vector3(1.35f,1.05f,1.35f),i%2==0?HLeaf:PalmLeaf[2]); }
-   HCyl("RootFlare",tp+Vector3.up*0.95f,0.92f,0.30f,PalmCrownC,parent);
-   // phase24 hand-finished ficus: secondary branchlets, hanging aerial
-   // roots, dense small perimeter tufts (breaks the smooth-sphere read),
-   // dark underside masses, fallen-leaf litter + planter weeds.
-   for(int i=0;i<4;i++){ float a=phase+i/4f*Mathf.PI*2f;
-    var tip=top+new Vector3(Mathf.Cos(a)*1.5f,1.15f,Mathf.Sin(a)*1.5f);
-    for(int j=0;j<2;j++){ float a2=a+(j==0?-0.55f:0.55f);
-     HBeam("Branchlet",tip,tip+new Vector3(Mathf.Cos(a2)*0.95f,0.55f,Mathf.Sin(a2)*0.95f),0.10f,PalmCrownC,parent); }
-    HBeam("AerialRoot",tip+Vector3.down*0.2f,
-      new Vector3(tip.x,1.15f,tip.z),0.045f,HWood,parent); }
-   for(int i=0;i<18;i++){ float a=phase+i/18f*Mathf.PI*2f+(float)rng.NextDouble()*0.35f;
-    float rr=2.15f+(float)rng.NextDouble()*0.75f; // p35 denser, smaller, varied tufts
-    float ts=0.58f+(float)rng.NextDouble()*0.42f; // p77 smaller tufts, less broccoli
-    Blob(new Vector3(Mathf.Cos(a)*rr,0.85f+(float)rng.NextDouble()*1.9f,Mathf.Sin(a)*rr),
-         new Vector3(ts,ts*0.85f,ts),i%3==0?HLeafD:i%3==1?HLeaf:HLeafL); }
-   for(int i=0;i<5;i++){ float a=phase+0.8f+i/5f*Mathf.PI*2f;
-    Blob(new Vector3(Mathf.Cos(a)*1.7f,0.35f,Mathf.Sin(a)*1.7f),
-         new Vector3(1.5f,0.85f,1.5f),HLeafD); } // shaded underside
+   var tips=new System.Collections.Generic.List<Vector3>();
+   for(int i=0;i<5;i++){ float a=phase+i/5f*Mathf.PI*2f+(float)(rng.NextDouble()-.5)*0.5f;
+    float rr=1.15f+(float)rng.NextDouble()*0.85f;
+    var tip=top+new Vector3(Mathf.Cos(a)*rr,0.75f+(float)rng.NextDouble()*0.95f,Mathf.Sin(a)*rr);
+    tips.Add(tip);
+    HBeam("Branch",top-Vector3.up*0.30f,tip,0.20f,PalmCrownC,parent);
+    HBeam("Branchlet",tip,tip+new Vector3(Mathf.Cos(a+0.6f)*0.7f,0.45f,Mathf.Sin(a+0.6f)*0.7f),0.09f,PalmCrownC,parent); }
+   void Blob(Vector3 pos,Vector3 scale,Color col){
+    var b=HPrim("Canopy",HCanopyMesh,pos,scale,col,parent);
+    b.transform.localRotation=Quaternion.Euler((float)rng.NextDouble()*50f,
+        (float)rng.NextDouble()*360f,(float)rng.NextDouble()*50f); }
+   // p99 crown = many smaller uneven clumps with gaps (branch tips show
+   // through), no big layered discs. Dark low, dry-olive high.
+   foreach(var tip in tips){
+    float cs=0.95f+(float)rng.NextDouble()*0.55f;
+    Blob(tip+Vector3.up*0.35f,new Vector3(cs,cs*0.78f,cs*(0.8f+(float)rng.NextDouble()*0.4f)),
+         rng.NextDouble()<0.5?HLeaf:HLeafL);
+    Blob(tip+new Vector3((float)(rng.NextDouble()-.5)*0.9f,0.85f+(float)rng.NextDouble()*0.5f,
+         (float)(rng.NextDouble()-.5)*0.9f),
+         Vector3.one*(0.70f+(float)rng.NextDouble()*0.45f),PalmLeaf[2]); }
+   Blob(top+new Vector3(0.25f,1.55f,-0.15f),new Vector3(1.35f,1.0f,1.25f),HLeafL);
+   Blob(top+new Vector3(-0.55f,2.05f,0.35f),new Vector3(1.05f,0.85f,1.0f),PalmLeaf[2]);
+   Blob(top+new Vector3(0.7f,1.95f,0.55f),new Vector3(0.9f,0.75f,0.95f),HLeaf);
+   for(int i=0;i<16;i++){ float a=phase+i/16f*Mathf.PI*2f+(float)rng.NextDouble()*0.45f;
+    float rr=1.55f+(float)rng.NextDouble()*0.95f;
+    float ts=0.48f+(float)rng.NextDouble()*0.38f;
+    float yy=0.55f+(float)rng.NextDouble()*1.85f;
+    Blob(top+new Vector3(Mathf.Cos(a)*rr,yy,Mathf.Sin(a)*rr),
+         new Vector3(ts,ts*0.82f,ts),yy<1.1f?HLeafD:(i%3==0?HLeafL:HLeaf)); }
+   for(int i=0;i<4;i++){ float a=phase+0.8f+i/4f*Mathf.PI*2f; // shaded underside, smaller
+    Blob(top+new Vector3(Mathf.Cos(a)*1.35f,0.30f,Mathf.Sin(a)*1.35f),
+         new Vector3(1.05f,0.62f,1.05f),HLeafD); }
+   for(int i=0;i<3;i++){ float a=phase+i*2.1f; // aerial roots, sparse
+    var tip=tips[i%tips.Count];
+    HBeam("AerialRoot",tip+Vector3.down*0.15f,new Vector3(tip.x,1.05f,tip.z),0.04f,HWood,parent); }
    for(int i=0;i<6;i++){ float a=(float)rng.NextDouble()*6.28f;
-    HCyl("LeafLitter",tp+new Vector3(Mathf.Cos(a)*1.35f,0.30f,Mathf.Sin(a)*1.35f),
-         0.55f,0.012f,i%2==0?HLeafD:HWood,parent); }
+    HCyl("LeafLitter",tp+new Vector3(Mathf.Cos(a)*1.30f,0.30f,Mathf.Sin(a)*1.30f),
+         0.5f,0.012f,i%2==0?HLeafD:HWood,parent); }
    for(int i=0;i<3;i++){ float a=phase+i*2.1f;
-    HSph("PlanterWeed",tp+new Vector3(Mathf.Cos(a)*0.72f,1.02f,Mathf.Sin(a)*0.72f),
-         new Vector3(0.5f,0.38f,0.5f),HLeafL,parent); }
+    HSph("PlanterWeed",tp+new Vector3(Mathf.Cos(a)*0.66f,0.88f,Mathf.Sin(a)*0.66f),
+         new Vector3(0.44f,0.34f,0.44f),HLeafL,parent); }
   }
   // Phase73: tiered sun-faded umbrella canopy. The old single thick disc
   // (7.6m x 0.64m, saturated green/red) read as a floating pill/awning roll
@@ -1810,6 +1811,10 @@ namespace OjolEgypt.City {
      int sd=baysEastNorth?1:-1;
      float[] spots={-21f,-6f,8f};
      float t1=spots[rng.Next(spots.Length)], t2=spots[rng.Next(spots.Length)];
+     // p99 spawn avenue guarantee: RNG stream shifts (ficus/market detail)
+     // left only 1 parked car in the opening view (p80 check); the chunk
+     // north of hero always parks one in frame, whatever the stream does.
+     if(Mathf.Abs(parent.position.x+39f)<1f&&Mathf.Abs(parent.position.z-39f)<1f) t1=-6f;
      ParkedCar(parent,new Vector3(sd*33.15f,0.10f,t1),
          sd>0?Vector3.forward:Vector3.back,CarPaint(rng.Next(3)),rng.NextDouble()<0.25);
      if(district!=3) // new blocks stay neater, but no avenue is one-sided
@@ -1821,6 +1826,8 @@ namespace OjolEgypt.City {
      ParkedCar(parent,new Vector3(-sd*33.15f,0.10f,t3),
          sd>0?Vector3.back:Vector3.forward,CarPaint(rng.Next(3)),
          rng.NextDouble()<0.2);
+     if(Mathf.Abs(parent.position.x+39f)<1f&&Mathf.Abs(parent.position.z-39f)<1f)
+      ParkedCar(parent,new Vector3(33.15f,0.10f,-6f),Vector3.forward,CarPaint(1),false); // p99 second spawn-avenue car
     }
    }
    // drain grate + patched asphalt (+ oil stain on the hero corner)
@@ -2702,6 +2709,31 @@ namespace OjolEgypt.City {
        WB(0.06f,3.18f,upT+0.28f,0.16f,0.92f,0.04f,HStreak);
       }
       WB(0.06f,0.72f,tc+1.95f,1.55f,0.72f,0.05f,seg%2==0?HStreak:HBrickD);
+      // p99 plaster variation + damp skirting + flush wall props: p98
+      // alley still had large flat peach planes between the windows.
+      // All existing palette colours, <=0.22m proud, alley width intact.
+      Phase99Alley++;
+      WB(0.045f,2.35f+((seg*37)%3)*0.55f,tc-1.9f+((seg*53)%3)*0.8f,
+         1.5f+((seg*29)%3)*0.45f,1.05f,0.03f,
+         housePaint[(seg+1+district)%4]); // repainted plaster patch
+      WB(0.045f,1.15f,tc+0.6f-((seg*41)%3)*0.7f,1.25f,0.85f,0.03f,
+         seg%3==0?HStoneD:seg%2==0?HStone:housePaint[(seg+3)%4]); // patched lower plaster
+      for(int db=0;db<3;db++) // segmented damp band over the skirting
+       if((seg+db)%4!=0)
+        WB(0.085f,0.58f,tc-1.85f+db*1.85f,1.7f,0.52f,0.04f,
+           db%2==0?HStreak:HBrickD);
+      if(seg%2==0){ // electricity meter + conduit, flush
+       WB(0.13f,1.62f,tc-2.25f,0.48f,0.66f,0.14f,HMetalL);
+       WB(0.21f,1.74f,tc-2.25f,0.32f,0.26f,0.03f,HGlassL);
+       WB(0.09f,2.85f,tc-2.25f,0.09f,1.85f,0.08f,HMetal);
+      } else { // small painted shop/house sign board, flush
+       WB(0.08f,2.62f,tc+2.3f,0.70f,0.42f,0.08f,DistrictPaint[district][seg%3]); // p99b smaller: r1 blank board filled foreground
+       WB(0.13f,2.62f,tc+2.3f,0.54f,0.27f,0.03f,HCurtain);
+       WB(0.09f,1.55f,tc+2.3f,0.08f,1.6f,0.07f,HBrickD); // drain stub
+      }
+      // sagging wall cable at first-floor height, segment to segment
+      HBeam("AlleyWallCable",P(0.12f,3.62f,tc-2.8f),P(0.14f,3.42f,tc),0.035f,HBlack,parent);
+      HBeam("AlleyWallCable",P(0.14f,3.42f,tc),P(0.12f,3.62f,tc+2.8f),0.035f,HBlack,parent);
      }
      // continuous skirting + string course (the wall's horizontal read)
      WB(0.07f,0.32f,0f,57.6f,0.64f,0.14f,district==3?HStoneD:HStreak);
