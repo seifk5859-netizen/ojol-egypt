@@ -128,7 +128,7 @@ namespace OjolEgypt.City {
   static readonly Dictionary<int,Texture2D> NormCache=new Dictionary<int,Texture2D>();
   static readonly float[] KindSmooth={0.12f,0.12f,0.10f,0.20f,0.12f,0.06f,0.28f, // p60 asphalt sheen down again (grazing tile grid)
     0.08f,0.16f,0.05f,0.55f,0.92f,0.40f,0.46f}; // p78 water gloss up for sparkle (env intensity capped in Mat)
-  static readonly float[] KindBump={0.65f,0.45f,1.0f,0.7f,0.12f,0.9f,0.8f, // p75 brick-through bump halved, alley bricks embossed giant // p60 asphalt bump halved: bump edge = tile seam line
+  static readonly float[] KindBump={0.65f,0.45f,0.55f,0.7f,0.12f,0.9f,0.8f, // p93 exposed-brick bump halved again: p92 alley courses embossed/orange // p60 asphalt bump halved: bump edge = tile seam line
     0.35f,0.9f,0.8f,0.3f,0f,0f,0.7f};
   static Texture2D SurfaceTex(int kind){
    if(TexCache.TryGetValue(kind,out var cached)) return cached;
@@ -170,9 +170,9 @@ namespace OjolEgypt.City {
       break;
      case 2: // exposed brick (planters, patches, bands)
       float bv=(TexHash((int)((u+(row%2)*21f)/42f),row,seed+3)-0.5f);
-      n=0.97f+bv*0.18f+fine*0.08f+micro*0.04f+grain-(mortar?0.26f:0f); // p38 sun-faded brick, alley walls were saturated orange
-      tr=1.02f+bv*0.03f; tg=0.98f; tb=0.92f-bv*0.02f;
-      hh=mortar?-0.8f:0.25f+bv*0.5f+fine*0.3f; break;
+      n=0.99f+bv*0.11f+fine*0.06f+micro*0.03f+grain-(mortar?0.15f:0f); // p93 paler/desaturated brick: p92 alley read orange cardboard
+      tr=0.995f+bv*0.015f; tg=1.0f; tb=0.975f-bv*0.01f;
+      hh=mortar?-0.45f:0.16f+bv*0.32f+fine*0.2f; break;
      case 3: // concrete / pavement tiles / painted curb
       float tile=(((int)(u/64f)+(int)(w/64f))%2==0)?0.012f:-0.012f; // p37 checker was giant tiles
       bool joint=u%64f<2f||w%64f<2f;
@@ -435,7 +435,7 @@ namespace OjolEgypt.City {
   // Phase 16: warmer + more saturated (Ojol Life reads sun-baked, not pastel
   // grey); riverside/new keep their identity but lose the cold cast.
   static readonly Color[][] DistrictFacade={
-   new[]{new Color(.84f,.60f,.40f),new Color(.79f,.54f,.37f),new Color(.88f,.66f,.44f),new Color(.75f,.52f,.36f)}, // p75 sun-baked but not orange-cardboard (p74 alley) // shaabi brick/sand
+   new[]{new Color(.82f,.65f,.49f),new Color(.78f,.60f,.45f),new Color(.86f,.70f,.53f),new Color(.74f,.58f,.44f)}, // p93 desaturated shaabi: p92 alley orange cardboard
    new[]{new Color(.93f,.76f,.55f),new Color(.90f,.80f,.60f),new Color(.97f,.85f,.64f),new Color(.89f,.71f,.52f)}, // market warm
    new[]{new Color(.62f,.84f,.66f),new Color(.48f,.78f,.62f),new Color(.78f,.86f,.58f),new Color(.52f,.80f,.78f)}, // p61 riverside mint/teal // riverside pale
    new[]{new Color(.94f,.86f,.72f),new Color(.72f,.82f,.92f),new Color(.96f,.88f,.70f),new Color(.80f,.90f,.74f)}}; // p61 new blocks colour // new blocks (19A warmer)
@@ -843,10 +843,12 @@ namespace OjolEgypt.City {
    // p92: slabs halved again (24x120, ~0.55m) + calmer checker --
    // p91 npc foreground still read as huge pale tiles at chase height
    for(int row=0;row<120;row++) for(int col=0;col<24;col++){
-    float tone=((row+col)%2==0?0f:0.008f)+((row*7+col*13)%5)*0.004f;
+    // p93 irregular 7-step hash tone, no checker rhythm: p92 market
+    // foreground still read as a regular bathroom-tile grid
+    float tone=((row*17+col*29)%7-3)*0.0035f; // p93 hash range halved
     Box("LaneSlab",new Vector3(-6.325f+col*0.55f,0.147f,-30.75f+row*0.5175f),
-        new Vector3(0.53f,0.005f,0.50f),
-        new Color(.445f+tone,.415f+tone,.36f+tone*0.8f),parent,false); } // p91 cooler stone
+        new Vector3(0.549f,0.005f,0.516f),
+        new Color(.438f+tone,.410f+tone,.358f+tone*0.8f),parent,false); } // p93 close gaps + hash tone
    // drain grates along the centre channel + worn stall-front strips
    for(int gr=0;gr<10;gr++){
     Box("LaneGrate",new Vector3(0,0.153f,-27.9f+gr*6.2f),
@@ -1325,10 +1327,10 @@ namespace OjolEgypt.City {
    // as giant bathroom tiles filling the p36 corniche foreground
    for(int tx=0;tx<96;tx++) for(int tz=0;tz<16;tz++) // p76 half-size tiles, p75 foreground slabs giant
     Box("Promenade",new Vector3(-38.2f+tx*0.8125f,0.09f,-15f+tz*1f),
-        new Vector3(0.8125f,0.18f,1f),(tx+tz)%2==0?new Color(.52f,.48f,.425f):new Color(.462f,.428f,.382f),parent,false); // p92 checker readable at 0.81m tile scale: p91 tones matched, only 2-3.25m grout grid showed = huge slabs
+        new Vector3(0.8125f,0.18f,1f),(tx+tz)%2==0?new Color(.505f,.467f,.414f):new Color(.476f,.440f,.392f),parent,false); // p93 checker contrast halved: p92 promenade read chessboard
    for(int tx=0;tx<48;tx++) foreach(float wz in new[]{-8.8f,-7.2f}) // p92 two checker rows, was one 3.2m pink band
     Box("WalkStrip",new Vector3(-38.2f+tx*1.625f,0.20f,wz),
-       new Vector3(1.60f,0.04f,1.57f),(tx+(wz<-8f?0:1))%2==0?new Color(.525f,.435f,.365f):new Color(.49f,.405f,.34f),parent,false);
+       new Vector3(1.60f,0.04f,1.57f),(tx+(wz<-8f?0:1))%2==0?new Color(.515f,.428f,.360f):new Color(.498f,.414f,.348f),parent,false); // p93 walk checker calmed
    // p38 inlaid runner: teal/stone diamonds down the walk strip + edge
    // lines, so the promenade foreground has a designed pattern to ride
    // over instead of one empty slab (phase37-corniche foreground).
@@ -1349,7 +1351,7 @@ namespace OjolEgypt.City {
    // p44 foreground grout: p43 paving read as empty brown slabs in the
    // lower half of the shot -- fine dark joints both ways + worn patches
    // + fallen leaves give the near ground scale and wear.
-   var grout=new Color(.475f,.44f,.385f); // p89 grout closer tile tone, grid was bathroom-strong
+   var grout=new Color(.488f,.452f,.400f); // p93 grout near tile mean, p92 grid still bathroom-strong
    for(int gz=0;gz<17;gz++) Box("PavingGrout",new Vector3(0,0.195f,-16f+gz*1f),
        new Vector3(78f,0.02f,0.025f),grout,parent,false); // p92 1m grout: 2m grid read as giant slabs
    for(int gx2=0;gx2<49;gx2++) Box("PavingGrout",new Vector3(-39f+gx2*1.625f,0.195f,-8f),
@@ -2042,17 +2044,17 @@ namespace OjolEgypt.City {
      // under the asphalt top, patch only 2mm proud and z-fighting).
      Box("RoadPatchSeam",q+Vector3.up*0.024f,
          vertical?new Vector3(pw2+0.10f,0.006f,pl2+0.10f):new Vector3(pl2+0.10f,0.006f,pw2+0.10f),
-         new Color(.270f,.280f,.300f),roadsRoot,false); // p62 patch seam
+         new Color(.228f,.236f,.252f),roadsRoot,false); // p93 patch seam softened, p92 dark rectangles
      Box("RoadPatch",q+Vector3.up*0.026f,
          vertical?new Vector3(pw2,0.008f,pl2):new Vector3(pl2,0.008f,pw2),
-         h2<0.5f?new Color(.282f,.290f,.306f):new Color(.266f,.274f,.290f),roadsRoot,false); // p73 patches near asphalt
+         h2<0.5f?new Color(.240f,.247f,.261f):new Color(.229f,.236f,.250f),roadsRoot,false); // p93 patches closer to asphalt
     } else if(h1<0.62f){ // tar snake: two thin angled segments, not a plank
      for(int cs=0;cs<2;cs++){
       var cq=q+(vertical?new Vector3((cs-0.5f)*0.5f,0f,(cs-0.5f)*1.9f)
                         :new Vector3((cs-0.5f)*1.9f,0f,(cs-0.5f)*0.5f));
       var crack=Box("Crack",cq+Vector3.up*0.025f,
           vertical?new Vector3(0.05f,0.008f,2.1f):new Vector3(2.1f,0.008f,0.05f),
-          new Color(.160f,.165f,.180f),roadsRoot,false); // p62 crack tar line
+          new Color(.188f,.192f,.204f),roadsRoot,false); // p93 crack softened
       crack.transform.localRotation=Quaternion.Euler(0f,(h2-0.5f)*44f+(cs==0?-13f:13f),0f); } }
     // 20A manhole flush: HCyl height is a half-height, so 0.04 meant an
     // 80mm disc standing 45mm proud of the road (blob in the shots).
@@ -2214,7 +2216,7 @@ namespace OjolEgypt.City {
     // closeup/night shots. Polished tyre rubber is DARKER than asphalt:
     // two dark tones, one hashed track per dash, irregular angle/radius/
     // length/width, some dashes missing entirely per quadrant.
-    var scuffA=new Color(.115f,.118f,.127f); var scuffB=new Color(.135f,.138f,.147f); // p88b .102 vanished entirely
+    var scuffA=new Color(.142f,.145f,.154f); var scuffB=new Color(.158f,.161f,.170f); // p93 scuffs lifted: p92 junction dashes read black planks
     for(int q=0;q<4;q++) for(int dsh=0;dsh<3;dsh++){
      uint hh=(uint)(ix*73856093)^(uint)(iz*19349663)^(uint)(q*83492791)^(uint)(dsh*297121507);
      hh^=hh>>13; hh*=0x5bd1e995u; hh^=hh>>15;
@@ -2231,7 +2233,7 @@ namespace OjolEgypt.City {
     // patched segments with gaps, hairline seams, small dark valves.
     bool trenchNS=((ix+iz)%2==0);
     float tOff=((ix*3+iz)%3-1)*1.35f;
-    var trenchC=new Color(.176f,.179f,.190f); var seamC=new Color(.150f,.153f,.163f); // p89 p88 fill still read as dark runway slabs in closeup; near asphalt .155
+    var trenchC=new Color(.196f,.199f,.209f); var seamC=new Color(.172f,.175f,.185f); // p93 trench/seam lifted toward asphalt
     foreach(float segC in new[]{-4.35f,0f,4.35f}){
      float segL=segC==0f?3.1f:3.3f; // p89 bigger gaps
      Box("UtilityTrench",new Vector3(cx+(trenchNS?tOff:segC),0.035f,cz+(trenchNS?segC:tOff)),
@@ -2243,8 +2245,8 @@ namespace OjolEgypt.City {
           seamC,roadsRoot,false); }
     for(int v=0;v<3;v++){ float vo=-4.4f+v*4.4f; // square valve covers on the trench
      Box("ValveCover",new Vector3(cx+(trenchNS?tOff:vo),0.038f,cz+(trenchNS?vo:tOff)),
-         new Vector3(0.36f,0.008f,0.36f),new Color(.205f,.210f,.220f),roadsRoot,false); } // p89 valve dimmer
-    var oil=new Color(.128f,.131f,.140f); // p88 darker than asphalt too
+         new Vector3(0.36f,0.008f,0.36f),new Color(.214f,.218f,.228f),roadsRoot,false); } // p93 valve close to trench
+    var oil=new Color(.152f,.155f,.163f); // p93 oil lifted, was black discs
     // idle oil stains just inside each stop line, flattened discs
     foreach(int s in new[]{-1,1}){
      Cyl("OilStain",new Vector3(cx-s*3.2f,0.034f,cz+s*10.4f),1.15f,0.004f,oil,roadsRoot);
