@@ -22,7 +22,7 @@ namespace OjolEgypt.UI {
    frame=playerArrow.parent as RectTransform;
    if(frame){
      var img=frame.GetComponent<Image>();
-     if(img) img.color=new Color(.13f,.17f,.14f,.94f); // p45 near-opaque: p44 hud shot map vanished over bright facade // phase23 near-opaque: was invisible over bright road
+     if(img) img.color=new Color(.20f,.24f,.20f,.95f); // p49 lifted map ground, p48 near-black square
      if(!frame.GetComponent<RectMask2D>())
        frame.gameObject.AddComponent<RectMask2D>(); // clip roads/marker inside
      if(!frame.GetComponent<Outline>()){
@@ -90,10 +90,10 @@ namespace OjolEgypt.UI {
         float oz=rz*pxPerM+(i-2)*step;
         var v=roadLines[i]; var h=roadLines[i+5];
         if(v){ v.anchoredPosition=new Vector2(ox,0f);
-               v.sizeDelta=new Vector2(7f,mapPixels);
+               v.sizeDelta=new Vector2(9f,mapPixels); // p49 roads wider, p48 hairlines
                v.gameObject.SetActive(Mathf.Abs(ox)<mapPixels/2f); }
         if(h){ h.anchoredPosition=new Vector2(0f,oz);
-               h.sizeDelta=new Vector2(mapPixels,7f);
+               h.sizeDelta=new Vector2(mapPixels,9f);
                h.gameObject.SetActive(Mathf.Abs(oz)<mapPixels/2f); } } }
     var job=JobSystem.I?.Active;
     if(jobMarker){

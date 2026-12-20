@@ -1959,11 +1959,11 @@ namespace OjolEgypt.City {
     for(int rs=0;rs<18;rs++){ float rt=-27.2f+rs*3.2f;
      Box("AlleyRunner",armZ?new Vector3(0f,top+0.0035f,rt):new Vector3(rt,top+0.0035f,0f),
         armZ?new Vector3(gap*0.52f,0.005f,3.1f):new Vector3(3.1f,0.005f,gap*0.52f),
-        rs%2==0?HPaveD:HStreak,parent,false); } // p40 segmented, no stretched texture
+        rs%2==0?new Color(.50f,.43f,.35f):new Color(.47f,.405f,.33f),parent,false); } // p49 runner warm stone, p48 blue-grey stripe
     for(int pd=0;pd<4;pd++){ float pt=-21f+pd*14f+(float)rng.NextDouble()*5f;
      float po=(rng.NextDouble()<0.5?-1f:1f)*gap*0.22f;
      HCyl("AlleyPuddle",armZ?new Vector3(po,top+0.006f,pt):new Vector3(pt,top+0.006f,po),
-          0.65f+(float)rng.NextDouble()*0.45f,0.004f,new Color(.30f,.38f,.40f),parent); } // p40 small muted puddle
+          0.48f+(float)rng.NextDouble()*0.34f,0.004f,new Color(.345f,.365f,.34f),parent); } // p49 puddle smaller + grey-green, p48 pale blue ellipse
     foreach(float sgn in new[]{-1f,1f}){ // entrance steps up to the pavement
      Box("AlleyStep",armZ?new Vector3(0f,0.10f,sgn*28.35f):new Vector3(sgn*28.35f,0.10f,0f),
          armZ?new Vector3(gap-0.3f,0.20f,0.95f):new Vector3(0.95f,0.20f,gap-0.3f),

@@ -1357,6 +1357,23 @@ namespace OjolEgypt.AI {
     b48.Add(trim27,PrimitiveType.Cylinder,new Vector3(bodyHalf*0.45f,ground+0.24f,max.z+0.03f),
       new Vector3(0.09f,0.05f,0.09f),new Vector3(90f,0f,0f)); // tow eye
     b48.Flush(root,"P48Trim"); }
+   if(!root.Find("P49Trim")){
+    // p49: amber side repeaters, A-pillar blackout, rear wiper,
+    // exhaust tip ring -- fender/close-up read on the darker road
+    var b49=new DetailBatch();
+    var amb49=DetailMat(new Color(.85f,.48f,.10f),0.55f);
+    foreach(float sx in new[]{ -1f,1f }){
+     b49.Add(amb49,PrimitiveType.Cube,new Vector3(sx*(bodyHalf+0.010f),ground+(big27?1.02f:0.80f),halfL*0.52f),
+       new Vector3(0.02f,0.055f,0.16f)); // side repeater
+     if(kind!=VehicleKind.TukTuk)
+      b49.Add(trim27,PrimitiveType.Cube,new Vector3(sx*(bodyHalf*0.94f),ground+(big27?1.62f:1.18f),halfL*0.34f),
+        new Vector3(0.03f,big27?0.62f:0.50f,0.05f),new Vector3(big27?6f:24f,0f,0f)); } // A-pillar blackout
+    if(kind!=VehicleKind.TukTuk)
+     b49.Add(trim27,PrimitiveType.Cube,new Vector3(bodyHalf*0.28f,ground+(big27?1.52f:1.16f),min.z+halfL*0.30f),
+       new Vector3(0.035f,0.42f,0.02f),new Vector3(big27?4f:28f,0f,-18f)); // rear wiper
+    b49.Add(chrome,PrimitiveType.Cylinder,new Vector3(bodyHalf*0.62f,ground+0.20f,min.z-0.035f),
+      new Vector3(0.11f,0.07f,0.11f),new Vector3(90f,0f,0f)); // exhaust tip
+    b49.Flush(root,"P49Trim"); }
    }
   }
   // ---- primitive fallback (phase 20) --------------------------------------
