@@ -1625,15 +1625,22 @@ namespace OjolEgypt.City {
   // collider carriers keep their collider with the renderer disabled.
   static void CombineChunk(Transform chunk,bool castShadow=true){
    var groups=new Dictionary<Material,List<CombineInstance>>();
+   // Phase 59: flat matte colours bake into ONE vertex-coloured mesh
+   // per chunk (StaticCombiner.IsVertexEligible); textured/glossy/
+   // emissive materials keep their per-material Combined renderer.
+   var vItems=new List<StaticCombiner.VertexItem>();
    var sources=new List<MeshFilter>();
    if(batchItems.TryGetValue(chunk,out var items)){
     batchItems.Remove(chunk);
     foreach(var item in items){
+     var mtx=Matrix4x4.TRS(item.t.localPosition,item.t.localRotation,item.t.localScale);
+     if(StaticCombiner.IsVertexEligible(item.mat)){
+      vItems.Add(new StaticCombiner.VertexItem{mesh=item.mesh,subMesh=0,
+       matrix=mtx,color=item.mat.color}); continue; }
      if(!groups.TryGetValue(item.mat,out var list))
       groups[item.mat]=list=new List<CombineInstance>();
      // Sources root is identity under the chunk: local TRS is chunk-local.
-     list.Add(new CombineInstance{mesh=item.mesh,
-      transform=Matrix4x4.TRS(item.t.localPosition,item.t.localRotation,item.t.localScale)});
+     list.Add(new CombineInstance{mesh=item.mesh,transform=mtx});
     }
    }
    foreach(var mf in chunk.GetComponentsInChildren<MeshFilter>()){
@@ -1642,10 +1649,22 @@ namespace OjolEgypt.City {
     bool dynamic=false; // felucca parts bob at runtime, never combined
     for(var t=mf.transform;t&&t!=chunk;t=t.parent) if(t.name.StartsWith("Felucca")){ dynamic=true; break; }
     if(dynamic) continue;
-    if(!groups.TryGetValue(r.sharedMaterial,out var list)) groups[r.sharedMaterial]=list=new List<CombineInstance>();
-    list.Add(new CombineInstance{mesh=mf.sharedMesh,transform=chunk.worldToLocalMatrix*mf.transform.localToWorldMatrix});
+    var mtx2=chunk.worldToLocalMatrix*mf.transform.localToWorldMatrix;
+    if(StaticCombiner.IsVertexEligible(r.sharedMaterial))
+     vItems.Add(new StaticCombiner.VertexItem{mesh=mf.sharedMesh,subMesh=0,
+      matrix=mtx2,color=r.sharedMaterial.color});
+    else{
+     if(!groups.TryGetValue(r.sharedMaterial,out var list)) groups[r.sharedMaterial]=list=new List<CombineInstance>();
+     list.Add(new CombineInstance{mesh=mf.sharedMesh,transform=mtx2}); }
     sources.Add(mf);
    }
+   if(vItems.Count>0){
+    var vgo=new GameObject("Combined"); vgo.transform.SetParent(chunk,false);
+    vgo.AddComponent<MeshFilter>().sharedMesh=
+      StaticCombiner.BuildVertexMesh(vItems,"CombinedVertexMesh");
+    var vr=vgo.AddComponent<MeshRenderer>();
+    vr.sharedMaterial=StaticCombiner.VertexMaterial;
+    vr.shadowCastingMode=castShadow?UnityEngine.Rendering.ShadowCastingMode.On:UnityEngine.Rendering.ShadowCastingMode.Off; }
    foreach(var kv in groups){
     var go=new GameObject("Combined"); go.transform.SetParent(chunk,false);
     var mesh=new Mesh(); mesh.indexFormat=UnityEngine.Rendering.IndexFormat.UInt32;
@@ -1710,6 +1729,9 @@ namespace OjolEgypt.City {
     var place=go.AddComponent<Place>(); place.placeName=d.name; place.service=d.svc; place.player=player;
     place.transform.position=d.pos+new Vector3(0,0,-4.5f); // trigger at marker... keep kiosk offset below
     go.transform.position=d.pos; // trigger checks Place transform = go; marker approx ok
+    // Phase 59: kiosks were never combined (~35 renderers each, always
+    // active at spawn). Static merge; sign text + collider survive.
+    StaticCombiner.Combine(go.transform,"P59Place");
    }
   }
   // Two dedicated asphalt materials: the aggregate texture tiles at world

@@ -79,7 +79,33 @@ namespace OjolEgypt.Vehicle {
    if(visual) foreach(var r in builtRoots)
      if(r&&r.parent==transform) r.SetParent(visual,false);
    if(visual) visualBasePos=visual.localPosition;
-   wheelRadiusF=MeasureWheel(frontWheel); wheelRadiusR=MeasureWheel(rearWheel); }
+   wheelRadiusF=MeasureWheel(frontWheel); wheelRadiusR=MeasureWheel(rearWheel);
+   MergeBikeVisual(); }
+  // Phase 59 bike merging: hero FBX + close-up detail was 385 enabled
+  // renderers. Static matte parts bake into vertex colours / merge per
+  // material; everything that moves, glows, gets repainted or is
+  // toggled stays live: wheels, bars, spokes, mirrors (vibration),
+  // lamp/plate roots, passenger, tier parts, the whole animated rider,
+  // paintable bodywork + delivery box (Customization/PassengerView
+  // address them by name), box art, scarf/bag, inactive greybox.
+  void MergeBikeVisual(){
+   if(!visual) return;
+   var keep=new HashSet<Transform>();
+   foreach(var t in new[]{frontWheel,rearWheel,handlebar,spokeF,spokeR})
+    if(t) keep.Add(t);
+   foreach(var t in mirrorParts) if(t) keep.Add(t);
+   foreach(var t in builtRoots) if(t) keep.Add(t);
+   string[] keepNames={"passenger","biketierparts","rider","scarf","bag",
+    "jacketbackstripe","fueltank","tank","fender","deliverybox","boxlid",
+    "sidepanel","panel","fairing","mudguard","chaincover","headlightbucket",
+    "logo","latch","boxart","wheel","tyre","tire","handlebar","mirror",
+    "headlamp","taillight","indicator","plate","puff"};
+   OjolEgypt.Systems.StaticCombiner.Combine(visual,"P59Bike",t=>{
+    if(keep.Contains(t)||!t.gameObject.activeSelf) return true;
+    string n=t.name.ToLowerInvariant();
+    foreach(var k in keepNames) if(n.Contains(k)) return true;
+    return n=="body"; });
+  }
   static float MeasureWheel(Transform wheel){
    var rend=wheel?wheel.GetComponentInChildren<Renderer>():null;
    return rend?Mathf.Clamp(rend.bounds.size.y*0.5f,0.24f,0.38f):0.32f; }

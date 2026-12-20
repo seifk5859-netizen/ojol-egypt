@@ -76,6 +76,19 @@ namespace OjolEgypt.AI {
                if(armR) elbowR=armR.Find("Elbow");
                if(legL) shinL=legL.Find("Shin");
                if(legR) shinR=legR.Find("Shin"); }
+   // Phase 59 ped merging: ~30 matte parts/ped -> one vertex-coloured
+   // mesh per animated pivot (torso/head/upper-arm/forearm/thigh/shin),
+   // so the walk cycle is untouched but 27-96 peds stop costing
+   // thousands of draw calls. Child pivots are excluded subtrees.
+   if(visual){
+    bool IsPivot(Transform t)=>t==head||t==armL||t==armR||t==legL||t==legR;
+    OjolEgypt.Systems.StaticCombiner.Combine(visual,"P59Ped",IsPivot);
+    foreach(var piv in new[]{head,armL,armR,legL,legR})
+     if(piv) OjolEgypt.Systems.StaticCombiner.Combine(piv,"P59Ped",
+       t=>t.name=="Elbow"||t.name=="Shin");
+    foreach(var piv in new[]{elbowL,elbowR,shinL,shinR})
+     if(piv) OjolEgypt.Systems.StaticCombiner.Combine(piv,"P59Ped");
+   }
    if(visual) visualBase=visual.localRotation;
    if(playerBike) playerRb=playerBike.GetComponent<Rigidbody>();
    phase=Random.Range(0f,6f); gestureSeed=Random.Range(0f,20f);

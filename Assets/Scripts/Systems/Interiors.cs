@@ -69,7 +69,7 @@ namespace OjolEgypt.Systems {
    bool glow=c==new Color(1f,.88f,.6f)||c==new Color(.35f,.55f,.75f);
    bool glass=c==new Color(.7f,.85f,.9f)||c==new Color(.75f,.88f,1f);
    if(glow){ m.EnableKeyword("_EMISSION"); m.SetColor("_EmissionColor",c*0.9f); }
-   if(m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness",glass?0.85f:0.15f);
+   if(m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness",glass?0.85f:0.15f); if(m.HasProperty("_Glossiness")) m.SetFloat("_Glossiness",glass?0.85f:0.15f); // p59 built-in RP live prop
    if(m.HasProperty("_Glossiness")) m.SetFloat("_Glossiness",glass?0.85f:0.15f);
    Mats[c]=m; } return m; }
   static readonly Vector3 HomeAt=new Vector3(900f,0,0), KosharyAt=new Vector3(970f,0,0);

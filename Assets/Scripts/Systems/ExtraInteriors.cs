@@ -36,7 +36,7 @@ namespace OjolEgypt.Systems {
    bool glass=c==new Color(.7f,.85f,.9f)||c==new Color(.75f,.88f,1f)||
               c==new Color(.65f,.82f,.88f);
    if(glow){ m.EnableKeyword("_EMISSION"); m.SetColor("_EmissionColor",c*0.9f); }
-   if(m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness",glass?0.85f:0.15f);
+   if(m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness",glass?0.85f:0.15f); if(m.HasProperty("_Glossiness")) m.SetFloat("_Glossiness",glass?0.85f:0.15f); // p59 built-in RP live prop
    if(m.HasProperty("_Glossiness")) m.SetFloat("_Glossiness",glass?0.85f:0.15f);
    Mats[c]=m; } return m; }
   readonly List<Transform> fans=new List<Transform>();

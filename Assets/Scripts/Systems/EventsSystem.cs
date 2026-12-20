@@ -22,7 +22,8 @@ namespace OjolEgypt.Systems {
   static readonly Dictionary<Color,Material> Mats=new Dictionary<Color,Material>();
   static Material Mat(Color c,bool glow=false){ var key=glow?new Color(c.r,c.g,c.b,0.5f):c;
    if(!Mats.TryGetValue(key,out var m)){ m=new Material(Shader.Find("Universal Render Pipeline/Lit")??Shader.Find("Standard"));
-    m.color=c; if(glow){ m.EnableKeyword("_EMISSION"); m.SetColor("_EmissionColor",c*1.6f); } Mats[key]=m; } return m; }
+    m.color=c; if(m.HasProperty("_Glossiness")) m.SetFloat("_Glossiness",0.18f); // p59 matte decor
+    if(glow){ m.EnableKeyword("_EMISSION"); m.SetColor("_EmissionColor",c*1.6f); } Mats[key]=m; } return m; }
   void Awake(){ I=this; }
   void OnDestroy(){ if(I==this) I=null; }
   void Start(){ SaveSystem.EnsureLoaded(); Setup(SaveSystem.Data.day); }

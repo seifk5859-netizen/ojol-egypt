@@ -122,6 +122,10 @@ namespace OjolEgypt.AI {
      ||n.Contains("taillight")||n.Contains("taillens")||n.Contains("tail_lens")
      ||n.Contains("indicator")||n.Contains("blinker")
      ||t.name=="SirenR"||t.name=="SirenB"; });
+   // Phase 59: each wheel subtree (tyre/disc/hub/rim/holes) merges
+   // under its own spinning pivot -- spin/steer untouched.
+   foreach(var w in wheels) if(w)
+    StaticCombiner.Combine(w,"P59Wheel");
    started=true; recycleTimer=1f+(float)rng.NextDouble()*3f;
    MaybeRecycle(force:true); } // start near the player, not across the city
   // Move this vehicle to a lane point in the 55-125m ring around

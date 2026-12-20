@@ -27,7 +27,7 @@ namespace OjolEgypt.AI {
    if(!Mats.TryGetValue(c,out var m)){
     m=new Material(Shader.Find("Universal Render Pipeline/Lit")??Shader.Find("Standard"));
     m.color=c;
-    if(m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness",0.18f); // cloth, not plastic
+    if(m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness",0.18f); if(m.HasProperty("_Glossiness")) m.SetFloat("_Glossiness",0.18f); // p59 built-in RP live prop // cloth, not plastic
     Mats[c]=m; } return m; }
   static readonly Color[] Skin={ new Color(.92f,.74f,.58f),new Color(.85f,.65f,.48f),
     new Color(.76f,.55f,.40f),new Color(.66f,.45f,.32f),new Color(.55f,.37f,.26f),new Color(.45f,.30f,.21f) };

@@ -122,7 +122,8 @@ namespace OjolEgypt.Systems {
   static readonly Dictionary<Color,Material> Mats=new Dictionary<Color,Material>();
   static Material Mat(Color c){ if(!Mats.TryGetValue(c,out var m)){
    m=new Material(Shader.Find("Universal Render Pipeline/Lit")??Shader.Find("Standard"));
-   m.color=c; Mats[c]=m; } return m; }
+   m.color=c; if(m.HasProperty("_Glossiness")) m.SetFloat("_Glossiness",0.18f); // p59 matte cloth/skin, vertex-bakeable
+   Mats[c]=m; } return m; }
 
   public int ChapterCount=>Chapters.Length;
   public int NpcCount=>Chapters.Length; // one NPC marker per chapter
