@@ -184,9 +184,18 @@ namespace OjolEgypt.Systems {
     var ch=Chapters[i];
     var go=new GameObject("StoryNpc_"+i); go.transform.SetParent(transform,false);
     go.transform.position=ch.at; npcRoots[i]=go.transform;
-    Part(go,PrimitiveType.Capsule,new Vector3(0,.95f,0),new Vector3(.55f,.8f,.55f),ch.coat);
-    Part(go,PrimitiveType.Sphere,new Vector3(0,1.78f,0),Vector3.one*.4f,skin);
-    Part(go,PrimitiveType.Cylinder,new Vector3(0,1.95f,0),new Vector3(.44f,.12f,.44f),
+    // p41 grounded NPC: robe to the ground, arms, feet, real head --
+    // p40 shot was a floating green capsule with a yellow cap
+    Part(go,PrimitiveType.Capsule,new Vector3(0,.82f,0),new Vector3(.58f,.72f,.58f),ch.coat);
+    Part(go,PrimitiveType.Cylinder,new Vector3(0,.10f,0),new Vector3(.62f,.20f,.62f),ch.coat);
+    foreach(float sx in new[]{-1f,1f}){
+     var arm=Part(go,PrimitiveType.Capsule,new Vector3(sx*.36f,1.02f,0),new Vector3(.17f,.34f,.17f),ch.coat);
+     arm.transform.localRotation=Quaternion.Euler(0f,0f,sx*10f);
+     Part(go,PrimitiveType.Sphere,new Vector3(sx*.42f,.68f,0),Vector3.one*.16f,skin);
+     Part(go,PrimitiveType.Cube,new Vector3(sx*.16f,.05f,.14f),new Vector3(.18f,.10f,.34f),
+      new Color(.25f,.18f,.12f)); }
+    Part(go,PrimitiveType.Sphere,new Vector3(0,1.72f,0),Vector3.one*.46f,skin);
+    Part(go,PrimitiveType.Cylinder,new Vector3(0,1.92f,0),new Vector3(.48f,.14f,.48f),
      new Color(.95f,.8f,.1f));
     var ring=Part(go,PrimitiveType.Cylinder,new Vector3(0,.05f,0),new Vector3(2.6f,.05f,2.6f),
      Color.gray);

@@ -497,7 +497,7 @@ namespace OjolEgypt.AI {
        new Vector3(0.02f,0.04f,0.18f)); }
   }
   public static void AddCloseUpDetail(GameObject v,VehicleKind kind){
-   if(v.transform.Find("P40Trim")) return; // once per vehicle
+   if(v.transform.Find("P41Trim")) return; // once per vehicle
    if(v.transform.Find("P19Trim")||v.transform.Find("P27Trim")){
     // p40 upgrade path: pooled/scene vehicles already carry P19-P39;
     // add only the new trim instead of duplicating every batch
@@ -515,6 +515,7 @@ namespace OjolEgypt.AI {
     var up=new DetailBatch();
     var chr=DetailMat(new Color(.62f,.64f,.68f),0.75f);
     var drk=DetailMat(new Color(.16f,.16f,.18f),0.35f);
+    if(!v.transform.Find("P40Trim")){ // p41: don't duplicate p40 on pooled vehicles
     up.Add(chr,PrimitiveType.Cube,new Vector3(0f,mn.y+0.48f,mx.z+0.012f),
       new Vector3(0.58f,0.16f,0.02f));
     if(kind!=VehicleKind.TukTuk) foreach(float sx in new[]{ -1f,1f }){
@@ -523,8 +524,13 @@ namespace OjolEgypt.AI {
      up.Add(drk,PrimitiveType.Cube,new Vector3(sx*(bh+0.008f),mn.y+(big?1.18f:0.88f),hl*0.18f),
        new Vector3(0.018f,0.045f,0.30f));
      up.Add(drk,PrimitiveType.Cube,new Vector3(sx*(bh+0.008f),mn.y+(big?1.18f:0.88f),-hl*0.38f),
-       new Vector3(0.018f,0.045f,0.30f)); }
-    up.Flush(r40,"P40Trim"); return; }
+       new Vector3(0.018f,0.045f,0.30f)); } }
+    up.Add(drk,PrimitiveType.Cube,new Vector3(0f,mn.y+0.30f,mx.z+0.01f),new Vector3(bh*1.15f,0.07f,0.02f)); // p41 lower grille shadow
+    up.Add(chr,PrimitiveType.Cube,new Vector3(0f,mn.y+0.48f,mn.z-0.012f),new Vector3(0.58f,0.16f,0.02f)); // p41 rear plate
+    foreach(float sx in new[]{ -1f,1f })
+     up.Add(drk,PrimitiveType.Cube,new Vector3(sx*(bh+0.006f),mn.y+0.28f,0f),
+       new Vector3(0.016f,0.06f,hl*1.25f)); // p41 skirt shadow
+    up.Flush(r40,"P41Trim"); return; }
    var rng=new System.Random(v.GetInstanceID()*31+(int)kind);
    Transform root=v.transform;
    Vector3 min=new Vector3(1e9f,1e9f,1e9f),max=-min;
@@ -1167,6 +1173,17 @@ namespace OjolEgypt.AI {
      b40.Add(trim27,PrimitiveType.Cube,new Vector3(sx*(bodyHalf+0.008f),ground+(big27?1.18f:0.88f),-halfL*0.38f),
        new Vector3(0.018f,0.045f,0.30f)); }
     b40.Flush(root,"P40Trim"); }
+   if(!root.Find("P41Trim")){
+    // p41: lower grille shadow, rear plate, side skirt shadow line
+    var b41=new DetailBatch();
+    b41.Add(trim27,PrimitiveType.Cube,new Vector3(0f,ground+0.30f,max.z+0.01f),
+      new Vector3(bodyHalf*1.15f,0.07f,0.02f));
+    b41.Add(chrome,PrimitiveType.Cube,new Vector3(0f,ground+0.48f,min.z-0.012f),
+      new Vector3(0.58f,0.16f,0.02f));
+    foreach(float sx in new[]{ -1f,1f })
+     b41.Add(trim27,PrimitiveType.Cube,new Vector3(sx*(bodyHalf+0.006f),ground+0.28f,0f),
+       new Vector3(0.016f,0.06f,halfL*1.25f)); // skirt shadow
+    b41.Flush(root,"P41Trim"); }
    }
   }
   // ---- primitive fallback (phase 20) --------------------------------------

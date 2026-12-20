@@ -332,8 +332,11 @@ namespace OjolEgypt.City {
     B("CartRail",sd*0.90f,1.30f,0f,0.07f,0.08f,2.9f,HWoodD);  // mid rail
     // spoked wheel: tyre disc, hub, 6 spokes, mudguard arc segments
     var wc=P(sd*1.02f,0.55f,-0.15f);
-    var tyre=HCyl("CartWheel",wc,1.12f,0.07f,HBlack,parent);
-    tyre.transform.localRotation=Quaternion.FromToRotation(Vector3.up,side);
+    // p41 open spoked wheel: solid black disc read as a propeller in p40
+    for(int seg3=0;seg3<10;seg3++){ float a0=seg3*Mathf.PI/5f,a1=(seg3+1)*Mathf.PI/5f;
+     HBeam("CartWheel",wc+side*sd*0.04f+fwd*(Mathf.Cos(a0)*0.53f)+Vector3.up*(Mathf.Sin(a0)*0.53f),
+       wc+side*sd*0.04f+fwd*(Mathf.Cos(a1)*0.53f)+Vector3.up*(Mathf.Sin(a1)*0.53f),
+       0.09f,HBlack,parent); }
     var hub=HCyl("CartHub",wc+side*sd*0.06f,0.30f,0.09f,HMetalL,parent);
     hub.transform.localRotation=Quaternion.FromToRotation(Vector3.up,side);
     for(int sp=0;sp<6;sp++){ float a=sp*Mathf.PI/3f;

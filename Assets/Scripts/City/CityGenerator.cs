@@ -848,13 +848,13 @@ namespace OjolEgypt.City {
           new Vector3(0.55f,0.07f,3.1f),new Color(.55f,.4f,.25f),parent,false);
       for(int g2=0;g2<6;g2++)
        Sph("StallProduce",new Vector3(fx-Mathf.Sign(side)*0.28f,ty+0.16f,z-1.3f+g2*0.52f),
-           Vector3.one*0.30f,Goods[(g2+tier+s)%Goods.Length],parent); }
+           new Vector3(0.30f,0.24f,0.30f),Goods[(g2+tier+s)%Goods.Length],parent); } // p41 settled produce
      for(int hs=0;hs<3;hs++){ float hz=z-1.1f+hs*1.1f;
       Box("HangString",new Vector3(fx-Mathf.Sign(side)*0.18f,2.45f,hz),
           new Vector3(0.04f,0.55f,0.04f),HBlack,parent,false);
       for(int hb=0;hb<3;hb++)
        Sph("HangGoods",new Vector3(fx-Mathf.Sign(side)*0.18f,2.28f-hb*0.22f,hz),
-           Vector3.one*0.20f,hs%2==0?Canvas:Goods[(s+hs)%Goods.Length],parent); }
+           Vector3.one*0.15f,hs%2==0?Canvas:Goods[(s+hs)%Goods.Length],parent); } // p41 garlic bulbs
      // phase 16: goods spill to the lane edge (Ojol souk density) -- crate
      // stack + produce pile narrowing the walkway, no collider like the rest
      if(rng.NextDouble()<0.75){
@@ -1217,7 +1217,7 @@ namespace OjolEgypt.City {
    // as giant bathroom tiles filling the p36 corniche foreground
    for(int tx=0;tx<48;tx++) for(int tz=0;tz<8;tz++)
     Box("Promenade",new Vector3(-38.2f+tx*1.625f,0.09f,-15f+tz*2f),
-        new Vector3(1.625f,0.18f,2f),(tx+tz)%2==0?new Color(.60f,.545f,.455f):new Color(.575f,.52f,.435f),parent,false); // p39 close tones: p38 checker read as giant bathroom tiles
+        new Vector3(1.625f,0.18f,2f),(tx+tz)%2==0?new Color(.588f,.535f,.448f):new Color(.578f,.526f,.44f),parent,false); // p41 near-uniform warm stone, checker gone
    for(int tx=0;tx<48;tx++) Box("WalkStrip",new Vector3(-38.2f+tx*1.625f,0.20f,-8f),
        new Vector3(1.625f,0.04f,3.2f),tx%2==0?new Color(.545f,.49f,.41f):new Color(.53f,.475f,.40f),parent,false); // p39 segmented runner
    // p38 inlaid runner: teal/stone diamonds down the walk strip + edge
@@ -1226,10 +1226,10 @@ namespace OjolEgypt.City {
    foreach(float ez in new[]{-9.55f,-6.45f})
     Box("WalkEdge",new Vector3(0,0.225f,ez),new Vector3(78f,0.025f,0.16f),StoneD,parent,false);
    for(int d=0;d<24;d++){ var dia=Box("PromenadeInlay",new Vector3(-37.4f+d*3.25f,0.23f,-8f),
-       new Vector3(0.52f,0.03f,0.52f),d%2==0?new Color(.30f,.48f,.46f):StoneD,parent,false); // p39 smaller muted inlay
+       new Vector3(0.38f,0.03f,0.38f),d%2==0?new Color(.38f,.50f,.47f):StoneD,parent,false); // p41 smaller muted inlay
     dia.transform.localRotation=Quaternion.Euler(0f,45f,0f);
     Box("PromenadeInlayDot",new Vector3(-37.4f+d*3.25f,0.245f,-8f),
-        new Vector3(0.18f,0.03f,0.18f),d%2==0?Canvas:new Color(.30f,.48f,.46f),parent,false); }
+        new Vector3(0.12f,0.03f,0.12f),d%2==0?Canvas:new Color(.38f,.50f,.47f),parent,false); }
    // patterned border band along the railing: alternating teal diamonds
    Box("BorderStrip",new Vector3(0,0.205f,-1.6f),new Vector3(78f,0.025f,1.5f),StoneD,parent,false);
    for(int d=0;d<78;d++){ var dia=Box("BorderDiamond",new Vector3(-38.5f+d*1f,0.225f,-1.6f),
@@ -1243,8 +1243,8 @@ namespace OjolEgypt.City {
     for(int sh=0;sh<5;sh++) Sph("GrassShrub",new Vector3(gx-6f+sh*3f,0.62f,-14.6f),
         new Vector3(0.9f,0.5f,0.8f),sh%2==0?Field:FieldD,parent); // p39 smaller shrubs
     for(int fl=0;fl<9;fl++) Sph("Flower",new Vector3(gx-6.5f+fl*1.6f,0.48f,
-        -14.6f+(fl%2==0?-0.6f:0.6f)),Vector3.one*0.16f,
-        fl%3==0?new Color(.85f,.30f,.35f):fl%3==1?Gold:Canvas,parent); }
+        -14.6f+(fl%2==0?-0.6f:0.6f)),Vector3.one*0.11f,
+        fl%3==0?new Color(.80f,.34f,.38f):fl%3==1?new Color(.85f,.62f,.25f):Canvas,parent); } // p41 flower dots, not gold balls
    foreach(float px2 in new[]{-19.5f,19.5f}){ // shade pergola over benches
     foreach(float ox in new[]{-2.6f,2.6f}) foreach(float oz in new[]{-1.6f,1.6f})
      Box("PergolaPost",new Vector3(px2+ox,1.5f,-5.5f+oz),new Vector3(0.22f,3f,0.22f),WoodD,parent,false);
@@ -1255,12 +1255,15 @@ namespace OjolEgypt.City {
     foreach(float ox in new[]{-2.6f,2.6f}) Box("PergolaSide",new Vector3(px2+ox,2.95f,-5.5f),
         new Vector3(0.24f,0.2f,3.6f),WoodD,parent,false);
     // bougainvillea blobs spilling over the pergola corners + lanterns
-    foreach(float ox in new[]{-2.4f,0f,2.4f}){
-     Sph("PergolaVine",new Vector3(px2+ox,3.28f,-7f),new Vector3(1.7f,0.42f,1.1f),new Color(.22f,.38f,.20f),parent);
-     Sph("PergolaBloom",new Vector3(px2+ox+0.45f,3.34f,-6.75f),new Vector3(0.55f,0.26f,0.45f),
-         new Color(.78f,.38f,.46f),parent); } // p38 bougainvillea over bare pergola
+    foreach(float ox in new[]{-2.4f,0f,2.4f}){ // p41 clustered round vine, flat discs read as lily pads in p40
+     foreach(var vo in new[]{new Vector3(-0.45f,0f,0f),new Vector3(0.1f,0.14f,0.25f),new Vector3(0.55f,-0.02f,-0.15f)})
+      Sph("PergolaVine",new Vector3(px2+ox+vo.x,3.30f+vo.y,-6.95f+vo.z),
+          new Vector3(0.85f,0.62f,0.8f),new Color(.24f,.40f,.22f),parent);
+     foreach(var bo in new[]{new Vector3(-0.2f,0.28f,0.3f),new Vector3(0.45f,0.18f,0.1f)})
+      Sph("PergolaBloom",new Vector3(px2+ox+bo.x,3.30f+bo.y,-6.95f+bo.z),
+          Vector3.one*0.30f,new Color(.76f,.40f,.48f),parent); }
     foreach(float ox in new[]{-2.6f,2.6f}) // hanging vine strands at posts
-     Sph("PergolaVineDrop",new Vector3(px2+ox,2.45f,-3.95f),new Vector3(0.42f,1.15f,0.42f),
+     Sph("PergolaVineDrop",new Vector3(px2+ox,2.62f,-3.95f),new Vector3(0.30f,0.85f,0.30f),
          new Color(.24f,.42f,.22f),parent);
     foreach(float ox in new[]{-1.6f,1.6f})
      Sph("PergolaLantern",new Vector3(px2+ox,2.55f,-5.5f),Vector3.one*0.34f,LitGlass,parent); }
