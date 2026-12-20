@@ -6,29 +6,30 @@ namespace OjolEgypt.Core {
   void Awake(){
     var city=new GameObject("City"); var cityGen=city.AddComponent<CityGenerator>();
     var sunGo=new GameObject("Sun"); var sun=sunGo.AddComponent<Light>(); sun.type=LightType.Directional; sun.shadows=LightShadows.Soft;
-    sun.color=new Color(1f,.94f,.84f); sun.intensity=0.98f; sun.shadowStrength=0.72f;
+    sun.color=new Color(1f,.90f,.76f); sun.intensity=1.28f; sun.shadowStrength=0.92f;
     // Phase 16: tighter bias = shadows hug walls/props (contact grounding);
     // DayCycle owns colour/intensity/shadowStrength per-frame, not the bias.
     sun.shadowBias=0.03f; sun.shadowNormalBias=0.45f;
     // Gradient sky (procedural skybox, tinted by DayCycle) + trilight ambient
-    // (pale dusty blue / sand bounce / dusty ground) + warm horizon haze.
-    // Initial values match DayCycle's noon so the first frame is already the
-    // pale warm Egyptian midday, not a saturated royal-blue sky that then
-    // snaps softer on DayCycle's first Update.
+    // (azure sky / warm sand bounce / dusty ground) + warm horizon haze.
+    // Phase 32: deeper zenith + thinner atmosphere + stronger sun and less
+    // ambient fill (the phase-31 frame was flat/pastel, sky solid pale
+    // blue); PostGrade finishes the look. Initial values match DayCycle's
+    // noon so the first frame does not snap on its first Update.
     var skyMat=new Material(Shader.Find("Skybox/Procedural"));
-    skyMat.SetColor("_SkyTint",new Color(.58f,.68f,.80f));
-    skyMat.SetColor("_GroundColor",new Color(.58f,.52f,.43f));
-    skyMat.SetFloat("_Exposure",0.95f); skyMat.SetFloat("_AtmosphereThickness",0.95f);
-    skyMat.SetFloat("_SunSize",0.04f); skyMat.SetFloat("_SunSizeConvergence",6f);
+    skyMat.SetColor("_SkyTint",new Color(.36f,.56f,.82f));
+    skyMat.SetColor("_GroundColor",new Color(.62f,.55f,.45f));
+    skyMat.SetFloat("_Exposure",1.05f); skyMat.SetFloat("_AtmosphereThickness",0.72f);
+    skyMat.SetFloat("_SunSize",0.035f); skyMat.SetFloat("_SunSizeConvergence",6f);
     RenderSettings.skybox=skyMat;
     RenderSettings.ambientMode=UnityEngine.Rendering.AmbientMode.Trilight;
-    RenderSettings.ambientSkyColor=new Color(.36f,.46f,.60f);
-    RenderSettings.ambientEquatorColor=new Color(.62f,.54f,.43f);
-    RenderSettings.ambientGroundColor=new Color(.42f,.35f,.27f);
-    RenderSettings.ambientIntensity=0.9f;
+    RenderSettings.ambientSkyColor=new Color(.30f,.47f,.70f);
+    RenderSettings.ambientEquatorColor=new Color(.72f,.58f,.42f);
+    RenderSettings.ambientGroundColor=new Color(.48f,.37f,.26f);
+    RenderSettings.ambientIntensity=0.72f;
     RenderSettings.fog=true; RenderSettings.fogMode=FogMode.Linear;
-    RenderSettings.fogColor=new Color(.80f,.79f,.73f);
-    RenderSettings.fogStartDistance=130f; RenderSettings.fogEndDistance=500f;
+    RenderSettings.fogColor=new Color(.88f,.79f,.62f);
+    RenderSettings.fogStartDistance=165f; RenderSettings.fogEndDistance=560f;
     BuildClouds();
     var dc=new GameObject("DayCycle").AddComponent<DayCycle>(); dc.sun=sun;
     // bike greybox
@@ -60,6 +61,7 @@ namespace OjolEgypt.Core {
     var camGo=new GameObject("Main Camera"); camGo.tag="MainCamera"; camGo.transform.SetParent(rig.transform,false);
     camGo.transform.localPosition=new Vector3(0,1.2f,-7.5f); camGo.transform.localRotation=Quaternion.Euler(12f,0,0);
     var cam=camGo.AddComponent<Camera>(); cam.farClipPlane=600f; cam.clearFlags=CameraClearFlags.Skybox; cam.backgroundColor=new Color(.55f,.75f,.92f); camGo.AddComponent<AudioListener>();
+    camGo.AddComponent<PostGrade>(); // phase 32 filmic grade (World/PostGrade.cs)
     new GameObject("PerformanceManager").AddComponent<PerformanceManager>(); // after camera: its Awake reads Camera.main
     // jobs
     var jobs=new GameObject("JobSystem").AddComponent<JobSystem>(); jobs.player=playerGo.transform; // follows bike when riding, counts on-foot arrival too
@@ -145,43 +147,119 @@ namespace OjolEgypt.Core {
     BuildUI(bike,jobs,bikeGo.transform,pc);
   }
 
-  // One combined mesh of flattened puffs = one transparent draw call,
-  // drifted slowly by DayCycle. Seeded so the sky is stable between runs.
+  // Phase 32: puffy billboard clouds, one combined mesh = one draw
+  // call (Ojol/Clouds shader; centre/size/alpha ride in uv2/uv3/uv4).
+  // The old flattened spheres sat at y=120-175 over +-410m -- past the
+  // camera far plane (cull+35) and layer-cull distance, so they never
+  // rendered and the sky was solid blue. Now the layer follows the
+  // camera (DayCycle) with puffs 55-165m out: a low cumulus layer
+  // (y 40-66, big soft puffs peeking over the skyline in the gameplay
+  // view) plus a high wispy layer (y 105-160) for look-up/photo views.
+  // Seeded so the sky is stable between runs; first puffs are seeded
+  // ahead of spawn (+Z) so the opening frame already has clouds.
   static void BuildClouds(){
    var rng=new System.Random(777);
-   var combines=new System.Collections.Generic.List<CombineInstance>();
-   var puff=GameObject.CreatePrimitive(PrimitiveType.Sphere);
-   var puffMesh=puff.GetComponent<MeshFilter>().sharedMesh;
-   Object.DestroyImmediate(puff);
-   for(int i=0;i<26;i++){
-    float cx=(float)(rng.NextDouble()-0.5)*820f, cz=(float)(rng.NextDouble()-0.5)*820f;
-    float cy=120f+(float)rng.NextDouble()*55f;
-    int n=3+rng.Next(0,4);
-    for(int j=0;j<n;j++){
-     var m=Matrix4x4.TRS(
-       new Vector3(cx+(float)(rng.NextDouble()-0.5)*46f,cy+(float)(rng.NextDouble()-0.5)*7f,
-                   cz+(float)(rng.NextDouble()-0.5)*26f),
-       Quaternion.Euler(0f,(float)rng.NextDouble()*180f,0f),
-       new Vector3(34f+(float)rng.NextDouble()*38f,6.5f+(float)rng.NextDouble()*4f,
-                   17f+(float)rng.NextDouble()*16f));
-     combines.Add(new CombineInstance{mesh=puffMesh,transform=m});
+   var verts=new System.Collections.Generic.List<Vector3>();
+   var uv2=new System.Collections.Generic.List<Vector4>();
+   var uv3=new System.Collections.Generic.List<Vector4>();
+   var uv4=new System.Collections.Generic.List<Vector4>();
+   var tris=new System.Collections.Generic.List<int>();
+   void Puff(float ang,float radius,float y,float halfH,float aspect,float alpha){
+    var centre=new Vector3(Mathf.Sin(ang)*radius,y,Mathf.Cos(ang)*radius);
+    float flip=rng.NextDouble()<0.5?-1f:1f;
+    float atlas=rng.NextDouble()<0.5?0f:0.5f;
+    int b=verts.Count;
+    foreach(var corner in new[]{new Vector2(-1,-1),new Vector2(1,-1),
+                                new Vector2(1,1),new Vector2(-1,1)}){
+     verts.Add(centre); // dummy position; shader billboards from uv2
+     uv2.Add(new Vector4(centre.x,centre.y,centre.z,halfH));
+     uv3.Add(new Vector4(corner.x,corner.y,alpha,aspect*flip));
+     uv4.Add(new Vector4(atlas,0f,0f,0f));
     }
+    tris.AddRange(new[]{b,b+1,b+2,b,b+2,b+3});
    }
+   float R(float a,float b)=>(float)(a+rng.NextDouble()*(b-a));
+   for(int i=0;i<6;i++) // seeded ahead of spawn, above the skyline
+    Puff(R(-0.55f,0.55f),R(118f,158f),R(44f,62f),R(10f,16f),R(2.8f,4.2f),R(0.65f,0.9f));
+   for(int i=0;i<30;i++) // low cumulus ring
+    Puff(R(0f,Mathf.PI*2f),62f+Mathf.Pow((float)rng.NextDouble(),0.7f)*100f,
+         R(40f,66f),R(9f,17f),R(2.6f,4.4f),R(0.55f,0.9f));
+   for(int i=0;i<18;i++) // high wispy layer
+    Puff(R(0f,Mathf.PI*2f),R(35f,165f),R(105f,160f),R(14f,26f),
+         R(3.5f,6f),R(0.26f,0.48f));
+   var mesh=new Mesh();
+   mesh.SetVertices(verts); mesh.SetUVs(1,uv2); mesh.SetUVs(2,uv3);
+   mesh.SetUVs(3,uv4); mesh.SetTriangles(tris,0);
+   mesh.bounds=new Bounds(new Vector3(0f,90f,0f),new Vector3(420f,240f,420f));
    var go=new GameObject("Clouds");
-   var mesh=new Mesh(); mesh.indexFormat=UnityEngine.Rendering.IndexFormat.UInt32;
-   mesh.CombineMeshes(combines.ToArray(),true,true);
    go.AddComponent<MeshFilter>().sharedMesh=mesh;
    var r=go.AddComponent<MeshRenderer>();
-   var mat=new Material(Shader.Find("Standard"));
-   mat.SetFloat("_Mode",3f); // transparent
-   mat.SetInt("_SrcBlend",(int)UnityEngine.Rendering.BlendMode.SrcAlpha);
-   mat.SetInt("_DstBlend",(int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
-   mat.SetInt("_ZWrite",0); mat.DisableKeyword("_ALPHATEST_ON");
-   mat.EnableKeyword("_ALPHABLEND_ON"); mat.renderQueue=3000;
-   mat.color=new Color(1f,0.97f,0.92f,0.44f); // warm, wispy; DayCycle drives alpha
+   var mat=new Material(Shader.Find("Ojol/Clouds"));
+   mat.mainTexture=MakeCloudAtlas();
+   mat.SetColor("_TopColor",new Color(1.02f,1f,0.96f,0.92f));
+   mat.SetColor("_BaseColor",new Color(0.72f,0.78f,0.88f,1f));
+   mat.SetFloat("_Tile",380f);
    r.sharedMaterial=mat;
    r.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
    r.receiveShadows=false;
+   r.lightProbeUsage=UnityEngine.Rendering.LightProbeUsage.Off;
+   r.reflectionProbeUsage=UnityEngine.Rendering.ReflectionProbeUsage.Off;
+   r.motionVectorGenerationMode=MotionVectorGenerationMode.ForceNoMotion;
+  }
+  // Two puff variants side by side (512x256 atlas): clustered gaussian
+  // blobs with a flatter base, eroded by fbm value noise so edges are
+  // soft and irregular instead of a radial-gradient ellipse.
+  static Texture2D MakeCloudAtlas(){
+   const int W=512,H=256;
+   var tex=new Texture2D(W,H,TextureFormat.RGBA32,true);
+   var px=new Color[W*H];
+   for(int variant=0;variant<2;variant++){
+    var rng=new System.Random(1234+variant*999);
+    var blobs=new System.Collections.Generic.List<(float x,float y,float r,float w)>();
+    for(int i=0;i<18;i++){
+     float bx=0.16f+(float)rng.NextDouble()*0.68f;
+     float dome=1f-Mathf.Abs(bx-0.5f)*1.5f; // taller in the middle
+     float by=0.40f+(float)rng.NextDouble()*0.30f*Mathf.Max(dome,0.25f);
+     blobs.Add((bx,by,0.09f+(float)rng.NextDouble()*0.13f,
+                0.7f+(float)rng.NextDouble()*0.6f));
+    }
+    for(int y=0;y<H;y++) for(int x=0;x<W/2;x++){
+     float u=x/(W/2f), v=y/(float)H;
+     float density=0f;
+     foreach(var b in blobs){
+      float dx=(u-b.x)*1.55f, dy=v-b.y; // blobs wider than tall
+      density+=b.w*Mathf.Exp(-(dx*dx+dy*dy)/(b.r*b.r));
+     }
+     float noise=Fbm(u*5f+variant*13.7f,v*5f);
+     float a=SStep(0.40f,0.92f,density*(0.70f+0.58f*noise));
+     a*=SStep(0.16f,0.36f,v);       // flat-ish cumulus base
+     a*=1f-SStep(0.88f,1f,v);       // never touch atlas edge
+     px[y*W+x+variant*(W/2)]=new Color(1f,1f,1f,Mathf.Clamp01(a));
+    }
+   }
+   tex.SetPixels(px); tex.Apply(true);
+   tex.wrapMode=TextureWrapMode.Clamp; tex.filterMode=FilterMode.Bilinear;
+   tex.anisoLevel=2;
+   return tex;
+  }
+  // GLSL-style smoothstep (Mathf.SmoothStep lerps between two values).
+  static float SStep(float e0,float e1,float x){
+   float t=Mathf.Clamp01((x-e0)/(e1-e0)); return t*t*(3f-2f*t); }
+  static float Fbm(float x,float y){
+   float s=0f,amp=0.55f;
+   for(int o=0;o<3;o++){ s+=amp*ValueNoise(x,y); x=x*2.13f+7.3f; y=y*2.13f+3.1f; amp*=0.5f; }
+   return s; // ~0..1
+  }
+  static float ValueNoise(float x,float y){
+   int xi=Mathf.FloorToInt(x), yi=Mathf.FloorToInt(y);
+   float xf=x-xi, yf=y-yi;
+   float sx=xf*xf*(3f-2f*xf), sy=yf*yf*(3f-2f*yf);
+   float h00=Hash2(xi,yi),h10=Hash2(xi+1,yi),h01=Hash2(xi,yi+1),h11=Hash2(xi+1,yi+1);
+   return Mathf.Lerp(Mathf.Lerp(h00,h10,sx),Mathf.Lerp(h01,h11,sx),sy);
+  }
+  static float Hash2(int x,int y){
+   uint h=(uint)(x*374761393+y*668265263); h=(h^(h>>13))*1274126177u;
+   return ((h^(h>>16))&0xffffff)/16777216f;
   }
   static Font uiFont;
   internal static Font UiFont{ get{ if(uiFont==null)

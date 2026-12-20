@@ -31,14 +31,28 @@ namespace OjolEgypt.World {
  // bounce, slightly less ambient fill and stronger shadowStrength for
  // contrast. Every night endpoint (dayF=0: moon, ambient, horizon,
  // sky, fog) is unchanged, so night readability is preserved.
+ // Phase 32 visual leap: sun noon 1.05 -> 1.28 with less ambient fill
+ // (0.78 -> 0.72) for real contrast, deeper azure zenith + thinner
+ // atmosphere (0.85 -> 0.72) + sky exposure 1.05 so the gradient reads
+ // deep-blue overhead to warm sand at the horizon, clear fog pushed
+ // out (150/540 -> 165/560) so midground facades stop washing out.
+ // Clouds are billboard puffs now (Bootstrap.BuildClouds/OjolClouds):
+ // this drives their top/base tint + alpha (apricot at golden hour,
+ // grey in rain, sandy in dust, dark blue at night), the drift, and
+ // keeps the layer centred on the camera. Night endpoints unchanged
+ // again; PostGrade (World/PostGrade.cs) finishes the frame.
  public class DayCycle : MonoBehaviour {
   public Light sun; public float dayLengthMinutes=12f; // full 24h in 12 real minutes
   public Gradient skyColor; public AnimationCurve sunIntensity;
   public float Hour => SaveSystem.Data.dayTime;
-  Material sky; Transform clouds; Light headlight;
+  Material sky; Transform clouds; Material cloudMat; Light headlight;
+  Transform camT; float cloudDrift;
   void Start(){
    sky=RenderSettings.skybox;
-   var c=GameObject.Find("Clouds"); if(c) clouds=c.transform;
+   var c=GameObject.Find("Clouds");
+   if(c){ clouds=c.transform;
+    var r=c.GetComponent<Renderer>(); if(r) cloudMat=r.sharedMaterial; }
+   if(Camera.main) camT=Camera.main.transform;
    RenderSettings.ambientMode=UnityEngine.Rendering.AmbientMode.Trilight;
   }
   void Update(){
@@ -51,24 +65,24 @@ namespace OjolEgypt.World {
     float weatherDim=WeatherSystem.I?WeatherSystem.I.SunDim:1f;
     if(sun){
      sun.transform.rotation=Quaternion.Euler(Mathf.Max(elev,4f),azim,0f);
-     Color warm=new Color(1f,0.62f,0.40f), noon=new Color(1f,0.88f,0.72f); // p27 warmer noon
+     Color warm=new Color(1f,0.60f,0.38f), noon=new Color(1f,0.90f,0.76f); // p32 warm noon
      sun.color=dayF<0.03f?new Color(0.62f,0.72f,0.95f) // moonlight blue
                           :Color.Lerp(warm,noon,Mathf.Clamp01(elev/45f));
-     sun.intensity=(dayF<0.03f?0.62f:Mathf.Lerp(0.45f,1.05f,dayF))*weatherDim;
-     sun.shadowStrength=Mathf.Lerp(0.25f,0.88f,dayF); // soft moon, defined noon
+     sun.intensity=(dayF<0.03f?0.62f:Mathf.Lerp(0.55f,1.16f,dayF))*weatherDim; // p32 stronger sun
+     sun.shadowStrength=Mathf.Lerp(0.25f,0.92f,dayF); // soft moon, defined noon
     }
     float golden=(hour>16f&&hour<20f)?Mathf.Sin((hour-16f)/4f*Mathf.PI)
                :(hour>5f&&hour<8f)?Mathf.Sin((hour-5f)/3f*Mathf.PI):0f;
     RenderSettings.ambientSkyColor=Color.Lerp(new Color(.30f,.38f,.58f),
-        new Color(.32f,.48f,.68f),dayF); // p27 deeper azure, not grey
+        new Color(.30f,.47f,.70f),dayF); // p32 deeper azure hemisphere
     RenderSettings.ambientEquatorColor=Color.Lerp(
         // night equator is warm sodium streetlight bounce, not blue
-        Color.Lerp(new Color(.30f,.28f,.30f),new Color(.68f,.56f,.42f),dayF),
-        new Color(.92f,.60f,.38f),golden*0.65f); // warm golden bounce
+        Color.Lerp(new Color(.30f,.28f,.30f),new Color(.72f,.58f,.42f),dayF),
+        new Color(.94f,.60f,.38f),golden*0.65f); // warm golden bounce
     RenderSettings.ambientGroundColor=Color.Lerp(new Color(.16f,.14f,.16f),
-        new Color(.46f,.36f,.26f),dayF); // p27 warm sand bounce
-    RenderSettings.ambientIntensity=Mathf.Lerp(1.55f,0.78f,dayF); // p30 night lift // p25 night lift; p27 less noon fill
-    Color horizon=Color.Lerp(new Color(.32f,.38f,.55f),new Color(.86f,.78f,.64f),dayF); // p27 warm haze
+        new Color(.48f,.37f,.26f),dayF); // p32 warm sand bounce
+    RenderSettings.ambientIntensity=Mathf.Lerp(1.55f,0.72f,dayF); // p30 night lift; p32 less noon fill, sun does the work
+    Color horizon=Color.Lerp(new Color(.32f,.38f,.55f),new Color(.88f,.79f,.62f),dayF); // p32 warm sand haze
     if(hour>16.5f&&hour<19.5f) horizon=Color.Lerp(horizon,new Color(.95f,.62f,.40f),
         Mathf.Sin((hour-16.5f)/3f*Mathf.PI)*0.75f); // apricot, not yellow
     if(hour>5f&&hour<8f) horizon=Color.Lerp(horizon,new Color(.92f,.64f,.44f),
@@ -82,24 +96,41 @@ namespace OjolEgypt.World {
      // Soft midday haze: skyline chunks (~240m cull radius) sit ~30% into
      // the fog and melt into the warm horizon instead of ending on a line.
      // nearer at night so the brighter horizon still gives depth
-     RenderSettings.fogStartDistance=Mathf.Lerp(100f,150f,dayF); // p27 less noon wash
-     RenderSettings.fogEndDistance=Mathf.Lerp(430f,540f,dayF);
+     RenderSettings.fogStartDistance=Mathf.Lerp(100f,165f,dayF); // p32 less noon wash
+     RenderSettings.fogEndDistance=Mathf.Lerp(430f,560f,dayF);
     }
     if(sky){
      sky.SetColor("_SkyTint",Color.Lerp(new Color(.28f,.36f,.58f),
-         new Color(.45f,.62f,.78f),dayF)); // p27 azure noon zenith
-     sky.SetColor("_GroundColor",Color.Lerp(new Color(.17f,.19f,.28f),new Color(.62f,.55f,.45f),dayF)); // p27 warm ground
-     sky.SetFloat("_Exposure",Mathf.Lerp(0.78f,0.92f,dayF)*Mathf.Lerp(0.75f,1f,weatherDim));
-     sky.SetFloat("_AtmosphereThickness",Mathf.Lerp(1.0f,0.85f,dayF)); // p27 less pale wash
+         new Color(.36f,.56f,.82f),dayF)); // p32 deep azure zenith
+     sky.SetColor("_GroundColor",Color.Lerp(new Color(.17f,.19f,.28f),new Color(.62f,.55f,.45f),dayF)); // warm ground
+     sky.SetFloat("_Exposure",Mathf.Lerp(0.78f,1.05f,dayF)*Mathf.Lerp(0.75f,1f,weatherDim));
+     sky.SetFloat("_AtmosphereThickness",Mathf.Lerp(1.0f,0.72f,dayF)); // p32 richer gradient, warm horizon from fog
      if(sky.HasProperty("_SunSize")) sky.SetFloat("_SunSize",0.035f);
      if(sky.HasProperty("_SunSizeConvergence")) sky.SetFloat("_SunSizeConvergence",6f);
     }
-    if(clouds){
-     clouds.position+=Vector3.right*(Time.deltaTime*1.6f);
-     if(clouds.position.x>420f) clouds.position-=Vector3.right*840f;
-     var r=clouds.GetComponent<Renderer>();
-     if(r) r.sharedMaterial.color=new Color(1f,0.95f,0.88f,Mathf.Lerp(0.12f,0.62f,dayF)*
-        (WeatherSystem.I&&WeatherSystem.I.Current==WeatherKind.Clear?0.8f:1f));
+    if(cloudMat){
+     // Billboard puffs (Ojol/Clouds): sunlit top / shaded base tints,
+     // apricot at golden hour, dark blue at night, grey in rain,
+     // sandy in dust. Alpha is a global multiplier over per-puff alpha.
+     Color top=Color.Lerp(new Color(.20f,.24f,.34f),new Color(1.02f,1f,.96f),dayF);
+     Color baseC=Color.Lerp(new Color(.12f,.15f,.22f),new Color(.72f,.78f,.88f),dayF);
+     float alpha=Mathf.Lerp(0.60f,0.92f,dayF);
+     top=Color.Lerp(top,new Color(1.05f,.68f,.46f),golden*0.8f); // warm-lit
+     baseC=Color.Lerp(baseC,new Color(.55f,.44f,.54f),golden*0.7f); // mauve base
+     if(WeatherSystem.I) switch(WeatherSystem.I.Current){
+      case WeatherKind.Cloudy:
+       top=Color.Lerp(top,new Color(.62f,.66f,.72f),0.75f);
+       baseC=Color.Lerp(baseC,new Color(.44f,.48f,.55f),0.75f); alpha=1f; break;
+      case WeatherKind.Rain:
+       top=new Color(.42f,.46f,.52f); baseC=new Color(.30f,.33f,.38f); alpha=1f; break;
+      case WeatherKind.Dust:
+       top=new Color(.88f,.74f,.54f); baseC=new Color(.72f,.60f,.44f); alpha=0.7f; break;
+     }
+     top.a=alpha;
+     cloudMat.SetColor("_TopColor",top);
+     cloudMat.SetColor("_BaseColor",baseC);
+     cloudDrift=Mathf.Repeat(cloudDrift+Time.deltaTime*1.1f,380f);
+     cloudMat.SetFloat("_Drift",cloudDrift);
     }
   }
   // Headlight blowout guard: MotorbikeController (not owned here) switches
@@ -107,6 +138,13 @@ namespace OjolEgypt.World {
   // whole street (phase-12 night shot). Clamp to a readable beam and soften
   // its cone; root fix for the parent is 160 -> ~40 in MotorbikeController.
   void LateUpdate(){
+    // Cloud layer rides with the camera (sky-like, no parallax) so
+    // puffs always stay inside the far plane / layer-cull distance;
+    // drift is a shader offset, so following never fights it.
+    if(clouds){
+     if(!camT&&Camera.main) camT=Camera.main.transform;
+     if(camT) clouds.position=new Vector3(camT.position.x,0f,camT.position.z);
+    }
     if(!headlight){ var go=GameObject.Find("Headlight");
      if(go) headlight=go.GetComponent<Light>(); }
     if(headlight&&headlight.intensity>15f){ // p25 wider pool, still no blowout

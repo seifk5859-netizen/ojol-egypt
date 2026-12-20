@@ -120,15 +120,14 @@ namespace OjolEgypt.Player {
    go.GetComponent<Renderer>().sharedMaterial=mat; }
   void BuildRiderDetail(){
    if(riderDetailBuilt||parts.Count==0) return; riderDetailBuilt=true;
-   if(!vestMat){ vestMat=Mat(new Color(.95f,.52f,.10f));
-     trimMat=Mat(new Color(.88f,.90f,.92f)); darkMat=Mat(new Color(.08f,.08f,.10f)); }
-   if(!visorMat){ visorMat=Mat(new Color(.10f,.16f,.24f));
-     if(visorMat.HasProperty("_Smoothness")) visorMat.SetFloat("_Smoothness",0.92f);
-     if(visorMat.HasProperty("_Metallic")) visorMat.SetFloat("_Metallic",0.25f);
-     reflMat=Mat(new Color(.85f,.88f,.90f));
+   if(!vestMat){ vestMat=Mat(new Color(.95f,.52f,.10f),0.28f,true);
+     trimMat=Mat(new Color(.88f,.90f,.92f),0.55f); darkMat=Mat(new Color(.08f,.08f,.10f),0.35f); }
+   if(!visorMat){ visorMat=Mat(new Color(.10f,.16f,.24f),0.94f); // glossy visor
+     if(visorMat.HasProperty("_Metallic")) visorMat.SetFloat("_Metallic",0.55f);
+     reflMat=Mat(new Color(.85f,.88f,.90f),0.60f);
      if(reflMat.HasProperty("_EmissionColor")){ reflMat.EnableKeyword("_EMISSION");
-       reflMat.SetColor("_EmissionColor",new Color(.35f,.37f,.38f)); }
-     redMat=Mat(new Color(.85f,.12f,.10f)); }
+       reflMat.SetColor("_EmissionColor",new Color(.40f,.42f,.43f)); }
+     redMat=Mat(new Color(.85f,.12f,.10f),0.60f); }
    var helmet=BiggestPart(Role.Helmet);
    AttachDetail(helmet,"VisorDetail",PrimitiveType.Sphere,
      new Vector3(0,.01f,.13f),new Vector3(.26f,.12f,.09f),visorMat);
@@ -244,11 +243,11 @@ namespace OjolEgypt.Player {
   // ---- on-foot body: add pivoted limbs to Bootstrap's capsule body --------
   void BuildFootLimbs(){
    if(footBuilt||!footBody) return; footBuilt=true;
-   if(!shirtMat){ shirtMat=Mat(new Color(.15f,.35f,.8f)); pantsMat=Mat(new Color(.16f,.18f,.3f));
-     skinMat=Mat(new Color(.85f,.65f,.5f)); shoeMat=Mat(new Color(.12f,.12f,.14f));
-     hairMat=Mat(new Color(.10f,.07f,.05f)); darkMat=Mat(new Color(.08f,.08f,.10f));
-     vestMat=Mat(new Color(.95f,.52f,.10f)); trimMat=Mat(new Color(.88f,.90f,.92f));
-     soleMat=Mat(Color.white); }
+   if(!shirtMat){ shirtMat=Mat(new Color(.15f,.35f,.8f),0.10f,true); pantsMat=Mat(new Color(.16f,.18f,.3f),0.12f,true);
+     skinMat=Mat(new Color(.85f,.65f,.5f),0.38f); shoeMat=Mat(new Color(.12f,.12f,.14f),0.45f);
+     hairMat=Mat(new Color(.10f,.07f,.05f),0.32f); darkMat=Mat(new Color(.08f,.08f,.10f),0.35f);
+     vestMat=Mat(new Color(.95f,.52f,.10f),0.28f,true); trimMat=Mat(new Color(.88f,.90f,.92f),0.55f);
+     soleMat=Mat(Color.white,0.50f); }
    var body=footBody.transform.Find("Body");
    if(body){ body.localPosition=new Vector3(0,1.14f,0); body.localScale=new Vector3(.50f,.40f,.38f); } // phase20: less barrel torso
    Limb(footBody.transform,"Hips",new Vector3(0,.84f,0),PrimitiveType.Capsule,
@@ -271,7 +270,7 @@ namespace OjolEgypt.Player {
         Vector3.zero,new Vector3(.48f,.07f,.40f),darkMat);
    Limb(footBody.transform,"Buckle",new Vector3(0,.92f,.21f),PrimitiveType.Cube,
         Vector3.zero,new Vector3(.11f,.06f,.02f),trimMat);
-   if(!redMat) redMat=Mat(new Color(.85f,.12f,.10f));
+   if(!redMat) redMat=Mat(new Color(.85f,.12f,.10f),0.60f);
    Limb(footBody.transform,"BackStripe",new Vector3(0,1.30f,-.215f),
         PrimitiveType.Cube,Vector3.zero,new Vector3(.44f,.07f,.025f),trimMat);
    Limb(footBody.transform,"BackPatch",new Vector3(0,1.44f,-.21f),
@@ -310,7 +309,7 @@ namespace OjolEgypt.Player {
    Limb(phoneProp,"PhoneBody",Vector3.zero,PrimitiveType.Cube,Vector3.zero,
         new Vector3(.14f,.24f,.025f),darkMat);
    Limb(phoneProp,"PhoneScreen",new Vector3(0,0,.016f),PrimitiveType.Cube,Vector3.zero,
-        new Vector3(.12f,.21f,.006f),Mat(new Color(.55f,.80f,.95f)));
+        new Vector3(.12f,.21f,.006f),Mat(new Color(.55f,.80f,.95f),0.85f));
    phoneGo.SetActive(false);
   }
   // Face/hair/cap detail as children of the existing Head/Cap primitives.
@@ -421,14 +420,53 @@ namespace OjolEgypt.Player {
    go.transform.SetParent(holder,false); go.transform.localPosition=offset;
    go.transform.localScale=scale; Destroy(go.GetComponent<Collider>());
    go.GetComponent<Renderer>().sharedMaterial=mat; }
-  static Material Mat(Color c){ var m=new Material(
-    Shader.Find("Universal Render Pipeline/Lit")??Shader.Find("Standard")); m.color=c; return m; }
+  // Phase 32: built-in RP reads _Glossiness (not _Smoothness); fabric
+  // mats get a shared weave albedo+bump so jacket/vest/shirt stop reading
+  // as flat plastic. The rider FBX materials themselves are upgraded by
+  // MotorbikeController.UpgradeHeroMaterials (rider sits under visual).
+  static Texture2D fabricTex,fabricNorm;
+  static void EnsureFabric(){
+   if(fabricTex) return;
+   var rng=new System.Random(3217);
+   float Weave(int x,int y)=>((x/2+y/2)%2)*0.7f+
+     (((x/16)*374761393+(y/16)*668265263)%1000)/1000f*0.3f;
+   Texture2D Make(bool linear,System.Func<int,int,Color> f){
+    var t=new Texture2D(128,128,TextureFormat.RGB24,true,linear);
+    t.wrapMode=TextureWrapMode.Repeat; t.filterMode=FilterMode.Bilinear;
+    var px=new Color[128*128];
+    for(int y=0;y<128;y++) for(int x=0;x<128;x++) px[y*128+x]=f(x,y);
+    t.SetPixels(px); t.Apply(true,true); return t; }
+   fabricTex=Make(false,(x,y)=>{ float n=0.90f+Weave(x,y)*0.10f+
+     ((float)rng.NextDouble()-0.5f)*0.03f; return new Color(n,n,n); });
+   fabricNorm=Make(true,(x,y)=>{
+    float H(int xx,int yy)=>Weave(((xx%128)+128)%128,((yy%128)+128)%128);
+    float dx=(H(x+1,y-1)+2f*H(x+1,y)+H(x+1,y+1))-(H(x-1,y-1)+2f*H(x-1,y)+H(x-1,y+1));
+    float dy=(H(x-1,y+1)+2f*H(x,y+1)+H(x+1,y+1))-(H(x-1,y-1)+2f*H(x,y-1)+H(x+1,y-1));
+    var n=new Vector3(-dx*1.1f,-dy*1.1f,4f).normalized;
+    return new Color(n.x*.5f+.5f,n.y*.5f+.5f,n.z*.5f+.5f); }); }
+  static Material Mat(Color c,float smooth=0.15f,bool fabric=false){
+   var m=new Material(
+    Shader.Find("Universal Render Pipeline/Lit")??Shader.Find("Standard"));
+   m.color=c;
+   if(m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness",smooth);
+   if(m.HasProperty("_Glossiness")) m.SetFloat("_Glossiness",smooth);
+   if(m.HasProperty("_Metallic")) m.SetFloat("_Metallic",smooth>=0.7f?0.3f:0f);
+   if(fabric){ EnsureFabric();
+    if(m.HasProperty("_MainTex")){ m.SetTexture("_MainTex",fabricTex);
+     m.SetTextureScale("_MainTex",new Vector2(5f,5f)); }
+    if(m.HasProperty("_BaseMap")){ m.SetTexture("_BaseMap",fabricTex);
+     m.SetTextureScale("_BaseMap",new Vector2(5f,5f)); }
+    if(m.HasProperty("_BumpMap")){ m.SetTexture("_BumpMap",fabricNorm);
+     m.SetTextureScale("_BumpMap",new Vector2(5f,5f));
+     if(m.HasProperty("_BumpScale")) m.SetFloat("_BumpScale",0.5f);
+     m.EnableKeyword("_NORMALMAP"); } }
+   return m; }
 
   // Delivery scarf behind the neck (child of the bike visual = this
   // transform): two segments fluttering with speed, a cheap wind read.
   void BuildScarf(){
    if(scarf) return;
-   if(!vestMat){ vestMat=Mat(new Color(.95f,.52f,.10f)); trimMat=Mat(new Color(.88f,.90f,.92f)); }
+   if(!vestMat){ vestMat=Mat(new Color(.95f,.52f,.10f),0.28f,true); trimMat=Mat(new Color(.88f,.90f,.92f),0.55f); }
    // phase 18: wrap sits on the neck (visual y~1.18; head centre is
    // ~1.35) and is slimmer -- at 1.34/0.30 wide it read as an orange
    // cylinder swallowing the helmet in every close-up

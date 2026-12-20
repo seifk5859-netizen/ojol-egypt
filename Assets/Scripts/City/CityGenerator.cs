@@ -65,14 +65,27 @@ namespace OjolEgypt.City {
                c==new Color(.20f,.30f,.34f)||c==new Color(.13f,.20f,.27f)||c==new Color(.25f,.38f,.45f);
     bool lit=c==new Color(.98f,.78f,.42f)||c==ShopGlowC||c==new Color(1f,.8f,.15f);
     bool water=c==WaterC||c==WaterL;
-    if(m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness",glass||water?0.85f:0.16f);
-    if(m.HasProperty("_Glossiness")) m.SetFloat("_Glossiness",glass||water?0.85f:0.16f);
-    if(m.HasProperty("_Metallic")) m.SetFloat("_Metallic",glass?0.35f:water?0.1f:0f);
+    // Phase 32: built-in RP reads _Glossiness (not _Smoothness) -- set both
+    // everywhere or the finish silently stays at the shader default.
+    if(m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness",glass||water?0.92f:0.16f);
+    if(m.HasProperty("_Glossiness")) m.SetFloat("_Glossiness",glass||water?0.92f:0.16f);
+    if(m.HasProperty("_Metallic")) m.SetFloat("_Metallic",glass?0.75f:water?0.1f:0f);
+    if(glass){ // sky-gradient sheen texture + boosted tint: metallic env
+     // reflection gives the fresnel-ish edge glow flat dark glass lacked;
+     // per-colour U offset so the five glass tones don't share one sheen.
+     Color gc=c*1.5f; m.color=gc;
+     if(m.HasProperty("_BaseColor")) m.SetColor("_BaseColor",gc);
+     if(m.HasProperty("_Color")) m.SetColor("_Color",gc);
+     SetTex(m,11,1f,1f,Mathf.Abs(c.r*7f+c.g*13f+c.b*29f)%1f);
+     m.EnableKeyword("_EMISSION"); // faint interior glow: glass never
+     m.SetColor("_EmissionColor",c*0.07f); } // reads pitch-black at night
+    else if(water) SetTex(m,13,24f,24f); // ripple normal, see SurfaceTex
     // Phase 15A dusk readability (lighting itself lives outside City/): lit
     // windows/lamps emit harder, shop interiors glow warm, place markers read.
     if(lit){ m.EnableKeyword("_EMISSION");
      float e=c==ShopGlowC?0.75f:c==new Color(1f,.8f,.15f)?0.7f:1.15f;
-     m.SetColor("_EmissionColor",c*e); }
+     m.SetColor("_EmissionColor",c*e);
+     if(c!=new Color(1f,.8f,.15f)) SetTex(m,12,1f,1f); } // blinds/panes (not the place marker)
     else if(!glass&&!water) ApplySurfaceTex(m,c);
     Mats[c]=m; } return m; }
   // Phase 15A procedural surface textures: ONE shared 256px texture per
@@ -91,124 +104,245 @@ namespace OjolEgypt.City {
   static float TexHash(int x,int y,int seed){ unchecked{
     int h=x*374761393+y*668265263+seed*974634711; h=(h^(h>>13))*1274126177;
     return ((h^(h>>16))&0xffff)/65535f; } }
-  static float TexNoise(int x,int y,int cell,int seed){ // tileable value noise
-    int period=256/cell; float gx=x/(float)cell, gy=y/(float)cell;
+  static float TexNoise(float x,float y,int cell,int seed){ // tileable value noise, 256-space
+    int period=256/cell; float gx=x/cell, gy=y/cell;
     int x0=Mathf.FloorToInt(gx), y0=Mathf.FloorToInt(gy);
     float fx=gx-x0, fy=gy-y0; fx=fx*fx*(3f-2f*fx); fy=fy*fy*(3f-2f*fy);
     float a=TexHash(x0%period,y0%period,seed), b=TexHash((x0+1)%period,y0%period,seed);
     float c=TexHash(x0%period,(y0+1)%period,seed), d=TexHash((x0+1)%period,(y0+1)%period,seed);
     return Mathf.Lerp(Mathf.Lerp(a,b,fx),Mathf.Lerp(c,d,fx),fy); }
+  // Phase 32: every kind also authors a height field from the SAME pattern
+  // data (mortar/joints/gaps recessed, aggregate/patches raised) and bakes
+  // a 256px tangent-space normal map from it -- one shared bump texture per
+  // kind, applied to the same shared materials, so renderer/material counts
+  // are unchanged and chunk combining is untouched. Plaster/brick-through/
+  // asphalt albedo goes 512px (the surfaces that fill the screen); pattern
+  // math stays in 256-space (u,v) so feature scale is identical, only the
+  // grain/micro detail gets finer. New kinds: 10 brushed metal, 11 glass
+  // sky-gradient, 12 lit-window blinds, 13 water ripple. Mean luminance is
+  // normalized per kind after authoring, so richer contrast cannot darken
+  // the night read.
+  static readonly Dictionary<int,Texture2D> NormCache=new Dictionary<int,Texture2D>();
+  static readonly float[] KindSmooth={0.12f,0.12f,0.10f,0.20f,0.30f,0.06f,0.28f,
+    0.08f,0.16f,0.05f,0.55f,0.92f,0.40f,0.90f};
+  static readonly float[] KindBump={0.65f,0.85f,1.0f,0.7f,0.25f,0.9f,0.8f,
+    0.35f,0.9f,0.8f,0.3f,0f,0f,1.2f};
   static Texture2D SurfaceTex(int kind){
    if(TexCache.TryGetValue(kind,out var cached)) return cached;
-   int S=256, seed=1407+kind*131;
+   int S=(kind<=1||kind==4)?512:256, seed=1407+kind*131;
+   float k=S/256f;
    var tex=new Texture2D(S,S,TextureFormat.RGB24,true);
    // Repeat even for plaster (phase 17A): facade variants offset/scale U
    // per building; V stays 0..1 so foot grime/parapet lines never tile.
    tex.wrapMode=TextureWrapMode.Repeat;
-   tex.filterMode=FilterMode.Bilinear; tex.anisoLevel=4;
+   tex.filterMode=FilterMode.Bilinear; tex.anisoLevel=kind==4?8:4;
    var rng=new System.Random(seed); var px=new Color[S*S];
-   var streak=new float[S];
-   for(int x=0;x<S;x++) streak[x]=rng.NextDouble()<0.08?0.13f:0f;
-   for(int i=1;i<S;i++) streak[i]=Mathf.Max(streak[i],streak[i-1]*0.82f);
-   for(int i=0;i<S;i++) streak[i]=Mathf.Max(streak[i],streak[(i-1+S)%S]*0.82f); // wrap seam
+   var ht=new float[S*S];
+   var streak=new float[256];
+   for(int x=0;x<256;x++) streak[x]=rng.NextDouble()<0.08?0.13f:0f;
+   for(int i=1;i<256;i++) streak[i]=Mathf.Max(streak[i],streak[i-1]*0.82f);
+   for(int i=0;i<256;i++) streak[i]=Mathf.Max(streak[i],streak[(i-1+256)%256]*0.82f); // wrap seam
    for(int y=0;y<S;y++) for(int x=0;x<S;x++){
-    float v=y/(float)S; // 0 = foot of wall (plaster kinds)
-    float blotch=TexNoise(x,y,32,seed)-0.5f, fine=TexNoise(x,y,8,seed+7)-0.5f;
+    float u=x/k, w=y/k;                 // pattern space, always 256
+    float v=y/(float)S;                 // 0 = foot of wall (plaster kinds)
+    float blotch=TexNoise(u,w,32,seed)-0.5f, fine=TexNoise(u,w,8,seed+7)-0.5f;
+    float micro=TexNoise(u,w,4,seed+21)-0.5f;
     float grain=((float)rng.NextDouble()-0.5f)*0.05f;
-    float n=0.98f+blotch*0.15f+fine*0.08f+grain, tr=1f, tg=1f, tb=1f;
-    int row=y/16; bool mortar=y%16<2||(x+(row%2)*21)%42<2;
+    float n=0.98f+blotch*0.19f+fine*0.10f+micro*0.05f+grain, tr=1f, tg=1f, tb=1f;
+    float hh=blotch*0.35f+fine*0.30f+micro*0.35f+grain*1.4f;
+    int row=(int)(w/16f); bool mortar=w%16f<2f||(u+(row%2)*21f)%42f<2f;
     switch(kind){
      case 0: case 1: // plaster / brick showing through plaster
-      if(kind==1){ float brickVar=(TexHash((x+(row%2)*21)/42,row,seed+3)-0.5f)*0.13f;
-       float show=Mathf.Clamp01((TexNoise(x,y,64,seed+11)-0.34f)*2.4f);
-       n+=show*(brickVar-(mortar?0.17f:0f)); tr=1f+show*0.035f; tb=1f-show*0.08f; }
+      if(kind==1){ float brickVar=(TexHash((int)((u+(row%2)*21f)/42f),row,seed+3)-0.5f)*0.16f;
+       float show=Mathf.Clamp01((TexNoise(u,w,64,seed+11)-0.32f)*2.6f);
+       n+=show*(brickVar-(mortar?0.22f:0f)); tr=1f+show*0.04f; tb=1f-show*0.09f;
+       hh+=show*(mortar?-0.55f:0.18f+brickVar); }
       // warm dust wash: sun-bleached top, sandy foot (phase 16 saturation)
       tr+=0.015f; tb-=0.035f+v*0.02f;
-      n-=streak[x]*(0.35f+0.65f*(1f-v));            // rain streaks
+      n-=streak[(int)u%256]*(0.35f+0.65f*(1f-v)); // rain streaks
+      hh-=streak[(int)u%256]*0.5f;
       n-=Mathf.Max(0f,0.17f-v)*1.7f;                // foot grime, deeper/wider
       n-=Mathf.Max(0f,v-0.93f)*0.8f;                // parapet shadow line
-      if(y%43<1) n-=0.05f;                          // faint floor shadow lines
+      if(w%43f<1f){ n-=0.06f; hh-=0.25f; }          // faint floor shadow lines
       break;
      case 2: // exposed brick (planters, patches, bands)
-      n=0.97f+(TexHash((x+(row%2)*21)/42,row,seed+3)-0.5f)*0.20f+fine*0.06f+grain
-        -(mortar?0.30f:0f); tr=1.04f; tg=0.96f; tb=0.89f; break;
-     case 3: // concrete / pavement tiles / painted curb: alternating warm
-      // tile values + dark joints + speckle, so slabs stop reading flat.
-      // (Material-scale UVs stretch this along long pavements into slab
-      // strips, which still reads as pavement joints, not noise.)
-      float tile=((x/64+y/64)%2==0)?0.04f:-0.04f;
-      n=0.97f+tile+blotch*0.09f+fine*0.06f+grain
-        -((x%64<2||y%64<2)?0.22f:0f);
-      if(rng.NextDouble()<0.04) n-=0.10f;           // pitted aggregate
-      tr=1.025f; tb=0.945f; break;                  // warm sandy concrete
+      float bv=(TexHash((int)((u+(row%2)*21f)/42f),row,seed+3)-0.5f);
+      n=0.97f+bv*0.26f+fine*0.08f+micro*0.04f+grain-(mortar?0.36f:0f);
+      tr=1.05f+bv*0.05f; tg=0.96f; tb=0.88f-bv*0.04f;
+      hh=mortar?-0.8f:0.25f+bv*0.5f+fine*0.3f; break;
+     case 3: // concrete / pavement tiles / painted curb
+      float tile=(((int)(u/64f)+(int)(w/64f))%2==0)?0.05f:-0.05f;
+      bool joint=u%64f<2f||w%64f<2f;
+      n=0.97f+tile+blotch*0.11f+fine*0.08f+micro*0.05f+grain-(joint?0.28f:0f);
+      if(rng.NextDouble()<0.05) n-=0.13f;           // pitted aggregate
+      tr=1.025f; tb=0.945f;                         // warm sandy concrete
+      hh=joint?-0.7f:tile*2f+fine*0.35f+micro*0.4f; break;
      case 4: // asphalt aggregate + sandy dust settled in the blotches
       // 19A finer: tile is 3.5m now, so aggregate reads ~1-3cm, not gravel
-      n=0.96f+blotch*0.13f+fine*0.13f+grain*1.6f;
+      n=0.96f+blotch*0.09f+fine*0.08f+micro*0.04f+grain*1.0f;
       float sp=(float)rng.NextDouble();
-      if(sp<0.06f) n+=0.13f; else if(sp<0.11f) n-=0.20f;
-      float dust=Mathf.Clamp01(blotch*2.2f);        // pale dust patches
-      tr=1f+dust*0.10f; tg=1f+dust*0.05f; tb=1f-dust*0.06f; break;
-     case 5: // leaf mottle: wider value range + yellow-green sun flecks
-      n=0.52f+TexNoise(x,y,6,seed+5)*0.52f+TexNoise(x,y,24,seed+9)*0.20f;
+      if(sp<0.07f){ n+=0.08f; hh+=0.25f; } else if(sp<0.13f){ n-=0.12f; hh-=0.22f; }
+      float dust=Mathf.Clamp01(blotch*2.4f);        // pale dust patches
+      tr=1f+dust*0.11f; tg=1f+dust*0.05f; tb=1f-dust*0.07f;
+      hh+=fine*0.25f+micro*0.3f; break;
+     case 5: // foliage two-tone: deep blue-green shade clusters, warm
+      // yellow-green sun flecks on top -- discs read volumetric, not flat
+      float clump=TexNoise(u,w,14,seed+5), leaf=TexNoise(u,w,5,seed+9);
+      n=0.34f+clump*0.62f+leaf*0.34f;
       float lf=(float)rng.NextDouble();
-      if(lf<0.10f) n-=0.18f; else if(lf>0.92f) n+=0.10f;
-      tr=0.96f+Mathf.Clamp01(n-0.85f)*0.35f; tb=0.90f; break;
+      if(lf<0.12f) n-=0.20f; else if(lf>0.90f) n+=0.13f;
+      float sun=Mathf.Clamp01((n-0.78f)*2.2f), shade=Mathf.Clamp01((0.62f-n)*1.8f);
+      tr=0.88f+sun*0.38f-shade*0.10f; tg=0.97f+sun*0.10f; tb=0.82f+shade*0.22f-sun*0.10f;
+      hh=(clump-0.5f)*1.1f+(leaf-0.5f)*0.8f; break;
      case 6: // wood planks (crates, stalls, shutters, benches)
-      int prow=y/32;
-      n=0.96f+fine*0.08f+grain*0.8f+Mathf.Sin(y*1.7f+TexNoise(x,y,64,seed+13)*9f)*0.03f
-        -(y%32<2?0.24f:0f)-((x+(prow%2)*42)%85<2?0.13f:0f); // plank ends
-      tr=1.02f; tb=0.94f; break;
+      int prow=(int)(w/32f);
+      bool gap=w%32f<2f, pend=(u+(prow%2)*42f)%85f<2f;
+      float ridge=Mathf.Sin(w*1.7f+TexNoise(u,w,64,seed+13)*9f);
+      n=0.96f+fine*0.09f+grain*0.8f+ridge*0.04f-(gap?0.30f:0f)-(pend?0.16f:0f);
+      tr=1.03f; tb=0.93f;
+      hh=gap?-0.8f:pend?-0.45f:ridge*0.22f+fine*0.3f; break;
      case 7: // canvas weave (awnings, signs, laundry, goods, posters)
-      n=0.98f+blotch*0.07f+fine*0.05f+((x+y)%2)*0.028f-((x%4<1)?0.02f:0f);
-      tr=1.01f; tb=0.97f; break;
+      n=0.98f+blotch*0.09f+fine*0.06f+((x+y)%2)*0.035f-((u%4f<1f)?0.025f:0f);
+      tr=1.01f; tb=0.97f;
+      hh=((x+y)%2)*0.3f-0.15f+fine*0.2f; break;
      case 8: // stone block (plinths, mosque, corniche)
-      int srow=y/32; bool joint=y%32<2||(x+(srow%2)*42)%85<2;
-      n=0.97f+(TexHash((x+(srow%2)*42)/85,srow,seed+3)-0.5f)*0.11f+fine*0.05f+grain
-        -(joint?0.17f:0f); tr=1.02f; tb=0.95f; break;
+      int srow=(int)(w/32f); bool sj=w%32f<2f||(u+(srow%2)*42f)%85f<2f;
+      float sv=(TexHash((int)((u+(srow%2)*42f)/85f),srow,seed+3)-0.5f);
+      n=0.97f+sv*0.15f+fine*0.07f+micro*0.04f+grain-(sj?0.23f:0f);
+      tr=1.02f; tb=0.95f;
+      hh=sj?-0.75f:sv*0.6f+fine*0.35f; break;
+     case 10: // brushed/scratched metal + settled dust (AC, rails, tanks)
+      float brush=Mathf.Sin(w*6.3f+TexNoise(u,w,32,seed+17)*4f)*0.018f;
+      n=0.97f+blotch*0.07f+brush+grain*0.7f;
+      if(rng.NextDouble()<0.012) n+=0.10f;          // bright scratch flecks
+      float mdust=Mathf.Clamp01(blotch*2f);
+      tr=1f+mdust*0.05f; tb=1f-mdust*0.04f;
+      hh=brush*3f+micro*0.25f; break;
+     case 11: // glass: bright sky at top, dark interior below, one diagonal
+      // sheen band + faint vertical dust streaks (multiplier on tint)
+      float sheen=Mathf.Clamp01(1f-Mathf.Abs((u*0.55f+w*0.85f)%256f-120f)/46f);
+      n=0.42f+v*0.62f+sheen*sheen*0.38f-streak[(int)u%256]*0.35f+fine*0.03f;
+      tr=0.94f; tg=1.0f; tb=1.10f; hh=0f; break;    // cool sky cast
+     case 12: // lit window: 2x2 panes at different warmth, blind slats over
+      // the top half, curtain edge -- shared, but structured, not a flat slab
+      int pane=((int)(u/128f))+((int)(w/128f))*2;
+      float pw=new[]{1.0f,0.82f,0.92f,0.70f}[pane];
+      n=pw+fine*0.04f;
+      if(v>0.52f&&w%9f<3f) n*=0.72f;                // blind slats
+      if(u%128f<10f||u%128f>118f||w%128f<8f) n*=0.55f; // frame/curtain edge
+      tr=1.02f; tb=0.88f; hh=0f; break;
+     case 13: // water: two ripple octaves, albedo barely moves, bump does it
+      float rip=TexNoise(u,w,18,seed+5)*0.6f+TexNoise(u,w,7,seed+9)*0.4f;
+      n=0.90f+rip*0.14f; tr=0.96f; tb=1.05f;
+      hh=(rip-0.5f)*1.6f; break;
      default: // dirt / soil
-      n=0.95f+blotch*0.15f+fine*0.10f+grain;
-      if(rng.NextDouble()<0.04) n+=0.13f;
-      tr=1.03f; tb=0.92f; break;
+      n=0.95f+blotch*0.18f+fine*0.12f+micro*0.06f+grain;
+      if(rng.NextDouble()<0.05){ n+=0.15f; hh+=0.5f; }
+      tr=1.03f; tb=0.92f; hh+=fine*0.6f+micro*0.5f; break;
     }
-    n=Mathf.Clamp(n,0.5f,1f);
+    n=Mathf.Clamp(n,0.30f,1f);
     px[y*S+x]=new Color(Mathf.Clamp01(n*tr),Mathf.Clamp01(n*tg),Mathf.Clamp01(n*tb));
+    ht[y*S+x]=hh;
    }
    if(kind<=1) for(int p=0;p<22;p++){ // repaired-plaster patches, soft value steps
-    int pw=10+rng.Next(30),ph=8+rng.Next(20),px0=rng.Next(S),
+    int pw=(int)((10+rng.Next(30))*k),ph=(int)((8+rng.Next(20))*k),px0=rng.Next(S),
         py0=p<6?rng.Next(S/4):rng.Next(S-ph); // first few: damp patches at the foot
-    float f=(p<6?0.86f:0.92f)+(float)rng.NextDouble()*0.12f;
+    float f=(p<6?0.84f:0.90f)+(float)rng.NextDouble()*0.14f;
     bool brick=rng.NextDouble()<0.35f;
     for(int y=py0;y<py0+ph;y++) for(int x=0;x<pw;x++){ // x wraps (U offset seam)
      int i=y*S+(px0+x)%S; var c0=px[i];
-     px[i]=brick?new Color(c0.r*f,c0.g*f*0.92f,c0.b*f*0.86f)
-                    :new Color(c0.r*f,c0.g*f,c0.b*f); } }
+     bool edge=x<2||y<py0+2||x>=pw-2||y>=py0+ph-2; // patch lip catches light
+     float ff=edge?f*0.92f:f;
+     px[i]=brick?new Color(c0.r*ff,c0.g*ff*0.92f,c0.b*ff*0.86f)
+                    :new Color(c0.r*ff,c0.g*ff,c0.b*ff);
+     ht[i]+=edge?-0.35f:0.22f; } }
+   if(kind<=1) for(int p=0;p<7;p++){ // hairline plaster cracks
+    float cx=rng.Next(S),cy=rng.Next(S),ang=(float)rng.NextDouble()*6.28f;
+    for(int s2=0;s2<36;s2++){
+     ang+=(float)(rng.NextDouble()-0.5)*0.5f;
+     cx+=Mathf.Cos(ang)*1.5f*k; cy+=Mathf.Sin(ang)*1.5f*k;
+     int ix=((Mathf.RoundToInt(cx)%S)+S)%S, iy=Mathf.Clamp(Mathf.RoundToInt(cy),0,S-1);
+     int i=iy*S+ix; var c0=px[i];
+     px[i]=new Color(c0.r*0.88f,c0.g*0.88f,c0.b*0.88f); ht[i]-=0.5f; } }
    if(kind==4){ // asphalt repair patches + tar cracks, wrapped so the
     // 3.5m road tile stays seamless (19A: patches ~0.2-0.7m, not slabs)
     for(int p=0;p<14;p++){
-     int pw=14+rng.Next(38),ph=10+rng.Next(28),px0=rng.Next(S),py0=rng.Next(S);
-     float f=0.95f+(float)rng.NextDouble()*0.08f;
+     int pw=(int)((14+rng.Next(38))*k),ph=(int)((10+rng.Next(28))*k),
+         px0=rng.Next(S),py0=rng.Next(S);
+     float f=0.94f+(float)rng.NextDouble()*0.09f;
      for(int y=0;y<ph;y++) for(int x=0;x<pw;x++){
       int i=((py0+y)%S)*S+(px0+x)%S; var c0=px[i];
       bool edge=x<2||y<2||x>=pw-2||y>=ph-2; // tarred seam round the patch
-      float ff=edge?f*0.90f:f;
-      px[i]=new Color(c0.r*ff,c0.g*ff,c0.b*ff); } }
+      float ff=edge?f*0.88f:f;
+      px[i]=new Color(c0.r*ff,c0.g*ff,c0.b*ff);
+      ht[i]+=edge?-0.4f:0.15f; } }
     for(int p=0;p<9;p++){ // wandering crack, 1px hairline (19A: was 2px
      float cx=rng.Next(S),cy=rng.Next(S),ang=(float)rng.NextDouble()*6.28f;
      for(int s2=0;s2<42;s2++){ // ~0.9m long at the 3.5m tile, not 3m)
       ang+=(float)(rng.NextDouble()-0.5)*0.55f;
-      cx+=Mathf.Cos(ang)*1.6f; cy+=Mathf.Sin(ang)*1.6f;
+      cx+=Mathf.Cos(ang)*1.6f*k; cy+=Mathf.Sin(ang)*1.6f*k;
       int i=((Mathf.RoundToInt(cy)%S)+S)%S*S+((Mathf.RoundToInt(cx)%S)+S)%S;
-      var c0=px[i]; px[i]=new Color(c0.r*0.86f,c0.g*0.86f,c0.b*0.86f); } }
+      var c0=px[i]; px[i]=new Color(c0.r*0.84f,c0.g*0.84f,c0.b*0.84f);
+      ht[i]-=0.55f; } }
    }
-   tex.SetPixels(px); tex.Apply(true,true); TexCache[kind]=tex; return tex; }
+   // Normalize mean luminance to the pre-phase-32 level per kind: contrast
+   // goes up, average (and therefore night readability) does not move.
+   float target=new[]{0.95f,0.94f,0.93f,0.95f,0.94f,0.80f,0.94f,0.97f,0.95f,
+     0.93f,0.96f,0f,0f,0.95f}[kind];
+   if(target>0f){ double sum=0; foreach(var c0 in px) sum+=(c0.r+c0.g+c0.b)/3.0;
+    float f=(float)(target/(sum/px.Length));
+    for(int i=0;i<px.Length;i++){ var c0=px[i];
+     px[i]=new Color(Mathf.Clamp01(c0.r*f),Mathf.Clamp01(c0.g*f),Mathf.Clamp01(c0.b*f)); } }
+   tex.SetPixels(px); tex.Apply(true,true); TexCache[kind]=tex;
+   if(KindBump[kind]>0f) NormCache[kind]=BakeNormal(ht,S,kind);
+   return tex; }
+  // Sobel height->normal at 256px regardless of albedo size (bump detail
+  // past that aliases on mobile anyway). X wraps (facade U offsets, tiling
+  // kinds); Y wraps except plaster, whose V is the wall height.
+  static Texture2D BakeNormal(float[] ht,int S,int kind){
+   int N=256, stride=S/N;
+   var tex=new Texture2D(N,N,TextureFormat.RGB24,true,true); // linear
+   tex.wrapMode=TextureWrapMode.Repeat; tex.filterMode=FilterMode.Bilinear;
+   tex.anisoLevel=kind==4?8:4;
+   var px=new Color[N*N];
+   float H(int x,int y){ x=((x%N)+N)%N;
+    y=kind<=1?Mathf.Clamp(y,0,N-1):((y%N)+N)%N;
+    return ht[(y*stride)*S+x*stride]; }
+   float str=kind==5?1.6f:kind==13?2.2f:2.6f;
+   for(int y=0;y<N;y++) for(int x=0;x<N;x++){
+    float dx=(H(x+1,y-1)+2f*H(x+1,y)+H(x+1,y+1))
+            -(H(x-1,y-1)+2f*H(x-1,y)+H(x-1,y+1));
+    float dy=(H(x-1,y+1)+2f*H(x,y+1)+H(x+1,y+1))
+            -(H(x-1,y-1)+2f*H(x,y-1)+H(x+1,y-1));
+    var nrm=new Vector3(-dx*str,-dy*str,4f).normalized;
+    px[y*N+x]=new Color(nrm.x*0.5f+0.5f,nrm.y*0.5f+0.5f,nrm.z*0.5f+0.5f); }
+   tex.SetPixels(px); tex.Apply(true,true); return tex; }
   static void SetTex(Material m,int kind,float rx,float ry,float ox=0f){
    var t=SurfaceTex(kind);
+   var scale=new Vector2(rx,ry); var off=new Vector2(ox,0f);
    if(m.HasProperty("_BaseMap")){ m.SetTexture("_BaseMap",t);
-    m.SetTextureScale("_BaseMap",new Vector2(rx,ry));
-    m.SetTextureOffset("_BaseMap",new Vector2(ox,0f)); }
+    m.SetTextureScale("_BaseMap",scale); m.SetTextureOffset("_BaseMap",off); }
    if(m.HasProperty("_MainTex")){ m.SetTexture("_MainTex",t);
-    m.SetTextureScale("_MainTex",new Vector2(rx,ry));
-    m.SetTextureOffset("_MainTex",new Vector2(ox,0f)); } }
+    m.SetTextureScale("_MainTex",scale); m.SetTextureOffset("_MainTex",off); }
+   // Phase 32 bump from the same height field; identical ST so albedo
+   // features and their relief stay registered under facade variants.
+   if(NormCache.TryGetValue(kind,out var nrm)&&m.HasProperty("_BumpMap")){
+    m.SetTexture("_BumpMap",nrm);
+    m.SetTextureScale("_BumpMap",scale); m.SetTextureOffset("_BumpMap",off);
+    if(m.HasProperty("_BumpScale")) m.SetFloat("_BumpScale",KindBump[kind]);
+    m.EnableKeyword("_NORMALMAP"); }
+   if(kind==12&&m.HasProperty("_EmissionMap")){ // lit panes emit unevenly
+    m.SetTexture("_EmissionMap",t);
+    m.SetTextureScale("_EmissionMap",scale);
+    m.SetTextureOffset("_EmissionMap",off); }
+   float sm=KindSmooth[kind];
+   if(m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness",sm);
+   if(m.HasProperty("_Glossiness")) m.SetFloat("_Glossiness",sm);
+   if(kind==10&&m.HasProperty("_Metallic")) m.SetFloat("_Metallic",0.75f); }
+  static void SetFinish(Material m,float smooth,float metallic){
+   if(m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness",smooth);
+   if(m.HasProperty("_Glossiness")) m.SetFloat("_Glossiness",smooth);
+   if(m.HasProperty("_Metallic")) m.SetFloat("_Metallic",metallic); }
   static bool InPal(Color c,Color[] pal){ foreach(var p in pal) if(c==p) return true; return false; }
   // Which shared surface (if any) a palette colour wears. Exact-colour sets
   // first, then a warmth heuristic so ad-hoc shaabi browns (pilasters,
@@ -231,9 +365,19 @@ namespace OjolEgypt.City {
       c==new Color(.48f,.44f,.40f)||c==new Color(.85f,.85f,.85f)||
       c==new Color(.85f,.85f,.87f)||c==new Color(.55f,.57f,.60f)||
       c==new Color(.72f,.42f,.22f)){ SetTex(m,3,2f,2f); return; } // incl. rusty gas bottles
-   if(InPal(c,ShopSign)||InPal(c,Cloth)||InPal(c,Goods)||c==Canvas||c==HTeal||
+   // Phase 32 metal vs painted-metal vs gloss paint: bare metal is
+   // reflective, painted metal (dumpsters, gas bottles, dome, rails)
+   // keeps a satin clearcoat feel, shop signs are gloss paint on board
+   // while cloth/canvas stays matte -- same textures, different finish.
+   if(c==HMetal||c==HMetalL){ SetTex(m,10,2f,2f); return; }
+   if(c==Gold){ SetTex(m,10,2f,2f); SetFinish(m,0.38f,1f); return; }
+   if(c==HDump||c==HDumpD||c==HGas||c==DomeTeal||c==RailGreen){
+    SetTex(m,10,2f,2f); SetFinish(m,0.45f,0.25f); return; }
+   if(InPal(c,ShopSign)){ SetTex(m,7,2f,2f); SetFinish(m,0.38f,0.05f); return; }
+   if(InPal(c,Cloth)||InPal(c,Goods)||c==Canvas||c==HTeal||
       c==HGreen||c==new Color(.78f,.68f,.50f)){ SetTex(m,7,2f,2f); return; }
-   foreach(var row in DistrictPaint) if(InPal(c,row)){ SetTex(m,7,2f,2f); return; }
+   foreach(var row in DistrictPaint) if(InPal(c,row)){
+    SetTex(m,7,2f,2f); SetFinish(m,0.32f,0.05f); return; }
    float warm=c.r-c.b;
    if(warm>0.34f&&c.r>0.45f&&c.g>0.33f) SetTex(m,1,1f,1f);
    else if(warm>0.27f&&c.r>0.6f&&c.g>0.45f) SetTex(m,0,1f,1f);
@@ -1191,6 +1335,10 @@ namespace OjolEgypt.City {
     var go=new GameObject("Combined"); go.transform.SetParent(chunk,false);
     var mesh=new Mesh(); mesh.indexFormat=UnityEngine.Rendering.IndexFormat.UInt32;
     mesh.CombineMeshes(kv.Value.ToArray(),true,true);
+    // Phase 32: bump maps need tangents; primitive sources carry them,
+    // custom frond/awning meshes do not -- rebuild only when missing.
+    if(mesh.tangents==null||mesh.tangents.Length!=mesh.vertexCount)
+     mesh.RecalculateTangents();
     go.AddComponent<MeshFilter>().sharedMesh=mesh;
     var r=go.AddComponent<MeshRenderer>(); r.sharedMaterial=kv.Key;
     r.shadowCastingMode=castShadow?UnityEngine.Rendering.ShadowCastingMode.On:UnityEngine.Rendering.ShadowCastingMode.Off;
@@ -1260,7 +1408,7 @@ namespace OjolEgypt.City {
     m.color=asphalt; // set both names: grazing-angle shots washed pale in testing
     if(m.HasProperty("_BaseColor")) m.SetColor("_BaseColor",asphalt);
     if(m.HasProperty("_Color")) m.SetColor("_Color",asphalt);
-    if(m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness",0.12f); // faint sheen
+    // finish (0.30 grazing sheen + aggregate bump) set by SetTex kind 4
     SetTex(m,4,vertical?4f:180f,vertical?180f:4f); // 19A ~3.5m tile (was 7m)
     if(vertical) roadMatV=m; else roadMatH=m; }
    return m; }

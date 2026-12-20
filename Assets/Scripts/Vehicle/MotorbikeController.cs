@@ -102,8 +102,133 @@ namespace OjolEgypt.Vehicle {
         if(d>bestDot){ bestDot=d; best=a; } }
       ls[i]*=f[best]; }
     t.localScale=ls; }
+  // ---- phase 32 hero bike finishes ---------------------------------------
+  // Built-in RP reads _Glossiness, not _Smoothness: set both everywhere.
+  // FBX materials upgraded by name through a shared pool (one clone per
+  // source+finish): clearcoat paint, glossy helmet/box, chrome, treaded
+  // tyres, glass, fabric, reflective. Textures only where the FBX
+  // material has none of its own, so authored art is never overwritten.
+  static void SetFinish(Material m,float smooth,float metallic){
+   if(m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness",smooth);
+   if(m.HasProperty("_Glossiness")) m.SetFloat("_Glossiness",smooth);
+   if(m.HasProperty("_Metallic")) m.SetFloat("_Metallic",metallic); }
+  static float Hash01(int x,int y,int seed){ unchecked{
+   int h=x*374761393+y*668265263+seed*974634711; h=(h^(h>>13))*1274126177;
+   return ((h^(h>>16))&0xffff)/65535f; } }
+  static Texture2D flakeTex,treadTex,treadNorm,glassTex,fabricTex,fabricNorm;
+  static Texture2D MakeTex(int s,bool linear,Func<int,int,Color> f){
+   var t=new Texture2D(s,s,TextureFormat.RGB24,true,linear);
+   t.wrapMode=TextureWrapMode.Repeat; t.filterMode=FilterMode.Bilinear;
+   t.anisoLevel=4; var px=new Color[s*s];
+   for(int y=0;y<s;y++) for(int x=0;x<s;x++) px[y*s+x]=f(x,y);
+   t.SetPixels(px); t.Apply(true,true); return t; }
+  static Texture2D HeightToNormal(int s,Func<int,int,float> h,float str){
+   return MakeTex(s,true,(x,y)=>{
+    float H(int xx,int yy)=>h(((xx%s)+s)%s,((yy%s)+s)%s);
+    float dx=(H(x+1,y-1)+2f*H(x+1,y)+H(x+1,y+1))-(H(x-1,y-1)+2f*H(x-1,y)+H(x-1,y+1));
+    float dy=(H(x-1,y+1)+2f*H(x,y+1)+H(x+1,y+1))-(H(x-1,y-1)+2f*H(x,y-1)+H(x+1,y-1));
+    var n=new Vector3(-dx*str,-dy*str,4f).normalized;
+    return new Color(n.x*.5f+.5f,n.y*.5f+.5f,n.z*.5f+.5f); }); }
+  static void EnsureFinishTex(){
+   if(flakeTex) return;
+   var rng=new System.Random(3211);
+   flakeTex=MakeTex(256,false,(x,y)=>{ // paint flake + settled dust
+    float dust=Hash01(x/32,y/32,7)*0.5f+Hash01(x/8,y/8,9)*0.5f;
+    float n=0.99f-dust*0.055f+((float)rng.NextDouble()-0.5f)*0.02f;
+    float sp=(float)rng.NextDouble();
+    if(sp<0.05f) n+=0.07f; else if(sp<0.08f) n-=0.05f;
+    return new Color(Mathf.Clamp01(n*1.01f),Mathf.Clamp01(n),Mathf.Clamp01(n*0.97f)); });
+   Func<int,int,float> treadH=(x,y)=>{ // chevron tread blocks
+    float chev=Mathf.Abs(((x+y)%32)/32f-0.5f)+Mathf.Abs(((x-y)%32+32)%32/32f-0.5f);
+    return (x%32<4||chev>0.82f)?0f:0.75f+Hash01(x/4,y/4,13)*0.25f; };
+   treadTex=MakeTex(128,false,(x,y)=>{
+    float n=0.62f+treadH(x,y)*0.38f+((float)rng.NextDouble()-0.5f)*0.05f;
+    return new Color(n,n,n*1.02f); });
+   treadNorm=HeightToNormal(128,treadH,2.4f);
+   glassTex=MakeTex(128,false,(x,y)=>{ // sky gradient + sheen
+    float v=y/128f;
+    float sheen=Mathf.Clamp01(1f-Mathf.Abs((x*0.55f+y*0.85f)%128f-60f)/26f);
+    float n=Mathf.Clamp01(0.40f+v*0.64f+sheen*sheen*0.36f);
+    return new Color(n*0.94f,n,n*1.10f); });
+   Func<int,int,float> weaveH=(x,y)=>((x/2+y/2)%2)*0.7f+Hash01(x/16,y/16,17)*0.3f;
+   fabricTex=MakeTex(128,false,(x,y)=>{
+    float n=0.90f+weaveH(x,y)*0.10f+((float)rng.NextDouble()-0.5f)*0.03f;
+    return new Color(n,n,n); });
+   fabricNorm=HeightToNormal(128,weaveH,1.1f); }
+  static void ApplyTex(Material m,Texture2D t,Texture2D norm,float rx,float ry,
+                       float bump){
+   if(m.mainTexture!=null) return;
+   if(m.HasProperty("_BaseMap")){ m.SetTexture("_BaseMap",t);
+    m.SetTextureScale("_BaseMap",new Vector2(rx,ry)); }
+   if(m.HasProperty("_MainTex")){ m.SetTexture("_MainTex",t);
+    m.SetTextureScale("_MainTex",new Vector2(rx,ry)); }
+   if(norm&&m.HasProperty("_BumpMap")){ m.SetTexture("_BumpMap",norm);
+    m.SetTextureScale("_BumpMap",new Vector2(rx,ry));
+    if(m.HasProperty("_BumpScale")) m.SetFloat("_BumpScale",bump);
+    m.EnableKeyword("_NORMALMAP"); } }
+  static readonly Dictionary<string,Material> FinishPool=
+    new Dictionary<string,Material>();
+  static string FinishTag(string n){
+   if(n.StartsWith("BikePaint")||n.StartsWith("BoxOrange")||
+      n.StartsWith("BoxLid")||n.StartsWith("HeroOrange")||
+      n.StartsWith("HeroNavy")||n.StartsWith("GasOrange")) return "paint";
+   if(n.StartsWith("HelmetYellow")||n.StartsWith("HelmetStripe")) return "helmet";
+   if(n.StartsWith("MirrorGlass")||n.StartsWith("Glass")) return "glass";
+   if(n.StartsWith("Chrome")||n.StartsWith("Aluminium")||n.StartsWith("Steel")||
+      n.StartsWith("EngineAlloy")) return "chrome";
+   if(n.StartsWith("Tyre")||n.Contains("KickRubber")) return "tyre";
+   if(n.StartsWith("Reflective")||n.StartsWith("ReflectWhite")) return "reflect";
+   if(n.StartsWith("Jacket")||n.StartsWith("Jeans")||n.StartsWith("GloveM")||
+      n.StartsWith("SackCloth")) return "fabric";
+   if(n.Contains("Vinyl")||n.Contains("Leather")) return "vinyl";
+   if(n.StartsWith("BlackPlastic")||n.StartsWith("DarkGrey")||
+      n.StartsWith("NearBlack")) return "plastic";
+   if(n.StartsWith("Skin")) return "skin";
+   if(n.StartsWith("HeadlampLens")||n.StartsWith("TailLight")||
+      n.StartsWith("TailRed")||n.StartsWith("Indicator")) return "lens";
+   return null; }
+  static Material FinishMat(Material src,string tag){
+   string key=src.GetInstanceID()+"|"+tag;
+   if(FinishPool.TryGetValue(key,out var pooled)) return pooled;
+   EnsureFinishTex();
+   pooled=new Material(src);
+   switch(tag){
+    case "paint": SetFinish(pooled,0.90f,0.38f);
+     ApplyTex(pooled,flakeTex,null,3f,3f,0f); break;
+    case "helmet": SetFinish(pooled,0.93f,0.15f);
+     ApplyTex(pooled,flakeTex,null,2f,2f,0f); break;
+    case "glass": { Color gc=pooled.color*1.45f; pooled.color=gc;
+     if(pooled.HasProperty("_Color")) pooled.SetColor("_Color",gc);
+     SetFinish(pooled,0.94f,0.78f); ApplyTex(pooled,glassTex,null,1f,1f,0f); break; }
+    case "chrome": SetFinish(pooled,0.88f,0.95f); break;
+    case "tyre": SetFinish(pooled,0.18f,0f);
+     ApplyTex(pooled,treadTex,treadNorm,12f,2f,0.8f); break;
+    case "reflect": SetFinish(pooled,0.60f,0.30f);
+     pooled.EnableKeyword("_EMISSION");
+     pooled.SetColor("_EmissionColor",pooled.color*0.32f); break;
+    case "fabric": SetFinish(pooled,0.06f,0f);
+     ApplyTex(pooled,fabricTex,fabricNorm,5f,5f,0.5f); break;
+    case "vinyl": SetFinish(pooled,0.50f,0.05f);
+     ApplyTex(pooled,fabricTex,fabricNorm,6f,6f,0.25f); break;
+    case "plastic": SetFinish(pooled,0.36f,0.05f);
+     ApplyTex(pooled,flakeTex,null,6f,6f,0f); break;
+    case "skin": SetFinish(pooled,0.38f,0f); break;
+    case "lens": SetFinish(pooled,0.88f,0.15f);
+     pooled.EnableKeyword("_EMISSION");
+     pooled.SetColor("_EmissionColor",pooled.color*0.30f); break;
+   }
+   FinishPool[key]=pooled; return pooled; }
+  static void UpgradeHeroMaterials(Transform root){
+   if(!root) return;
+   foreach(var r in root.GetComponentsInChildren<Renderer>(true)){
+    var ms=r.sharedMaterials; bool changed=false;
+    for(int i=0;i<ms.Length;i++){ if(ms[i]==null) continue;
+     string tag=FinishTag(ms[i].name);
+     if(tag!=null){ ms[i]=FinishMat(ms[i],tag); changed=true; } }
+    if(changed) r.sharedMaterials=ms; } }
   void WireModelParts(){
     if(!visual) return;
+    UpgradeHeroMaterials(visual); // phase32 clearcoat/glass/tread/fabric
     foreach(var t in visual.GetComponentsInChildren<Transform>(true)){
       string n=t.name.ToLowerInvariant();
       if(!t.gameObject.activeInHierarchy) continue;
@@ -179,6 +304,7 @@ namespace OjolEgypt.Vehicle {
     lensMat=new Material(Shader.Find("Universal Render Pipeline/Lit")
                          ??Shader.Find("Standard"));
     lensMat.color=new Color(0.85f,0.85f,0.75f);
+    SetFinish(lensMat,0.90f,0.20f); // phase32 glassy lens
     lensGo.GetComponent<Renderer>().sharedMaterial=lensMat;
   }
   public void SetLights(bool on){
@@ -197,6 +323,7 @@ namespace OjolEgypt.Vehicle {
   Material LampMat(Color c){ var m=new Material(
     Shader.Find("Universal Render Pipeline/Lit")??Shader.Find("Standard"));
     m.color=c; if(m.HasProperty("_EmissionColor")) m.EnableKeyword("_EMISSION");
+    SetFinish(m,0.82f,0.10f); // phase32 lens gloss
     return m; }
   Transform Lens(string name,Vector3 pos,Vector3 scale,Material mat,
                  bool cube=false){
@@ -301,8 +428,9 @@ namespace OjolEgypt.Vehicle {
       m=new Material(Shader.Find("Universal Render Pipeline/Lit")
                      ??Shader.Find("Standard"));
       m.color=c;
-      if(m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness",smooth);
-      if(m.HasProperty("_Metallic")) m.SetFloat("_Metallic",smooth*0.6f);
+      // phase32: _Glossiness live in built-in RP; mirror/chrome smoothness
+      // = real metal, mid gloss = paint, low gloss = dielectric
+      SetFinish(m,smooth,smooth>=0.7f?0.9f:smooth>=0.55f?0.35f:smooth*0.3f);
       DetailMats[key]=m; } return m; }
   Transform Detail(Transform parent,string name,PrimitiveType type,
                    Vector3 pos,Vector3 scale,Color color,
@@ -505,8 +633,7 @@ namespace OjolEgypt.Vehicle {
                           ??Shader.Find("Standard"));
       artMat.color=Color.white; artMat.mainTexture=artTex;
       if(artMat.HasProperty("_BaseMap")) artMat.SetTexture("_BaseMap",artTex);
-      if(artMat.HasProperty("_Smoothness")) artMat.SetFloat("_Smoothness",0.38f);
-      if(artMat.HasProperty("_Metallic")) artMat.SetFloat("_Metallic",0f);
+      SetFinish(artMat,0.55f,0.10f); // phase32 satin box wrap, not matte card
       if(artMat.HasProperty("_Cull")) artMat.SetInt("_Cull",0); }
     foreach(var t in v.GetComponentsInChildren<Transform>(true)){
       if(t.name.StartsWith("BoxLogo")) t.gameObject.SetActive(false);
