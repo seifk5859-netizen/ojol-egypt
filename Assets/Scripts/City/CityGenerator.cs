@@ -536,7 +536,7 @@ namespace OjolEgypt.City {
    int seg=8,stations=15; var verts=new List<Vector3>(); var tris=new List<int>();
    var uvs=new List<Vector2>();
    for(int i=0;i<stations;i++){ float t=i/(stations-1f);
-    float r=(0.30f-0.13f*t+0.10f*Mathf.Exp(-t*9f))*(i%2==0?1.07f:0.94f);
+    float r=(0.44f-0.19f*t+0.14f*Mathf.Exp(-t*9f))*(i%2==0?1.09f:0.92f); // p26 thicker ringed trunk
     for(int j=0;j<=seg;j++){ float th=2f*Mathf.PI*j/seg;
      verts.Add(new Vector3(Mathf.Cos(th)*r,t,Mathf.Sin(th)*r));
      uvs.Add(new Vector2(j/(float)seg,t)); } }
@@ -553,7 +553,7 @@ namespace OjolEgypt.City {
    var verts=new List<Vector3>(); var tris=new List<int>(); var uvs=new List<Vector2>();
    float ArcY(float t)=>0.20f*t-0.52f*t*t; // rise, then droop: tip at -0.32
    foreach(float t in new[]{0f,0.22f,0.45f,0.68f,0.86f,1f}){
-    float w=0.085f*Mathf.Sin(Mathf.PI*Mathf.Min(t*1.12f,1f))+0.008f, y=ArcY(t);
+    float w=0.17f*Mathf.Sin(Mathf.PI*Mathf.Min(t*1.12f,1f))+0.012f, y=ArcY(t); // p26 broad blade, not a stick
     verts.Add(new Vector3(t,y-0.02f,-w)); uvs.Add(new Vector2(t,0f));
     verts.Add(new Vector3(t,y+0.03f*(1f-t),0f)); uvs.Add(new Vector2(t,.5f)); // centre rib
     verts.Add(new Vector3(t,y-0.02f,w)); uvs.Add(new Vector2(t,1f)); }
@@ -565,7 +565,7 @@ namespace OjolEgypt.City {
      int a=verts.Count; float y=ArcY(t);
      verts.Add(new Vector3(t,y,sd*0.01f)); uvs.Add(new Vector2(t,.5f));
      verts.Add(new Vector3(t+0.045f,y-0.01f,sd*0.01f)); uvs.Add(new Vector2(t+.05f,.5f));
-     verts.Add(new Vector3(t+0.14f,y-0.075f,sd*(0.085f+0.075f*(1f-t))));
+     verts.Add(new Vector3(t+0.20f,y-0.09f,sd*(0.17f+0.13f*(1f-t)))); // p26 long leaflets
      uvs.Add(new Vector2(t+.14f,sd>0?1f:0f));
      if(sd>0){ tris.Add(a);tris.Add(a+2);tris.Add(a+1); }
      else { tris.Add(a);tris.Add(a+1);tris.Add(a+2); } }
@@ -591,26 +591,26 @@ namespace OjolEgypt.City {
        new Vector3(dir.z,0f,-dir.x));
    var crown=new Vector3(x,0f,z)+dir*(Mathf.Sin(tilt)*h)
        +Vector3.up*(Mathf.Cos(tilt)*h-0.15f);
-   Sph("PalmCrown",crown+Vector3.down*0.18f,new Vector3(0.95f,0.8f,0.95f),PalmCrownC,parent);
+   Sph("PalmCrown",crown+Vector3.down*0.18f,new Vector3(1.25f,1.0f,1.25f),PalmCrownC,parent);
    float phase=(float)rng.NextDouble()*Mathf.PI*2f;
    void Frond(float a,float pitch,float len,Color col,float yOff){
     var f=HPrim("Frond",PalmFrondMesh,crown+Vector3.up*yOff,
         new Vector3(len,len,len),col,parent);
     f.transform.localRotation=Quaternion.AngleAxis(-a*Mathf.Rad2Deg,Vector3.up)
         *Quaternion.AngleAxis(pitch,Vector3.forward); }
-   for(int i=0;i<7;i++) // lower tier: long, drooping, deeper greens (15A: 8->7 fronds)
-    Frond(phase+i/7f*Mathf.PI*2f+(float)(rng.NextDouble()-0.5)*0.24f,
-        -6f+(float)rng.NextDouble()*14f,3.5f+(float)rng.NextDouble()*0.5f,
+   for(int i=0;i<9;i++) // p26 lower tier denser: 9 long drooping fronds
+    Frond(phase+i/9f*Mathf.PI*2f+(float)(rng.NextDouble()-0.5)*0.20f,
+        -2f+(float)rng.NextDouble()*14f,3.7f+(float)rng.NextDouble()*0.5f,
         rng.NextDouble()<0.75?PalmLeaf[rng.Next(2)]:PalmLeaf[2],0f);
-   for(int i=0;i<5;i++) // upper tier: raised, lighter new growth (15A: 6->5)
-    Frond(phase+0.39f+i/5f*Mathf.PI*2f+(float)(rng.NextDouble()-0.5)*0.24f,
-        26f+(float)rng.NextDouble()*16f,3.0f+(float)rng.NextDouble()*0.5f,
+   for(int i=0;i<7;i++) // p26 upper tier: 7 raised, lighter new growth
+    Frond(phase+0.39f+i/7f*Mathf.PI*2f+(float)(rng.NextDouble()-0.5)*0.20f,
+        24f+(float)rng.NextDouble()*16f,3.2f+(float)rng.NextDouble()*0.5f,
         PalmLeaf[1+rng.Next(2)],0.22f);
    for(int i=0;i<3;i++) // spear leaves at the heart
     Frond(phase+0.8f+i/3f*Mathf.PI*2f,52f+(float)rng.NextDouble()*16f,
         2.0f+(float)rng.NextDouble()*0.4f,PalmLeaf[2],0.3f);
-   for(int i=0;i<4;i++) // dry skirt of dead fronds under the crown (15A: 5->4)
-    Frond(phase+0.3f+i/4f*Mathf.PI*2f,-34f-(float)rng.NextDouble()*14f,
+   for(int i=0;i<5;i++) // dry skirt of dead fronds under the crown (p26: 5)
+    Frond(phase+0.3f+i/5f*Mathf.PI*2f,-34f-(float)rng.NextDouble()*14f,
         1.5f+(float)rng.NextDouble()*0.5f,PalmDry,-0.28f);
    int clusters=2+(rng.NextDouble()<0.5?1:0); // hanging date bunches (بلح)
    for(int i=0;i<clusters;i++){
@@ -703,18 +703,7 @@ namespace OjolEgypt.City {
    }
    // handcarts (عربية يد) parked in the lane, loaded with produce
    for(int c=0;c<5;c++){ float z=-24f+c*12f, x=(c%2==0?-4.6f:4.6f);
-    Box("Cart",new Vector3(x,0.95f,z),new Vector3(1.9f,0.18f,2.9f),new Color(.55f,.4f,.25f),parent,true);
-    Box("CartSide",new Vector3(x-0.9f,1.25f,z),new Vector3(0.1f,0.55f,2.9f),new Color(.48f,.34f,.20f),parent,false);
-    Box("CartSide",new Vector3(x+0.9f,1.25f,z),new Vector3(0.1f,0.55f,2.9f),new Color(.48f,.34f,.20f),parent,false);
-    foreach(float wside in new[]{-1f,1f}){ var wheel=Cyl("CartWheel",new Vector3(x+wside*1.02f,0.5f,z),
-        1.0f,0.09f,new Color(.25f,.22f,.20f),parent);
-     wheel.transform.localRotation=Quaternion.Euler(0f,0f,90f); }
-    Beam("CartHandle",new Vector3(x-0.7f,0.95f,z+1.4f),new Vector3(x-0.7f,0.25f,z+2.5f),0.09f,
-        new Color(.4f,.3f,.2f),parent);
-    Beam("CartHandle",new Vector3(x+0.7f,0.95f,z+1.4f),new Vector3(x+0.7f,0.25f,z+2.5f),0.09f,
-        new Color(.4f,.3f,.2f),parent);
-    for(int g=0;g<3;g++) Sph("Produce",new Vector3(x,1.32f,z-0.9f+g*0.9f),
-        new Vector3(1.5f,0.6f,0.85f),Goods[rng.Next(Goods.Length)],parent);
+    HandCart(parent,new Vector3(x,0.14f,z),Vector3.forward,c*2);
     if(c%2==0){ Box("UmbPole",new Vector3(x,2.0f,z),new Vector3(0.12f,2.4f,0.12f),
         new Color(.4f,.3f,.2f),parent,false);
      Cyl("Umbrella",new Vector3(x,3.3f,z),4.2f,0.3f,ShopSign[rng.Next(ShopSign.Length)],parent); }

@@ -64,8 +64,8 @@ namespace OjolEgypt.UI {
    // landscape: x10..94, top118..202 (8px under status, menu beside it)
    // portrait:  x8..92,  top210..294 (under objective, beside guide)
    frame.anchoredPosition=port
-     ?new Vector2(56f+safe.x,-258f-safe.w)
-     :new Vector2(58f+safe.x,-166f-safe.w);
+     ?new Vector2(56f+safe.x,-270f-safe.w)
+     :new Vector2(58f+safe.x,-177f-safe.w); // p26 clear of taller status card
    frame.sizeDelta=new Vector2(mapPixels,mapPixels);
   }
   void Update(){

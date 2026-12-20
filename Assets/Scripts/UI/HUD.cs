@@ -188,8 +188,12 @@ namespace OjolEgypt.UI {
     // ---- top-left status card: clock / bars / rating, one panel ---------
     // Rows are spaced so the Arabic line-height of the rating label
     // clears the bike bar (phase15: they overlapped).
+    // phase26: alpha .30 card washed out over bright sky (phase25-hud,
+    // clock/bars/rating unreadable, icons clipped at the card edge).
+    // Darker + wider card, rows re-spaced, icons fully inside.
     statusCard=MakePanel(root,"HudStatusCard",new Vector2(0f,1f),
-                       new Vector2(84f,-56f),new Vector2(148f,92f),Panel);
+                       new Vector2(94f,-59f),new Vector2(168f,98f),
+                       new Color(0.03f,0.06f,0.10f,0.58f));
     PlaceText(clockText,statusCard.transform,new Vector2(.5f,1f),
               new Vector2(0f,-14f),new Vector2(132f,22f),15,Color.white,12);
     PlaceBar(fuelBar,statusCard.transform,-31f,new Color(.95f,.55f,.1f),out fuelFill);
@@ -267,18 +271,18 @@ namespace OjolEgypt.UI {
     lastCanvas=s; portrait=s.x<920f;
     float W=s.x;
     // status card (inner rows keep their offsets; widths follow card)
-    float sw=portrait?140f:148f;
+    float sw=portrait?152f:168f; // p26 wider status card
     Place(statusCard.GetComponent<RectTransform>(),new Vector2(0f,1f),
-          new Vector2(10f+sw/2f,-56f),new Vector2(sw,92f));
+          new Vector2(10f+sw/2f,-59f),new Vector2(sw,98f));
     if(clockText) clockText.rectTransform.sizeDelta=new Vector2(sw-16f,22f);
     if(ratingText) ratingText.rectTransform.sizeDelta=new Vector2(sw-16f,20f);
     Slider[] bars={fuelBar,staminaBar,bikeBar};
     for(int i=0;i<3;i++){
       if(bars[i]){ var brt=bars[i].GetComponent<RectTransform>();
         brt.anchoredPosition=new Vector2(-15f,-31f-i*15f);
-        brt.sizeDelta=new Vector2(sw-52f,9f); }
+        brt.sizeDelta=new Vector2(sw-58f,10f); } // p26 thicker bars, icon room
       if(barIcons[i]) barIcons[i].rectTransform.anchoredPosition=
-        new Vector2(sw/2f-16f,-31f-i*15f); }
+        new Vector2(sw/2f-19f,-31f-i*15f); } // p26 icon inside card edge
     // objective + guidance + surge. Quest line hides during a job
     // (phase17): card shrinks to one line, stack below rises with it.
     float jw=portrait?W-16f:Mathf.Clamp(W-660f,360f,460f);
@@ -325,7 +329,7 @@ namespace OjolEgypt.UI {
     var toggle=FindDeep(root,"MenuToggleBtn");
     var drawer=FindDeep(root,"MenuDrawer");
     if(toggle){ Place(toggle.GetComponent<RectTransform>(),new Vector2(0f,1f),
-        portrait?new Vector2(52f,-318f):new Vector2(152f,-139f), // phase23 beside 96px minimap (ends x106)
+        portrait?new Vector2(52f,-330f):new Vector2(158f,-150f), // p26 beside minimap under taller card
         portrait?new Vector2(88f,44f):new Vector2(72f,40f));
       var timg=toggle.GetComponent<Image>();
       if(timg){ Color c=timg.color; c.a=0.50f; timg.color=c; }

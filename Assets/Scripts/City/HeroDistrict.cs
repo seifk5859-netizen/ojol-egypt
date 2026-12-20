@@ -303,6 +303,67 @@ namespace OjolEgypt.City {
    Box("TeaStripe",tc+Vector3.up*1.78f,new Vector3(1.42f,0.18f,2.37f),HWhite,parent,false);
    for(int i=0;i<3;i++) HCyl("TeaGlass",tc+new Vector3(0.88f,0.9f,-0.6f+i*0.6f),0.16f,0.11f,HLit,parent);
   }
+  // Phase 26 handcart (عربية يد): was a flat plank + 3 goods spheres on
+  // disc wheels. Now slatted plank bed, post-and-rail sides/ends, spoked
+  // wheels with hub/axle/mudguard arcs, pull handles with grips, support
+  // legs, crates + produce piles + rolled tarp. Axis-aligned fwd only
+  // (every call site is); palette colours, one collider (the bed).
+  void HandCart(Transform parent,Vector3 centre,Vector3 fwd,int goodsOff){
+   var side=new Vector3(fwd.z,0f,-fwd.x);
+   bool zLen=Mathf.Abs(fwd.z)>0.5f;
+   Vector3 P(float x,float y,float z)=>centre+side*x+Vector3.up*y+fwd*z;
+   GameObject B(string n,float x,float y,float z,float sx,float sy,float sz,
+                Color col,bool hit=false)=>
+    Box(n,P(x,y,z),zLen?new Vector3(sx,sy,sz):new Vector3(sz,sy,sx),
+        col,parent,hit);
+   ContactShadow(parent,centre,3.6f,0.02f);
+   for(int i=0;i<5;i++) // slatted bed planks, alternating wood tones
+    B("CartPlank",-0.76f+i*0.38f,0.98f,0f,0.34f,0.12f,3.0f,
+      i%2==0?HWood:new Color(.62f,.47f,.30f),i==2);
+   foreach(float sd in new[]{-1f,1f}){
+    B("CartFrame",sd*0.88f,0.86f,0f,0.12f,0.16f,3.0f,HWoodD); // side frame
+    for(int post=0;post<4;post++)
+     B("CartPost",sd*0.90f,1.32f,-1.35f+post*0.9f,0.09f,0.72f,0.09f,HWoodD);
+    B("CartRail",sd*0.90f,1.62f,0f,0.08f,0.09f,2.9f,HWood);   // top rail
+    B("CartRail",sd*0.90f,1.30f,0f,0.07f,0.08f,2.9f,HWoodD);  // mid rail
+    // spoked wheel: tyre disc, hub, 6 spokes, mudguard arc segments
+    var wc=P(sd*1.02f,0.55f,-0.15f);
+    var tyre=HCyl("CartWheel",wc,1.12f,0.07f,HBlack,parent);
+    tyre.transform.localRotation=Quaternion.FromToRotation(Vector3.up,side);
+    var hub=HCyl("CartHub",wc+side*sd*0.06f,0.30f,0.09f,HMetalL,parent);
+    hub.transform.localRotation=Quaternion.FromToRotation(Vector3.up,side);
+    for(int sp=0;sp<6;sp++){ float a=sp*Mathf.PI/3f;
+     HBeam("CartSpoke",wc+side*sd*0.08f,
+       wc+side*sd*0.08f+fwd*(Mathf.Cos(a)*0.50f)+Vector3.up*(Mathf.Sin(a)*0.50f),
+       0.055f,HMetalL,parent); }
+    for(int seg2=0;seg2<3;seg2++){ float a=(seg2-1)*0.62f;
+     var guard=B("CartGuard",sd*1.02f,0.55f+Mathf.Cos(a)*0.66f,
+                 -0.15f+Mathf.Sin(a)*0.66f,0.20f,0.06f,0.55f,HMetal);
+     guard.transform.localRotation=
+       Quaternion.AngleAxis(-a*Mathf.Rad2Deg,side); }
+    // pull handle + grip + support leg at the handle end
+    HBeam("CartHandle",P(sd*0.72f,0.95f,1.45f),P(sd*0.72f,0.42f,2.65f),
+          0.09f,HWoodD,parent);
+    HBeam("CartGrip",P(sd*0.72f,0.42f,2.65f),P(sd*0.72f,0.36f,2.95f),
+          0.11f,HBlack,parent);
+    HBeam("CartLeg",P(sd*0.78f,0.90f,1.30f),P(sd*0.78f,0.02f,1.55f),
+          0.09f,HWoodD,parent);
+   }
+   foreach(float ez in new[]{-1.45f,1.45f}){ // end rails
+    B("CartEndRail",0f,1.62f,ez,1.85f,0.09f,0.08f,HWood);
+    B("CartEndRail",0f,1.30f,ez,1.85f,0.08f,0.07f,HWoodD); }
+   HBeam("CartAxle",P(-1.05f,0.55f,-0.15f),P(1.05f,0.55f,-0.15f),
+         0.11f,HMetal,parent);
+   // load: two crates, produce piles between, rolled tarp + rope
+   Crate(parent,P(-0.42f,1.42f,-0.95f),0.78f,HWood);
+   Crate(parent,P(0.45f,1.38f,0.85f),0.72f,new Color(.62f,.47f,.30f));
+   for(int g=0;g<3;g++)
+    HSph("CartGoods",P(g%2==0?-0.35f:0.38f,1.45f,-0.15f+g*0.55f),
+         new Vector3(0.95f,0.52f,0.72f),Goods[(goodsOff+g)%Goods.Length],parent);
+   var tarp=HCyl("CartTarp",P(0f,1.78f,-1.15f),0.42f,0.75f,
+                 DistrictPaint[0][1],parent);
+   tarp.transform.localRotation=Quaternion.FromToRotation(Vector3.up,side);
+  }
   void DumpsterDetails(Transform parent,Vector3 dp){
    // p25: split lid panels + vertical side ribs + rusty base band so the
    // bin reads as pressed steel, not a bright green toy cube.
@@ -1471,15 +1532,7 @@ namespace OjolEgypt.City {
     FicusTree(parent,rng,tp,HBrick);
    Palm(parent,rng,-30.6f,-30.6f); Palm(parent,rng,-30.6f,8f);
    // parked handcart + bicycle-ish frame by the bakery side
-   Box("Cart",new Vector3(30.2f,1.0f,-6f),new Vector3(1.9f,0.18f,3.0f),HWood,parent,true);
-   foreach(float sd in new[]{-1f,1f}){
-    var wheel=HCyl("CartWheel",new Vector3(30.2f+sd*1.05f,0.52f,-6f),1.05f,0.1f,HBlack,parent);
-    wheel.transform.localRotation=Quaternion.Euler(0f,0f,90f);
-    HBeam("CartHandle",new Vector3(30.2f+sd*0.7f,1.0f,-4.5f),
-         new Vector3(30.2f+sd*0.7f,0.3f,-3.3f),0.09f,HWoodD,parent);
-   }
-   for(int i=0;i<3;i++) HSph("CartGoods",new Vector3(30.2f,1.38f,-6.9f+i*0.9f),
-       new Vector3(1.55f,0.6f,0.85f),Goods[i%Goods.Length],parent);
+   HandCart(parent,new Vector3(30.2f,0f,-6f),Vector3.forward,0);
    // ---- phase 17A spawn-street density (hero block only) ----
    // newspaper/magazine stand on the east pavement, sloped rack of
    // coloured covers under a small canopy, facing the street
@@ -1649,16 +1702,8 @@ namespace OjolEgypt.City {
     for(int i=0;i<6;i++){ var pp2=P(16.3f+(i%3)*1.7f,32.02f);
      Box("Poster",pp2+Vector3.up*(2.15f-(i/3)*1.05f),new Vector3(1.35f,0.9f,0.05f),
          Cloth[(clothOff+i%3)%Cloth.Length],parent,false); }
-    if(rng.NextDouble()<0.6){ var hc=P(30.2f,-6f);
-     Box("Cart",hc+Vector3.up*1.0f,new Vector3(1.9f,0.18f,3.0f),HWood,parent,true);
-     foreach(float sd in new[]{-1f,1f}){
-      var wheel=HCyl("CartWheel",hc+new Vector3(sd*1.05f,0.52f,0f),1.05f,0.1f,HBlack,parent);
-      wheel.transform.localRotation=Quaternion.Euler(0f,0f,90f);
-      HBeam("CartHandle",hc+new Vector3(sd*0.7f,1.0f,1.5f*sz),hc+new Vector3(sd*0.7f,0.3f,2.7f*sz),0.09f,HWoodD,parent);
-     }
-     for(int i=0;i<3;i++) HSph("CartGoods",hc+new Vector3(0f,1.38f,-0.9f+i*0.9f),
-         new Vector3(1.55f,0.6f,0.85f),Goods[(goodsOff+i)%Goods.Length],parent);
-    }
+    if(rng.NextDouble()<0.6)
+     HandCart(parent,P(30.2f,-6f),new Vector3(0f,0f,sz),goodsOff);
    }
    // dumpster + bags on the far corner, bus stop on one edge sometimes
    var dp=P(-30.2f,26f);
@@ -1953,6 +1998,31 @@ namespace OjolEgypt.City {
       Box("AlleyWall",P(inset,y,t),
           armZ?new Vector3(sAcross,sY,sAlong):new Vector3(sAlong,sY,sAcross),
           col,parent,false);
+     // phase26 per-house paint panels: phase25-alley walls were two huge
+     // flat orange slabs. Each 6m house frontage now gets its own sun-faded
+     // paint (ground + upper storey, offset rhythm), flush 5cm proud so
+     // doors/windows/pipes (prouder) still layer over it, palette colours
+     // only. Brick-course lines + a patched-plaster rectangle per house
+     // break the remaining flat read at riding distance.
+     Color[] housePaint=DistrictFacade[district]; // district body palette, already in chunk
+     for(int seg=0;seg<10;seg++){
+      float tc=-27f+seg*5.76f+(side>0f?1.44f:-1.44f);
+      if(Mathf.Abs(tc)<3.2f) continue;
+      WB(0.025f,1.72f,tc,5.66f,2.55f,0.05f,housePaint[(seg+district+(side>0f?1:0))%4]);
+      WB(0.025f,4.72f,tc,5.66f,2.95f,0.05f,housePaint[(seg+2+district+(armZ?0:1))%4]);
+      for(int course=0;course<3;course++) // exposed brick courses, ground storey
+       WB(0.055f,0.95f+course*0.62f,tc-1.55f,2.5f,0.07f,0.02f,
+          course%2==0?HBrick:HBrickD);
+      WB(0.055f,5.15f,tc+1.45f,1.7f,0.95f,0.02f, // patched plaster, upper
+         seg%2==0?HStoneD:HBrick);
+      // small shuttered vent high on every other house (upper wall life)
+      if(seg%2==0){
+       WB(0.07f,5.55f,tc-1.35f,0.85f,0.95f,0.10f,HStoneD);
+       WB(0.12f,5.55f,tc-1.35f,0.66f,0.78f,0.06f,
+          DistrictPaint[district][seg%3]);
+       WB(0.16f,5.55f,tc-1.35f,0.05f,0.78f,0.03f,HBlack);
+      }
+     }
      // continuous skirting + string course (the wall's horizontal read)
      WB(0.07f,0.42f,0f,57.6f,0.84f,0.14f,district==3?HStoneD:HStreak);
      WB(0.06f,3.18f,0f,57.6f,0.22f,0.12f,HStone);
