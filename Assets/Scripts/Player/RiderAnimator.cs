@@ -113,13 +113,13 @@ namespace OjolEgypt.Player {
      redMat=Mat(new Color(.85f,.12f,.10f)); }
    var helmet=BiggestPart(Role.Helmet);
    AttachDetail(helmet,"VisorDetail",PrimitiveType.Sphere,
-     new Vector3(0,.01f,.15f),new Vector3(.30f,.14f,.12f),visorMat);
+     new Vector3(0,.01f,.13f),new Vector3(.26f,.12f,.09f),visorMat);
    AttachDetail(helmet,"VisorTrim",PrimitiveType.Cube,
      new Vector3(0,.085f,.17f),new Vector3(.30f,.035f,.03f),vestMat);
    AttachDetail(helmet,"ChinVent",PrimitiveType.Cube,
      new Vector3(0,-.13f,.16f),new Vector3(.12f,.05f,.03f),darkMat);
    AttachDetail(helmet,"CrownStripe",PrimitiveType.Cube,
-     new Vector3(0,.20f,-.01f),new Vector3(.07f,.025f,.34f),vestMat);
+     new Vector3(0,.165f,-.01f),new Vector3(.06f,.02f,.22f),vestMat); // phase18: was a plank through the helmet
    AttachDetail(helmet,"HelmetReflector",PrimitiveType.Cube,
      new Vector3(0,-.02f,-.20f),new Vector3(.12f,.05f,.025f),redMat);
    // phase 16: visor pivot discs, chin strap + buckle, rear vent,
@@ -129,30 +129,26 @@ namespace OjolEgypt.Player {
        new Vector3(side*.155f,.03f,.10f),Vector3.one*.055f,darkMat);
    AttachDetail(helmet,"ChinStrap",PrimitiveType.Cube,
      new Vector3(0,-.185f,.05f),new Vector3(.16f,.03f,.16f),darkMat);
-   AttachDetail(helmet,"StrapBuckle",PrimitiveType.Cube,
-     new Vector3(.07f,-.185f,.10f),new Vector3(.045f,.035f,.045f),trimMat);
    AttachDetail(helmet,"RearVent",PrimitiveType.Cube,
      new Vector3(0,.10f,-.185f),new Vector3(.14f,.045f,.03f),darkMat);
    AttachDetail(helmet,"NeckRoll",PrimitiveType.Cylinder,
      new Vector3(0,-.16f,-.02f),new Vector3(.27f,.035f,.27f),darkMat);
    var torso=BiggestPart(Role.Torso);
    if(torso==null) foreach(var part in parts) if(part.isRoot) torso=part;
-   float zOff=torso!=null&&torso.role==Role.Torso?0.21f:0.26f;
-   AttachDetail(torso,"JacketBackStripe",PrimitiveType.Cube,
-     new Vector3(0,.10f,-zOff),new Vector3(.44f,.07f,.025f),reflMat);
-   AttachDetail(torso,"JacketBackStripe2",PrimitiveType.Cube,
-     new Vector3(0,-.12f,-zOff),new Vector3(.44f,.07f,.025f),reflMat);
-   AttachDetail(torso,"JacketZipper",PrimitiveType.Cube,
-     new Vector3(0,0,zOff),new Vector3(.035f,.44f,.025f),darkMat);
-   AttachDetail(torso,"ChestPatch",PrimitiveType.Cube,
-     new Vector3(-.13f,.14f,zOff),new Vector3(.13f,.10f,.025f),vestMat);
+   float zOff=torso!=null&&torso.role==Role.Torso?0.17f:0.22f;
+   // phase18: back stripes ride the visual, not the torso part --
+   // part-parenting swung them off the jacket like white planks
+   Limb(transform,"JacketBackStripe",Vector3.zero,PrimitiveType.Cube,
+     new Vector3(0,1.14f,-0.185f),new Vector3(.34f,.055f,.02f),reflMat);
+   Limb(transform,"JacketBackStripe2",Vector3.zero,PrimitiveType.Cube,
+     new Vector3(0,0.94f,-0.175f),new Vector3(.34f,.055f,.02f),reflMat);
    foreach(int side in new[]{-1,1}){
      var glove=BiggestPart(Role.Glove,side);
      // phase 16 rounded glove/boot detail: cylinder cuff, domed
      // knuckle pad, thumb blob, finger ridge; boot shaft + ankle
      // strap so shoes read as riding boots, not slippers
      AttachDetail(glove,"GloveCuff",PrimitiveType.Cylinder,
-       new Vector3(0,.07f,-.02f),new Vector3(.15f,.03f,.15f),vestMat);
+       new Vector3(0,.07f,-.02f),new Vector3(.115f,.025f,.115f),darkMat);
      AttachDetail(glove,"KnucklePad",PrimitiveType.Sphere,
        new Vector3(0,.02f,.06f),new Vector3(.145f,.055f,.105f),darkMat);
      AttachDetail(glove,"GloveThumb",PrimitiveType.Sphere,
@@ -167,8 +163,8 @@ namespace OjolEgypt.Player {
        PrimitiveType.Sphere,new Vector3(0,-.18f,.14f),
        new Vector3(.165f,.205f,.055f),darkMat);
      AttachDetail(BiggestPart(Role.UpperArm,side),"ShoulderPad",
-       PrimitiveType.Sphere,new Vector3(side*.03f,.06f,0),
-       new Vector3(.19f,.15f,.19f),vestMat);
+       PrimitiveType.Sphere,new Vector3(side*.02f,.03f,0),
+       new Vector3(.145f,.145f,.145f),vestMat); // round, not an orange disc
      AttachDetail(BiggestPart(Role.Forearm,side),"ElbowPad",
        PrimitiveType.Sphere,new Vector3(0,.01f,-.07f),
        new Vector3(.13f,.15f,.05f),darkMat);
@@ -177,8 +173,6 @@ namespace OjolEgypt.Player {
        new Vector3(0,.01f,-.15f),new Vector3(.12f,.05f,.025f),redMat);
      AttachDetail(shoe,"ToeStripe",PrimitiveType.Cube,
        new Vector3(0,.05f,.13f),new Vector3(.15f,.04f,.06f),vestMat);
-     AttachDetail(shoe,"BootShaft",PrimitiveType.Cylinder,
-       new Vector3(0,.13f,-.04f),new Vector3(.155f,.085f,.155f),darkMat);
      AttachDetail(shoe,"BootStrap",PrimitiveType.Cylinder,
        new Vector3(0,.07f,-.03f),new Vector3(.165f,.02f,.165f),vestMat);
      AttachDetail(shoe,"ToeCap",PrimitiveType.Sphere,
@@ -401,14 +395,15 @@ namespace OjolEgypt.Player {
   void BuildScarf(){
    if(scarf) return;
    if(!vestMat){ vestMat=Mat(new Color(.95f,.52f,.10f)); trimMat=Mat(new Color(.88f,.90f,.92f)); }
-   scarf=Pivot(transform,"Scarf",new Vector3(0,1.34f,-0.30f));
+   // phase 18: wrap sits on the neck (visual y~1.18; head centre is
+   // ~1.35) and is slimmer -- at 1.34/0.30 wide it read as an orange
+   // cylinder swallowing the helmet in every close-up
+   scarf=Pivot(transform,"Scarf",new Vector3(0,1.18f,-0.02f));
    Limb(scarf,"ScarfWrap",Vector3.zero,PrimitiveType.Cylinder,
-     new Vector3(0,0.02f,0.06f),new Vector3(0.30f,0.09f,0.30f),vestMat);
-   scarfTail=Pivot(scarf,"ScarfTail",new Vector3(0.05f,0f,-0.08f));
+     new Vector3(0,0.01f,0.02f),new Vector3(0.22f,0.04f,0.22f),vestMat);
+   scarfTail=Pivot(scarf,"ScarfTail",new Vector3(0.05f,0f,-0.05f));
    Limb(scarfTail,"ScarfCloth",Vector3.zero,PrimitiveType.Cube,
-     new Vector3(0,-0.10f,-0.13f),new Vector3(0.16f,0.05f,0.34f),vestMat);
-   Limb(scarfTail,"ScarfStripe",Vector3.zero,PrimitiveType.Cube,
-     new Vector3(0,-0.10f,-0.27f),new Vector3(0.165f,0.055f,0.05f),trimMat);
+     new Vector3(0,-0.06f,-0.07f),new Vector3(0.10f,0.03f,0.17f),vestMat);
   }
 
   // ---- helpers --------------------------------------------------------------
@@ -529,12 +524,15 @@ namespace OjolEgypt.Player {
      if(cyc<2.6f) stretch=Mathf.Sin(cyc/2.6f*Mathf.PI); }
    if(scarf){ scarf.gameObject.SetActive(MountPhase>0.35f);
      float flutter=Mathf.Sin(t*(6f+14f*k)+buzzPhase*0.3f);
-     scarf.localPosition=new Vector3(rootOffset.x,1.34f+rootOffset.y,
-                                     -0.30f+rootOffset.z);
-     scarf.localRotation=Quaternion.Euler(-38f*k+flutter*(3f+9f*k),0f,
+     scarf.localPosition=new Vector3(rootOffset.x,1.18f+rootOffset.y,
+                                     -0.02f+rootOffset.z);
+     // tail hangs down at rest, streams back with speed; the wrap
+     // itself stays level on the neck (phase 18)
+     scarf.localRotation=Quaternion.Euler(0f,Mathf.Sin(t*7.3f)*(2f+5f*k),
                                           -roll*0.5f+Mathf.Sin(t*3.1f)*6f*k);
      if(scarfTail) scarfTail.localRotation=Quaternion.Euler(
-       Mathf.Sin(t*(8f+16f*k)+1.2f)*(6f+14f*k),Mathf.Sin(t*2.7f)*10f*k,0f); }
+       -30f+42f*k+flutter*(3f+9f*k)+Mathf.Sin(t*(8f+16f*k)+1.2f)*(4f+10f*k),
+       Mathf.Sin(t*2.7f)*10f*k,0f); }
    Quaternion rootDelta=Delta(pitch,yaw,roll);
    // Per-role extras. Spine fractions are small because they accumulate down
    // root>pelvis>torso>neck>head; they also read correctly if the FBX

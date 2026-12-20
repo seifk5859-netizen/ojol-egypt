@@ -307,7 +307,7 @@ namespace OjolEgypt.UI {
     var toggle=FindDeep(root,"MenuToggleBtn");
     var drawer=FindDeep(root,"MenuDrawer");
     if(toggle){ Place(toggle.GetComponent<RectTransform>(),new Vector2(0f,1f),
-        portrait?new Vector2(52f,-328f):new Vector2(150f,-153f),
+        portrait?new Vector2(52f,-328f):new Vector2(202f,-153f), // phase18: clear of minimap (ends x150)
         portrait?new Vector2(88f,44f):new Vector2(76f,46f)); // top130: 8px under status
       var timg=toggle.GetComponent<Image>();
       if(timg){ Color c=timg.color; c.a=0.50f; timg.color=c; }

@@ -63,12 +63,14 @@ namespace OjolEgypt.Player {
     switch (m) {
       // Phase 15B framing: near 3.9m/FOV57 fills ~1/3 of frame height
       // with bike+rider; far is the old near; cinematic closer too.
-      case CameraMode.ChaseNear: dist=3.9f;  defPitch=11f; baseFov=57f; stiff=20f; break;
+      // phase 18: a touch farther/higher + stronger shoulder offset so
+      // the delivery box stops filling the centre and hiding the road
+      case CameraMode.ChaseNear: dist=4.15f; defPitch=13f; baseFov=57f; stiff=20f; break;
       case CameraMode.Hood:      dist=0f;    defPitch=9f;  baseFov=64f; stiff=40f; break;
       case CameraMode.FirstPerson: dist=0f;  defPitch=7f;  baseFov=68f; stiff=40f; break;
       case CameraMode.Cinematic: dist=7.2f;  defPitch=13f; baseFov=48f; stiff=8f;  break;
       case CameraMode.Top:       dist=26f;   defPitch=72f; baseFov=55f; stiff=10f; break;
-      default:                   dist=6.2f;  defPitch=15f; baseFov=60f; stiff=15f; break;
+      default:                   dist=6.4f;  defPitch=15f; baseFov=60f; stiff=15f; break;
     }
   }
   void Awake() { Current = this; }
@@ -178,7 +180,7 @@ namespace OjolEgypt.Player {
     hoodPitch = Damp(hoodPitch, 0f, manualTimer > 0f ? 0.4f : 3.5f, dt);
 
     // ---- smoothed pivot ---------------------------------------------------
-    Vector3 pivotTarget = target.position + Vector3.up * 1.55f;
+    Vector3 pivotTarget = target.position + Vector3.up * 1.45f; // phase18: frame bike+road, not sky
     if (!pivotInit) { pivotSm = pivotTarget; pivotInit = true; }
     pivotSm = Vector3.Lerp(pivotSm, pivotTarget, 1f - Mathf.Exp(-stiff * dt));
     // never let damping lag put the pivot metres behind at full speed
@@ -222,7 +224,7 @@ namespace OjolEgypt.Player {
       // the delivery box doesn't hide the road ahead
       bool chase = Mode == CameraMode.ChaseNear || Mode == CameraMode.ChaseFar;
       shoulderSm = Damp(shoulderSm,
-        chase && manualTimer <= 0f ? 0.26f * (1f - alleySm) : 0f, 3.5f, dt);
+        chase && manualTimer <= 0f ? 0.38f * (1f - alleySm) : 0f, 3.5f, dt);
       Vector3 offset = Quaternion.Euler(usePitch, yaw, 0f) *
                        new Vector3(shoulderSm, 0f,
                                    Mode == CameraMode.Top ? -d * 1.05f : -d);

@@ -668,25 +668,27 @@ def build_bike():
         rack.append(tube("rk", (-0.22, 0.50 + i*0.11, 0.965), (0.22, 0.50 + i*0.11, 0.965),
                          0.009, STEEL_D(), root, verts=8))
     join_objs(rack, "DtlRearRack", parent=root)
-    bevel_box("DeliveryBox", (0, 0.72, 1.245), (0.57, 0.57, 0.52), ORANGE(), root, 0.045)
-    bevel_box("DeliveryBoxLid", (0, 0.72, 1.525), (0.60, 0.60, 0.075),
+    # phase 18: box slimmed/lowered (0.57x0.52 -> 0.50x0.46, lid top
+    # 1.56 -> 1.47) so helmet/shoulders read over it in chase view
+    bevel_box("DeliveryBox", (0, 0.72, 1.21), (0.50, 0.54, 0.46), ORANGE(), root, 0.045)
+    bevel_box("DeliveryBoxLid", (0, 0.72, 1.465), (0.53, 0.57, 0.07),
               mat("BoxLid", (214, 88, 18), 0.45), root, 0.03)
-    bevel_box("DtlBoxHandle", (0, 0.72, 1.575), (0.20, 0.06, 0.03), blk, root, 0.012)
+    bevel_box("DtlBoxHandle", (0, 0.72, 1.515), (0.18, 0.06, 0.03), blk, root, 0.012)
     for sx in (-1, 1):
         for sy in (-1, 1):
-            bevel_box(f"DtlBoxCorner{sx}_{sy}", (sx*0.278, 0.72+sy*0.278, 1.03),
+            bevel_box(f"DtlBoxCorner{sx}_{sy}", (sx*0.243, 0.72+sy*0.263, 1.02),
                       (0.05, 0.05, 0.10), blk, root, 0.015)
     for s in (-1, 1):
-        bevel_box(f"DtlBoxHinge{s}", (s*0.16, 0.448, 1.49), (0.09, 0.025, 0.06), STEEL_D(), root, 0.008)
-        bevel_box(f"DtlBoxReflector{s}", (s*0.19, 1.008, 1.06), (0.10, 0.012, 0.045),
+        bevel_box(f"DtlBoxHinge{s}", (s*0.15, 0.458, 1.43), (0.09, 0.025, 0.06), STEEL_D(), root, 0.008)
+        bevel_box(f"DtlBoxReflector{s}", (s*0.17, 0.993, 1.05), (0.10, 0.012, 0.045),
                   REDLENS(), root, 0.005)
-    bevel_box("DtlBoxLatch", (0, 1.008, 1.44), (0.11, 0.02, 0.13), STEEL_D(), root, 0.008)
-    tube("DtlBoxLock", (0, 1.012, 1.40), (0, 1.03, 1.40), 0.02, chr_, root, verts=14)
-    decal("BoxLogoR", (0.288, 0.72, 1.245), (0, 1, 0), (0, 0, 1), 0.50, 0.50,
+    bevel_box("DtlBoxLatch", (0, 0.993, 1.38), (0.11, 0.02, 0.13), STEEL_D(), root, 0.008)
+    tube("DtlBoxLock", (0, 0.997, 1.34), (0, 1.015, 1.34), 0.02, chr_, root, verts=14)
+    decal("BoxLogoR", (0.253, 0.72, 1.21), (0, 1, 0), (0, 0, 1), 0.44, 0.44,
           "delivery_box.png", root)
-    decal("BoxLogoL", (-0.288, 0.72, 1.245), (0, -1, 0), (0, 0, 1), 0.50, 0.50,
+    decal("BoxLogoL", (-0.253, 0.72, 1.21), (0, -1, 0), (0, 0, 1), 0.44, 0.44,
           "delivery_box.png", root)
-    decal("BoxLogoBack", (0, 1.008, 1.245), (-1, 0, 0), (0, 0, 1), 0.50, 0.50,
+    decal("BoxLogoBack", (0, 0.993, 1.21), (-1, 0, 0), (0, 0, 1), 0.44, 0.44,
           "delivery_box.png", root)
     return root
 

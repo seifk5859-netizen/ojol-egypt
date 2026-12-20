@@ -228,7 +228,7 @@ namespace OjolEgypt.Jobs {
       float pa=UnityEngine.Random.Range(0f,Mathf.PI*2f);
       float pr=(50f+230f*Mathf.Pow(UnityEngine.Random.value,1.35f))
                *(boardAllFar?0.55f:1f); // biased near: less unpaid riding
-      pickup=ClampWorld(centre+new Vector3(Mathf.Cos(pa)*pr,0f,Mathf.Sin(pa)*pr));
+      pickup=SnapToStreet(centre+new Vector3(Mathf.Cos(pa)*pr,0f,Mathf.Sin(pa)*pr));
       bool crowded=false; // don't stack pickups on each other / the active target
       foreach(var o in Offers) if(FlatDist(pickup,o.pickup)<60f) crowded=true;
       if(Active!=null&&FlatDist(pickup,Active.stage==JobStage.ToPickup
@@ -243,9 +243,9 @@ namespace OjolEgypt.Jobs {
     foreach(var o in Offers) if(o.pickupKm+o.distanceKm<0.5f) boardNoQuick=false;
     float dist=UnityEngine.Random.Range(dMin,dMax)*(longHaul?1.8f:boardNoQuick?0.55f:1f);
     float da=UnityEngine.Random.Range(0f,Mathf.PI*2f);
-    Vector3 dropoff=ClampWorld(pickup+new Vector3(Mathf.Cos(da)*dist,0f,Mathf.Sin(da)*dist));
+    Vector3 dropoff=SnapToStreet(pickup+new Vector3(Mathf.Cos(da)*dist,0f,Mathf.Sin(da)*dist));
     if(Vector3.Distance(pickup,dropoff)<70f) // clamped into a corner: push back out
-      dropoff=ClampWorld(pickup+(dropoff-pickup).normalized*140f);
+      dropoff=SnapToStreet(pickup+(dropoff-pickup).normalized*140f);
     string customer=People[UnityEngine.Random.Range(0,People.Length)];
     for(int t=0;t<3;t++){ bool dup=false; // same customer twice on the board reads as a bug
       foreach(var o in Offers) if(o.customerName==customer) dup=true;
@@ -273,9 +273,9 @@ namespace OjolEgypt.Jobs {
     Vector3 legFrom=dropoff;
     for(int i=0;i<extraStops;i++){
       float sa=UnityEngine.Random.Range(0f,Mathf.PI*2f), sd=UnityEngine.Random.Range(100f,300f);
-      Vector3 stop=ClampWorld(legFrom+new Vector3(Mathf.Cos(sa)*sd,0f,Mathf.Sin(sa)*sd));
+      Vector3 stop=SnapToStreet(legFrom+new Vector3(Mathf.Cos(sa)*sd,0f,Mathf.Sin(sa)*sd));
       if(Vector3.Distance(legFrom,stop)<90f) // clamped short: push back out
-        stop=ClampWorld(legFrom+(stop-legFrom).normalized*160f);
+        stop=SnapToStreet(legFrom+(stop-legFrom).normalized*160f);
       j.stops.Add(stop); j.stopNames.Add(DropoffName());
       j.distanceKm+=Vector3.Distance(legFrom,stop)/1000f; legFrom=stop; }
     j.stopsLeft=extraStops;
@@ -327,7 +327,24 @@ namespace OjolEgypt.Jobs {
     Offers.Add(j); if(!suppressOfferEvent) OnOffer?.Invoke(j); return j;
   }
   static Vector3 ClampWorld(Vector3 p)=>new Vector3(
-    Mathf.Clamp(p.x,-430f,430f),0f,Mathf.Clamp(p.z,-430f,430f));
+    Mathf.Clamp(p.x,-318f,318f),0f,Mathf.Clamp(p.z,-318f,318f));
+  // Phase 18: job points snap to a sidewalk beside a real street
+  // (road lines every 78m, sidewalk centre 8.5m out, clear of the
+  // junction box) instead of landing inside buildings/alleys where
+  // the marker was unreachable-looking. Along-coordinate is kept, so
+  // distances/pay barely move.
+  public static Vector3 SnapToStreet(Vector3 p){
+    p=ClampWorld(p);
+    float roadX=Mathf.Round(p.x/78f)*78f, roadZ=Mathf.Round(p.z/78f)*78f;
+    float dx=Mathf.Abs(p.x-roadX), dz=Mathf.Abs(p.z-roadZ);
+    float Along(float v,float cross){
+      float rel=v-cross;
+      if(Mathf.Abs(rel)<14f) rel=(rel>=0f?1f:-1f)*14f;
+      return Mathf.Clamp(cross+rel,-306f,306f); }
+    if(dx<dz) return new Vector3(
+      roadX+(p.x>=roadX?8.5f:-8.5f),0f,Along(p.z,roadZ));
+    return new Vector3(
+      Along(p.x,roadX),0f,roadZ+(p.z>=roadZ?8.5f:-8.5f)); }
   static string DropoffName()=>Areas[UnityEngine.Random.Range(0,Areas.Length)]
     +"، شارع "+UnityEngine.Random.Range(1,90);
 
@@ -478,7 +495,7 @@ namespace OjolEgypt.Jobs {
     if(eventRoll<0.4f){ // customer changed the address
       float a=UnityEngine.Random.Range(0f,Mathf.PI*2f), shift=UnityEngine.Random.Range(90f,220f);
       Vector3 old=Active.dropoff;
-      Active.dropoff=ClampWorld(old+new Vector3(Mathf.Cos(a)*shift,0f,Mathf.Sin(a)*shift));
+      Active.dropoff=SnapToStreet(old+new Vector3(Mathf.Cos(a)*shift,0f,Mathf.Sin(a)*shift));
       if(Active.stopIndex<Active.stops.Count)
         Active.stops[Active.stopIndex]=Active.dropoff;
       Active.distanceKm+=Vector3.Distance(old,Active.dropoff)/1000f;
@@ -494,7 +511,7 @@ namespace OjolEgypt.Jobs {
       // customer comes down and meets you partway: shorter final leg,
       // same pay (a small kindness, not a pay cut)
       Vector3 meet=Vector3.MoveTowards(Active.dropoff,player.position,70f);
-      meet.y=0f; Active.dropoff=ClampWorld(meet);
+      meet.y=0f; Active.dropoff=SnapToStreet(meet);
       if(Active.stopIndex<Active.stops.Count)
         Active.stops[Active.stopIndex]=Active.dropoff;
       Active.eventKind=JobEventKind.GateMeet;
@@ -570,7 +587,7 @@ namespace OjolEgypt.Jobs {
     Offers.Remove(j);
     float a=UnityEngine.Random.Range(0f,Mathf.PI*2f);
     float r=UnityEngine.Random.Range(35f,110f);
-    j.pickup=ClampWorld(near+new Vector3(Mathf.Cos(a)*r,0f,Mathf.Sin(a)*r));
+    j.pickup=SnapToStreet(near+new Vector3(Mathf.Cos(a)*r,0f,Mathf.Sin(a)*r));
     j.pickupName=PickupName(j.type);
     j.pickupKm=Vector3.Distance(near,j.pickup)/1000f;
     j.isChain=true; j.chainIndex=chainIndex; j.offerAge=0f;

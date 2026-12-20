@@ -65,10 +65,19 @@ namespace OjolEgypt.Core {
     var jobs=new GameObject("JobSystem").AddComponent<JobSystem>(); jobs.player=playerGo.transform; // follows bike when riding, counts on-foot arrival too
     // traffic + pedestrians (phase 7C variety: pickup added, lanes cover the
     // whole grid incl. +312, spawns staggered so vehicles don't stack)
-    for(int i=0;i<(Application.isBatchMode?14:48);i++){
+    // phase 18: first eight vehicles seed the spawn avenues (both
+    // directions, 30-62m out) so the opening view is never an empty
+    // boulevard; the rest spread over the grid and recycle in.
+    (Vector3 pos,int dx,int dz)[] seedTraffic={
+      (new Vector3(3.2f,0.7f,34f),0,1),(new Vector3(-3.2f,0.7f,52f),0,-1),
+      (new Vector3(3.2f,0.7f,-46f),0,1),(new Vector3(-3.2f,0.7f,-30f),0,-1),
+      (new Vector3(38f,0.7f,-3.2f),1,0),(new Vector3(58f,0.7f,3.2f),-1,0),
+      (new Vector3(-42f,0.7f,-3.2f),1,0),(new Vector3(-62f,0.7f,3.2f),-1,0)};
+    for(int i=0;i<(Application.isBatchMode?20:48);i++){
       var v=new GameObject("Traffic"+i); float lane=(i%9-4)*78f;
       float along=-290f+(i*53%580)+Random.Range(-12f,12f);
-      v.transform.position=i%2==0?new Vector3(lane+3.2f,0.7f,along):new Vector3(along,0.7f,lane-3.2f);
+      v.transform.position=i<seedTraffic.Length?seedTraffic[i].pos
+        :i%2==0?new Vector3(lane+3.2f,0.7f,along):new Vector3(along,0.7f,lane-3.2f);
       var kind=i%17==8?VehicleKind.Trailer:i%13==6?VehicleKind.Police:i%9==3?VehicleKind.Truck
         :i%5==0?VehicleKind.Microbus:i%7==0?VehicleKind.TukTuk:i%11==5?VehicleKind.Van
         :i%4==1?VehicleKind.Taxi:i%6==2?VehicleKind.Pickup:VehicleKind.Car;
@@ -79,13 +88,23 @@ namespace OjolEgypt.Core {
       var vcol=v.AddComponent<BoxCollider>(); vcol.size=VehicleVariants.ColliderSize(kind);
       vcol.center=new Vector3(0,vcol.size.y/2f-0.7f,0); // root sits at y=0.7: keep box above ground
       var ai=v.AddComponent<TrafficAI>(); ai.kind=kind;
+      if(i<seedTraffic.Length) ai.SeedHeading(seedTraffic[i].dx,seedTraffic[i].dz);
     }
-    for(int i=0;i<(Application.isBatchMode?16:80);i++){
+    // phase 18: first twelve peds seed the spawn sidewalks
+    Vector3[] seedPeds={
+      new Vector3(8.5f,0.9f,18f),new Vector3(-8.5f,0.9f,27f),
+      new Vector3(8.5f,0.9f,44f),new Vector3(-8.5f,0.9f,-20f),
+      new Vector3(8.5f,0.9f,-34f),new Vector3(-8.5f,0.9f,-52f),
+      new Vector3(20f,0.9f,8.5f),new Vector3(36f,0.9f,-8.5f),
+      new Vector3(-24f,0.9f,-8.5f),new Vector3(-44f,0.9f,8.5f),
+      new Vector3(58f,0.9f,8.5f),new Vector3(-64f,0.9f,-8.5f)};
+    for(int i=0;i<(Application.isBatchMode?24:80);i++){
       var p=new GameObject("Ped"+i);
       // spawn on a sidewalk lane (road line +-8.5), not inside a building
       float road=(Random.Range(-4,5))*78f, side=Random.value<0.5f?-8.5f:8.5f;
       float along=Random.Range(-300f,300f);
-      p.transform.position=i%2==0?new Vector3(road+side,0.9f,along):new Vector3(along,0.9f,road+side);
+      p.transform.position=i<seedPeds.Length?seedPeds[i]
+        :i%2==0?new Vector3(road+side,0.9f,along):new Vector3(along,0.9f,road+side);
       float speed=PedestrianVariants.Build(p); // archetype clothing/skin/height
       p.AddComponent<CapsuleCollider>().height=1.7f;
       var ped=p.AddComponent<PedestrianAI>(); ped.playerBike=bikeGo.transform; ped.walkSpeed=speed;
@@ -103,6 +122,10 @@ namespace OjolEgypt.Core {
     jobs.OnOffer+=j=>{ if(jobs.Active==null&&Time.time-lastPing>25f){ lastPing=Time.time;
       if(AudioManager.I) AudioManager.I.OfferPing(); } };
     var culler=new GameObject("Culler").AddComponent<ChunkCuller>(); culler.player=bikeGo.transform;
+    // phase 18: culling follows the quality preset (was fixed 240/180,
+    // so Medium paid High's chunk/actor cost)
+    if(PerformanceManager.I){ culler.chunkDist=PerformanceManager.I.cullDistance;
+      culler.actorDist=Mathf.Min(150f,PerformanceManager.I.cullDistance-35f); }
     culler.chunks=cityGen.chunks;
     foreach(var t in FindObjectsByType<TrafficAI>(FindObjectsSortMode.None)) culler.actors.Add(t.gameObject);
     foreach(var t in FindObjectsByType<PedestrianAI>(FindObjectsSortMode.None)) culler.actors.Add(t.gameObject);

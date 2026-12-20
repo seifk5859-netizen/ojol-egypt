@@ -110,8 +110,8 @@ namespace OjolEgypt.AI {
    Vector3 fwd=playerBike.forward; fwd.y=0f;
    if(fwd.sqrMagnitude<0.01f) fwd=Vector3.forward; fwd.Normalize();
    for(int tries=0;tries<8;tries++){
-     float ahead=26f+Random.value*59f;
-     float side=(Random.value*2f-1f)*48f;
+     float ahead=18f+Random.value*52f; // phase18: nearer ring
+     float side=(Random.value*2f-1f)*36f;
      Vector3 aim=cp+fwd*ahead+new Vector3(fwd.z,0f,-fwd.x)*side;
      bool vert=Random.value<0.5f;
      float road=Mathf.Round((vert?aim.x:aim.z)/Pitch)*Pitch;
@@ -121,7 +121,7 @@ namespace OjolEgypt.AI {
      if(Mathf.Abs(pos.x)>CityHalf-8f||Mathf.Abs(pos.z)>CityHalf-8f)
        continue;
      Vector3 rel=pos-cp; rel.y=0f;
-     if(rel.sqrMagnitude<22f*22f||rel.sqrMagnitude>95f*95f) continue;
+     if(rel.sqrMagnitude<16f*16f||rel.sqrMagnitude>82f*82f) continue;
      bool clash=false;
      foreach(var o in All){ if(o==this||!o.isActiveAndEnabled) continue;
        Vector3 r=o.transform.position-pos; r.y=0f;

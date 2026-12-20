@@ -1103,15 +1103,25 @@ namespace OjolEgypt.City {
      ParkedCar(parent,new Vector3(33.15f,0.10f,13f),Vector3.forward,CarPaint(2),false);
      ParkedCar(parent,new Vector3(-14f,0.10f,33.15f),Vector3.right,CarPaint(1),false);
      ParkedCar(parent,new Vector3(12.5f,0.10f,33.15f),Vector3.right,CarPaint(0),false);
+     // phase 18 avenue density: one more car on each spawn avenue, clear
+     // of the zebra/stop line, so the first view is a lived-in street
+     ParkedCar(parent,new Vector3(33.15f,0.10f,24f),Vector3.forward,CarPaint(1),false);
+     ParkedCar(parent,new Vector3(24f,0.10f,33.15f),Vector3.right,CarPaint(2),true);
     } else {
      int sd=baysEastNorth?1:-1;
      float[] spots={-21f,-6f,8f};
      float t1=spots[rng.Next(spots.Length)], t2=spots[rng.Next(spots.Length)];
      ParkedCar(parent,new Vector3(sd*33.15f,0.10f,t1),
          sd>0?Vector3.forward:Vector3.back,CarPaint(rng.Next(3)),rng.NextDouble()<0.25);
-     if(district!=3) // new blocks: one car only, streets stay neat
+     if(district!=3) // new blocks stay neater, but no avenue is one-sided
       ParkedCar(parent,new Vector3(t2,0.10f,sd*33.15f),
           sd>0?Vector3.right:Vector3.left,CarPaint(rng.Next(3)),rng.NextDouble()<0.25);
+     // phase 18: opposite kerb car on the east/west avenue (the side the
+     // bay pair never dressed read empty from the saddle)
+     float t3=t1<-10f?8f:t1<0f?-21f:-6f; // a different bay than t1
+     ParkedCar(parent,new Vector3(-sd*33.15f,0.10f,t3),
+         sd>0?Vector3.back:Vector3.forward,CarPaint(rng.Next(3)),
+         rng.NextDouble()<0.2);
     }
    }
    // drain grate + patched asphalt (+ oil stain on the hero corner)
@@ -1602,27 +1612,34 @@ namespace OjolEgypt.City {
     float t=-16.5f+i*11f;
     var A=az?Vector3.forward:Vector3.right; var C=az?Vector3.right:Vector3.forward;
     var wall=C*(side*gap/2f)+A*t;
-    HBeam("AlleyLampArm",wall+Vector3.up*3.35f,
-          wall-C*(side*0.65f)+Vector3.up*3.5f,0.07f,HMetal,parent);
-    HSph("AlleyLamp",wall-C*(side*0.68f)+Vector3.up*3.28f,
-         Vector3.one*0.44f,HLit,parent);
+    HBeam("AlleyLampArm",wall+Vector3.up*3.55f,
+          wall-C*(side*0.55f)+Vector3.up*3.68f,0.06f,HMetal,parent);
+    HSph("AlleyLamp",wall-C*(side*0.58f)+Vector3.up*3.50f,
+         Vector3.one*0.32f,HLit,parent); // phase18: was a view-blocking orb
    }
    // crossing: shrine lamp on a wire + lantern cluster (shaabi/market)
-   HBeam("AlleyWire",new Vector3(-gapX/2f,4.6f,0f),new Vector3(gapX/2f,4.6f,0f),
+   HBeam("AlleyWire",new Vector3(-gapX/2f,4.95f,0f),new Vector3(gapX/2f,4.95f,0f),
          0.05f,HBlack,parent);
-   HSph("AlleyLamp",new Vector3(0f,3.65f,0f),Vector3.one*0.52f,HLit,parent);
+   HSph("AlleyLamp",new Vector3(0f,4.22f,0f),Vector3.one*0.36f,HLit,parent);
    if(district<=1) foreach(float sd in new[]{-1f,1f})
-    HSph("AlleyLantern",new Vector3(sd*0.62f,4.08f,0f),Vector3.one*0.36f,HLit,parent);
+    HSph("AlleyLantern",new Vector3(sd*0.55f,4.55f,0f),Vector3.one*0.27f,HLit,parent);
    // wall-hugging stations, alternating sides, seeded along both arms
    int stations=hero?14:district==0?11:district==1?10:district==2?8:6;
    var cand=new System.Collections.Generic.List<Vector3>();
    foreach(bool az in new[]{true,false})
     foreach(float t in new[]{-22f,-16.5f,-11f,-6.5f,6.5f,11f,16.5f,22f})
      cand.Add(new Vector3(az?1f:0f,t,0f));
+   var usedSides=new System.Collections.Generic.Dictionary<string,float>();
    for(int i=0;i<stations&&cand.Count>0;i++){
     int k=rng.Next(cand.Count); var cd=cand[k]; cand.RemoveAt(k);
     bool az=cd.x>0.5f;
     float side=(i%2==0?1f:-1f)*(rng.NextDouble()<0.25?-1f:1f);
+    // phase 18 colliders: never dress both walls at the same station --
+    // opposing props would leave <1m clear in a 3.2m حارة
+    string key=(az?"z":"x")+cd.y.ToString("0.0");
+    if(usedSides.TryGetValue(key,out float otherSide)&&otherSide!=side)
+      side=otherSide;
+    usedSides[key]=side;
     HawariStation(parent,rng,district,az,cd.y,side,az?gapX:gapZ,clothOff,hero);
    }
    if(hero){ // Arabic hanging signs facing the north/east mouths (spawn side)
@@ -1631,6 +1648,13 @@ namespace OjolEgypt.City {
    }
   }
 
+  // Collider-only box for alley props/arches (phase 18): no renderer, so
+  // CombineChunk leaves it alone and ChunkCuller still owns its lifetime.
+  // Sized to the prop's real footprint, inner edge <=~1.0m off the wall.
+  static void AlleyHit(Transform parent,Vector3 pos,Vector3 size){
+   var go=new GameObject("AlleyHit"); go.transform.SetParent(parent,false);
+   go.transform.localPosition=pos;
+   var c=go.AddComponent<BoxCollider>(); c.size=size; }
   // Entrance arch at one alley mouth (along = sgn*27.6, at the mouth
   // street wall): pilasters with rounded columns, lintel + sign board,
   // flattened voussoir arch with keystone, hanging lantern, flanking pots.
@@ -1645,6 +1669,8 @@ namespace OjolEgypt.City {
         col,parent,false);
    foreach(float sd in new[]{-1f,1f}){
     AB(sd*(gap/2f-0.22f),1.8f,0f,0.5f,3.6f,0.85f,HStone);          // pilaster
+    AlleyHit(parent,P(sd*(gap/2f-0.22f),1.8f,0f),
+        armZ?new Vector3(0.5f,3.6f,0.85f):new Vector3(0.85f,3.6f,0.5f));
     HCyl("ArchColumn",P(sd*(gap/2f-0.5f),1.8f,0f),0.44f,1.8f,HStone,parent);
     AB(sd*(gap/2f-0.22f),3.72f,0f,0.72f,0.28f,1.05f,HStoneD);      // capital
     AB(sd*(gap/2f-0.22f),0.25f,0f,0.66f,0.5f,1.0f,HStoneD);        // base
@@ -1667,7 +1693,9 @@ namespace OjolEgypt.City {
     AB(0f,4.5f+R*0.72f,0f,0.55f,0.85f,0.78f,trim);                 // keystone
    }
    HBeam("ArchLanternWire",P(0f,3.85f,0f),P(0f,3.62f,0f),0.04f,HBlack,parent);
-   HSph("ArchLantern",P(0f,3.42f,0f),Vector3.one*0.5f,HLit,parent);
+   // phase18: two small side lanterns, not one orb in the camera path
+   foreach(float sd in new[]{-1f,1f})
+    HSph("ArchLantern",P(sd*(gap/2f-0.55f),3.62f,0f),Vector3.one*0.22f,HLit,parent);
   }
 
   // Laundry line across one alley arm: sagging wire, varied cloth sizes.
@@ -1708,8 +1736,8 @@ namespace OjolEgypt.City {
         HWhite,parent,false);
    HBeam("BladeArm",C*(side*gap/2f)+A*t+Vector3.up*3.5f,
          centre+Vector3.up*0.48f,0.07f,HMetal,parent);
-   HSph("BladeLantern",C*(side*(gap/2f-1.45f))+A*t+Vector3.up*2.32f,
-        Vector3.one*0.38f,HLit,parent);
+   HSph("BladeLantern",C*(side*(gap/2f-1.35f))+A*t+Vector3.up*2.42f,
+        Vector3.one*0.28f,HLit,parent);
    if(text!=null){ // reader approaches from the +along mouth
     float rotY=armZ?180f:270f;
     SignText(parent,text,centre+A*0.10f,rotY,0.52f,1.35f);
@@ -1728,15 +1756,20 @@ namespace OjolEgypt.City {
     Box("HawariProp",P(inset,y,tOff),
         armZ?new Vector3(sAcross,sY,sAlong):new Vector3(sAlong,sY,sAcross),
         col,parent,false);
+   void Hit(float inset,float y,float sAlong,float sY,float sAcross)=>
+    AlleyHit(parent,P(inset,y),armZ?new Vector3(sAcross,sY,sAlong)
+                                   :new Vector3(sAlong,sY,sAcross));
    ContactShadow(parent,P(0.62f,0f),2.0f,0.10f);
    double r=rng.NextDouble();
    if(r<0.20){ // crate stack with goods on top
+    Hit(0.52f,0.95f,1.05f,1.9f,0.95f);
     Crate(parent,P(0.58f,0.58f),1.0f,HWood);
     if(rng.NextDouble()<0.7) Crate(parent,P(0.58f,1.45f,-0.08f),0.85f,
         new Color(.62f,.47f,.30f));
     if(rng.NextDouble()<0.6) HSph("AlleyGoods",P(0.58f,1.98f),
         new Vector3(0.85f,0.4f,0.85f),Goods[(clothOff+rng.Next(4))%Goods.Length],parent);
    } else if(r<0.36){ // parked scooter / bicycle against the wall
+    Hit(0.60f,0.70f,2.0f,1.4f,0.70f);
     if(rng.NextDouble()<0.65)
      ParkedScooter(parent,P(0.62f,0.08f),A*(rng.NextDouble()<0.5?1f:-1f),C*side,
          DistrictPaint[district][rng.Next(3)]);
@@ -1744,18 +1777,22 @@ namespace OjolEgypt.City {
      ParkedBike(parent,P(0.5f,0.08f),A*(rng.NextDouble()<0.5?1f:-1f),C*side,
          DistrictPaint[district][0]);
    } else if(r<0.52){ // potted plants row
+    Hit(0.58f,0.50f,2.5f,1.0f,0.85f);
     Color pot=district==3?HStoneD:HBrick;
-    PottedPlant(parent,rng,P(0.5f,0.08f,-0.85f),A,pot,0.9f);
-    PottedPlant(parent,rng,P(0.72f,0.08f,0f),A,pot,1.1f);
-    PottedPlant(parent,rng,P(0.5f,0.08f,0.85f),A,pot,0.85f);
+    PottedPlant(parent,rng,P(0.48f,0.08f,-0.85f),A,pot,0.72f);
+    PottedPlant(parent,rng,P(0.58f,0.08f,0f),A,pot,0.88f); // phase18: canopy off the channel
+    PottedPlant(parent,rng,P(0.48f,0.08f,0.85f),A,pot,0.68f);
    } else if(r<0.62&&district<=1){ // gas bottles waiting for the cart
+    Hit(0.52f,0.80f,1.7f,1.6f,0.75f);
     GasBottles(parent,P(0.55f,0.08f),A,2);
    } else if(r<0.72){ // barrel + grain sacks
+    Hit(0.56f,0.65f,2.7f,1.3f,0.90f);
     HCyl("AlleyBarrel",P(0.58f,0.68f),0.8f,0.6f,new Color(.28f,.42f,.58f),parent);
     HCyl("BarrelBand",P(0.58f,1.03f),0.84f,0.07f,HMetal,parent);
     HSph("AlleySack",P(0.6f,0.5f,1.0f),new Vector3(0.9f,0.82f,0.9f),HStone,parent);
     HSph("AlleySack",P(0.55f,0.46f,-0.95f),new Vector3(0.82f,0.76f,0.82f),HStone,parent);
    } else if(r<0.82){ // stoop: platform, step, pot, chair, wall lamp
+    Hit(0.55f,0.85f,2.35f,1.7f,0.90f);
     AB(0.5f,0.24f,0f,2.3f,0.32f,1.0f,HStone);
     AB(1.05f,0.12f,0.5f,1.2f,0.16f,0.45f,HPaveD);
     PottedPlant(parent,rng,P(0.5f,0.4f,-0.75f),A,HBrick,0.8f);
@@ -1763,16 +1800,18 @@ namespace OjolEgypt.City {
     AB(0.27f,1.27f,0.55f,0.62f,0.85f,0.09f,HWood);                   // chair back
     AB(0.8f,0.57f,0.55f,0.5f,0.42f,0.09f,HWoodD);                    // chair legs slab
     HBeam("StoopLampArm",P(0.05f,2.62f,0.85f),P(0.5f,2.72f,0.85f),0.06f,HMetal,parent);
-    HSph("StoopLamp",P(0.52f,2.52f,0.85f),Vector3.one*0.4f,HLit,parent);
+    HSph("StoopLamp",P(0.52f,2.58f,0.85f),Vector3.one*0.29f,HLit,parent);
    } else if(r<0.90){ // AC unit dripping into a bucket over a puddle
     AB(0.34f,2.75f,0f,1.15f,0.82f,0.58f,HWhite);
     AB(0.65f,2.75f,0f,0.95f,0.62f,0.05f,HMetalL);                    // grille
     AB(0.04f,1.55f,0.4f,0.22f,1.6f,0.04f,HStreak);                   // wet streak
     AB(0.55f,1.9f,0.45f,0.08f,0.95f,0.08f,HMetalL);                  // drip pipe
+    Hit(0.60f,0.36f,0.65f,0.72f,0.70f); // bucket only; AC is overhead
     HCyl("DripBucket",P(0.62f,0.36f,0.45f),0.46f,0.28f,HMetal,parent);
     HCyl("DripPuddle",P(0.78f,0.10f,0.45f),1.05f,0.015f,
          new Color(.10f,.10f,.11f),parent);
    } else if(r<0.95){ // bench against the wall + pot
+    Hit(0.56f,0.68f,2.45f,1.36f,0.85f);
     AB(0.55f,0.58f,0f,2.4f,0.14f,0.7f,HWood);
     AB(0.22f,1.08f,0f,2.4f,0.65f,0.12f,HWood);
     foreach(float lx in new[]{-1.0f,1.0f}) AB(0.55f,0.33f,lx,0.16f,0.5f,0.6f,HMetal);

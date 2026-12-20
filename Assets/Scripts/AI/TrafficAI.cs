@@ -42,6 +42,10 @@ namespace OjolEgypt.AI {
     if(started&&rng!=null) MaybeRecycle(force:false); }
   void OnDisable(){ All.Remove(this); }
   public float laneOffset=3.2f; public float blockPitch=78f; // blockSize+roadWidth
+  // Bootstrap seeds the spawn avenues so the first view already has
+  // traffic in both directions (phase 18); Start keeps the heading.
+  public void SeedHeading(int dx,int dz){ dirX=dx; dirZ=dz;
+    transform.rotation=Quaternion.LookRotation(new Vector3(dx,0,dz)); }
   public float Speed=>speed; // m/s, for audio/camera consumers
   float speed; int dirX=1, dirZ=0; System.Random rng;
   float blockedFor, hornCooldown; long lastTurnCell=long.MinValue;
@@ -127,11 +131,11 @@ namespace OjolEgypt.AI {
    if(near>=NearCap) return false;
    Vector3 fwd=cam.transform.forward; fwd.y=0f;
    if(fwd.sqrMagnitude<0.01f) fwd=Vector3.forward; fwd.Normalize();
-   float minPlayer=kind==VehicleKind.Police?65f:48f;
+   float minPlayer=kind==VehicleKind.Police?65f:42f; // phase18: nearer ring, avenue stays alive
    for(int tries=0;tries<8;tries++){
      // aim point ahead of the player, then snap onto a real lane
-     float ahead=55f+(float)rng.NextDouble()*65f;
-     float side=((float)rng.NextDouble()*2f-1f)*55f;
+     float ahead=45f+(float)rng.NextDouble()*60f;
+     float side=((float)rng.NextDouble()*2f-1f)*42f;
      Vector3 aim=cp+fwd*ahead+new Vector3(fwd.z,0f,-fwd.x)*side;
      bool ns=rng.NextDouble()<0.5;
      int sign=rng.NextDouble()<0.5?-1:1;
@@ -143,7 +147,7 @@ namespace OjolEgypt.AI {
      if(Mathf.Abs(pos.x)>330f||Mathf.Abs(pos.z)>330f) continue;
      Vector3 rel=pos-cp; rel.y=0f;
      if(rel.sqrMagnitude<minPlayer*minPlayer||
-        rel.sqrMagnitude>140f*140f) continue;
+        rel.sqrMagnitude>120f*120f) continue;
      bool clash=false;
      foreach(var o in All){ if(o==this||!o.isActiveAndEnabled) continue;
        Vector3 r=o.transform.position-pos; r.y=0f;
