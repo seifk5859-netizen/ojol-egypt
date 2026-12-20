@@ -522,6 +522,14 @@ namespace OjolEgypt.City {
    // where the painted band meets the wall above it (existing colours).
    Box("DampCourse",c+Vector3.up*0.14f,new Vector3(s.w+0.88f,0.28f,s.d+0.88f),HStreak,parent,false); // proud of skirt/plinth
    Box("BandShadow",c+Vector3.up*1.47f,new Vector3(s.w+0.10f,0.09f,s.d+0.10f),HStreak,parent,false);
+   // phase27 wall-base skirting: dark painted band above the pavement
+   // (0.28..0.88, 25mm proud of the plinth, still behind door leaves at
+   // v=0.24..0.28 so entrances read recessed) + shadow ledge on top.
+   // The phase26 facades met the pavement in one pale plinth line.
+   Box("BaseSkirting",c+Vector3.up*0.58f,new Vector3(s.w+0.40f,0.60f,s.d+0.40f),
+       s.district==3?HMetal:HSoil,parent,false);
+   Box("SkirtingLedge",c+Vector3.up*0.91f,new Vector3(s.w+0.46f,0.06f,s.d+0.46f),
+       HStreak,parent,false);
    // main cornice: two stepped ledges + dentil row on outward faces
    Box("Cornice",c+Vector3.up*(h+0.10f),new Vector3(s.w+0.55f,0.24f,s.d+0.55f),s.trim,parent,false);
    Box("Cornice",c+Vector3.up*(h+0.34f),new Vector3(s.w+0.95f,0.26f,s.d+0.95f),s.trim,parent,false);
@@ -584,6 +592,12 @@ namespace OjolEgypt.City {
    }
    // drainpipe down the corner + junction boxes / conduit runs
    HCyl("Drainpipe",new Vector3(cxp+nx*0.28f,h/2f,czp-nz*(s.d*0.30f)),0.24f,h/2f,HMetalL,parent);
+   // phase27 pipe shoe: the stack now kicks out over the pavement
+   // instead of vanishing into the plinth; collar where it bends.
+   HBeam("DrainShoe",new Vector3(cxp+nx*0.28f,0.62f,czp-nz*(s.d*0.30f)),
+         new Vector3(cxp+nx*0.88f,0.34f,czp-nz*(s.d*0.30f)),0.20f,HMetal,parent);
+   HCyl("DrainCollar",new Vector3(cxp+nx*0.28f,0.78f,czp-nz*(s.d*0.30f)),
+        0.32f,0.07f,HMetal,parent);
    Box("MeterBox",new Vector3(cxp+nx*0.22f,1.7f,czp-nz*(s.d*0.18f)),
        new Vector3(0.3f,1.0f,0.85f),HMetal,parent,false);
   }
@@ -1050,6 +1064,25 @@ namespace OjolEgypt.City {
     FBox(parent,c,n,su+sd*(sw/2f+0.55f),1.8f,0.30f,0.75f,3.6f,0.55f,s.trim);
     FBox(parent,c,n,su+sd*(sw/2f+0.55f),3.68f,0.34f,1.0f,0.3f,0.7f,s.trim);
    }
+   // phase27 ground-floor depth (phase26 shopfronts sat flat on the
+   // pavement): dark recessed door jambs/head, a worn dark threshold
+   // slab over the pavement top (0.28) and a stone step in front of
+   // it, plus a rainwater pipe beside the shopfront (opposite the door
+   // bay, clear of sign board and corner column) with collar + shoe.
+   float doorU2=closed?su+sw*0.30f:su+dir*sw*0.38f;
+   if(!closed){
+    foreach(float sd in new[]{-1f,1f})
+     FBox(parent,c,n,doorU2+sd*0.84f,1.62f,0.40f,0.20f,2.68f,0.55f,HBlack);
+    FBox(parent,c,n,doorU2,3.02f,0.40f,1.88f,0.20f,0.55f,HBlack);
+   }
+   FBox(parent,c,n,doorU2,0.315f,0.80f,2.0f,0.07f,1.0f,HBlack);   // threshold, top 0.35
+   FBox(parent,c,n,doorU2,0.295f,1.72f,2.35f,0.03f,0.55f,HStoneD); // step, top 0.31
+   var pt2=new Vector3(n.z,0f,-n.x);
+   float pipeU=su-dir*(sw/2f+0.95f);
+   HCyl("ShopDrainpipe",c+pt2*pipeU+n*0.30f+Vector3.up*1.95f,0.20f,1.65f,HMetal,parent);
+   HCyl("ShopDrainCollar",c+pt2*pipeU+n*0.30f+Vector3.up*3.42f,0.28f,0.06f,HMetalL,parent);
+   HBeam("ShopDrainShoe",c+pt2*pipeU+n*0.30f+Vector3.up*0.58f,
+         c+pt2*pipeU+n*0.82f+Vector3.up*0.33f,0.17f,HMetal,parent);
    // sign board by style: 0 bordered, 1 plain panel, 2 tall inset panel,
    // 3 panel with a white bottom stripe. Text fitted to the board width.
    float signH=s.style==2?1.55f:1.25f, signY=s.style==2?4.5f:4.35f;
@@ -1263,6 +1296,49 @@ namespace OjolEgypt.City {
         new Color(.10f,.10f,.11f),parent,false);
     Box("EdgeLine",new Vector3(sd*33.6f,0.036f,0f),new Vector3(0.32f,0.008f,64f),HLine,parent,false);
     Box("EdgeLine",new Vector3(0f,0.036f,sd*33.6f),new Vector3(64f,0.008f,0.32f),HLine,parent,false);
+   }
+   // phase27 carriageway wear (phase26 main road read wide/empty/flat):
+   // segmented dark tyre-polish strips on the near lane of all four
+   // streets (lane centre 35.8, tyre lines 35.05/36.55; the neighbour
+   // block paints the far lane the same way, so no street is doubled),
+   // plus varied tar-seamed patches and angled cracks. Flush skins
+   // only, no colliders: tyre top 0.039 under the 0.040 bay/arrow
+   // paint, patch/crack tops 0.041, every underside below the layer
+   // beneath it so no coplanar faces z-fight. Deterministic hash from
+   // the chunk position (rng untouched, rest of the city unchanged);
+   // colours are the existing gutter/patch palette, no new materials.
+   float Hash27(float a,float b){ float hh=Mathf.Sin(a*127.1f+b*311.7f)*43758.5453f;
+    return hh-Mathf.Floor(hh); }
+   float seed27=parent.position.x*0.37f+parent.position.z*0.91f;
+   for(int sideIdx=0;sideIdx<4;sideIdx++){
+    bool xSide=sideIdx<2; float sd=sideIdx%2==0?1f:-1f;
+    Vector3 RP(float radial,float t,float y)=>xSide
+     ?new Vector3(sd*radial,y,t):new Vector3(t,y,sd*radial);
+    Vector3 RS(float radialW,float alongL,float thick)=>xSide
+     ?new Vector3(radialW,thick,alongL):new Vector3(alongL,thick,radialW);
+    foreach(float tyre in new[]{35.05f,36.55f})
+     for(int i=0;i<5;i++){
+      float h1=Hash27(seed27+sideIdx*17f+tyre,i*3.1f);
+      float h2=Hash27(seed27+sideIdx*29f,i*5.7f+tyre);
+      Box("TyreTrack",RP(tyre+(h1-0.5f)*0.16f,-22f+i*11f+(h2-0.5f)*1.2f,0.036f),
+          RS(0.44f+h2*0.12f,7.8f+h1*1.6f,0.006f),
+          (i+sideIdx)%3==0?new Color(.13f,.13f,.14f):new Color(.16f,.16f,.17f),parent,false);
+     }
+    int wearN=district==3?1:2; // new blocks: half the patching/cracking
+    for(int k=0;k<wearN;k++){
+     float h1=Hash27(seed27+sideIdx*41f,k*7.3f+1f);
+     float h2=Hash27(seed27+sideIdx*53f,k*9.1f+2f);
+     float h3=Hash27(seed27+sideIdx*67f,k*11.7f+3f);
+     float pw=1.3f+h2*1.4f, pl=1.8f+h3*2.0f;
+     float prad=34.9f+h3*3.4f, pt=(h1-0.5f)*44f;
+     Box("RoadPatchSeam",RP(prad,pt,0.0355f),RS(pw+0.24f,pl+0.24f,0.005f),
+         new Color(.10f,.10f,.11f),parent,false);
+     Box("RoadPatch",RP(prad,pt,0.038f),RS(pw,pl,0.006f),
+         h2<0.5f?new Color(.20f,.20f,.21f):new Color(.14f,.14f,.15f),parent,false);
+     var crack=Box("RoadCrack",RP(37.6f+h1*1.1f,(h3-0.5f)*46f,0.039f),
+         RS(0.09f,1.9f+h2*1.1f,0.004f),new Color(.10f,.10f,.11f),parent,false);
+     crack.transform.localRotation=Quaternion.Euler(0f,(h2-0.5f)*50f,0f);
+    }
    }
    // lane arrows, rotated consistently round the block (hero pattern):
    // +x street points +z, -x street -z, +z street +x, -z street -x.
@@ -1905,7 +1981,7 @@ namespace OjolEgypt.City {
     HCyl("ArchColumn",P(sd*(gap/2f-0.5f),1.8f,0f),0.44f,1.8f,HStone,parent);
     AB(sd*(gap/2f-0.22f),3.72f,0f,0.72f,0.28f,1.05f,HStoneD);      // capital
     AB(sd*(gap/2f-0.22f),0.25f,0f,0.66f,0.5f,1.0f,HStoneD);        // base
-    PottedPlant(parent,rng,P(sd*(gap/2f-0.55f),0.28f,sgn*1.7f),A,HBrick,0.9f); // on pavement
+    PottedPlant(parent,rng,P(sd*(gap/2f-0.48f),0.28f,sgn*1.7f),A,HBrick,0.65f); // phase27: was 0.9, blocked the mouth
    }
    AB(0f,4.12f,0f,gap+0.5f,0.55f,0.8f,trim);                        // lintel
    AB(0f,4.12f,sgn*0.46f,gap*0.68f,0.42f,0.1f,HWhite);             // sign board
@@ -2107,11 +2183,13 @@ namespace OjolEgypt.City {
      ParkedBike(parent,P(0.5f,0.08f),A*(rng.NextDouble()<0.5?1f:-1f),C*side,
          DistrictPaint[district][0]);
    } else if(r<0.52){ // potted plants row
-    Hit(0.58f,0.50f,2.5f,1.0f,0.85f);
+    Hit(0.55f,0.42f,2.3f,0.84f,0.72f); // phase27: collider shrinks with the pots
     Color pot=district==3?HStoneD:HBrick;
-    PottedPlant(parent,rng,P(0.48f,0.08f,-0.85f),A,pot,0.72f);
-    PottedPlant(parent,rng,P(0.58f,0.08f,0f),A,pot,0.88f); // phase18: canopy off the channel
-    PottedPlant(parent,rng,P(0.48f,0.08f,0.85f),A,pot,0.68f);
+    // phase27: scales 0.72/0.88/0.68 -> ~0.65 max; canopies were
+    // oversized and blocked the حارة channel in phase26 shots.
+    PottedPlant(parent,rng,P(0.46f,0.08f,-0.85f),A,pot,0.55f);
+    PottedPlant(parent,rng,P(0.54f,0.08f,0f),A,pot,0.65f);
+    PottedPlant(parent,rng,P(0.46f,0.08f,0.85f),A,pot,0.52f);
    } else if(r<0.62&&district<=1){ // gas bottles waiting for the cart
     Hit(0.52f,0.80f,1.7f,1.6f,0.75f);
     GasBottles(parent,P(0.55f,0.08f),A,2);
@@ -2125,7 +2203,7 @@ namespace OjolEgypt.City {
     Hit(0.55f,0.85f,2.35f,1.7f,0.90f);
     AB(0.5f,0.24f,0f,2.3f,0.32f,1.0f,HStone);
     AB(1.05f,0.12f,0.5f,1.2f,0.16f,0.45f,HPaveD);
-    PottedPlant(parent,rng,P(0.5f,0.4f,-0.75f),A,HBrick,0.8f);
+    PottedPlant(parent,rng,P(0.46f,0.4f,-0.75f),A,HBrick,0.6f); // phase27: was 0.8
     AB(0.55f,0.82f,0.55f,0.62f,0.1f,0.62f,HWood);                    // chair seat
     AB(0.27f,1.27f,0.55f,0.62f,0.85f,0.09f,HWood);                   // chair back
     AB(0.8f,0.57f,0.55f,0.5f,0.42f,0.09f,HWoodD);                    // chair legs slab
@@ -2145,7 +2223,7 @@ namespace OjolEgypt.City {
     AB(0.55f,0.58f,0f,2.4f,0.14f,0.7f,HWood);
     AB(0.22f,1.08f,0f,2.4f,0.65f,0.12f,HWood);
     foreach(float lx in new[]{-1.0f,1.0f}) AB(0.55f,0.33f,lx,0.16f,0.5f,0.6f,HMetal);
-    PottedPlant(parent,rng,P(0.5f,0.08f,1.65f),A,district==3?HStoneD:HBrick,0.9f);
+    PottedPlant(parent,rng,P(0.46f,0.08f,1.65f),A,district==3?HStoneD:HBrick,0.65f); // phase27: was 0.9
    } else { // hanging blade sign
     HawariBlade(parent,armZ,t,side,gap,
         DistrictPaint[district][rng.Next(3)]);

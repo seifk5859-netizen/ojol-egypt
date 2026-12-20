@@ -1,9 +1,12 @@
 using UnityEngine; using UnityEngine.UI; using OjolEgypt.Core; using OjolEgypt.Jobs;
 namespace OjolEgypt.UI {
- // Phase 16C minimap: 96px translucent square tucked under the status
- // card (landscape, menu pill beside it) or under the objective card
- // on the left (portrait, menu pill below it) — positions match the
- // HUD stacks in both orientations and follow rotation. North tick,
+ // Phase 27 minimap: 96px square with a RectMask2D clip (phase26-hud:
+ // unclipped road lines/marker spilled past the frame toward the menu
+ // pill and read as cropped/overlapping at the left edge). Anchored
+ // with a full 14px on-screen margin (plus safe-area insets) under the
+ // status card, menu pill clear to its right (landscape) or below it
+ // (portrait) — positions match the HUD stacks, follow rotation.
+ // North tick,
  // pulsing stage-coloured job marker (amber = pickup, green =
  // dropoff, matching the HUD guidance arrow and the 3D beam).
  // Bootstrap still creates it at the old size/place; Start() relayouts.
@@ -20,6 +23,8 @@ namespace OjolEgypt.UI {
    if(frame){
      var img=frame.GetComponent<Image>();
      if(img) img.color=new Color(.04f,.07f,.06f,.78f); // phase23 near-opaque: was invisible over bright road
+     if(!frame.GetComponent<RectMask2D>())
+       frame.gameObject.AddComponent<RectMask2D>(); // clip roads/marker inside
      if(!frame.GetComponent<Outline>()){
        var ol=frame.gameObject.AddComponent<Outline>();
        ol.effectColor=new Color(1f,1f,1f,.16f);
@@ -61,11 +66,13 @@ namespace OjolEgypt.UI {
    Vector4 safe=HUD.SafeInsets();
    frame.anchorMin=frame.anchorMax=new Vector2(0f,1f);
    frame.pivot=new Vector2(.5f,.5f);
-   // landscape: x10..94, top118..202 (8px under status, menu beside it)
-   // portrait:  x8..92,  top210..294 (under objective, beside guide)
-   frame.anchoredPosition=port
-     ?new Vector2(56f+safe.x,-270f-safe.w)
-     :new Vector2(58f+safe.x,-177f-safe.w); // p26 clear of taller status card
+   // landscape: x14..110, top134..230 (26px under status card ending
+   //   at 108; menu pill x130..202, a clear 20px gap to its right)
+   // portrait:  x14..110, top234..330 (12px under the guide pill
+   //   ending at 222; menu pill below at top336..380)
+   // 14px margin + safe insets: fully on-screen, never edge-cropped.
+   frame.anchoredPosition=new Vector2(62f+safe.x,
+     (port?-282f:-182f)-safe.w);
    frame.sizeDelta=new Vector2(mapPixels,mapPixels);
   }
   void Update(){

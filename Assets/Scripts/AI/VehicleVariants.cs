@@ -739,6 +739,122 @@ namespace OjolEgypt.AI {
     b25.Add(amber,PrimitiveType.Cube,new Vector3(0f,ground+0.52f,min.z+0.03f),
       new Vector3(bodyHalf*1.5f,0.09f,0.03f)); // rear reflector stripe
    b25.Flush(root,"P25Trim");
+   // ---- phase 27 vehicle quality -----------------------------------------
+   // Second depth layer over the P20/P23/P24/P25 trim, stepped proud of
+   // it so nothing z-fights: dark wheel-arch trims, side skirts, mirror
+   // stalks+caps, exhaust rim+inner, front/rear plate recesses, door
+   // handle recesses + panel seams, head/tail lens housings+insets.
+   // Part budget: arch <=12 (2 segments/wheel past 4 wheels, tuk-tuk
+   // front wheel skipped) + 12 flank + 2 exhaust + 4 plate + 8 lens
+   // = <=38/vehicle, merged per material like the earlier batches.
+   if(!root.Find("P27Trim")){ // once per vehicle (under the P19 guard)
+   var b27=new DetailBatch();
+   var trim27=DetailMat(new Color(.10f,.10f,.12f),0.30f);
+   var lens27=DetailMat(new Color(1f,.96f,.82f),0.80f);
+   var plate27=DetailMat(new Color(.90f,.92f,.94f),0.45f);
+   bool car27=car23||kind==VehicleKind.Pickup;
+   bool big27=kind==VehicleKind.Truck||kind==VehicleKind.Trailer;
+   int archSeg=wheelInfo.Count>4?2:3;
+   foreach(var (wc,wr) in wheelInfo){ // dark arch trim over the P24 lip
+    if(Mathf.Abs(wc.x)<0.15f) continue; // tuk-tuk front wheel
+    float side=Mathf.Sign(wc.x), R=wr+0.10f;
+    for(int i=0;i<archSeg;i++){
+     float a=(archSeg==2?55f+i*70f:35f+i*55f)*Mathf.Deg2Rad;
+     b27.Add(trim27,PrimitiveType.Cube,
+       new Vector3(side*(bodyHalf+0.028f),wc.y+Mathf.Sin(a)*R,
+                   wc.z+Mathf.Cos(a)*R),
+       new Vector3(0.06f,0.075f,R*0.88f),
+       new Vector3(-a*Mathf.Rad2Deg+90f,0f,0f)); } }
+   float mirrorY=ground+(kind==VehicleKind.TukTuk?1.30f
+     :kind==VehicleKind.Truck?1.85f:kind==VehicleKind.Trailer?2.05f:1.26f);
+   float mirrorZ=kind==VehicleKind.TukTuk?halfL*0.48f
+     :kind==VehicleKind.Truck?halfL*0.80f
+     :kind==VehicleKind.Trailer?halfL*0.84f:halfL*0.34f;
+   // tuk-tuk/truck/trailer have no usable P24 housing at mirror height,
+   // so their cap is the full housing; the rest get a chrome top cap
+   bool fullCap=kind==VehicleKind.TukTuk||big27;
+   float handleY=ground+(kind==VehicleKind.TukTuk?0.88f
+     :kind==VehicleKind.Microbus?1.16f:kind==VehicleKind.Van?1.10f
+     :kind==VehicleKind.Truck?1.42f:kind==VehicleKind.Trailer?1.62f:1.02f);
+   float[] handleZ=car27?new[]{halfL*0.16f,-halfL*0.24f}
+     :new[]{kind switch{VehicleKind.TukTuk=>-halfL*0.05f,
+       VehicleKind.Microbus=>halfL*0.64f,VehicleKind.Van=>halfL*0.52f,
+       VehicleKind.Truck=>halfL*0.74f,VehicleKind.Trailer=>halfL*0.82f,
+       _=>halfL*0.16f}};
+   float seamY=ground+(kind==VehicleKind.Microbus?1.00f
+     :kind==VehicleKind.Truck?0.92f:kind==VehicleKind.Trailer?1.05f:0.56f);
+   float seamZ=big27?handleZ[0]:-halfL*0.04f;
+   float seamLen=halfL*(car27?0.95f:kind==VehicleKind.Microbus?1.25f
+     :big27?0.35f:0.70f);
+   float skirtY=ground+(big27?0.30f:0.22f);
+   float skirtZ=big27?-halfL*0.08f:0f;
+   float skirtLen=halfL*(kind==VehicleKind.TukTuk?0.85f:big27?0.95f:1.02f);
+   foreach(float sx in new[]{-1f,1f}){
+    float fx=sx*(bodyHalf+0.006f);
+    b27.Add(trim27,PrimitiveType.Cube, // side skirt under the P25 sill
+      new Vector3(sx*(bodyHalf+0.012f),skirtY,skirtZ),
+      new Vector3(0.055f,0.13f,skirtLen));
+    b27.Add(dark,PrimitiveType.Cube, // angled lower mirror stalk
+      new Vector3(sx*(bodyHalf+0.07f),mirrorY-0.13f,mirrorZ),
+      new Vector3(0.17f,0.035f,0.04f),new Vector3(0f,0f,sx*16f));
+    b27.Add(fullCap?trim27:chrome,PrimitiveType.Cube, // mirror cap
+      new Vector3(sx*(bodyHalf+0.17f),
+                  fullCap?mirrorY:mirrorY+0.125f,mirrorZ),
+      new Vector3(0.095f,fullCap?0.24f:0.055f,0.34f));
+    foreach(float hz in handleZ) // handle recess behind the P24 handle
+     b27.Add(trim27,PrimitiveType.Cube,new Vector3(fx,handleY,hz),
+       new Vector3(0.018f,0.09f,0.30f));
+    b27.Add(dark,PrimitiveType.Cube, // lower door / panel seam hint
+      new Vector3(fx,seamY,seamZ),new Vector3(0.014f,0.02f,seamLen));
+   }
+   // exhaust tip: chrome rim ring with a dark inner bore stepped out
+   float exS=big27?1.35f:kind==VehicleKind.TukTuk?0.8f:1f;
+   float exX=bodyHalf*(big27?0.60f:0.55f);
+   float exY=ground+(kind==VehicleKind.TukTuk?0.18f:big27?0.26f:0.20f);
+   b27.Add(chrome,PrimitiveType.Cylinder,
+     new Vector3(exX,exY,min.z-0.005f),
+     new Vector3(0.11f*exS,0.03f,0.11f*exS),new Vector3(90f,0f,0f));
+   b27.Add(trim27,PrimitiveType.Cylinder,
+     new Vector3(exX,exY,min.z-0.04f),
+     new Vector3(0.065f*exS,0.06f,0.065f*exS),new Vector3(90f,0f,0f));
+   // plate recesses: dark well + stepped plate face, front and rear
+   float plateYF27=ground+(car23?0.52f:kind==VehicleKind.TukTuk?0.55f:0.46f);
+   float plateYR27=ground+(car23?0.68f:big27?0.55f:0.72f);
+   foreach(var (py,front) in new[]{(plateYF27,true),(plateYR27,false)}){
+    float pz=front?max.z:min.z, dir=front?1f:-1f;
+    b27.Add(trim27,PrimitiveType.Cube,new Vector3(0f,py,pz-dir*0.004f),
+      new Vector3(0.58f,0.27f,0.035f));
+    b27.Add(plate27,PrimitiveType.Cube,new Vector3(0f,py,pz+dir*0.014f),
+      new Vector3(0.47f,0.18f,0.028f)); }
+   // lens depth: dark housing stepped behind a proud lens inset
+   float headY=ground+(kind==VehicleKind.Microbus?0.97f
+     :kind==VehicleKind.Pickup?0.90f:kind==VehicleKind.Van?1.00f
+     :big27?1.02f:kind==VehicleKind.TukTuk?0.78f:0.72f);
+   float tailY=ground+(car23?0.76f:kind==VehicleKind.Pickup?0.88f
+     :kind==VehicleKind.Van?0.98f:kind==VehicleKind.Microbus?1.02f
+     :big27?0.72f:0.70f);
+   float headZ=max.z-(car23?0.045f:0.075f), tailZ=min.z+0.045f;
+   if(kind==VehicleKind.TukTuk){ // single centre headlight
+    b27.Add(trim27,PrimitiveType.Cube,new Vector3(0f,headY,headZ),
+      new Vector3(0.34f,0.21f,0.05f));
+    b27.Add(lens27,PrimitiveType.Cube,new Vector3(0f,headY,headZ+0.035f),
+      new Vector3(0.26f,0.14f,0.04f)); }
+   foreach(float sx in new[]{-1f,1f}){
+    if(kind!=VehicleKind.TukTuk){
+     b27.Add(trim27,PrimitiveType.Cube,
+       new Vector3(sx*bodyHalf*0.68f,headY,headZ),
+       new Vector3(bodyHalf*0.48f,0.21f,0.05f));
+     b27.Add(lens27,PrimitiveType.Cube,
+       new Vector3(sx*bodyHalf*0.68f,headY,headZ+0.035f),
+       new Vector3(bodyHalf*0.38f,0.14f,0.04f)); }
+    b27.Add(trim27,PrimitiveType.Cube,
+      new Vector3(sx*bodyHalf*0.70f,tailY,tailZ),
+      new Vector3(bodyHalf*0.36f,0.24f,0.05f));
+    b27.Add(redLens,PrimitiveType.Cube,
+      new Vector3(sx*bodyHalf*0.70f,tailY,tailZ-0.035f),
+      new Vector3(bodyHalf*0.27f,0.16f,0.04f)); }
+   b27.Flush(root,"P27Trim");
+   }
   }
   // ---- primitive fallback (phase 20) --------------------------------------
   // Only used if a hero model is missing from Resources, but rebuilt to
