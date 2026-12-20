@@ -115,6 +115,7 @@ namespace OjolEgypt.City {
  public static int Phase152Alley,Phase152Market,Phase152Corniche;
  public static int Phase153Alley,Phase153Market,Phase153Corniche;
  public static int Phase154Alley,Phase154Market,Phase154Corniche;
+ public static int Phase155Alley,Phase155Market,Phase155Corniche;
   static readonly Dictionary<Color,Material> Mats=new Dictionary<Color,Material>();
   static Material Mat(Color c){ if(!Mats.TryGetValue(c,out var m)){
     m=new Material(Shader.Find("Universal Render Pipeline/Lit")??Shader.Find("Standard")); m.color=c;
@@ -634,6 +635,7 @@ namespace OjolEgypt.City {
   Phase152Alley=0;Phase152Market=0;Phase152Corniche=0;
   Phase153Alley=0;Phase153Market=0;Phase153Corniche=0;
   Phase154Alley=0;Phase154Market=0;Phase154Corniche=0;
+  Phase155Alley=0;Phase155Market=0;Phase155Corniche=0;
    var rng=new System.Random(seed);
    float pitch=blockSize+roadWidth, totalX=blocksX*pitch, totalZ=blocksZ*pitch;
    roadsRoot=new GameObject("Roads").transform; roadsRoot.SetParent(transform,false);
@@ -979,22 +981,22 @@ namespace OjolEgypt.City {
    // p135 market pigeons: p134 cart foreground lane was empty tile
    // between runner and stalls. Pecking flock hugging runner edges
    // (ride line stays clear), palette metal/teal already in chunk.
-   for(int pg=0;pg<14;pg++){ Phase153Market++; Phase135Market++; // p153 pigeon fix: p152 flock still duck-like foreground; narrower shorter body/wings/head/tail, same colours
+   for(int pg=0;pg<14;pg++){ Phase155Market++; Phase153Market++; Phase135Market++; // p153 pigeon fix: p152 flock still duck-like foreground; narrower shorter body/wings/head/tail, same colours
     Phase136Market++; Phase137Market++; Phase147Market++; Phase148Market++; Phase149Market++; // p149 pigeon fix: p148 flock still flattened ducks foreground; rounder upright body, head raised, shorter tail, same colours. Was p148 pigeon fix: p147 flock still scattered ducks mid-lane; narrower body, head down pecking, same colours. Was p147 pigeon fix: p146 flock read as dark ducks in foreground; smaller body, pale wings/head, pecking pose, same colours
     float pgx=(pg%2==0?-1f:1f)*(1.80f+(pg%3)*0.30f), pgz=-27f+pg*4.1f+(pg%3)*0.6f;
     float hd=(pg%2==0?1f:-1f); // facing along lane, alternating
-    Sph("PigeonBody",new Vector3(pgx,0.28f,pgz),new Vector3(0.17f,0.20f,0.26f),HMetalL,parent);
+    Sph("PigeonBody",new Vector3(pgx,0.255f,pgz),new Vector3(0.145f,0.175f,0.22f),HMetalL,parent); // p155 smaller real-scale pigeon, same colours
     foreach(float lg in new[]{-0.06f,0.06f}){ // thin legs+feet grounding the bird
      Box("PigeonLeg",new Vector3(pgx+lg,0.185f,pgz+hd*0.04f),new Vector3(0.025f,0.07f,0.025f),new Color(.47f,.35f,.27f),parent,false);
      Box("PigeonFoot",new Vector3(pgx+lg,0.155f,pgz+hd*0.07f),new Vector3(0.05f,0.012f,0.09f),new Color(.47f,.35f,.27f),parent,false); }
     foreach(float wg in new[]{-1f,1f}){
-     var wing=Sph("PigeonWing",new Vector3(pgx+wg*0.11f,0.32f,pgz-hd*0.03f),
-         new Vector3(0.07f,0.05f,0.24f),HMetalL,parent);
+     var wing=Sph("PigeonWing",new Vector3(pgx+wg*0.095f,0.29f,pgz-hd*0.025f),
+         new Vector3(0.06f,0.045f,0.20f),HMetalL,parent);
      wing.transform.localRotation=Quaternion.Euler(0f,wg*10f,0f); }
-    Sph("PigeonNeck",new Vector3(pgx,0.38f,pgz+hd*0.13f),Vector3.one*0.085f,Goods[2],parent); // p147b neck on market green already in chunk (HTeal cost a Combined per market chunk, renderer budget)
-    Sph("PigeonHead",new Vector3(pgx,0.43f,pgz+hd*0.18f),Vector3.one*0.072f,HMetal,parent);
-    var tail=Box("PigeonTail",new Vector3(pgx,0.27f,pgz-hd*0.20f),
-        new Vector3(0.11f,0.022f,0.13f),HMetal,parent,false);
+    Sph("PigeonNeck",new Vector3(pgx,0.345f,pgz+hd*0.11f),Vector3.one*0.072f,Goods[2],parent); // p147b neck on market green already in chunk (HTeal cost a Combined per market chunk, renderer budget)
+    Sph("PigeonHead",new Vector3(pgx,0.39f,pgz+hd*0.155f),Vector3.one*0.062f,HMetal,parent);
+    var tail=Box("PigeonTail",new Vector3(pgx,0.245f,pgz-hd*0.17f),
+        new Vector3(0.095f,0.02f,0.11f),HMetal,parent,false);
     tail.transform.localRotation=Quaternion.Euler(hd*18f,0f,0f);
     foreach(float gr in new[]{-0.16f,0.02f,0.18f}) // scattered grain they peck at
      Sph("PigeonGrain",new Vector3(pgx+gr*0.6f,0.175f,pgz+hd*(0.34f+Mathf.Abs(gr))),
@@ -2016,10 +2018,10 @@ namespace OjolEgypt.City {
      // p119: valance was at z=-4.08, the Nile face -- hidden from the
      // chase camera, pergola read bare in p118. Hang it on the promenade
      // face (z=-7.22, camera side of the front beam) instead.
-     Phase119Corniche++; Phase120Corniche++; Phase121Corniche++; Phase150Corniche++; Phase153Corniche++; // p153 valance fix: p152 checker strip still sign-like; shorter raised drop, same colours // p150 valance fix: p149 checker valance read as sign board; shorter drop, same colours. Was p121 valance contrast: p120 tan-on-tan read as plain slab
-     Box("PergolaValance",new Vector3(px2-2.2f+sh2*1.1f,2.72f,-7.22f),
-         new Vector3(1.14f,0.30f,0.05f),sh2%2==0?RailGreen:Canvas,parent,false);
-     Box("PergolaValanceStripe",new Vector3(px2-2.2f+sh2*1.1f,2.59f,-7.26f),
+     Phase155Corniche++; Phase119Corniche++; Phase120Corniche++; Phase121Corniche++; Phase150Corniche++; Phase153Corniche++; // p153 valance fix: p152 checker strip still sign-like; shorter raised drop, same colours // p150 valance fix: p149 checker valance read as sign board; shorter drop, same colours. Was p121 valance contrast: p120 tan-on-tan read as plain slab
+     Box("PergolaValance",new Vector3(px2-2.2f+sh2*1.1f,2.79f,-7.22f),
+         new Vector3(1.14f,0.19f,0.05f),sh2%2==0?RailGreen:Canvas,parent,false); // p155 shorter raised valance, less checker sign
+     Box("PergolaValanceStripe",new Vector3(px2-2.2f+sh2*1.1f,2.705f,-7.26f),
          new Vector3(1.14f,0.05f,0.03f),sh2%2==0?Canvas:RailGreen,parent,false); }
     Box("PergolaBeam",new Vector3(px2,2.95f,-7.1f),new Vector3(6f,0.2f,0.24f),WoodD,parent,false);
     Box("PergolaBeam",new Vector3(px2,2.95f,-3.9f),new Vector3(6f,0.2f,0.24f),WoodD,parent,false);
