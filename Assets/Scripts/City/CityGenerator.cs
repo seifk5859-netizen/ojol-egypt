@@ -776,15 +776,27 @@ namespace OjolEgypt.City {
 
   void MarketStreet(Transform parent,System.Random rng,int bz){
    // paved pedestrian lane with cross bands and a centre drain channel
-   Box("LanePaving",new Vector3(0,0.07f,0),new Vector3(13.5f,0.14f,62f),HPave,parent,true);
+   Box("LanePaving",new Vector3(0,0.07f,0),new Vector3(13.5f,0.14f,62f),HPaveD,parent,true); // p40 darker base
    // dark contact strips under both stall rows: stalls sat on bare ground
    // with no shadow line and read pasted on (phase 16 grounding)
    foreach(float sd in new[]{-1f,1f})
     Box("StallShadow",new Vector3(sd*9f,0.03f,0f),new Vector3(5.6f,0.06f,62f),
         new Color(.10f,.10f,.11f),parent,false);
    for(int i=0;i<8;i++) Box("LaneBand",new Vector3(0,0.144f,-28f+i*8f),
-       new Vector3(13.5f,0.008f,0.55f),HBrick,parent,false); // 20A flush
+       new Vector3(13.5f,0.008f,0.55f),HPave,parent,false); // p40 muted band, was orange stripes
    Box("LaneDrain",new Vector3(0,0.144f,0),new Vector3(0.5f,0.008f,62f),HMetal,parent,false);
+   // p40: break the giant pale slab -- slab joints every 3.1m, worn
+   // centre runner, dusty patches (flush skins, existing palette)
+   for(int j=0;j<20;j++) Box("LaneJoint",new Vector3(0,0.146f,-29.5f+j*3.1f),
+       new Vector3(13.5f,0.006f,0.09f),HPaveD,parent,false);
+   foreach(float lx in new[]{-3.4f,3.4f}) Box("LaneJoint",new Vector3(lx,0.146f,0),
+       new Vector3(0.09f,0.006f,62f),HPaveD,parent,false);
+   for(int rs=0;rs<20;rs++) Box("LaneRunner",new Vector3(0,0.145f,-29.5f+rs*3.1f),
+       new Vector3(4.6f,0.005f,3.0f),rs%2==0?HPave:new Color(.58f,.51f,.42f),parent,false); // p40 segmented runner
+   for(int d2=0;d2<14;d2++){ float dz=-28f+d2*4.3f+(float)rng.NextDouble()*2f;
+    float dx=(float)(rng.NextDouble()-.5)*9f;
+    Cyl("LaneDust",new Vector3(dx,0.148f,dz),1.6f+(float)rng.NextDouble()*1.6f,0.004f,
+        d2%2==0?new Color(.52f,.46f,.38f):new Color(.62f,.55f,.45f),parent); }
    // rows of stalls with coloured canopies/umbrellas + goods along a pedestrian lane
    for(int s=0;s<10;s++){ float z=-blockSize/2+4f+s*6.2f;
     foreach(float side in new[]{-9f,9f}){
@@ -819,6 +831,30 @@ namespace OjolEgypt.City {
          Vector3.one*0.82f,new Color(.62f,.47f,.30f),parent,false); // stacked crate
      Sph("Sack",new Vector3(side-Mathf.Sign(side)*3.0f,0.42f,z-1.3f),new Vector3(0.85f,0.8f,0.85f),
          new Color(.78f,.68f,.50f),parent); // grain/spice sack
+     // p40 stall dressing: counter cloth, shelf tiers with produce rows,
+     // corner posts, hanging garlic/onion strings -- stalls read as
+     // bare brick boxes in the p39 cart shot
+     float fx=side-Mathf.Sign(side)*2.28f;
+     Box("StallCloth",new Vector3(fx,1.55f,z),new Vector3(0.07f,1.15f,3.3f),
+         Cloth[(s+(side>0?3:0))%Cloth.Length],parent,false);
+     Box("StallClothTrim",new Vector3(fx-Mathf.Sign(side)*0.02f,2.08f,z),
+         new Vector3(0.09f,0.14f,3.3f),Canvas,parent,false);
+     foreach(float pz in new[]{-1.65f,1.65f})
+      Box("StallPost",new Vector3(fx,1.35f,z+pz),new Vector3(0.14f,2.7f,0.14f),
+          new Color(.4f,.3f,.2f),parent,false);
+     for(int tier=0;tier<2;tier++){
+      float ty=0.85f+tier*0.62f;
+      Box("StallShelf",new Vector3(fx-Mathf.Sign(side)*0.28f,ty,z),
+          new Vector3(0.55f,0.07f,3.1f),new Color(.55f,.4f,.25f),parent,false);
+      for(int g2=0;g2<6;g2++)
+       Sph("StallProduce",new Vector3(fx-Mathf.Sign(side)*0.28f,ty+0.16f,z-1.3f+g2*0.52f),
+           Vector3.one*0.30f,Goods[(g2+tier+s)%Goods.Length],parent); }
+     for(int hs=0;hs<3;hs++){ float hz=z-1.1f+hs*1.1f;
+      Box("HangString",new Vector3(fx-Mathf.Sign(side)*0.18f,2.45f,hz),
+          new Vector3(0.04f,0.55f,0.04f),HBlack,parent,false);
+      for(int hb=0;hb<3;hb++)
+       Sph("HangGoods",new Vector3(fx-Mathf.Sign(side)*0.18f,2.28f-hb*0.22f,hz),
+           Vector3.one*0.20f,hs%2==0?Canvas:Goods[(s+hs)%Goods.Length],parent); }
      // phase 16: goods spill to the lane edge (Ojol souk density) -- crate
      // stack + produce pile narrowing the walkway, no collider like the rest
      if(rng.NextDouble()<0.75){
@@ -1233,6 +1269,20 @@ namespace OjolEgypt.City {
     Cyl("BinRim",new Vector3(bx3,0.92f,-2.2f),0.7f,0.07f,StoneD,parent); }
    for(int bo=0;bo<7;bo++) Cyl("Bollard",new Vector3(-36f+bo*12f,0.4f,-15.4f),
        0.34f,0.4f,StoneD,parent);
+   // p40 fishermen at the railing: rods angled over the water, buckets,
+   // stools -- corniche foreground was empty paving in p39 shot
+   foreach(float fxp in new[]{-28f,-9f,10f,29f}){
+    Beam("FishRod",new Vector3(fxp,1.05f,-1.15f),new Vector3(fxp+0.8f,2.6f,2.6f),0.035f,WoodD,parent);
+    Beam("FishLine",new Vector3(fxp+0.8f,2.6f,2.6f),new Vector3(fxp+0.85f,0.25f,2.75f),0.012f,Canvas,parent);
+    Cyl("FishBucket",new Vector3(fxp-0.75f,0.32f,-1.5f),0.55f,0.32f,ShopSign[1],parent);
+    Box("FishStool",new Vector3(fxp+0.15f,0.30f,-1.85f),new Vector3(0.55f,0.6f,0.55f),Wood,parent,false);
+    Box("FishBox",new Vector3(fxp+1.0f,0.28f,-1.7f),new Vector3(0.8f,0.55f,0.6f),new Color(.55f,.4f,.25f),parent,false); }
+   foreach(float txp in new[]{-15f,15f}){ // tea tables between benches
+    Cyl("TeaTable",new Vector3(txp,0.78f,-4.9f),1.1f,0.07f,new Color(.75f,.75f,.72f),parent);
+    Cyl("TeaLeg",new Vector3(txp,0.38f,-4.9f),0.14f,0.38f,HMetal,parent);
+    Sph("Teapot",new Vector3(txp,0.98f,-4.9f),Vector3.one*0.18f,new Color(.85f,.85f,.87f),parent);
+    foreach(float sxp in new[]{-0.95f,0.95f})
+     Box("Stool",new Vector3(txp+sxp,0.28f,-4.9f),new Vector3(0.55f,0.56f,0.55f),Wood,parent,false); }
    Box("Embankment",new Vector3(0,-0.1f,1.2f),new Vector3(78f,1.0f,2.4f),StoneD,parent,false);
    // railing: curb (collider, keeps the bike out of the Nile) + posts + rails
    Box("RailCurb",new Vector3(0,0.38f,-0.3f),new Vector3(78f,0.55f,0.45f),StoneD,parent,true);
@@ -1571,11 +1621,11 @@ namespace OjolEgypt.City {
      Box("WheelTrack",pos+(vertical?new Vector3(sd*3.2f+tw,0.0225f,0f)
                                     :new Vector3(0f,0.0225f,sd*3.2f+tw)),
          vertical?new Vector3(0.30f,0.005f,size.z):new Vector3(size.x,0.005f,0.30f),
-         new Color(.385f,.365f,.33f),roadsRoot,false); // p37 polish ~asphalt, no grid lines
+         new Color(.372f,.354f,.322f),roadsRoot,false); // p40 polish nearer asphalt: long straight edges read as grid
     Box("KerbDust",pos+(vertical?new Vector3(sd*6.72f,0.022f,0f)
                                  :new Vector3(0f,0.022f,sd*6.72f)),
         vertical?new Vector3(0.36f,0.004f,size.z):new Vector3(size.x,0.004f,0.36f),
-        new Color(.40f,.38f,.345f),roadsRoot,false);
+        new Color(.388f,.370f,.338f),roadsRoot,false); // p40 kerb dust softened
    }
    int n=Mathf.FloorToInt((vertical?size.z:size.x)/8f);
    // Phase 14 road wear: the 14m streets read as empty dark slabs. Deterministic
@@ -1645,13 +1695,13 @@ namespace OjolEgypt.City {
      Box("Walk",new Vector3(pos.x+hw,0.06f,along),new Vector3(3f,0.12f,blockSize),HPave,roadsRoot,false);
      foreach(float sd in new[]{-1f,1f})
       Box("Shoulder",new Vector3(pos.x+sd*5.85f,pos.y+0.0215f,along),
-          new Vector3(2.3f,0.003f,blockSize),new Color(.385f,.365f,.33f),roadsRoot,false); // p37 shoulder matches textured asphalt mean
+          new Vector3(2.3f,0.003f,blockSize),new Color(.374f,.356f,.324f),roadsRoot,false); // p40 shoulder edge softened (grid read)
     } else {
      Box("Walk",new Vector3(along,0.06f,pos.z-hw),new Vector3(blockSize,0.12f,3f),HPave,roadsRoot,false);
      Box("Walk",new Vector3(along,0.06f,pos.z+hw),new Vector3(blockSize,0.12f,3f),HPave,roadsRoot,false);
      foreach(float sd in new[]{-1f,1f})
       Box("Shoulder",new Vector3(along,pos.y+0.0215f,pos.z+sd*5.85f),
-          new Vector3(blockSize,0.003f,2.3f),new Color(.385f,.365f,.33f),roadsRoot,false); // p37 shoulder matches textured asphalt mean
+          new Vector3(blockSize,0.003f,2.3f),new Color(.374f,.356f,.324f),roadsRoot,false); // p40 shoulder edge softened (grid read)
     } }
   }
   // Zebra crossings + stop lines on all four arms of every intersection.

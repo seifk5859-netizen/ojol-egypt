@@ -497,7 +497,34 @@ namespace OjolEgypt.AI {
        new Vector3(0.02f,0.04f,0.18f)); }
   }
   public static void AddCloseUpDetail(GameObject v,VehicleKind kind){
-   if(v.transform.Find("P19Trim")) return; // once per vehicle
+   if(v.transform.Find("P40Trim")) return; // once per vehicle
+   if(v.transform.Find("P19Trim")||v.transform.Find("P27Trim")){
+    // p40 upgrade path: pooled/scene vehicles already carry P19-P39;
+    // add only the new trim instead of duplicating every batch
+    Transform r40=v.transform;
+    Vector3 mn=new Vector3(1e9f,1e9f,1e9f),mx=-mn;
+    foreach(var rd in v.GetComponentsInChildren<Renderer>(true)){
+     LocalBounds(r40,rd,out var lo,out var hi);
+     mn=Vector3.Min(mn,lo); mx=Vector3.Max(mx,hi); }
+    if(mn.x>1e8f) return;
+    float bh=kind switch{VehicleKind.Microbus=>0.96f,VehicleKind.TukTuk=>0.68f,
+      VehicleKind.Truck=>1.10f,VehicleKind.Trailer=>1.20f,
+      VehicleKind.Pickup=>0.95f,VehicleKind.Van=>0.94f,_=>0.94f};
+    float hl=ColliderSize(kind).z*0.5f*0.97f;
+    bool big=kind==VehicleKind.Microbus||kind==VehicleKind.Van||kind==VehicleKind.Truck;
+    var up=new DetailBatch();
+    var chr=DetailMat(new Color(.62f,.64f,.68f),0.75f);
+    var drk=DetailMat(new Color(.16f,.16f,.18f),0.35f);
+    up.Add(chr,PrimitiveType.Cube,new Vector3(0f,mn.y+0.48f,mx.z+0.012f),
+      new Vector3(0.58f,0.16f,0.02f));
+    if(kind!=VehicleKind.TukTuk) foreach(float sx in new[]{ -1f,1f }){
+     up.Add(drk,PrimitiveType.Cube,new Vector3(sx*bh*0.34f,mn.y+(big?1.58f:1.06f),mx.z-0.55f),
+       new Vector3(0.42f,0.025f,0.03f),new Vector3(0f,0f,sx*18f));
+     up.Add(drk,PrimitiveType.Cube,new Vector3(sx*(bh+0.008f),mn.y+(big?1.18f:0.88f),hl*0.18f),
+       new Vector3(0.018f,0.045f,0.30f));
+     up.Add(drk,PrimitiveType.Cube,new Vector3(sx*(bh+0.008f),mn.y+(big?1.18f:0.88f),-hl*0.38f),
+       new Vector3(0.018f,0.045f,0.30f)); }
+    up.Flush(r40,"P40Trim"); return; }
    var rng=new System.Random(v.GetInstanceID()*31+(int)kind);
    Transform root=v.transform;
    Vector3 min=new Vector3(1e9f,1e9f,1e9f),max=-min;
@@ -1126,6 +1153,20 @@ namespace OjolEgypt.AI {
     b39.Add(amber,PrimitiveType.Cube,new Vector3(0f,ground+0.44f,min.z-0.012f),
       new Vector3(bodyHalf*1.15f,0.045f,0.02f)); // rear reflector strip
     b39.Flush(root,"P39Trim"); }
+   if(!root.Find("P40Trim")){
+    // p40: front plate, wiper hint, door handle shadow, wheel-arch
+    // shadow lip -- close-up grounding at rider height
+    var b40=new DetailBatch();
+    b40.Add(chrome,PrimitiveType.Cube,new Vector3(0f,ground+0.48f,max.z+0.012f),
+      new Vector3(0.58f,0.16f,0.02f)); // front plate
+    if(kind!=VehicleKind.TukTuk) foreach(float sx in new[]{ -1f,1f }){
+     b40.Add(trim27,PrimitiveType.Cube,new Vector3(sx*bodyHalf*0.34f,ground+(big27?1.58f:1.06f),max.z-0.55f),
+       new Vector3(0.42f,0.025f,0.03f),new Vector3(0f,0f,sx*18f)); // wiper
+     b40.Add(trim27,PrimitiveType.Cube,new Vector3(sx*(bodyHalf+0.008f),ground+(big27?1.18f:0.88f),halfL*0.18f),
+       new Vector3(0.018f,0.045f,0.30f)); // door handle shadow
+     b40.Add(trim27,PrimitiveType.Cube,new Vector3(sx*(bodyHalf+0.008f),ground+(big27?1.18f:0.88f),-halfL*0.38f),
+       new Vector3(0.018f,0.045f,0.30f)); }
+    b40.Flush(root,"P40Trim"); }
    }
   }
   // ---- primitive fallback (phase 20) --------------------------------------

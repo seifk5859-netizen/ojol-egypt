@@ -1951,6 +1951,16 @@ namespace OjolEgypt.City {
      float off=(rng.NextDouble()<0.5?-1f:1f)*gap*0.26f;
      HCyl("AlleyPatch",armZ?new Vector3(off,top+0.004f,t):new Vector3(t,top+0.004f,off),
           1.5f,0.004f,new Color(.10f,.10f,.11f),parent); }
+    // p40 worn centre runner + damp puddles: alley floor read as one
+    // flat pale slab in p39 shot
+    for(int rs=0;rs<18;rs++){ float rt=-27.2f+rs*3.2f;
+     Box("AlleyRunner",armZ?new Vector3(0f,top+0.0035f,rt):new Vector3(rt,top+0.0035f,0f),
+        armZ?new Vector3(gap*0.52f,0.005f,3.1f):new Vector3(3.1f,0.005f,gap*0.52f),
+        rs%2==0?HPaveD:HStreak,parent,false); } // p40 segmented, no stretched texture
+    for(int pd=0;pd<4;pd++){ float pt=-21f+pd*14f+(float)rng.NextDouble()*5f;
+     float po=(rng.NextDouble()<0.5?-1f:1f)*gap*0.22f;
+     HCyl("AlleyPuddle",armZ?new Vector3(po,top+0.006f,pt):new Vector3(pt,top+0.006f,po),
+          0.65f+(float)rng.NextDouble()*0.45f,0.004f,new Color(.30f,.38f,.40f),parent); } // p40 small muted puddle
     foreach(float sgn in new[]{-1f,1f}){ // entrance steps up to the pavement
      Box("AlleyStep",armZ?new Vector3(0f,0.10f,sgn*28.35f):new Vector3(sgn*28.35f,0.10f,0f),
          armZ?new Vector3(gap-0.3f,0.20f,0.95f):new Vector3(0.95f,0.20f,gap-0.3f),

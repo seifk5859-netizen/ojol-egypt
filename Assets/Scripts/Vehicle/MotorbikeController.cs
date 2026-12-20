@@ -309,13 +309,13 @@ namespace OjolEgypt.Vehicle {
   }
   public void SetLights(bool on){
     LightsOn=on;
-    if(headlight) headlight.intensity=on?18f:0f; headlight.range=30f; headlight.spotAngle=38f; headlight.innerSpotAngle=18f;
+    if(headlight) headlight.intensity=on?8.5f:0f; headlight.range=34f; headlight.spotAngle=48f; headlight.innerSpotAngle=24f; // p40 softer wider pool, p39 night blew out
     if(lensMat){ lensMat.color=on?new Color(1f,0.95f,0.7f)
                                  :new Color(0.85f,0.85f,0.75f);
       if(lensMat.HasProperty("_EmissionColor")){
         lensMat.EnableKeyword("_EMISSION");
         lensMat.SetColor("_EmissionColor",
-          on?new Color(2.2f,1.9f,1.1f):Color.black); } }
+          on?new Color(1.5f,1.3f,0.8f):Color.black); } }
   }
   public void ToggleLights(){ lightsManual=true; SetLights(!LightsOn); }
   // Tail/brake lens, turn indicators and an Egyptian rear plate (white,

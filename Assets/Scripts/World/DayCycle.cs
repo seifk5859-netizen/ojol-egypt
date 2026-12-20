@@ -159,9 +159,9 @@ namespace OjolEgypt.World {
     }
     if(!headlight){ var go=GameObject.Find("Headlight");
      if(go) headlight=go.GetComponent<Light>(); }
-    if(headlight&&headlight.intensity>15f){ // p25 wider pool, still no blowout
-     headlight.intensity=15f; headlight.range=36f;
-     headlight.spotAngle=46f; headlight.innerSpotAngle=22f; }
+    if(headlight&&headlight.intensity>8.5f){ // p40 clamp matches softer bike beam
+     headlight.intensity=8.5f; headlight.range=34f;
+     headlight.spotAngle=48f; headlight.innerSpotAngle=24f; }
   }
   public bool IsNight => Hour<5.5f||Hour>19f;
   public float DemandMultiplier => (Hour>=12&&Hour<=15)||(Hour>=19&&Hour<=23) ? 1.6f : 1f;
