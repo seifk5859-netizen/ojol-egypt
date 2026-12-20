@@ -89,6 +89,7 @@ namespace OjolEgypt.City {
  public static int Phase126Alley,Phase126Market,Phase126Corniche;
  public static int Phase127Alley,Phase127Market,Phase127Corniche;
  public static int Phase128Alley,Phase128Market,Phase128Corniche;
+ public static int Phase129Alley,Phase129Market,Phase129Corniche;
   static readonly Dictionary<Color,Material> Mats=new Dictionary<Color,Material>();
   static Material Mat(Color c){ if(!Mats.TryGetValue(c,out var m)){
     m=new Material(Shader.Find("Universal Render Pipeline/Lit")??Shader.Find("Standard")); m.color=c;
@@ -582,6 +583,7 @@ namespace OjolEgypt.City {
   Phase126Alley=0;Phase126Market=0;Phase126Corniche=0;
   Phase127Alley=0;Phase127Market=0;Phase127Corniche=0;
   Phase128Alley=0;Phase128Market=0;Phase128Corniche=0;
+  Phase129Alley=0;Phase129Market=0;Phase129Corniche=0;
    var rng=new System.Random(seed);
    float pitch=blockSize+roadWidth, totalX=blocksX*pitch, totalZ=blocksZ*pitch;
    roadsRoot=new GameObject("Roads").transform; roadsRoot.SetParent(transform,false);
@@ -967,6 +969,12 @@ namespace OjolEgypt.City {
       for(int st=0;st<5;st++){ var strip=Box("Awning",new Vector3(side,3.05f,z-1.68f+st*0.84f),
           new Vector3(5.4f,0.13f,0.84f),st%2==0?awn:Canvas,parent,false);
        strip.transform.localRotation=Quaternion.Euler(0f,0f,Mathf.Sign(side)*13f); }
+      Phase129Market++; // p129 awning seams: p128 striped roof flat slab from above, no canvas structure
+      for(int st=0;st<6;st++){ var rib=Box("AwningSeam",new Vector3(side,3.13f,z-2.10f+st*0.84f),
+          new Vector3(5.4f,0.05f,0.09f),st%2==0?Canvas:awn,parent,false); // awning palette only: no new combined renderer
+       rib.transform.localRotation=Quaternion.Euler(0f,0f,Mathf.Sign(side)*13f); }
+      { var fascia=Box("AwningFascia",new Vector3(side-Mathf.Sign(side)*2.62f,2.50f,z),
+          new Vector3(0.08f,0.16f,4.2f),awn,parent,false); }
       Box("AwningPole",new Vector3(side-Mathf.Sign(side)*2.45f,1.35f,z-1.8f),new Vector3(0.12f,2.7f,0.12f),
           new Color(.4f,.3f,.2f),parent,false);
       Box("AwningPole",new Vector3(side-Mathf.Sign(side)*2.45f,1.35f,z+1.8f),new Vector3(0.12f,2.7f,0.12f),
@@ -1676,11 +1684,16 @@ namespace OjolEgypt.City {
       Box("BedSoilEdge",new Vector3(gx-5.1f+seg82*5.1f+ex3,0.20f,-13.85f),new Vector3(0.13f,0.04f,1.55f),new Color(.32f,.24f,.17f),parent,false);
      Phase109Corniche++; Phase110Corniche++; // p110 bed: p109 tall narrow mounds =
      // broccoli domes in foreground. Wider, flatter, overlapping lawn swells.
-     for(int md=0;md<3;md++){
-      Sph("GrassMound",new Vector3(gx-6.2f+seg82*5.1f+md*1.1f,0.22f,-13.85f+(md%2==0?-0.20f:0.20f)),
-          new Vector3(1.02f,0.22f,0.80f),md%2==0?FieldD:new Color(.29f,.34f,.20f),parent);
-      Sph("GrassMound",new Vector3(gx-5.85f+seg82*5.1f+md*1.1f,0.21f,-13.85f+(md%2==0?0.16f:-0.16f)),
-          new Vector3(0.70f,0.17f,0.56f),md%2==0?Field:FieldD,parent); } }
+     for(int md=0;md<3;md++){ Phase129Corniche++; // p129 bed clumps: p128 wide flat mounds read as lily-pad discs in foreground
+      float mdx=gx-6.2f+seg82*5.1f+md*1.1f, mdz=-13.85f+(md%2==0?-0.20f:0.20f);
+      Sph("GrassMound",new Vector3(mdx-0.28f,0.24f,mdz-0.12f),
+          new Vector3(0.58f,0.26f,0.48f),md%2==0?FieldD:new Color(.29f,.34f,.20f),parent);
+      Sph("GrassMound",new Vector3(mdx+0.24f,0.27f,mdz+0.14f),
+          new Vector3(0.52f,0.30f,0.44f),md%2==0?Field:FieldD,parent);
+      Sph("GrassMound",new Vector3(mdx+0.02f,0.22f,mdz-0.28f),
+          new Vector3(0.46f,0.20f,0.38f),new Color(.29f,.34f,.20f),parent);
+      Sph("GrassMound",new Vector3(gx-5.85f+seg82*5.1f+md*1.1f,0.23f,-13.85f+(md%2==0?0.16f:-0.16f)),
+          new Vector3(0.52f,0.22f,0.42f),md%2==0?Field:FieldD,parent); } }
     for(int seg82=0;seg82<3;seg82++) for(int ms=0;ms<4;ms++){
      var stripe=Box("GrassStripe",new Vector3(gx-6.35f+seg82*5.1f+ms*0.85f,0.215f,-13.85f+(ms%2==0?-0.18f:0.18f)),
         new Vector3(0.62f,0.015f,0.92f),ms%2==0?FieldD:new Color(.29f,.34f,.20f),parent,false); // p95b bed-tone patch, Field read as pale mats
