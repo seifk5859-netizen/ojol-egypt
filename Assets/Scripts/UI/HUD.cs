@@ -7,9 +7,12 @@ namespace OjolEgypt.UI {
  // non-overlapping translucent pills inside the safe area at the 1280x720
  // reference: clock top-left, job pill top-centre (quest line below it,
  // surge below that), money top-right, rating under the status bars on the
- // left (clear of the phone button), camera/lights/foot pill bottom-centre
+ // left (above Bootstrap's compact 128x44 menu stack, clear of the
+ // minimap and the phone button), camera/lights/foot pill bottom-centre
  // above mount, speed pill above the touch cluster. Bars get icon labels
- // and turn red when low. Review card is smaller with the same reply
+ // and turn red when low. Icons are text glyphs present in the merged
+ // OjolArabicUI-Bold font (colour emoji like 💪💡🚶📱🔗🔥 are absent from
+ // it and rendered blank). Review card is smaller with the same reply
  // dialogue. Arabic shaping is unchanged (every string via ArabicShaper).
  public class HUD : MonoBehaviour {
   public Text moneyText, ratingText, speedText, clockText, jobText, fuelText;
@@ -98,10 +101,12 @@ namespace OjolEgypt.UI {
     PlaceBar(staminaBar,new Vector2(140f,-100f),new Color(.3f,.85f,.4f),out staminaFill);
     PlaceBar(bikeBar,new Vector2(140f,-124f),new Color(.4f,.6f,1f),out bikeFill);
     if(root){
-      string[] icons={"⛽","💪","🏍"};
+      string[] icons={"⛽","♥","🏍"}; // fuel / stamina / bike health
+      Color[] iconColors={new Color(.95f,.55f,.1f),new Color(.95f,.45f,.55f),
+                          new Color(.4f,.6f,1f)};
       for(int i=0;i<3;i++){
         var icon=Bootstrap.Txt(root,icons[i],20,new Vector2(0f,1f),
-          SafePos(new Vector2(0f,1f),new Vector2(34f,-76f-i*24f)),Color.white);
+          SafePos(new Vector2(0f,1f),new Vector2(34f,-76f-i*24f)),iconColors[i]);
         icon.rectTransform.sizeDelta=new Vector2(40f,30f);
         icon.raycastTarget=false;
       }
@@ -138,7 +143,7 @@ namespace OjolEgypt.UI {
     reviewBody.horizontalOverflow=HorizontalWrapMode.Wrap;
     reviewBody.verticalOverflow=VerticalWrapMode.Overflow;
     reviewBody.rectTransform.sizeDelta=new Vector2(540,132);
-    string[] labels={"شكرًا يا فندم 🙏","آسف، هتحسن","أوعدك بالأحسن"};
+    string[] labels={"شكرًا يا فندم ♡","آسف، هتحسن","أوعدك بالأحسن"};
     replyBtns=new Button[3];
     for(int i=0;i<3;i++){ int c=i;
       var b=Bootstrap.Btn(reviewPanel.transform,labels[i],new Vector2(.5f,0),
@@ -156,7 +161,7 @@ namespace OjolEgypt.UI {
     if(!js||reviewJob==null||reviewJob.reviewReplied) return;
     string line=js.ReplyToReview(reviewJob,choice);
     reviewBody.text=ArabicShaper.Shape(
-      $"💬 {reviewJob.customerName}: «{line}»\nتقييمك العام {SaveSystem.Data.rating:0.00} ★");
+      $"✉ {reviewJob.customerName}: «{line}»\nتقييمك العام {SaveSystem.Data.rating:0.00} ★");
     foreach(var b in replyBtns) if(b) b.gameObject.SetActive(false);
     reviewTimer=4f; }
   void ShowReview(Job j,int stars,string text){
@@ -165,9 +170,9 @@ namespace OjolEgypt.UI {
     for(int i=0;i<5;i++) starLine+=i<stars?"★":"☆";
     reviewJob=j;
     reviewTitle.text=ArabicShaper.Shape($"{starLine}  تقييم {j.customerName}");
-    string extra=(j.earlyBonus>0?$"  •  ⏱️ بونص بدري +{j.earlyBonus}":"")
+    string extra=(j.earlyBonus>0?$"  •  ⏱ بونص بدري +{j.earlyBonus}":"")
       +(j.tipPaid>0?$"  •  بقشيش +{j.tipPaid}":"")
-      +(j.chainBonusPaid>0?$"  •  🔗 سلسلة +{j.chainBonusPaid}":"");
+      +(j.chainBonusPaid>0?$"  •  ⛓ سلسلة +{j.chainBonusPaid}":"");
     reviewBody.text=ArabicShaper.Shape(
       $"«{text}»\n+{j.pay} ج.م{extra}\nتقييمك العام {SaveSystem.Data.rating:0.00} ★ — رد عليه:");
     foreach(var b in replyBtns) if(b) b.gameObject.SetActive(true);
@@ -192,15 +197,15 @@ namespace OjolEgypt.UI {
       $"★ {d.rating:0.00}  مستوى {d.level}");
     if(speedText&&bike){
       string state=bike.IsReversing?"  R ⬅"
-        :bike.HandbrakeOn?"  🅿️"
-        :bike.WheelieAmount>0.4f?"  🐴"
-        :bike.StoppieAmount>0.4f?"  🔥":"";
+        :bike.HandbrakeOn?"  🅿"
+        :bike.WheelieAmount>0.4f?"  ▲" // front wheel up
+        :bike.StoppieAmount>0.4f?"  ▼":""; // rear wheel up
       speedText.text=ArabicShaper.Shape(
         $"{bike.SpeedKmh:0} كم/س{state}");
       speedText.color=bike.SpeedKmh>95f?new Color(1f,.45f,.35f):Color.white;
     }
     if(clockText){ int h=(int)d.dayTime, m=(int)((d.dayTime-h)*60);
-      clockText.text=ArabicShaper.Shape($"يوم {d.day}  {h:00}:{m:00}"); }
+      clockText.text=ArabicShaper.Shape($"◷ يوم {d.day}  {h:00}:{m:00}"); }
     if(fuelBar){ fuelBar.value=d.fuel/100f;
       if(fuelFill) fuelFill.color=BarColor(d.fuel/100f,new Color(.95f,.55f,.1f)); }
     if(staminaBar){ staminaBar.value=d.stamina/100f;
@@ -209,8 +214,8 @@ namespace OjolEgypt.UI {
       if(bikeFill) bikeFill.color=BarColor(d.bikeHealth/100f,new Color(.4f,.6f,1f)); }
     if(camText){
       string mode=player&&player.Rig?player.Rig.ModeLabel:"";
-      string lights=bike&&bike.LightsOn?"  💡":"";
-      string foot=player&&!player.Riding?"  🚶":"";
+      string lights=bike&&bike.LightsOn?"  ☀":"";
+      string foot=player&&!player.Riding?"  ♟":"";
       camText.text=ArabicShaper.Shape(mode+lights+foot);
     }
     var js=jobs?jobs:JobSystem.I;
@@ -223,7 +228,7 @@ namespace OjolEgypt.UI {
         surgeText.text=ArabicShaper.Shape(
           $"⚡ طلب عالي في {js.SurgeName} ×{js.SurgeMul:0.0} — " +
           $"{Mathf.Max(0,(int)js.SurgeTimeLeft)} ث" +
-          (dist>js.SurgeRadius?$"  •  على بعد {dist:0} م":"  •  إنت جواها! 🔥"));
+          (dist>js.SurgeRadius?$"  •  على بعد {dist:0} م":"  •  إنت جواها! ★"));
         if(pillGo) pillGo.SetActive(true);
         surgeText.gameObject.SetActive(true);
       } else { if(pillGo) pillGo.SetActive(false);
@@ -244,16 +249,16 @@ namespace OjolEgypt.UI {
              :$"  |  📦 سلامة {Mathf.Max(0,(int)a.fragileTimeLeft)} ث" +
               $" ({a.careScore*100:0}%)"):"";
         string surge=a.surgeMul>1f?$"  |  ⚡×{a.surgeMul:0.0}":"";
-        if(a.isChain) surge+=$"  |  🔗 سلسلة ×{a.chainIndex}";
+        if(a.isChain) surge+=$"  |  ⛓ سلسلة ×{a.chainIndex}";
         if(!a.late&&a.timeLimit>0&&a.timeLeft/a.timeLimit>0.4f)
-          surge+="  |  ⏱️ بونص بدري متاح";
+          surge+="  |  ⏱ بونص بدري متاح";
         jobText.text=ArabicShaper.Shape(
           $"{head}{stops}  |  {a.pay} ج.م  |  " +
           $"{Mathf.Max(0,(int)a.timeLeft)} ث{fragile}{surge}");
         // urgent jobs read red in the last 20 seconds
         jobText.color=!a.late&&a.timeLeft<20f?new Color(1f,.5f,.45f)
                       :new Color(.6f,1f,.7f);
-      } else { jobText.text=ArabicShaper.Shape("افتح الموبايل واختار طلب 📱");
+      } else { jobText.text=ArabicShaper.Shape("افتح الموبايل واختار طلب ☎");
                jobText.color=new Color(.6f,1f,.7f); }
     }
   }

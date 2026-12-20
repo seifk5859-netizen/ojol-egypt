@@ -35,7 +35,9 @@ namespace OjolEgypt.Player {
   // smoothed state
   float steerSm, kmhSm, accelSm, prevKmh, headYawSm, helmetYawSm, buzzPhase, stridePhase;
   float bounce, bounceVel, prevBikeY, prevBikeVy, mountSide=1f, idleTime, moveBlendSm;
-  bool prevBikeYValid;
+  float headPitchSm, helmetPitchSm;              // head/helmet pitch lag (yaw already lagged)
+  float phoneBlend, airBlend, prevAirBlend, landSquash; // on-foot phone raise / jump / landing
+  float prevFootYaw, footYawRateSm; bool footYawValid, prevBikeYValid;
   static Material shirtMat, pantsMat, skinMat, shoeMat;
   static Material hairMat, darkMat, vestMat, trimMat, soleMat;
 
@@ -253,7 +255,9 @@ namespace OjolEgypt.Player {
    float kmh=bike?bike.SpeedKmh:0f;
    kmhSm=Smooth(kmhSm,kmh,6f,dt);
    float accel=(kmh-prevKmh)/Mathf.Max(dt,0.001f)/3.6f; prevKmh=kmh; // m/s^2
-   accelSm=Smooth(accelSm,Mathf.Clamp(accel,-9f,9f),5f,dt);
+   // clamp + gentler smoothing: raw speed deltas are jittery at low fps and
+   // used to make the torso rock in visible steps
+   accelSm=Smooth(accelSm,Mathf.Clamp(accel,-7f,7f),4f,dt);
    steerSm=Smooth(steerSm,bike?bike.SteerInput:0f,10f,dt);
    float k=Mathf.Clamp01(kmhSm/70f);
    float idle=1f-Smooth01(0f,8f,kmhSm);
@@ -270,25 +274,43 @@ namespace OjolEgypt.Player {
    bounce=Mathf.Clamp(bounce+bounceVel*dt,-0.06f,0.06f);
 
    float breath=Mathf.Sin(t*1.6f);
-   float pitch=2f+7f*k+Mathf.Clamp(-accelSm*2.2f,-9f,9f)+breath*1.1f*idle;
+   float wheelie=bike?bike.WheelieAmount:0f, stoppie=bike?bike.StoppieAmount:0f;
+   // counter the bike's own pitch in a wheelie/stoppie so the rider stays
+   // nearer vertical instead of rotating rigidly with the machine
+   float pitch=2f+7f*k+Mathf.Clamp(-accelSm*2.2f,-9f,9f)+breath*1.1f*idle
+              +wheelie*10f-stoppie*7f;
    float roll=-steerSm*(11f*k-3f*(1f-k))          // lean in at speed, counter at crawl
               +Mathf.Sin(t*0.7f)*1.5f*idle
               +Mathf.Sin(t*2.3f)*2f*Mathf.Clamp01(k*6f)*(1f-k); // low-speed balance wobble
    float yaw=steerSm*7f*k;
-   float bob=Mathf.Sin(buzzPhase)*(0.004f+0.012f*k)+breath*0.008f*idle+bounce;
-   Vector3 rootOffset=new Vector3(steerSm*0.055f*k,bob,
-                                  Mathf.Clamp(-accelSm*0.012f,-0.05f,0.05f));
+   // engine buzz + a detuned second harmonic so it reads as vibration,
+   // not a metronome; hips shift back when the front wheel is up
+   float bob=Mathf.Sin(buzzPhase)*(0.004f+0.012f*k)
+            +Mathf.Sin(buzzPhase*2.13f)*0.003f*k+breath*0.008f*idle+bounce;
+   Vector3 rootOffset=new Vector3(steerSm*0.055f*k,bob+wheelie*0.02f,
+                                  Mathf.Clamp(-accelSm*0.012f,-0.05f,0.05f)
+                                  -wheelie*0.04f-stoppie*0.03f);
    // transition arc: rider slides in from the mount side, leg over the seat
    if(transitioning){
      rootOffset+=new Vector3(mountSide*(1f-e)*0.55f,swing*0.18f-(1f-e)*0.25f,-(1f-e)*0.1f);
      roll+=mountSide*(1f-e)*14f; pitch+=swing*6f; }
    // head: look into the turn, stabilise against lean/crouch; idle look-around
-   float lookYaw=steerSm*(12f+16f*k)*(1f-idle)
+   // occasional mirror/shoulder check at town speed (not at crawl, where
+   // the idle look-around owns the head, nor flat-out, where it stays put)
+   float mirror=Mathf.Pow(Mathf.Max(0f,Mathf.Sin(t*0.11f+1.7f)),24f)*24f
+     *(Mathf.Sin(t*0.055f)>0f?1f:-1f)*(1f-idle)
+     *Smooth01(0.08f,0.25f,k)*(1f-Smooth01(0.75f,0.95f,k));
+   float lookYaw=steerSm*(12f+16f*k)*(1f-idle)+mirror
                 +(Mathf.Sin(t*0.35f)*22f+Mathf.Sin(t*0.13f)*10f)*idle;
    headYawSm=Smooth(headYawSm,lookYaw,7f,dt);
    helmetYawSm=Smooth(helmetYawSm,lookYaw,3.5f,dt); // helmet lags the head
    float glance=Mathf.Pow(Mathf.Max(0f,Mathf.Sin(t*0.21f)),8f)*14f*idle; // phone glance
-   float vib=Mathf.Sin(buzzPhase)*(0.6f+2.2f*k);
+   // head pitch is smoothed too (was applied raw, so accel steps snapped
+   // the head); helmet pitch lags a little further behind
+   headPitchSm=Smooth(headPitchSm,-pitch*0.6f+glance,6f,dt);
+   helmetPitchSm=Smooth(helmetPitchSm,-pitch*0.6f+glance,3.2f,dt);
+   float vib=Mathf.Sin(buzzPhase)*(0.6f+2.2f*k)
+            +Mathf.Sin(buzzPhase*1.7f)*0.5f*k;
    float footTap=idleTime>1.5f?Mathf.Sin(t*7f)*7f:0f;
 
    Quaternion rootDelta=Delta(pitch,yaw,roll);
@@ -318,14 +340,15 @@ namespace OjolEgypt.Player {
      else extra=p.role switch{
        Role.Root=>rootDelta,
        Role.Pelvis=>Delta(pitch*0.1f,-yaw*0.5f,roll*0.05f),
-       Role.Torso=>Delta(pitch*0.25f+breath*0.8f*idle,yaw*0.5f,roll*0.15f),
+       // shoulders drop a touch further into the turn than the pelvis
+       Role.Torso=>Delta(pitch*0.25f+breath*0.8f*idle,yaw*0.5f,roll*0.18f+steerSm*3f*k),
        Role.Neck=>Delta(-pitch*0.5f,headYawSm*0.35f,-roll*0.4f),
-       Role.Head=>Delta(-pitch*0.6f+glance,headYawSm*0.65f,-roll*0.5f),
+       Role.Head=>Delta(headPitchSm,headYawSm*0.65f,-roll*0.5f),
        // helmet: lag difference if it rides on the head, full lagged head
        // motion if it is a sibling mesh
        Role.Helmet=>under(Role.Head)
-         ?Delta(0f,(helmetYawSm-headYawSm)*0.5f,0f)
-         :Delta(-pitch*0.6f+glance,helmetYawSm*0.85f,-roll*0.5f),
+         ?Delta(helmetPitchSm-headPitchSm,(helmetYawSm-headYawSm)*0.5f,0f)
+         :Delta(helmetPitchSm,helmetYawSm*0.85f,-roll*0.5f),
        Role.UpperArm=>UpperArmExtra(p.side),
        Role.Forearm=>under(Role.UpperArm)?ForearmExtra(p.side)
                                          :ForearmExtra(p.side)*UpperArmExtra(p.side),
@@ -357,7 +380,12 @@ namespace OjolEgypt.Player {
 
   void AnimateFoot(float dt,float t,float e,float swing,bool transitioning,bool riding){
    Vector3 vel=player?player.Velocity:Vector3.zero;
-   vel.y=0f; float speed=vel.magnitude; // cc.velocity includes gravity; horizontal only
+   float velY=vel.y; vel.y=0f; float speed=vel.magnitude; // horizontal only
+   // airborne blend (jump/fall) + a landing squash when it ends
+   prevAirBlend=airBlend;
+   airBlend=Smooth(airBlend,!transitioning&&(velY>1.0f||velY<-2.5f)?1f:0f,8f,dt);
+   if(prevAirBlend>0.6f&&airBlend<=0.6f) landSquash=1f;
+   landSquash*=Mathf.Exp(-6f*dt);
    float moveBlend=Smooth(moveBlendSm,Smooth01(0.2f,1.4f,speed),8f,dt);
    moveBlendSm=moveBlend;
    float runBlend=Mathf.Clamp01((speed-3.6f)/2.4f);
@@ -368,12 +396,24 @@ namespace OjolEgypt.Player {
    float amp=Mathf.Lerp(30f,48f,runBlend)*moveBlend*Mathf.Abs(fwdFactor);
    float breath=Mathf.Sin(t*1.6f);
    // body bob / sway / lean (footBody local axes = player axes, forward +z)
-   Vector3 offset=new Vector3(0f,
-     Mathf.Abs(Mathf.Sin(stridePhase))*(0.035f+0.05f*runBlend)*moveBlend
-     +breath*0.008f*(1f-moveBlend),0f);
-   float bodyPitch=(3f+7f*runBlend)*moveBlend+breath*0.8f*(1f-moveBlend);
+   // sin^2 bob: same shape as |sin| but without the velocity cusp at
+   // foot-strike; idle weight shifts slowly from foot to foot
+   float bobShape=Mathf.Sin(stridePhase); bobShape*=bobShape;
+   Vector3 offset=new Vector3(Mathf.Sin(t*0.45f)*0.03f*(1f-moveBlend),
+     bobShape*(0.035f+0.05f*runBlend)*moveBlend
+     +breath*0.008f*(1f-moveBlend)-landSquash*0.06f,0f);
+   float bodyPitch=(3f+7f*runBlend)*moveBlend+breath*0.8f*(1f-moveBlend)
+                  +airBlend*6f+landSquash*8f;
+   // lean into on-foot turns from the actual heading change
+   if(player){ Vector3 f=player.transform.forward;
+     float yawNow=Mathf.Atan2(f.x,f.z)*Mathf.Rad2Deg;
+     if(footYawValid){ float rate=Mathf.Clamp(
+         Mathf.DeltaAngle(prevFootYaw,yawNow)/dt,-180f,180f);
+       footYawRateSm=Smooth(footYawRateSm,rate,6f,dt); }
+     prevFootYaw=yawNow; footYawValid=true; }
    float bodyRoll=Mathf.Sin(stridePhase)*3.5f*moveBlend
-                 +Mathf.Sin(t*0.5f)*1.6f*(1f-moveBlend)+sideFactor*6f*moveBlend;
+                 +Mathf.Sin(t*0.5f)*1.6f*(1f-moveBlend)+sideFactor*6f*moveBlend
+                 +Mathf.Clamp(-footYawRateSm*0.03f,-7f,7f)*moveBlend;
    float bodyYaw=Mathf.Sin(stridePhase)*4f*moveBlend;
    if(transitioning){ // step up/down: arc toward the bike, reach for the bars
      offset+=riding?new Vector3(mountSide*(1f-0.65f*e),swing*0.25f+e*0.35f,0f)
@@ -384,31 +424,35 @@ namespace OjolEgypt.Player {
    if(!footBuilt) return;
    // legs: swing + knee bend on recovery; arms counter-swing with elbow bend
    AnimateSide(hipL,kneeL,shoulderL,elbowL,shoeL,-1,amp,runBlend,moveBlend,breath,
-               sideFactor,swing,transitioning);
+               sideFactor,swing,transitioning,airBlend,landSquash);
    AnimateSide(hipR,kneeR,shoulderR,elbowR,shoeR,1,amp,runBlend,moveBlend,breath,
-               sideFactor,swing,transitioning);
+               sideFactor,swing,transitioning,airBlend,landSquash);
    // head look-around when idle, stabilised while moving; after a few idle
    // seconds the phone comes out and the head drops to it for a while
    footIdleTime=moveBlend<0.15f&&!transitioning?footIdleTime+dt:0f;
    bool phoneOut=footIdleTime>3.5f&&Mathf.Sin(t*0.35f)>-0.2f;
-   if(phoneProp&&phoneProp.gameObject.activeSelf!=phoneOut)
-     phoneProp.gameObject.SetActive(phoneOut);
+   // raise/lower the phone over ~0.3s instead of snapping the arm up
+   phoneBlend=Smooth(phoneBlend,phoneOut?1f:0f,7f,dt);
+   if(phoneProp&&phoneProp.gameObject.activeSelf!=(phoneBlend>0.05f))
+     phoneProp.gameObject.SetActive(phoneBlend>0.05f);
    float lookYaw=(Mathf.Sin(t*0.4f)*26f+Mathf.Sin(t*0.17f)*12f)*(1f-moveBlend);
-   float lookPitch=phoneOut?30f:0f;
-   if(phoneOut) lookYaw*=0.25f;
+   float lookPitch=30f*phoneBlend;
+   lookYaw*=1f-0.75f*phoneBlend;
    if(footHead) footHead.localRotation=
      Quaternion.Euler(-bodyPitch*0.6f+lookPitch,lookYaw,-bodyRoll*0.6f)*footHeadRot;
    if(footCap) footCap.localRotation=
      Quaternion.Euler(-bodyPitch*0.6f+lookPitch,lookYaw*0.92f,-bodyRoll*0.6f)*footCapRot;
-   if(phoneOut&&elbowL) // raise the phone hand, elbow tucked
-     elbowL.localRotation=Quaternion.Euler(-78f,0,10f);
-   if(phoneOut&&shoulderL)
-     shoulderL.localRotation=Quaternion.Euler(-34f,0,-8f);
+   if(phoneBlend>0.001f&&elbowL) // blend toward the phone pose, elbow tucked
+     elbowL.localRotation=Quaternion.Slerp(elbowL.localRotation,
+       Quaternion.Euler(-78f,0,10f),phoneBlend);
+   if(phoneBlend>0.001f&&shoulderL)
+     shoulderL.localRotation=Quaternion.Slerp(shoulderL.localRotation,
+       Quaternion.Euler(-34f,0,-8f),phoneBlend);
   }
  
   void AnimateSide(Transform hip,Transform knee,Transform shoulder,Transform elbow,
                    Transform shoe,int side,float amp,float runBlend,float moveBlend,float breath,
-                   float sideFactor,float swing,bool transitioning){
+                   float sideFactor,float swing,bool transitioning,float air,float squash){
    if(!hip) return;
    float ph=stridePhase+(side>0?0f:Mathf.PI);
    float thighPitch=-Mathf.Sin(ph)*amp;
@@ -419,10 +463,17 @@ namespace OjolEgypt.Player {
    if(transitioning){ // crossing leg swings over, hands reach for the bars
      if(side!=(int)mountSide){ thighPitch+=-30f*swing; kneeBend+=40f*swing; }
      armPitch+=-45f*swing; elbowBend+=-15f*swing; }
+   if(air>0.001f){ // jump/fall: legs trail and tuck, arms come up for balance
+     thighPitch=Mathf.Lerp(thighPitch,side>0?-38f:-16f,air);
+     kneeBend=Mathf.Lerp(kneeBend,side>0?58f:32f,air);
+     armPitch=Mathf.Lerp(armPitch,-52f,air);
+     elbowBend=Mathf.Lerp(elbowBend,-28f,air); }
+   kneeBend+=squash*26f; // landing absorbs through the knees
    hip.localRotation=Quaternion.Euler(thighPitch,0f,
      side*2f+Mathf.Sin(ph)*10f*Mathf.Abs(sideFactor)*moveBlend);
    knee.localRotation=Quaternion.Euler(kneeBend,0f,0f);
-   shoulder.localRotation=Quaternion.Euler(armPitch,0f,side*(6f+3f*runBlend));
+   shoulder.localRotation=Quaternion.Euler(armPitch,0f,
+     side*(6f+3f*runBlend+36f*air));
    elbow.localRotation=Quaternion.Euler(elbowBend,0f,0f);
    if(shoe){ // toe-off push at the back of the stride, flat at strike
      float toeOff=Mathf.Max(0f,Mathf.Cos(ph))*(16f+22f*runBlend)*moveBlend;

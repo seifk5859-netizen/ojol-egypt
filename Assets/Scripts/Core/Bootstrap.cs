@@ -95,7 +95,7 @@ namespace OjolEgypt.Core {
     var audio=new GameObject("Audio").AddComponent<AudioManager>(); audio.bike=bike; audio.player=playerGo.transform;
     new GameObject("Quests").AddComponent<QuestSystem>();
     new GameObject("JobMarker").AddComponent<JobMarker>();
-    jobs.OnCompleted+=j=>{ if(AudioManager.I) AudioManager.I.Cash(); if(Toast.I) Toast.I.Show($"خلصت الطلب! +{j.pay} ج.م 🎉"); };
+    jobs.OnCompleted+=j=>{ if(AudioManager.I) AudioManager.I.Cash(); if(Toast.I) Toast.I.Show($"خلصت الطلب! +{j.pay} ج.م ★"); };
     jobs.OnStageChanged+=j=>{ if(j.stage==JobStage.ToDropoff&&AudioManager.I) AudioManager.I.Pickup(); };
     float lastPing=-99f; // fresh-offer phone ding, at most every 25s and only while idle
     jobs.OnOffer+=j=>{ if(jobs.Active==null&&Time.time-lastPing>25f){ lastPing=Time.time;
@@ -180,6 +180,25 @@ namespace OjolEgypt.Core {
    var b=go.AddComponent<Button>(); b.targetGraphic=img;
    Txt(go.transform,label,30,new Vector2(.5f,.5f),Vector2.zero,Color.white);
    return b; }
+  // Compact left-menu button: fixed 128x44, icon in its own 34px slot so
+  // every glyph lines up at the same size, label beside it (20pt, fits
+  // إعدادات/بروفايل without spilling). Icons must be text glyphs present
+  // in OjolArabicUI-Bold: the colour emoji used before (👤🎨📸💾📱) are
+  // not in the merged font and rendered blank in phase12-hud.png; only
+  // ⚙ showed. Verified glyphs: ⚙ ☺ ✎ ◉ ▣ ☎.
+  internal static Button MenuBtn(Transform parent,string icon,string label,Vector2 pos,Color color){
+   var b=Btn(parent,"",new Vector2(0,1),pos,new Vector2(128,44),color);
+   b.gameObject.name="MenuBtn_"+label;
+   var blank=b.GetComponentInChildren<Text>(); // Btn's 520x60 label rect
+   if(blank) blank.gameObject.SetActive(false); // would steal touches far right of the button
+   var outline=b.gameObject.AddComponent<Outline>();
+   outline.effectColor=new Color(1f,1f,1f,0.18f);
+   outline.effectDistance=new Vector2(1.5f,-1.5f);
+   var ic=Txt(b.transform,icon,22,new Vector2(.5f,.5f),new Vector2(-45,0),Color.white);
+   ic.rectTransform.sizeDelta=new Vector2(34,36); ic.raycastTarget=false;
+   var lb=Txt(b.transform,label,20,new Vector2(.5f,.5f),new Vector2(17,0),Color.white);
+   lb.rectTransform.sizeDelta=new Vector2(88,36); lb.raycastTarget=false;
+   return b; }
   static Slider Bar(Transform parent,Vector2 anchor,Vector2 pos,Color fill){
    var go=new GameObject("Bar"); go.transform.SetParent(parent,false);
    var rt=go.AddComponent<RectTransform>(); rt.anchorMin=rt.anchorMax=anchor; rt.anchoredPosition=pos; rt.sizeDelta=new Vector2(220,18);
@@ -209,7 +228,7 @@ namespace OjolEgypt.Core {
    hud.fuelBar=Bar(root,new Vector2(0,1),new Vector2(150,-90),new Color(.95f,.55f,.1f));
    hud.staminaBar=Bar(root,new Vector2(0,1),new Vector2(150,-118),new Color(.3f,.85f,.4f));
    hud.bikeBar=Bar(root,new Vector2(0,1),new Vector2(150,-146),new Color(.4f,.6f,1f));
-   var questText=Txt(root,"",24,new Vector2(.5f,1),new Vector2(0,-95),new Color(1f,.9f,.6f));
+   var questText=Txt(root,"",20,new Vector2(.5f,1),new Vector2(0,-112),new Color(1f,.9f,.6f)); questText.rectTransform.sizeDelta=new Vector2(760,34);
    var toast=new GameObject("Toast").AddComponent<Toast>();
    toast.label=Txt(root,"",32,new Vector2(.5f,.72f),Vector2.zero,Color.white); toast.label.gameObject.SetActive(false);
    // minimap frame + markers
@@ -226,7 +245,7 @@ namespace OjolEgypt.Core {
    var prt=phonePanel.AddComponent<RectTransform>(); prt.anchorMin=prt.anchorMax=new Vector2(.5f,.5f);
    prt.sizeDelta=new Vector2(560,520); prt.anchoredPosition=Vector2.zero;
    phonePanel.AddComponent<Image>().color=new Color(.07f,.09f,.14f,.95f);
-   Txt(phonePanel.transform,"📱 وصّلها — طلبات قريبة",32,new Vector2(.5f,1),new Vector2(0,-45),Color.white);
+   Txt(phonePanel.transform,"☎ وصّلها — طلبات قريبة",32,new Vector2(.5f,1),new Vector2(0,-45),Color.white);
    var list=new GameObject("List"); list.transform.SetParent(phonePanel.transform,false);
    var lrt=list.AddComponent<RectTransform>(); lrt.anchorMin=new Vector2(0,0); lrt.anchorMax=new Vector2(1,1);
    lrt.offsetMin=new Vector2(20,70); lrt.offsetMax=new Vector2(-20,-90);
@@ -242,7 +261,8 @@ namespace OjolEgypt.Core {
    var phone=new GameObject("PhoneUI").AddComponent<PhoneUI>();
    phone.panel=phonePanel; phone.listRoot=list.transform; phone.offerPrefab=offer;
    phonePanel.SetActive(false);
-   var phoneBtn=Btn(root,"📱 طلبات",new Vector2(1,0),new Vector2(-140,608),new Vector2(210,70),new Color(.1f,.45f,.85f)); // above touch cluster
+   var phoneBtn=Btn(root,"☎ طلبات",new Vector2(1,0),new Vector2(-140,608),new Vector2(210,70),new Color(.1f,.45f,.85f,.92f)); // above touch cluster; ☎ is in the UI font, 📱 was not
+   var phoneLbl=phoneBtn.GetComponentInChildren<Text>(); if(phoneLbl) phoneLbl.fontSize=26;
    phoneBtn.onClick.AddListener(()=>{ phone.Toggle(); if(AudioManager.I) AudioManager.I.Click(); });
    var closeBtn=Btn(phonePanel.transform,"اقفل ✕",new Vector2(.5f,0),new Vector2(0,35),new Vector2(200,52),new Color(.4f,.4f,.45f));
    closeBtn.onClick.AddListener(()=>{ phone.Toggle(); if(AudioManager.I) AudioManager.I.Click(); });
@@ -254,7 +274,15 @@ namespace OjolEgypt.Core {
    var qr=new GameObject("QuestRefresher").AddComponent<QuestTextRefresher>(); qr.label=questText;
    // Phase7: pause/settings menu + first-run tutorial (panels last = on top)
    var settings=new GameObject("SettingsMenu").AddComponent<SettingsMenu>();
-   var pauseBtn=Btn(root,"⚙ إعدادات",new Vector2(0,1),new Vector2(105,-205),new Vector2(190,62),new Color(.25f,.3f,.45f,.9f));
+   // Compact left menu (phase13): five 128x44 translucent buttons, 6px
+   // gaps (50px step), under the rating pill (bottom -175) and clear of
+   // the minimap (top at -525 in top-anchored units): the stack spans
+   // -183..-427 instead of the old 190x62 stack's -174..-516, which
+   // dominated the left side and touched both. Safe-area aware via the
+   // same insets HUD/TouchControls use (12px margin + half width).
+   Vector4 safe=HUD.SafeInsets();
+   float menuX=76f+safe.x, menuY=-205f-safe.w;
+   var pauseBtn=MenuBtn(root,"⚙","إعدادات",new Vector2(menuX,menuY),new Color(.22f,.27f,.42f,.68f));
    pauseBtn.onClick.AddListener(()=>{ settings.Toggle(); if(AudioManager.I) AudioManager.I.Click(); });
    settings.Build(root);
    // Phase8: story/NPC dialogue, profile/achievements/leaderboard, paint/outfit, photo mode
@@ -264,15 +292,15 @@ namespace OjolEgypt.Core {
    var visualT=GameObject.Find("Visual")?.transform;
    cust.Build(root,visualT,visualT?visualT.Find("Rider"):null,GameObject.Find("FootBody")?.transform);
    var photo=new GameObject("PhotoMode").AddComponent<PhotoMode>(); photo.Build(root,pc,Camera.main);
-   var profileBtn=Btn(root,"👤 بروفايل",new Vector2(0,1),new Vector2(105,-275),new Vector2(190,62),new Color(.45f,.3f,.6f,.9f));
+   var profileBtn=MenuBtn(root,"☺","بروفايل",new Vector2(menuX,menuY-50f),new Color(.38f,.26f,.52f,.68f));
    profileBtn.onClick.AddListener(()=>{ profile.Toggle(); if(AudioManager.I) AudioManager.I.Click(); });
-   var custBtn=Btn(root,"🎨 تخصيص",new Vector2(0,1),new Vector2(105,-345),new Vector2(190,62),new Color(.7f,.35f,.15f,.9f));
+   var custBtn=MenuBtn(root,"✎","تخصيص",new Vector2(menuX,menuY-100f),new Color(.58f,.30f,.14f,.68f));
    custBtn.onClick.AddListener(()=>{ cust.Toggle(); if(AudioManager.I) AudioManager.I.Click(); });
-   var photoBtn=Btn(root,"📸 تصوير",new Vector2(0,1),new Vector2(105,-415),new Vector2(190,62),new Color(.2f,.5f,.55f,.9f));
+   var photoBtn=MenuBtn(root,"◉","تصوير",new Vector2(menuX,menuY-150f),new Color(.16f,.42f,.46f,.68f));
    photoBtn.onClick.AddListener(()=>{ photo.Toggle(); if(AudioManager.I) AudioManager.I.Click(); });
    var saves=new GameObject("SaveSlotsPanel").AddComponent<SaveSlotsPanel>();
    saves.Build(root,canvasGo.GetComponent<CanvasScaler>());
-   var saveBtn=Btn(root,"💾 حفظ",new Vector2(0,1),new Vector2(105,-485),new Vector2(190,62),new Color(.3f,.45f,.3f,.9f));
+   var saveBtn=MenuBtn(root,"▣","حفظ",new Vector2(menuX,menuY-200f),new Color(.24f,.40f,.26f,.68f));
    saveBtn.onClick.AddListener(()=>{ saves.Toggle(); if(AudioManager.I) AudioManager.I.Click(); });
    var tutorial=new GameObject("Tutorial").AddComponent<Tutorial>();
    tutorial.Build(root); settings.tutorial=tutorial;

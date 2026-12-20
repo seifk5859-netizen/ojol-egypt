@@ -49,8 +49,20 @@ namespace OjolEgypt.City {
    new[]{new Color(.90f,.76f,.60f),new Color(.88f,.80f,.66f),new Color(.95f,.85f,.70f),new Color(.86f,.72f,.58f)}, // market warm
    new[]{new Color(.72f,.80f,.76f),new Color(.64f,.74f,.72f),new Color(.78f,.82f,.74f),new Color(.68f,.76f,.80f)}, // riverside pale
    new[]{new Color(.82f,.82f,.85f),new Color(.75f,.78f,.85f),new Color(.88f,.85f,.80f),new Color(.79f,.83f,.80f)}}; // new blocks
-  static readonly Color[] ShopSign={ Color.red,new Color(0,.55f,.25f),new Color(.1f,.3f,.8f),
-   new Color(.95f,.6f,0),new Color(.55f,0,.7f),new Color(0,.65f,.7f),new Color(.9f,.2f,.5f),new Color(.75f,.15f,.1f) };
+  // Muted Egyptian canvas palette for awnings/signs/umbrellas (sun-faded, no
+  // saturated magenta/purple/primary red): brick red, faded teal, navy,
+  // mustard, olive, dusty aqua, terracotta, deep green. Slot order is load-
+  // bearing: DistrictSignIdx subsets pick district character from these.
+  static readonly Color[] ShopSign={ new Color(.62f,.29f,.21f),new Color(.23f,.47f,.45f),
+   new Color(.21f,.31f,.47f),new Color(.76f,.57f,.23f),new Color(.44f,.51f,.29f),
+   new Color(.38f,.58f,.54f),new Color(.69f,.39f,.25f),new Color(.23f,.41f,.29f) };
+  // Palm palette (quantized): two trunk browns, three frond greens (first two
+  // match HLeaf/HLeafL so they share those materials), dry skirt, two date tones.
+  static readonly Color PalmTrunkC=new Color(.47f,.36f,.24f), PalmCrownC=new Color(.36f,.28f,.18f),
+   PalmDry=new Color(.52f,.48f,.26f), PalmDate=new Color(.82f,.52f,.16f),
+   PalmDateD=new Color(.60f,.33f,.13f);
+  static readonly Color[] PalmLeaf={ new Color(.16f,.38f,.18f),new Color(.24f,.47f,.21f),
+   new Color(.34f,.52f,.20f) };
   // Quantized palettes: shared materials keep CombineChunk groups (draw calls) low.
   static readonly Color[] Cloth={ new Color(.9f,.3f,.3f),new Color(.3f,.5f,.9f),new Color(.95f,.85f,.3f),
    new Color(.4f,.8f,.4f),Color.white,new Color(.9f,.55f,.8f),new Color(.5f,.35f,.8f),new Color(.95f,.6f,.25f) };
@@ -202,16 +214,100 @@ namespace OjolEgypt.City {
    r.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
   }
 
+  // Shared palm meshes (built once, batch-combined like everything else):
+  // trunk = 8-sided tapered tube, origin at the base, y 0..1, radius profile
+  // flared at the foot and zig-zagging station to station so the ring scars
+  // read in the shading; frond = unit-length V-fold blade on a drooping arc
+  // (+X out, tip curling down) with angled leaflet triangles for the feather
+  // silhouette. One batch item per trunk/frond, colours from the quantized
+  // palm palette only, so a palm adds no per-instance materials.
+  static Mesh palmTrunkMesh,palmFrondMesh; static bool palmCullSet;
+  static Mesh PalmTrunkMesh{ get{ if(!palmTrunkMesh){
+   int seg=8,stations=15; var verts=new List<Vector3>(); var tris=new List<int>();
+   for(int i=0;i<stations;i++){ float t=i/(stations-1f);
+    float r=(0.30f-0.13f*t+0.10f*Mathf.Exp(-t*9f))*(i%2==0?1.07f:0.94f);
+    for(int j=0;j<=seg;j++){ float th=2f*Mathf.PI*j/seg;
+     verts.Add(new Vector3(Mathf.Cos(th)*r,t,Mathf.Sin(th)*r)); } }
+   for(int i=0;i<stations-1;i++) for(int j=0;j<seg;j++){
+    int a=i*(seg+1)+j,b=a+seg+1; tris.Add(a);tris.Add(b);tris.Add(a+1);
+    tris.Add(b);tris.Add(b+1);tris.Add(a+1); }
+   int topC=verts.Count; verts.Add(Vector3.up);
+   int topRing=(stations-1)*(seg+1);
+   for(int j=0;j<seg;j++){ tris.Add(topC);tris.Add(topRing+j+1);tris.Add(topRing+j); }
+   palmTrunkMesh=new Mesh(); palmTrunkMesh.vertices=verts.ToArray();
+   palmTrunkMesh.triangles=tris.ToArray(); palmTrunkMesh.RecalculateNormals(); }
+   return palmTrunkMesh; } }
+  static Mesh PalmFrondMesh{ get{ if(!palmFrondMesh){
+   var verts=new List<Vector3>(); var tris=new List<int>();
+   float ArcY(float t)=>0.20f*t-0.52f*t*t; // rise, then droop: tip at -0.32
+   foreach(float t in new[]{0f,0.22f,0.45f,0.68f,0.86f,1f}){
+    float w=0.085f*Mathf.Sin(Mathf.PI*Mathf.Min(t*1.12f,1f))+0.008f, y=ArcY(t);
+    verts.Add(new Vector3(t,y-0.02f,-w));
+    verts.Add(new Vector3(t,y+0.03f*(1f-t),0f)); // raised centre rib (V-fold)
+    verts.Add(new Vector3(t,y-0.02f,w)); }
+   for(int i=0;i<5;i++){ int a=i*3,b=a+3;
+    tris.Add(a);tris.Add(a+1);tris.Add(b); tris.Add(a+1);tris.Add(b+1);tris.Add(b);
+    tris.Add(a+1);tris.Add(a+2);tris.Add(b+1); tris.Add(a+2);tris.Add(b+2);tris.Add(b+1); }
+   foreach(float t in new[]{0.16f,0.34f,0.52f,0.70f,0.86f}) // leaflets, both sides
+    foreach(float sd in new[]{-1f,1f}){
+     int a=verts.Count; float y=ArcY(t);
+     verts.Add(new Vector3(t,y,sd*0.01f));
+     verts.Add(new Vector3(t+0.045f,y-0.01f,sd*0.01f));
+     verts.Add(new Vector3(t+0.14f,y-0.075f,sd*(0.085f+0.075f*(1f-t))));
+     if(sd>0){ tris.Add(a);tris.Add(a+2);tris.Add(a+1); }
+     else { tris.Add(a);tris.Add(a+1);tris.Add(a+2); } }
+   palmFrondMesh=new Mesh(); palmFrondMesh.vertices=verts.ToArray();
+   palmFrondMesh.triangles=tris.ToArray(); palmFrondMesh.RecalculateNormals(); }
+   return palmFrondMesh; } }
+  // Date palm: leaning ringed trunk, fibre crown, two frond tiers (8 drooping
+  // lower + 6 raised upper, varied greens/lengths/pitch) + 3 upright spear
+  // leaves + a dry skirt of dead fronds, and 2-3 hanging date clusters.
+  // ~29 batch items / ~1.4k verts vs the old 12 items / ~0.3k (box trunk +
+  // flat fronds); the alley-face trim in HeroDistrict more than pays for it.
   void Palm(Transform parent,System.Random rng,float x,float z){
-   float lean=(float)(rng.NextDouble()-.5)*0.35f;
-   for(int s=0;s<4;s++) Box("PalmTrunk",new Vector3(x+lean*s*s*0.4f,0.9f+s*1.7f,z),
-       new Vector3(0.42f,1.8f,0.42f),new Color(.52f,.40f,.28f),parent,false);
-   float tx=x+lean*3.6f;
-   for(int f=0;f<7;f++){ float a=f/7f*Mathf.PI*2f;
-    var frond=Box("Frond",new Vector3(tx+Mathf.Cos(a)*1.7f,7.3f,z+Mathf.Sin(a)*1.7f),
-        new Vector3(3.6f,0.1f,0.55f),new Color(.25f,.55f,.30f),parent,false);
-    frond.transform.localRotation=Quaternion.Euler(0f,-a*Mathf.Rad2Deg,18f); }
-   Sph("Dates",new Vector3(tx,6.7f,z),new Vector3(0.7f,0.9f,0.7f),new Color(.85f,.55f,.15f),parent);
+   if(!palmCullSet){ palmCullSet=true; // frond blades are single surfaces
+    foreach(var c in PalmLeaf) Mat(c).SetFloat("_Cull",0f);
+    Mat(PalmDry).SetFloat("_Cull",0f); }
+   float h=6.3f+(float)rng.NextDouble()*1.7f;
+   float leanA=(float)rng.NextDouble()*Mathf.PI*2f;
+   float tilt=0.03f+(float)rng.NextDouble()*0.09f; // radians, gentle lean
+   var dir=new Vector3(Mathf.Cos(leanA),0f,Mathf.Sin(leanA));
+   var trunk=HPrim("PalmTrunk",PalmTrunkMesh,new Vector3(x,-0.15f,z),
+       new Vector3(1f,h,1f),PalmTrunkC,parent);
+   trunk.transform.localRotation=Quaternion.AngleAxis(tilt*Mathf.Rad2Deg,
+       new Vector3(dir.z,0f,-dir.x));
+   var crown=new Vector3(x,0f,z)+dir*(Mathf.Sin(tilt)*h)
+       +Vector3.up*(Mathf.Cos(tilt)*h-0.15f);
+   Sph("PalmCrown",crown+Vector3.down*0.18f,new Vector3(0.95f,0.8f,0.95f),PalmCrownC,parent);
+   float phase=(float)rng.NextDouble()*Mathf.PI*2f;
+   void Frond(float a,float pitch,float len,Color col,float yOff){
+    var f=HPrim("Frond",PalmFrondMesh,crown+Vector3.up*yOff,
+        new Vector3(len,len,len),col,parent);
+    f.transform.localRotation=Quaternion.AngleAxis(-a*Mathf.Rad2Deg,Vector3.up)
+        *Quaternion.AngleAxis(pitch,Vector3.forward); }
+   for(int i=0;i<8;i++) // lower tier: long, drooping, deeper greens
+    Frond(phase+i/8f*Mathf.PI*2f+(float)(rng.NextDouble()-0.5)*0.24f,
+        -6f+(float)rng.NextDouble()*14f,3.5f+(float)rng.NextDouble()*0.5f,
+        rng.NextDouble()<0.75?PalmLeaf[rng.Next(2)]:PalmLeaf[2],0f);
+   for(int i=0;i<6;i++) // upper tier: raised, lighter new growth
+    Frond(phase+0.39f+i/6f*Mathf.PI*2f+(float)(rng.NextDouble()-0.5)*0.24f,
+        26f+(float)rng.NextDouble()*16f,3.0f+(float)rng.NextDouble()*0.5f,
+        PalmLeaf[1+rng.Next(2)],0.22f);
+   for(int i=0;i<3;i++) // spear leaves at the heart
+    Frond(phase+0.8f+i/3f*Mathf.PI*2f,52f+(float)rng.NextDouble()*16f,
+        2.0f+(float)rng.NextDouble()*0.4f,PalmLeaf[2],0.3f);
+   for(int i=0;i<5;i++) // dry skirt of dead fronds under the crown
+    Frond(phase+0.3f+i/5f*Mathf.PI*2f,-34f-(float)rng.NextDouble()*14f,
+        1.5f+(float)rng.NextDouble()*0.5f,PalmDry,-0.28f);
+   int clusters=2+(rng.NextDouble()<0.5?1:0); // hanging date bunches (بلح)
+   for(int i=0;i<clusters;i++){
+    float a=phase+0.7f+i*2.1f;
+    var pos=crown+new Vector3(Mathf.Cos(a)*0.55f,-0.78f,Mathf.Sin(a)*0.55f);
+    HBeam("DateStem",crown+Vector3.down*0.25f,pos+Vector3.up*0.38f,0.07f,PalmCrownC,parent);
+    Sph("Dates",pos,new Vector3(0.58f,0.9f,0.58f),i%2==0?PalmDate:PalmDateD,parent);
+    Sph("Dates",pos+new Vector3(Mathf.Cos(a)*0.22f,-0.34f,Mathf.Sin(a)*0.22f),
+        new Vector3(0.4f,0.58f,0.4f),i%2==0?PalmDateD:PalmDate,parent);
+   }
   }
 
   void MarketStreet(Transform parent,System.Random rng,int bz){
@@ -230,7 +326,7 @@ namespace OjolEgypt.City {
      } else { // striped awning sloping down toward the lane
       Color awn=ShopSign[rng.Next(ShopSign.Length)];
       for(int st=0;st<5;st++){ var strip=Box("Awning",new Vector3(side,3.05f,z-1.68f+st*0.84f),
-          new Vector3(5.4f,0.13f,0.84f),st%2==0?awn:Color.white,parent,false);
+          new Vector3(5.4f,0.13f,0.84f),st%2==0?awn:Canvas,parent,false);
        strip.transform.localRotation=Quaternion.Euler(0f,0f,Mathf.Sign(side)*13f); }
       Box("AwningPole",new Vector3(side-Mathf.Sign(side)*2.45f,1.35f,z-1.8f),new Vector3(0.12f,2.7f,0.12f),
           new Color(.4f,.3f,.2f),parent,false);
@@ -293,7 +389,7 @@ namespace OjolEgypt.City {
         new Vector3(13f,0.07f,1.35f),Cloth[(st+s2*2)%Cloth.Length],parent,false);
      cloth.transform.localRotation=Quaternion.Euler(st%2==0?5f:-5f,0f,0f); } }
    // ahwa corner at the north end of the lane: tables, stools, big umbrella
-   Cyl("AhwaUmbrella",new Vector3(0,3.1f,27.5f),7.5f,0.35f,new Color(0,.55f,.25f),parent);
+   Cyl("AhwaUmbrella",new Vector3(0,3.1f,27.5f),7.5f,0.35f,ShopSign[7],parent);
    Box("UmbPole",new Vector3(0,1.55f,27.5f),new Vector3(0.14f,3.1f,0.14f),new Color(.4f,.3f,.2f),parent,false);
    foreach(float tx in new[]{-4.2f,0f,4.2f}){
     Cyl("AhwaTable",new Vector3(tx,0.78f,27.5f),1.15f,0.07f,new Color(.75f,.75f,.72f),parent);
@@ -306,9 +402,9 @@ namespace OjolEgypt.City {
    if(bz==0||bz==blocksZ-1){ float gz=bz==0?-30f:30f; int outDir=bz==0?-1:1;
     foreach(float px in new[]{-7.5f,7.5f}){
      Box("ArchPost",new Vector3(px,3.4f,gz),new Vector3(1.1f,6.8f,1.1f),new Color(.88f,.80f,.66f),parent,true);
-     Box("ArchCap",new Vector3(px,7.05f,gz),new Vector3(1.6f,0.5f,1.6f),new Color(0,.55f,.25f),parent,false);
+     Box("ArchCap",new Vector3(px,7.05f,gz),new Vector3(1.6f,0.5f,1.6f),DomeTeal,parent,false);
      Sph("Lantern",new Vector3(px,5.9f,gz+outDir*0.8f),Vector3.one*0.5f,new Color(.98f,.78f,.42f),parent); }
-    Box("ArchBeam",new Vector3(0,6.9f,gz),new Vector3(17f,1.5f,0.9f),new Color(0,.55f,.25f),parent,false);
+    Box("ArchBeam",new Vector3(0,6.9f,gz),new Vector3(17f,1.5f,0.9f),DomeTeal,parent,false);
     Box("ArchSign",new Vector3(0,6.9f,gz+outDir*0.5f),new Vector3(9f,1.25f,0.14f),Color.white,parent,false);
     SignText(parent,"سوق الحارة",new Vector3(0,6.9f,gz+outDir*0.62f),outDir<0?0f:180f,0.85f);
     for(int f=0;f<7;f++){ var flag=Box("Flag",new Vector3(-6f+f*2f,5.85f,gz),
@@ -547,8 +643,8 @@ namespace OjolEgypt.City {
     Sph("LampGlobe",new Vector3(lx-1.6f,5.85f,-6f),Vector3.one*0.55f,LitGlass,parent);
     Sph("LampGlobe",new Vector3(lx+1.6f,5.85f,-6f),Vector3.one*0.55f,LitGlass,parent); }
    if(i%3==1){ // tea / corn cart on the promenade
-    Box("TeaCart",new Vector3(-19f,0.95f,-9f),new Vector3(2.6f,1.5f,1.6f),new Color(.15f,.4f,.7f),parent,true);
-    Cyl("CartUmbrella",new Vector3(-19f,3.0f,-9f),4.6f,0.3f,new Color(.9f,.3f,.3f),parent);
+    Box("TeaCart",new Vector3(-19f,0.95f,-9f),new Vector3(2.6f,1.5f,1.6f),ShopSign[2],parent,true);
+    Cyl("CartUmbrella",new Vector3(-19f,3.0f,-9f),4.6f,0.3f,ShopSign[0],parent);
     Box("UmbPole",new Vector3(-19f,1.9f,-9f),new Vector3(0.12f,2.2f,0.12f),WoodD,parent,false);
     Sph("Teapot",new Vector3(-19.6f,1.9f,-9f),Vector3.one*0.42f,new Color(.85f,.85f,.87f),parent);
     for(int st=0;st<3;st++) Box("Stool",new Vector3(-21.5f+st*1.4f,0.28f,-6.8f),
@@ -767,12 +863,12 @@ namespace OjolEgypt.City {
   }
   void Places(System.Random rng){
    (string name,string svc,Vector3 pos,Color c)[] defs={
-    ("بنزينة الحارة","fuel",new Vector3(24,0,-30),new Color(.9f,.5f,.1f)),
+    ("بنزينة الحارة","fuel",new Vector3(24,0,-30),ShopSign[3]),
     ("ورشة عم حسن","repair",new Vector3(-30,0,24),new Color(.3f,.3f,.35f)),
-    ("مطعم البرنس","food",new Vector3(30,0,30),new Color(.8f,.2f,.15f)),
-    ("بيتك","rest",new Vector3(-24,0,-24),new Color(.2f,.6f,.3f)),
-    ("محل هدوم","customize",new Vector3(46,0,-8),new Color(.6f,.2f,.7f)),
-    ("سمسار البيوت","house",new Vector3(-46,0,-8),new Color(.15f,.4f,.8f))};
+    ("مطعم البرنس","food",new Vector3(30,0,30),ShopSign[0]),
+    ("بيتك","rest",new Vector3(-24,0,-24),ShopSign[4]),
+    ("محل هدوم","customize",new Vector3(46,0,-8),ShopSign[1]),
+    ("سمسار البيوت","house",new Vector3(-46,0,-8),ShopSign[2])};
    foreach(var d in defs){
     var go=new GameObject("Place_"+d.svc); go.transform.SetParent(transform,false); go.transform.position=d.pos;
     Box("Kiosk",new Vector3(0,1.6f,0),new Vector3(5f,3.2f,4f),d.c,go.transform,true);
@@ -781,7 +877,7 @@ namespace OjolEgypt.City {
     Box("Sign",new Vector3(0,3.95f,-2.1f),new Vector3(5.4f,0.95f,0.3f),Color.white,go.transform,false);
     SignText(go.transform,d.name,new Vector3(0,3.95f,-2.32f),0f,0.62f);
     for(int s=0;s<5;s++) Box("Awning",new Vector3(-2f+s*1f,2.85f,-2.7f),new Vector3(1f,0.12f,1.3f),
-        s%2==0?d.c:Color.white,go.transform,false);
+        s%2==0?d.c:Canvas,go.transform,false);
     Box("Crate",new Vector3(3.1f,0.45f,-1.4f),Vector3.one*0.9f,new Color(.55f,.4f,.25f),go.transform,false);
     Cyl("Barrel",new Vector3(-3.1f,0.55f,-1.2f),0.75f,1.1f,new Color(.25f,.4f,.65f),go.transform);
     var ring=GameObject.CreatePrimitive(PrimitiveType.Cylinder); ring.name="Marker";
