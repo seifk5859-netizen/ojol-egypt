@@ -519,14 +519,18 @@ namespace OjolEgypt.Vehicle {
       Detail(v,"EngineFin",PrimitiveType.Cube,new Vector3(0,-.34f+i*.10f,.02f),
              new Vector3(.36f,.035f,.42f),new Color(.25f,.25f,.28f));
     // exhaust: header, muffler, dark tip, heat shield (2 cylinders only)
+    // p73: primitive cylinder is 2 units tall, so the old .17/.40 scale
+    // was a 17cm x 80cm chrome cannon (Mint FBX has no muffler of its
+    // own, this procedural one is the whole exhaust). Real delivery-bike
+    // silencer ~11.5cm dia x 48cm, tucked at the rear wheel.
     Detail(v,"ExhaustHeader",PrimitiveType.Cube,new Vector3(.18f,-.38f,-.18f),
-           new Vector3(.06f,.06f,.55f),new Color(.45f,.42f,.40f),default,0.6f);
-    Detail(v,"Muffler",PrimitiveType.Cylinder,new Vector3(.24f,-.30f,-.62f),
-           new Vector3(.17f,.40f,.17f),chrome,new Vector3(90f,0,0),0.75f);
-    Detail(v,"MufflerTip",PrimitiveType.Cylinder,new Vector3(.24f,-.30f,-1.04f),
-           new Vector3(.11f,.06f,.11f),dark,new Vector3(90f,0,0));
-    Detail(v,"HeatShield",PrimitiveType.Cube,new Vector3(.335f,-.26f,-.62f),
-           new Vector3(.02f,.10f,.44f),new Color(.45f,.47f,.50f),default,0.6f);
+           new Vector3(.055f,.055f,.55f),new Color(.45f,.42f,.40f),default,0.6f);
+    Detail(v,"Muffler",PrimitiveType.Cylinder,new Vector3(.235f,-.31f,-.72f),
+           new Vector3(.115f,.24f,.115f),chrome,new Vector3(90f,0,0),0.75f);
+    Detail(v,"MufflerTip",PrimitiveType.Cylinder,new Vector3(.235f,-.31f,-.985f),
+           new Vector3(.075f,.035f,.075f),dark,new Vector3(90f,0,0));
+    Detail(v,"HeatShield",PrimitiveType.Cube,new Vector3(.298f,-.28f,-.72f),
+           new Vector3(.015f,.07f,.34f),new Color(.45f,.47f,.50f),default,0.6f);
     Detail(v,"Chain",PrimitiveType.Cube,new Vector3(-.13f,-.32f,-.48f),
            new Vector3(.025f,.07f,.78f),new Color(.15f,.15f,.16f));
     Detail(v,"Kickstand",PrimitiveType.Cylinder,new Vector3(-.24f,-.38f,-.18f),
@@ -618,7 +622,7 @@ namespace OjolEgypt.Vehicle {
     for(int i=0;i<3;i++)
       Detail(v,"ExhaustSpring",PrimitiveType.Cylinder,
              new Vector3(.18f,-.38f,-.02f-i*.07f),
-             new Vector3(.085f,.012f,.085f),chrome,new Vector3(90f,0f,0f),0.7f);
+             new Vector3(.068f,.012f,.068f),chrome,new Vector3(90f,0f,0f),0.7f); // p73 fits slimmer header
   }
   // Three crossed slim bars per wheel face = six spokes, parented to a
   // pivot at the axle (read from the wired wheel, so FBX and greybox

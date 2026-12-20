@@ -35,7 +35,7 @@ namespace OjolEgypt.Systems {
   static readonly string[] PaintNames={"أحمر","أزرق","أخضر","برتقالي","أصفر","بنفسجي","أبيض","أسود","وردي","تركوازي"};
   // shirt / pants / helmet per preset; count matches SaveSystem outfit clamp 0..5
   static readonly Color[,] Outfits={
-   { new Color(.95f,.48f,.10f), new Color(.08f,.16f,.34f), new Color(.95f,.95f,.92f) }, // وصّلها برتقالي/كحلي (الأساسي)
+   { new Color(.95f,.48f,.10f), new Color(.08f,.16f,.34f), new Color(.07f,.14f,.32f) }, // وصّلها برتقالي/كحلي (الأساسي) p73 navy helmet: white read as bald head in chase view
    { new Color(.80f,.20f,.18f), new Color(.20f,.20f,.24f), new Color(.15f,.15f,.18f) }, // أحمر
    { new Color(.18f,.55f,.30f), new Color(.35f,.28f,.20f), new Color(.92f,.92f,.94f) }, // أخضر
    { new Color(.92f,.60f,.12f), new Color(.25f,.35f,.55f), new Color(.85f,.15f,.15f) }, // برتقالي
@@ -171,6 +171,7 @@ namespace OjolEgypt.Systems {
    foreach(var r in root.GetComponentsInChildren<Renderer>(true)){
     string n=r.name.ToLowerInvariant();
     string mn=r.sharedMaterial?r.sharedMaterial.name.ToLowerInvariant():"";
+    if(mn.Contains("helmetstripe")){ Tint(r,Shade(helmet,.55f)); continue; } // p73 stripe before shell: "helmet" matched it first, stripe vanished
     if(mn.Contains("helmet")){ Tint(r,helmet); continue; }
     if(mn.Contains("pants")||mn.Contains("trouser")){ Tint(r,pants); continue; }
     if(mn.Contains("jacketnavy")){ Tint(r,pants); continue; } // p72 keep two-tone delivery jacket
