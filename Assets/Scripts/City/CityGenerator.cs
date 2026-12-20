@@ -150,6 +150,7 @@ namespace OjolEgypt.City {
  public static int Phase187Alley,Phase187Market,Phase187Corniche;
  public static int Phase188Alley,Phase188Market,Phase188Corniche;
  public static int Phase189Alley,Phase189Market,Phase189Corniche;
+ public static int Phase190Alley,Phase190Market,Phase190Corniche;
   static readonly Dictionary<Color,Material> Mats=new Dictionary<Color,Material>();
   static Material Mat(Color c){ if(!Mats.TryGetValue(c,out var m)){
     m=new Material(Shader.Find("Universal Render Pipeline/Lit")??Shader.Find("Standard")); m.color=c;
@@ -704,6 +705,7 @@ namespace OjolEgypt.City {
   Phase187Alley=0;Phase187Market=0;Phase187Corniche=0;
   Phase188Alley=0;Phase188Market=0;Phase188Corniche=0;
   Phase189Alley=0;Phase189Market=0;Phase189Corniche=0;
+  Phase190Alley=0;Phase190Market=0;Phase190Corniche=0;
    var rng=new System.Random(seed);
    float pitch=blockSize+roadWidth, totalX=blocksX*pitch, totalZ=blocksZ*pitch;
    roadsRoot=new GameObject("Roads").transform; roadsRoot.SetParent(transform,false);
@@ -1464,20 +1466,20 @@ namespace OjolEgypt.City {
       Phase189Market++; // p189 front-crate fix: p188 market front crate chunky wood cube at lane edge; smaller lower crate tucked to stall, same colours/geometry
       Box("FrontCrate",new Vector3(mx2-Mathf.Sign(side)*0.02f,0.34f,z+2.05f),new Vector3(0.50f,0.52f,0.50f),
           new Color(.55f,.4f,.25f),parent,false);
-      Phase164Market++; Phase106Market++; // p164 front sack smaller
-      Sph("FrontSack",new Vector3(mx2,0.30f,z-2.0f),new Vector3(0.66f,0.35f,0.54f), // p106 squashed burlap
+      Phase190Market++; Phase164Market++; Phase106Market++; // p190 front-sack fix: p189 sack beige dome at lane edge; smaller lower sack/fold/tie tucked to stall, same colours/geometry. Was p164 front sack smaller
+      Sph("FrontSack",new Vector3(mx2-Mathf.Sign(side)*0.04f,0.27f,z-2.0f),new Vector3(0.58f,0.31f,0.48f), // p106 squashed burlap
           new Color(.55f,.47f,.35f),parent);
-      Sph("FrontSackFold",new Vector3(mx2-0.07f,0.50f,z-2.06f),new Vector3(0.26f,0.15f,0.23f),
+      Sph("FrontSackFold",new Vector3(mx2-0.06f,0.44f,z-2.05f),new Vector3(0.22f,0.13f,0.20f),
           new Color(.55f,.47f,.35f) /* p162 sack-fold on sack tone (renderer budget) */,parent);
-      Cyl("FrontSackTie",new Vector3(mx2-0.04f,0.47f,z-2.03f),0.23f,0.035f,HWoodD,parent);
+      Cyl("FrontSackTie",new Vector3(mx2-0.03f,0.42f,z-2.02f),0.20f,0.03f,HWoodD,parent);
       Phase107Market++;
       foreach(float so in new[]{-0.16f,0.16f})
-       Box("FrontSackSeam",new Vector3(mx2-Mathf.Sign(side)*0.32f,0.30f,z-2.0f+so),
-           new Vector3(0.025f,0.26f,0.03f),HWoodD,parent,false);
-      Box("FrontSackPatch",new Vector3(mx2-Mathf.Sign(side)*0.33f,0.32f,z-2.0f),
-          new Vector3(0.025f,0.15f,0.23f),Canvas,parent,false);
-      Box("FrontSackPatchStripe",new Vector3(mx2-Mathf.Sign(side)*0.35f,0.37f,z-2.0f),
-          new Vector3(0.025f,0.05f,0.23f),ShopSign[1],parent,false);
+       Box("FrontSackSeam",new Vector3(mx2-Mathf.Sign(side)*0.29f,0.27f,z-2.0f+so),
+           new Vector3(0.025f,0.22f,0.03f),HWoodD,parent,false);
+      Box("FrontSackPatch",new Vector3(mx2-Mathf.Sign(side)*0.30f,0.29f,z-2.0f),
+          new Vector3(0.025f,0.13f,0.20f),Canvas,parent,false);
+      Box("FrontSackPatchStripe",new Vector3(mx2-Mathf.Sign(side)*0.32f,0.33f,z-2.0f),
+          new Vector3(0.025f,0.045f,0.20f),ShopSign[1],parent,false);
       for(int stn=0;stn<3;stn++){ Phase119Market++; // p119 stain into slab tone/smaller: p118 grey ovals in cart foreground
        var stain=Cyl("LaneStain",new Vector3(mx2-Mathf.Sign(side)*(0.9f+stn*0.55f),0.152f,
            z-1.6f+stn*1.5f+((s*31+stn*17)%10-5)*0.06f),0.7f,0.004f, // deterministic, no RNG shift
@@ -2192,12 +2194,12 @@ namespace OjolEgypt.City {
        0.34f,0.4f,StoneD,parent);
    // p40 fishermen at the railing: rods angled over the water, buckets,
    // stools -- corniche foreground was empty paving in p39 shot
-   foreach(float fxp in new[]{-28f,-9f,10f,29f}){
+   foreach(float fxp in new[]{-28f,-9f,10f,29f}){ Phase190Corniche++; // p190 fisherman-clutter fix: p189 bucket/stool/box chunky blocks at rail; smaller lower clutter, same colours/geometry
     Beam("FishRod",new Vector3(fxp,1.05f,-1.15f),new Vector3(fxp+0.8f,2.6f,2.6f),0.035f,WoodD,parent);
     Beam("FishLine",new Vector3(fxp+0.8f,2.6f,2.6f),new Vector3(fxp+0.85f,0.25f,2.75f),0.012f,Canvas,parent);
-    Cyl("FishBucket",new Vector3(fxp-0.75f,0.32f,-1.5f),0.55f,0.32f,ShopSign[1],parent);
-    Box("FishStool",new Vector3(fxp+0.15f,0.30f,-1.85f),new Vector3(0.55f,0.6f,0.55f),Wood,parent,false);
-    Box("FishBox",new Vector3(fxp+1.0f,0.28f,-1.7f),new Vector3(0.8f,0.55f,0.6f),new Color(.55f,.4f,.25f),parent,false); }
+    Cyl("FishBucket",new Vector3(fxp-0.68f,0.28f,-1.45f),0.46f,0.28f,ShopSign[1],parent);
+    Box("FishStool",new Vector3(fxp+0.12f,0.26f,-1.80f),new Vector3(0.46f,0.52f,0.46f),Wood,parent,false);
+    Box("FishBox",new Vector3(fxp+0.88f,0.24f,-1.68f),new Vector3(0.68f,0.47f,0.52f),new Color(.55f,.4f,.25f),parent,false); }
    foreach(float txp in new[]{-15f,15f}){ Phase171Corniche++; // p171 tea-table fix: p170 white disc table centre promenade; smaller top/stools, same colours/geometry
     Cyl("TeaTable",new Vector3(txp,0.74f,-4.9f),0.88f,0.07f,Canvas,parent); // p171 Canvas already in corniche chunk (renderer budget)
     Cyl("TeaLeg",new Vector3(txp,0.37f,-4.9f),0.14f,0.37f,HMetal,parent);
