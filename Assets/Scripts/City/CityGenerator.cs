@@ -2129,6 +2129,53 @@ namespace OjolEgypt.City {
      Box("StreetSignStripe",sp+new Vector3(0f,3.15f,sf*0.07f),new Vector3(1.9f,0.3f,0.05f),HWhite,roadsRoot,false);
      Box("StreetSignStripe",sp+new Vector3(sf*0.07f,2.5f,0f),new Vector3(0.05f,0.3f,1.9f),HWhite,roadsRoot,false); }
     Box("StreetSign",sp+Vector3.up*2.5f,new Vector3(0.1f,0.58f,2.3f),boardC,roadsRoot,false);
+    // p86 corner pavement pads: sidewalks stopped at each arm, leaving
+    // bare asphalt L-gaps at all four corners (p85 shots: poles/signs
+    // stood on carriageway). 3x3m pads join both walks, black/white
+    // kerb segments on the two street edges, tactile strips facing each
+    // crossing, a dropped ramp wedge and a reflector bollard per corner.
+    // All batch boxes/cyls in roadsRoot: merged, no new renderers, and
+    // pads sit outside the 14m carriageway so traffic paths are clear.
+    foreach(float sx in new[]{-1f,1f}) foreach(float sz in new[]{-1f,1f}){
+     float px=cx+sx*8.5f, pz=cz+sz*8.5f;
+     Box("CornerPad",new Vector3(px,0.06f,pz),new Vector3(3f,0.12f,3f),HPave,roadsRoot,false);
+     for(int k=0;k<3;k++){ float off=-1f+k*1f;
+      Color kc=k%2==0?HWhite:new Color(.16f,.16f,.17f);
+      Box("CornerKerb",new Vector3(px+off,0.09f,cz+sz*7.06f),new Vector3(0.96f,0.18f,0.14f),kc,roadsRoot,false);
+      Box("CornerKerb",new Vector3(cx+sx*7.06f,0.09f,pz+off),new Vector3(0.14f,0.18f,0.96f),kc,roadsRoot,false); }
+     // tactile warning strips set back from each kerb, facing crossings
+     Box("Tactile",new Vector3(px,0.135f,cz+sz*7.55f),new Vector3(1.8f,0.03f,0.45f),
+         new Color(.72f,.58f,.30f),roadsRoot,false);
+     Box("Tactile",new Vector3(cx+sx*7.55f,0.135f,pz),new Vector3(0.45f,0.03f,1.8f),
+         new Color(.72f,.58f,.30f),roadsRoot,false);
+     // dropped ramp wedge on the diagonal + reflector bollard
+     var ramp=Box("CornerRamp",new Vector3(cx+sx*7.35f,0.045f,cz+sz*7.35f),
+         new Vector3(1.5f,0.09f,1.5f),HPave,roadsRoot,false);
+     ramp.transform.localRotation=Quaternion.Euler(sz*5f,45f,-sx*5f);
+     Cyl("CornerBollard",new Vector3(cx+sx*7.55f,0.42f,cz+sz*7.55f),0.22f,0.42f,
+         new Color(.30f,.31f,.33f),roadsRoot);
+     Cyl("BollardBand",new Vector3(cx+sx*7.55f,0.72f,cz+sz*7.55f),0.24f,0.07f,
+         new Color(.85f,.80f,.62f),roadsRoot);
+    }
+    // p86 faded lane-direction arrows on each approach lane (Egyptian
+    // avenues carry them; p85 arms were bare asphalt between stop line
+    // and dashes). Shaft + two head strokes, worn paint, flush skins.
+    foreach(int s in new[]{-1,1}){
+     // NS approach: lane x=cx-s*3.2, travel direction -s in z
+     float ax=cx-s*3.2f, az=cz+s*16.5f;
+     Box("LaneArrow",new Vector3(ax,0.036f,az),new Vector3(0.42f,0.008f,2.6f),worn,roadsRoot,false);
+     foreach(float hs in new[]{-1f,1f}){
+      var ah=Box("LaneArrowHead",new Vector3(ax+hs*0.55f,0.036f,az-s*1.55f),
+          new Vector3(0.36f,0.008f,1.5f),worn,roadsRoot,false);
+      ah.transform.localRotation=Quaternion.Euler(0f,hs*s*38f,0f); }
+     // EW approach: lane z=cz+s*3.2, travel direction -s in x
+     float bx=cx+s*16.5f, bz=cz+s*3.2f;
+     Box("LaneArrow",new Vector3(bx,0.036f,bz),new Vector3(2.6f,0.008f,0.42f),worn,roadsRoot,false);
+     foreach(float hs in new[]{-1f,1f}){
+      var ah=Box("LaneArrowHead",new Vector3(bx-s*1.55f,0.036f,bz+hs*0.55f),
+          new Vector3(1.5f,0.008f,0.36f),worn,roadsRoot,false);
+      ah.transform.localRotation=Quaternion.Euler(0f,-hs*s*38f,0f); }
+    }
    }
   }
   static Mesh cubeMesh;
