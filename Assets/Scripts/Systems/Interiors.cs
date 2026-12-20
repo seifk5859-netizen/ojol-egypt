@@ -6,19 +6,32 @@ namespace OjolEgypt.Systems {
  public class Place : MonoBehaviour {
   public string placeName; public Vector3 interiorPos; public string service; // fuel/repair/food/rest/customize/house
   public Transform player; public bool walkIn; float cooldown;
+  // The glowing marker ring sits 4.5m in front of the kiosk (CityGenerator);
+  // trigger there, not inside the kiosk geometry.
+  public Vector3 TriggerPos=>transform.position+new Vector3(0,0,-4.5f);
   void Update(){ cooldown-=Time.deltaTime;
-   if(!walkIn&&player&&cooldown<=0&&Vector3.Distance(player.position,transform.position)<3.2f){ cooldown=3f; Enter(); } }
-  void Enter(){ var d=SaveSystem.Data; string msg="";
+   if(!walkIn&&player&&cooldown<=0&&Vector3.Distance(player.position,TriggerPos)<3.2f){ cooldown=3f; Enter(); } }
+  void Enter(){ var d=SaveSystem.Data; string msg=""; bool ok=true;
    switch(service){
-    case "fuel": int cost=Mathf.RoundToInt((100f-d.fuel)*1f); if(EconomySystem.Spend(cost)){d.fuel=100f;msg="فوّلت بنزين ⛽";} break;
-    case "repair": int rc=EconomySystem.RepairCost(100f-d.bikeHealth); if(EconomySystem.Spend(rc)){d.bikeHealth=100f;msg="الموتوسيكل اتصلح 🔧";} break;
-    case "food": if(EconomySystem.Spend(40)){d.stamina=100f;d.mealsEaten++;msg="أكلت وشربت، طاقتك كاملة 🍲";} break;
+    case "fuel": { int cost=EconomySystem.FuelRefillCost(d.fuel);
+      if(d.fuel>97f){ msg="التانك مليان أصلاً ⛽"; }
+      else if(EconomySystem.Spend(cost)){ d.fuel=100f; msg=$"فوّلت بنزين ⛽ -{cost} ج.م"; }
+      else { ok=false; msg=$"معكش {cost} ج.م للبنزين 😅"; } break; }
+    case "repair": { int rc=EconomySystem.RepairCost(100f-d.bikeHealth);
+      if(d.bikeHealth>97f){ msg="الموتوسيكل سليم، مش محتاج تصليح 🔧"; }
+      else if(EconomySystem.Spend(rc)){ d.bikeHealth=100f; msg=$"الموتوسيكل اتصلح 🔧 -{rc} ج.م"; }
+      else { ok=false; msg=$"معكش {rc} ج.م للتصليح 😅"; } break; }
+    case "food": if(d.stamina>97f){ msg="شبعان وطاقتك كاملة 🍲"; }
+      else if(EconomySystem.Spend(EconomySystem.FoodCost)){ d.stamina=100f; d.mealsEaten++; msg="أكلت وشربت، طاقتك كاملة 🍲"; }
+      else { ok=false; msg=$"معكش {EconomySystem.FoodCost} ج.م للأكل 😅"; } break;
     case "rest": d.stamina=100f; d.dayTime=7f; d.day++; d.sleeps++; msg="نمت وصحيت فايق ☀️"; break;
     case "customize": d.outfit=(d.outfit+1)%6; msg="غيّرت اللبس 👕"; break;
-    case "house": int hc=800*(d.houseTier+1); if(d.houseTier<3&&EconomySystem.Spend(hc)){d.houseTier++;msg="بيتك كبر 🏠";} else msg="البيت في أعلى مستوى"; break;
+    // house/bike upgrades are big spends: explicit interact points in
+    // Interiors handle them, never this auto-trigger.
+    case "house": msg="اقف عند العلامة واضغط E عشان تكبّر البيت 🏠"; break;
    }
    SaveSystem.Save(); Debug.Log(placeName+": "+msg);
-   if(AudioManager.I) AudioManager.I.Click();
+   if(AudioManager.I){ if(ok) AudioManager.I.Click(); else AudioManager.I.Decline(); }
    if(UI.Toast.I) UI.Toast.I.Show(placeName+" — "+msg);
   }
  }
@@ -58,7 +71,7 @@ namespace OjolEgypt.Systems {
    foreach(var f in fans) if(f) f.Rotate(0f,260f*Time.deltaTime,0f); // ceiling fans
    if(marked) return; markTimer-=Time.deltaTime; if(markTimer>0f) return; markTimer=0.5f;
    var places=FindObjectsByType<Place>(FindObjectsSortMode.None); if(places.Length==0) return;
-   foreach(var p in places) if(p.service=="rest"||p.service=="food") p.walkIn=true; // replaced by rooms
+   foreach(var p in places) if(p.service=="rest"||p.service=="food"||p.service=="house") p.walkIn=true; // rooms / explicit point
    marked=true; }
  void Start(){
    CombineStatic(Room("HomeInterior",HomeAt,new Color(.92f,.85f,.72f),new Color(.55f,.38f,.25f),new Color(.45f,.62f,.55f)));
@@ -76,6 +89,11 @@ namespace OjolEgypt.Systems {
     if(UI.Toast.I) UI.Toast.I.Show("ريّحت شوية، طاقتك زادت 🛋️"); });
    Point(KosharyAt+new Vector3(0,0,3.4f),"اطلب كشري (٤٠ ج.م) 🍲",Eat);
    Point(KosharyAt+new Vector3(-3.4f,0,-0.5f),"اقعد كل على الترابيزة 🍽️",Eat);
+   // Big spends are explicit (E / dwell at the marker, prompt shows the deal):
+   // bike upgrade at the workshop (was unreachable: no UI called TryUpgradeBike),
+   // house upgrade at the broker (was auto-spent by walking into the marker).
+   Point(new Vector3(-30f,0,19.5f),"طوّر الموتوسيكل عند الورشة 🔧",UpgradeBike);
+   Point(new Vector3(-46f,0,-12.5f),"كبّر البيت عند السمسار 🏠",UpgradeHouse);
   }
   void Teleport(Vector3 to){
    if(!player) return; var cc=player.cc; bool was=cc&&cc.enabled;
@@ -97,14 +115,29 @@ namespace OjolEgypt.Systems {
    var go=new GameObject("Interact"); go.transform.SetParent(transform,false); go.transform.position=at;
    var ip=go.AddComponent<InteractPoint>(); ip.prompt=prompt; ip.onUse=use; ip.player=player;
   }
+  void UpgradeBike(){ var d=SaveSystem.Data; int cost=EconomySystem.BikeUpgradeCost(d.bikeTier);
+   if(cost<0){ if(UI.Toast.I) UI.Toast.I.Show("موتوسيكلك في أعلى مستوى 🏍️👑"); return; }
+   if(EconomySystem.TryUpgradeBike()){
+     if(UI.Toast.I) UI.Toast.I.Show($"موتوسيكل جديد! مستوى {d.bikeTier+1} 🏍️ -{cost} ج.م");
+     if(AudioManager.I) AudioManager.I.Cash(); }
+   else { if(UI.Toast.I) UI.Toast.I.Show($"التطوير بـ{cost} ج.م، كمّل شوية طلبات وارجع 💪");
+     if(AudioManager.I) AudioManager.I.Decline(); } }
+  void UpgradeHouse(){ var d=SaveSystem.Data; int cost=EconomySystem.HouseUpgradeCost(d.houseTier);
+   if(cost<0){ if(UI.Toast.I) UI.Toast.I.Show("البيت في أعلى مستوى 🏠👑"); return; }
+   if(EconomySystem.TryUpgradeHouse()){
+     if(UI.Toast.I) UI.Toast.I.Show($"بيتك كبر! مستوى {d.houseTier+1} 🏠 -{cost} ج.م");
+     if(AudioManager.I) AudioManager.I.Cash(); }
+   else { if(UI.Toast.I) UI.Toast.I.Show($"تكبير البيت بـ{cost} ج.م، كمّل شوية طلبات وارجع 💪");
+     if(AudioManager.I) AudioManager.I.Decline(); } }
   void Sleep(){ var d=SaveSystem.Data; d.stamina=100f; d.dayTime=7f; d.day++; d.sleeps++; SaveSystem.Save();
    if(UI.Toast.I) UI.Toast.I.Show("نمت وصحيت فايق ☀️ يوم جديد يا كابتن");
    if(AudioManager.I) AudioManager.I.Click(); }
   void Eat(){ var d=SaveSystem.Data;
-   if(EconomySystem.Spend(40)){ d.stamina=100f; d.mealsEaten++; SaveSystem.Save();
+   if(EconomySystem.Spend(EconomySystem.FoodCost)){ d.stamina=100f; d.mealsEaten++; SaveSystem.Save();
     if(UI.Toast.I) UI.Toast.I.Show("كشري بالدقة والشطة 🍲 طاقتك كاملة");
     if(AudioManager.I) AudioManager.I.Cash(); }
-   else if(UI.Toast.I) UI.Toast.I.Show("معكش ٤٠ ج.م للكشري 😅"); }
+   else { if(UI.Toast.I) UI.Toast.I.Show("معكش ٤٠ ج.م للكشري 😅");
+     if(AudioManager.I) AudioManager.I.Decline(); } }
   GameObject Room(string name,Vector3 at,Color wall,Color floor,Color band){
    var r=new GameObject(name); r.transform.SetParent(transform,false); r.transform.position=at;
    Box(r,"Floor",new Vector3(0,-0.1f,0),new Vector3(12f,0.2f,10f),floor,true);

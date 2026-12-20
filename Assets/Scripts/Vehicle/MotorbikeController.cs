@@ -20,8 +20,8 @@ namespace OjolEgypt.Vehicle {
     bool grounded=Physics.Raycast(transform.position+Vector3.up*0.3f,Vector3.down,0.8f);
     if(grounded && d.fuel>0f){
       if(throttle>0 && forwardSpeed<topSpeeds[tier]) rb.AddForce(fwd*throttle*accelerations[tier]*rb.mass*0.55f);
-      if(throttle<0) rb.AddForce(fwd*throttle*accelerations[tier]*0.45f*rb.mass*0.55f); // reverse
-      if(braking) rb.AddForce(-vel.normalized*brakeForce*rb.mass*0.4f);
+      if(throttle<0&&forwardSpeed>-6f) rb.AddForce(fwd*throttle*accelerations[tier]*0.45f*rb.mass*0.55f); // reverse, capped ~22 km/h
+      if(braking&&vel.magnitude>0.3f) rb.AddForce(-vel.normalized*brakeForce*rb.mass*0.4f);
       // steering scales down at speed, bike yaws + leans
       float steerAuthority=steerRate/(1f+Mathf.Abs(forwardSpeed)*0.06f);
       if(Mathf.Abs(forwardSpeed)>0.5f) rb.MoveRotation(rb.rotation*Quaternion.Euler(0f,steer*steerAuthority*Mathf.Sign(forwardSpeed)*Time.fixedDeltaTime,0f));

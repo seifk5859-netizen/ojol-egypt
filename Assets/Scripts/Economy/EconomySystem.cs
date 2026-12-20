@@ -10,11 +10,11 @@ namespace OjolEgypt.Economy {
  //  - fuel/food/repair are background costs (~5% of earnings), never traps:
  //    a full tank lasts ~8 km full-throttle / ~14 km mixed (~20 jobs), a meal is
  //    half a job, a full repair is under one job.
- // NOTE: the drain rates below are the authoritative tuning values, but the two
- // lines that consume them live outside this file and still carry the old
- // literals (MotorbikeController fuel 0.35/s, PlayerController stamina
- // kmh/400). Swap those literals for FuelDrainPerSecond / RideStaminaDrain()
- // to activate this pass; until then fuel costs ~2.5x the estimate here.
+ // Drain rates below are consumed by MotorbikeController (FuelDrainPerSecond)
+ // and PlayerController (RideStaminaDrain/RunStaminaDrain); phone net-profit
+ // uses EstimatedFuelCost. Phase 7C re-simulated: mean pay ~74, net ~89/job
+ // after tip+fuel, timers ~124s for a ~0.44km job -- anti-grind targets hold,
+ // so pay/timers were left unchanged.
  public static class EconomySystem {
   public static event System.Action OnMoneyChanged;
   public static int Money => SaveSystem.Data.money;
@@ -66,7 +66,6 @@ namespace OjolEgypt.Economy {
     RoundCash(Mathf.Max(0f,100f-currentFuel)*FuelPricePerUnit);
   // Honest net-profit estimate for the phone UI: assumes ~11 m/s average and
   // ~55% throttle duty cycle => ~7 units (7 EGP) per km at the drain above.
-  // (PhoneUI still hardcodes 4/km; point it at this.)
   public static float FuelUnitsPerKm => FuelDrainPerSecond*(1000f/11f)*0.55f;
   public static int EstimatedFuelCost(float distanceKm)=>
     Mathf.RoundToInt(Mathf.Max(0f,distanceKm)*FuelUnitsPerKm*FuelPricePerUnit);
@@ -102,8 +101,8 @@ namespace OjolEgypt.Economy {
     currentTier>=0&&currentTier<BikeCosts.Length-1 ? BikeCosts[currentTier+1] : -1;
   public static int HouseUpgradeCost(int currentTier)=>
     currentTier>=0&&currentTier<3 ? 800*(currentTier+1) : -1;
-  // No shop UI calls this yet (Interiors has no bike service); wire a
-  // "workshop" place to it. Returns false when maxed or unaffordable.
+  // Called from the workshop interact point in Interiors (explicit E/dwell,
+  // never auto-spent). Returns false when maxed or unaffordable.
   public static bool TryUpgradeBike(){
    var d=SaveSystem.Data; int cost=BikeUpgradeCost(d.bikeTier);
    if(cost<0||!Spend(cost)) return false;

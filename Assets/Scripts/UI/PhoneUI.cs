@@ -1,4 +1,4 @@
-using UnityEngine; using UnityEngine.UI; using OjolEgypt.Jobs;
+using UnityEngine; using UnityEngine.UI; using OjolEgypt.Jobs; using OjolEgypt.Systems;
 namespace OjolEgypt.UI {
  // In-game phone: job offers with NET profit shown before accepting (anti-grind transparency).
  public class PhoneUI : MonoBehaviour {
@@ -10,13 +10,13 @@ namespace OjolEgypt.UI {
     foreach(Transform c in listRoot) Destroy(c.gameObject);
     if(JobSystem.I==null) return;
     foreach(var j in JobSystem.I.Offers){
-      var go=Instantiate(offerPrefab,listRoot);
+      var go=Instantiate(offerPrefab,listRoot); go.SetActive(true); // template is hidden; clones inherit that
       var txt=go.GetComponentInChildren<Text>();
       int net=JobSystem.EstimatedNet(j);
       if(txt) txt.text=ArabicShaper.Shape($"{JobSystem.IconFor(j.type)} {j.pickupName} ← {j.customerName}\n{j.distanceKm:0.0} كم | الأجر {j.pay} ج.م | صافي تقريبي {net} ج.م\n\"{j.note}\"");
       var btns=go.GetComponentsInChildren<Button>();
-      if(btns.Length>0) btns[0].onClick.AddListener(()=>{ JobSystem.I.Accept(j); Toggle(); });
-      if(btns.Length>1) btns[1].onClick.AddListener(()=>{ JobSystem.I.Decline(j); Refresh(); });
+      if(btns.Length>0) btns[0].onClick.AddListener(()=>{ JobSystem.I.Accept(j); if(AudioManager.I) AudioManager.I.Accept(); Toggle(); });
+      if(btns.Length>1) btns[1].onClick.AddListener(()=>{ JobSystem.I.Decline(j); if(AudioManager.I) AudioManager.I.Decline(); Refresh(); });
     }
   }
  }

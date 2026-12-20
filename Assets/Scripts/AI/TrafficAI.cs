@@ -1,12 +1,13 @@
 using UnityEngine; using OjolEgypt.City;
 namespace OjolEgypt.AI {
- public enum VehicleKind { Car, Microbus, TukTuk, Truck, Taxi, Police }
+ public enum VehicleKind { Car, Microbus, TukTuk, Truck, Taxi, Police, Pickup }
  // Lane-following traffic on the city grid with obstacle braking + horn-ready events.
  public class TrafficAI : MonoBehaviour {
   public VehicleKind kind; public float cruiseSpeed=9f, accel=4f, brake=10f;
   public float laneOffset=3.2f; public float blockPitch=78f; // blockSize+roadWidth
   float speed; int dirX=1, dirZ=0; System.Random rng;
-  void Start(){ rng=new System.Random(GetInstanceID()); cruiseSpeed=kind switch{VehicleKind.TukTuk=>7f,VehicleKind.Microbus=>8f,VehicleKind.Truck=>6.5f,VehicleKind.Taxi=>10f,VehicleKind.Police=>10.5f,_=>9.5f}; }
+  float blockedFor, hornCooldown; string lastTurnCell="";
+  void Start(){ rng=new System.Random(GetInstanceID()); cruiseSpeed=kind switch{VehicleKind.TukTuk=>7f,VehicleKind.Microbus=>8f,VehicleKind.Truck=>6.5f,VehicleKind.Taxi=>10f,VehicleKind.Police=>10.5f,VehicleKind.Pickup=>9f,_=>9.5f}; }
   void Update(){
     Vector3 fwd=new Vector3(dirX,0,dirZ);
     bool blocked=Physics.SphereCast(transform.position+Vector3.up*0.8f,1.1f,fwd,out var hit,7f)
@@ -34,6 +35,15 @@ namespace OjolEgypt.AI {
       }
      }
     }
+    // impatient Cairo horn: stuck behind an obstacle (not a red light) for a
+    // while -> spatial horn, pitch/clip by vehicle kind, long random cooldown
+    hornCooldown-=Time.deltaTime;
+    if(blocked&&!lightStop&&speed<1.5f){ blockedFor+=Time.deltaTime;
+      if(blockedFor>2.5f&&hornCooldown<=0f){ blockedFor=0f;
+        hornCooldown=Random.Range(7f,16f);
+        if(OjolEgypt.Systems.AudioManager.I)
+          OjolEgypt.Systems.AudioManager.I.TrafficHorn(transform.position,kind); }
+    } else blockedFor=0f;
     speed=Mathf.MoveTowards(speed,target,((blocked||lightStop)?brake:accel)*Time.deltaTime);
     transform.position+=fwd*speed*Time.deltaTime;
     // keep to right lane
@@ -45,7 +55,9 @@ namespace OjolEgypt.AI {
     transform.rotation=Quaternion.Slerp(transform.rotation,Quaternion.LookRotation(fwd),Time.deltaTime*4f);
     // at intersections, sometimes turn
     float gx=Mathf.Abs(p.x/blockPitch-Mathf.Round(p.x/blockPitch)), gz=Mathf.Abs(p.z/blockPitch-Mathf.Round(p.z/blockPitch));
-    if(gx<0.02f&&gz<0.02f&&rng.NextDouble()<0.012){ int t=dirX; dirX=dirZ*(rng.NextDouble()<.5?1:-1); dirZ=t*(rng.NextDouble()<.5?1:-1); if(dirX==0&&dirZ==0) dirX=1; }
+    string cell=Mathf.Round(p.x/blockPitch)+","+Mathf.Round(p.z/blockPitch);
+    if(gx<0.03f&&gz<0.03f&&cell!=lastTurnCell){ lastTurnCell=cell; // once per intersection, not per frame
+      if(rng.NextDouble()<0.35){ int t=dirX; dirX=dirZ*(rng.NextDouble()<.5?1:-1); dirZ=t*(rng.NextDouble()<.5?1:-1); if(dirX==0&&dirZ==0) dirX=1; } }
     // wrap at city edge
     if(Mathf.Abs(p.x)>340f||Mathf.Abs(p.z)>340f){ dirX=-dirX; dirZ=-dirZ; }
   }

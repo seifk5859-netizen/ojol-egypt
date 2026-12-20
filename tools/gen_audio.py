@@ -166,6 +166,98 @@ def ambient_city_loop():
     save("ambient_city_loop.wav", x, peak=0.65)
 
 
+# ---------------------------------------------------------------- phase 7C
+def horn_car():
+    """Lower dual-tone car/truck horn, single firm blast (traffic, spatial)."""
+    dur = 0.55
+    t = t_axis(dur)
+    x = (np.sin(2 * np.pi * 370 * t) + 0.85 * np.sin(2 * np.pi * 466 * t)
+         + 0.3 * np.sin(2 * np.pi * 740 * t) + 0.2 * np.sin(2 * np.pi * 932 * t))
+    x = np.tanh(1.4 * x)
+    env = np.minimum(1, t / 0.012) * np.minimum(1, (dur - t) / 0.05)
+    save("horn_car.wav", x * env)
+
+
+def horn_tuktuk():
+    """Thin high beep-beep for tuk-tuks / microbuses (traffic, spatial)."""
+    dur = 0.5
+    t = t_axis(dur)
+    x = np.sin(2 * np.pi * 880 * t) + 0.4 * np.sin(2 * np.pi * 1760 * t)
+    x = np.tanh(1.2 * x)
+    gate = np.ones_like(t)
+    gate[(t > 0.18) & (t < 0.27)] = 0.0
+    k = int(SR * 0.005)
+    gate = np.convolve(gate, np.ones(k) / k, mode="same")
+    env = np.minimum(1, t / 0.008) * np.minimum(1, (dur - t) / 0.03)
+    save("horn_tuktuk.wav", x * gate * env)
+
+
+def ui_accept():
+    """Two rising notes: job accepted / purchase OK."""
+    x = np.zeros(int(SR * 0.45))
+    for start, f in [(0.0, 659.25), (0.09, 987.77)]:        # E5 -> B5
+        seg = tone(f, 0.35, harmonics=((1, 1.0), (2, 0.25)), tau=0.12)
+        i = int(start * SR)
+        x[i:i + len(seg)] += seg[:len(x) - i]
+    save("ui_accept.wav", x, peak=0.7)
+
+
+def ui_decline():
+    """Soft falling buzz: can't afford / declined / error (never harsh)."""
+    dur = 0.32
+    t = t_axis(dur)
+    f = 320 - 140 * t / dur
+    x = np.sin(2 * np.pi * np.cumsum(f) / SR) + 0.3 * np.sin(4 * np.pi * np.cumsum(f) / SR)
+    env = np.minimum(1, t / 0.01) * env_decay(t, 0.14)
+    save("ui_decline.wav", x * env, peak=0.55)
+
+
+def offer_ping():
+    """Phone notification ding for a fresh job offer."""
+    x = np.zeros(int(SR * 0.6))
+    for start, f in [(0.0, 1567.98), (0.11, 2093.0)]:       # G6 -> C7
+        seg = tone(f, 0.45, harmonics=((1, 1.0), (2, 0.18)), tau=0.1)
+        i = int(start * SR)
+        x[i:i + len(seg)] += seg[:len(x) - i]
+    save("offer_ping.wav", x, peak=0.6)
+
+
+def market_ambience_loop():
+    """10 s seamless market-street bed: denser crowd murmur than the city loop,
+    crate/bottle clatter, a distant vendor-call-like melodic chirp (abstract,
+    no voice), scale pans and a far horn. Crossfaded in near the market column
+    by AudioManager's ambience zones."""
+    dur = 10.0
+    t = t_axis(dur)
+    murmur = periodic_noise(dur, 400, 2600, rolloff=0.55)
+    murmur *= 0.65 + 0.35 * np.cos(2 * np.pi * 4 * t / dur + 0.7) ** 2
+    low = periodic_noise(dur, 60, 300, rolloff=1.1)
+    x = 0.55 * murmur + 0.35 * low
+    # clatter: short filtered noise taps at irregular (but loop-safe) times
+    for start in [0.7, 1.9, 3.3, 4.6, 6.1, 7.4, 8.8]:
+        seg_t = t_axis(0.09)
+        seg = rng.standard_normal(len(seg_t)) * env_decay(seg_t, 0.02)
+        # crude bandpass via differencing
+        seg = np.diff(np.concatenate([[0.0], seg]))
+        i = int(start * SR)
+        x[i:i + len(seg)] += 0.22 * seg[:len(x) - i]
+    # abstract vendor chirps: two-note falling calls, soft and distant
+    for start, f0 in [(2.4, 740.0), (5.8, 660.0), (8.1, 784.0)]:
+        for j, f in enumerate([f0, f0 * 0.84]):
+            seg_t = t_axis(0.28)
+            seg = np.sin(2 * np.pi * f * seg_t) + 0.25 * np.sin(4 * np.pi * f * seg_t)
+            seg *= np.sin(np.pi * seg_t / 0.28) ** 2 * 0.07
+            i = int((start + j * 0.3) * SR)
+            x[i:i + len(seg)] += seg[:len(x) - i]
+    # one far horn
+    seg_t = t_axis(0.4)
+    seg = (np.sin(2 * np.pi * 392 * seg_t) + 0.6 * np.sin(2 * np.pi * 494 * seg_t))
+    seg *= np.sin(np.pi * seg_t / 0.4) ** 2 * 0.1
+    i = int(4.1 * SR)
+    x[i:i + len(seg)] += seg
+    save("market_ambience_loop.wav", x, peak=0.6)
+
+
 if __name__ == "__main__":
     engine_loop()
     horn()
@@ -174,4 +266,10 @@ if __name__ == "__main__":
     cash()
     ui_click()
     ambient_city_loop()
+    horn_car()
+    horn_tuktuk()
+    ui_accept()
+    ui_decline()
+    offer_ping()
+    market_ambience_loop()
     print("done ->", OUT)

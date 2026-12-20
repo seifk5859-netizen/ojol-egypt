@@ -4,7 +4,8 @@ namespace OjolEgypt.UI {
   public Text moneyText, ratingText, speedText, clockText, jobText, fuelText;
   public Slider fuelBar, staminaBar, bikeBar;
   public MotorbikeController bike; public JobSystem jobs;
-  void Update(){
+  float timer;
+  void Update(){ timer-=Time.deltaTime; if(timer>0f) return; timer=0.1f; // 10 Hz is plenty for text/bars
     var d=SaveSystem.Data;
     if(moneyText) moneyText.text=ArabicShaper.Shape($"{d.money} ج.م");
     if(ratingText) ratingText.text=ArabicShaper.Shape($"★ {d.rating:0.00}  مستوى {d.level}");

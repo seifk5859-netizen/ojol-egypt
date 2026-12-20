@@ -1,5 +1,5 @@
 using System; using System.Collections.Generic; using UnityEngine;
-using OjolEgypt.Core; using OjolEgypt.Economy; using OjolEgypt.World;
+using OjolEgypt.Core; using OjolEgypt.Economy; using OjolEgypt.Vehicle; using OjolEgypt.World;
 namespace OjolEgypt.Jobs {
  // Original 8 types keep their order (UI switches / saves); 6B appends 5 more:
  // gas cylinders + water jars (heavy, slow, well paid), wedding catering
@@ -38,8 +38,15 @@ namespace OjolEgypt.Jobs {
   int emergencyFuelDay=-1; Rigidbody playerRb;
   void Awake(){ I=this; }
   void Say(string msg){ OnEvent?.Invoke(msg); if(UI.Toast.I) UI.Toast.I.Show(msg); }
-  float SpeedMs{ get{ if(!playerRb&&player) playerRb=player.GetComponent<Rigidbody>();
-    return playerRb?new Vector3(playerRb.linearVelocity.x,0f,playerRb.linearVelocity.z).magnitude:0f; } }
+  // Speed of the bike the player is riding. The player object itself has no
+  // Rigidbody (the bike does) -- reading it off `player` always gave 0, which
+  // silently disabled the slow-arrival gate and care-score tracking.
+  float SpeedMs{ get{
+    if(!playerRb){ var bike=FindFirstObjectByType<MotorbikeController>();
+      if(bike) playerRb=bike.GetComponent<Rigidbody>(); }
+    if(!playerRb||!player) return 0f;
+    if(Vector3.Distance(player.position,playerRb.transform.position)>3f) return 0f; // on foot
+    return new Vector3(playerRb.linearVelocity.x,0f,playerRb.linearVelocity.z).magnitude; } }
 
   void Update(){
     float dt=Time.deltaTime, hour=SaveSystem.Data.dayTime;

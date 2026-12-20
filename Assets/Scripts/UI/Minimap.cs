@@ -9,7 +9,7 @@ namespace OjolEgypt.UI {
     var job=JobSystem.I?.Active;
     if(jobMarker){
       jobMarker.gameObject.SetActive(job!=null);
-      if(job!=null){ Vector3 t=job.stage==JobStage.ToPickup?job.pickup:job.dropoff;
+      if(job!=null){ Vector3 t=(job.stage==JobStage.ToPickup||job.stage==JobStage.WaitingPickup)?job.pickup:job.dropoff;
         Vector3 rel=t-player.position; rel.y=0;
         Vector2 p=new Vector2(rel.x,rel.z)/worldRadius*(mapPixels/2f);
         p=Vector2.ClampMagnitude(p,mapPixels/2f-8f); jobMarker.anchoredPosition=p; }

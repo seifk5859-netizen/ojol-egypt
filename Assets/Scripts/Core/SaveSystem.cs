@@ -9,6 +9,10 @@ namespace OjolEgypt.Core {
   public List<string> achievements=new List<string>();
   public float distanceKm=0f, rainKm=0f, topSpeedKmh=0f;
   public int fines=0, mealsEaten=0, sleeps=0;
+  // Phase7 settings/tutorial (defaults keep old saves valid)
+  public bool tutorialDone=false;
+  public float musicVolume=0.8f, sfxVolume=0.9f, sensitivity=1f; // sensitivity 0.3..2.5
+  public int graphicsQuality=1; // 0 Low, 1 Medium, 2 High (PerformanceManager)
  }
  public static class SaveSystem {
   public static PlayerData Data = new PlayerData();
@@ -17,19 +21,27 @@ namespace OjolEgypt.Core {
    try{ string tmp=PathFile+".tmp"; File.WriteAllText(tmp, JsonUtility.ToJson(Data,true));
     if(File.Exists(PathFile)) File.Replace(tmp,PathFile,null); else File.Move(tmp,PathFile);
    }catch(Exception e){ Debug.LogWarning(e); } }
+  static bool loaded;
   public static void Load(){ try{ if(File.Exists(PathFile)) Data=JsonUtility.FromJson<PlayerData>(File.ReadAllText(PathFile)) ?? new PlayerData(); }catch{ Data=new PlayerData(); }
-   Sanitize(); }
+   loaded=true; Sanitize(); }
+  // Start() order vs GameManager (which Loads) is undefined: UI/settings call this
+  // so they never read pre-load defaults or re-load over live progress.
+  public static void EnsureLoaded(){ if(!loaded) Load(); }
   // Clamp/repair anything a corrupt, hand-edited or old-version save could contain.
   static void Sanitize(){ var d=Data; if(d==null){ Data=new PlayerData(); return; }
    d.money=Mathf.Max(0,d.money); d.gems=Mathf.Max(0,d.gems);
    d.rating=float.IsNaN(d.rating)?5f:Mathf.Clamp(d.rating,0f,5f);
    d.level=Mathf.Max(1,d.level); d.xp=Mathf.Max(0,d.xp); d.jobsDone=Mathf.Max(0,d.jobsDone);
    d.fuel=Clamp100(d.fuel); d.stamina=Clamp100(d.stamina); d.bikeHealth=Clamp100(d.bikeHealth);
-   d.bikeTier=Mathf.Clamp(d.bikeTier,0,4); d.houseTier=Mathf.Max(0,d.houseTier); d.outfit=Mathf.Max(0,d.outfit);
+   d.bikeTier=Mathf.Clamp(d.bikeTier,0,4); d.houseTier=Mathf.Clamp(d.houseTier,0,3); d.outfit=Mathf.Clamp(d.outfit,0,5);
    if(string.IsNullOrEmpty(d.riderName)) d.riderName="كابتن";
    d.dayTime=float.IsNaN(d.dayTime)?8f:Mathf.Repeat(d.dayTime,24f); d.day=Mathf.Max(1,d.day);
    d.distanceKm=NonNeg(d.distanceKm); d.rainKm=NonNeg(d.rainKm); d.topSpeedKmh=NonNeg(d.topSpeedKmh);
    d.fines=Mathf.Max(0,d.fines); d.mealsEaten=Mathf.Max(0,d.mealsEaten); d.sleeps=Mathf.Max(0,d.sleeps);
+   d.musicVolume=float.IsNaN(d.musicVolume)?0.8f:Mathf.Clamp01(d.musicVolume);
+   d.sfxVolume=float.IsNaN(d.sfxVolume)?0.9f:Mathf.Clamp01(d.sfxVolume);
+   d.sensitivity=float.IsNaN(d.sensitivity)?1f:Mathf.Clamp(d.sensitivity,0.3f,2.5f);
+   d.graphicsQuality=Mathf.Clamp(d.graphicsQuality,0,2);
    if(d.achievements==null) d.achievements=new List<string>();
    d.achievements.RemoveAll(a=>string.IsNullOrEmpty(a));
    for(int i=d.achievements.Count-1;i>=0;i--) if(d.achievements.IndexOf(d.achievements[i])<i) d.achievements.RemoveAt(i); }

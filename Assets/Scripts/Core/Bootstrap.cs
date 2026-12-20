@@ -39,49 +39,43 @@ namespace OjolEgypt.Core {
     new GameObject("PerformanceManager").AddComponent<PerformanceManager>(); // after camera: its Awake reads Camera.main
     // jobs
     var jobs=new GameObject("JobSystem").AddComponent<JobSystem>(); jobs.player=playerGo.transform; // follows bike when riding, counts on-foot arrival too
-    // traffic + pedestrians greybox
-    for(int i=0;i<(Application.isBatchMode?10:44);i++){
-      var v=new GameObject("Traffic"+i); float lane=(i%8-4)*78f;
-      v.transform.position=i%2==0?new Vector3(lane+3.2f,0.7f,Random.Range(-300f,300f)):new Vector3(Random.Range(-300f,300f),0.7f,lane-3.2f);
+    // traffic + pedestrians (phase 7C variety: pickup added, lanes cover the
+    // whole grid incl. +312, spawns staggered so vehicles don't stack)
+    for(int i=0;i<(Application.isBatchMode?14:48);i++){
+      var v=new GameObject("Traffic"+i); float lane=(i%9-4)*78f;
+      float along=-290f+(i*53%580)+Random.Range(-12f,12f);
+      v.transform.position=i%2==0?new Vector3(lane+3.2f,0.7f,along):new Vector3(along,0.7f,lane-3.2f);
       var kind=i%13==6?VehicleKind.Police:i%9==3?VehicleKind.Truck:i%5==0?VehicleKind.Microbus
-        :i%7==0?VehicleKind.TukTuk:i%4==1?VehicleKind.Taxi:VehicleKind.Car;
+        :i%7==0?VehicleKind.TukTuk:i%4==1?VehicleKind.Taxi:i%6==2?VehicleKind.Pickup:VehicleKind.Car;
       var tm=LoadModel(kind==VehicleKind.Microbus?"Microbus":kind==VehicleKind.TukTuk?"TukTuk":null,
         v.transform,new Vector3(0,-0.7f,0),Quaternion.Euler(-90f,0,0));
-      if(tm==null) VehicleVariants.Build(v,kind); // taxi/truck/police/car primitives
-      v.AddComponent<BoxCollider>().size=VehicleVariants.ColliderSize(kind);
+      if(tm==null) VehicleVariants.Build(v,kind); // taxi/truck/police/pickup/car primitives
+      var vcol=v.AddComponent<BoxCollider>(); vcol.size=VehicleVariants.ColliderSize(kind);
+      vcol.center=new Vector3(0,vcol.size.y/2f-0.7f,0); // root sits at y=0.7: keep box above ground
       var ai=v.AddComponent<TrafficAI>(); ai.kind=kind;
     }
     for(int i=0;i<(Application.isBatchMode?16:80);i++){
-      var p=new GameObject("Ped"+i); p.transform.position=new Vector3(Random.Range(-300f,300f),0.9f,Random.Range(-300f,300f));
-      float hgt=Random.Range(0.82f,1.12f); p.transform.localScale=new Vector3(Random.Range(0.9f,1.1f),hgt,1f);
-      var pv=new GameObject("Visual"); pv.transform.SetParent(p.transform,false);
-      var skin=new[]{new Color(.9f,.7f,.55f),new Color(.8f,.6f,.45f),new Color(.65f,.45f,.32f)}[Random.Range(0,3)];
-      var shirt=new Color(Random.value,Random.value,Random.value);
-      bool galabeya=Random.value<0.3f, hijab=!galabeya&&Random.value<0.35f;
-      if(galabeya) Part(pv,"Body",PrimitiveType.Cylinder,new Vector3(0,-0.1f,0),new Vector3(0.62f,1.15f,0.62f),
-        new[]{Color.white,new Color(.85f,.82f,.75f),new Color(.45f,.5f,.55f)}[Random.Range(0,3)]);
-      else{ Part(pv,"Body",PrimitiveType.Capsule,new Vector3(0,0.28f,0),new Vector3(0.5f,0.55f,0.5f),shirt);
-        Part(pv,"Legs",PrimitiveType.Capsule,new Vector3(0,-0.45f,0),new Vector3(0.44f,0.5f,0.44f),
-          new Color(Random.value*0.6f,Random.value*0.6f,Random.value*0.7f)); }
-      Part(pv,"Head",PrimitiveType.Sphere,new Vector3(0,1.05f,0),Vector3.one*0.38f,skin);
-      if(hijab) Part(pv,"Hijab",PrimitiveType.Sphere,new Vector3(0,1.1f,-0.04f),new Vector3(0.46f,0.52f,0.46f),shirt);
-      else if(Random.value<0.4f) Part(pv,"Cap",PrimitiveType.Cylinder,new Vector3(0,1.24f,0),new Vector3(0.42f,0.1f,0.42f),
-        new Color(Random.value,Random.value,Random.value));
-      foreach(float side in new[]{-1f,1f}){ var arm=Part(pv,side<0?"ArmL":"ArmR",PrimitiveType.Capsule,
-        new Vector3(side*0.36f,0.25f,0),new Vector3(0.17f,0.42f,0.17f),galabeya?Color.white:shirt);
-        arm.transform.rotation=Quaternion.Euler(0,0,side*8f); }
+      var p=new GameObject("Ped"+i);
+      // spawn on a sidewalk lane (road line +-8.5), not inside a building
+      float road=(Random.Range(-4,5))*78f, side=Random.value<0.5f?-8.5f:8.5f;
+      float along=Random.Range(-300f,300f);
+      p.transform.position=i%2==0?new Vector3(road+side,0.9f,along):new Vector3(along,0.9f,road+side);
+      float speed=PedestrianVariants.Build(p); // archetype clothing/skin/height
       p.AddComponent<CapsuleCollider>().height=1.7f;
-      p.AddComponent<PedestrianAI>().playerBike=bikeGo.transform;
+      var ped=p.AddComponent<PedestrianAI>(); ped.playerBike=bikeGo.transform; ped.walkSpeed=speed;
     }
     string[] shops={"Shop_Koshary","Shop_Ahwa","Shop_Pharmacy"};
     for(int i=0;i<shops.Length;i++){ var sh=new GameObject(shops[i]); sh.transform.position=new Vector3(14f+i*16f,0,18f); sh.transform.rotation=Quaternion.identity; LoadModel(shops[i],sh.transform,Vector3.zero,Quaternion.Euler(-90f,0,0)); }
     new GameObject("GameManager").AddComponent<GameManager>();
     cityGen.player=bikeGo.transform;
-    var audio=new GameObject("Audio").AddComponent<AudioManager>(); audio.bike=bike;
+    var audio=new GameObject("Audio").AddComponent<AudioManager>(); audio.bike=bike; audio.player=playerGo.transform;
     new GameObject("Quests").AddComponent<QuestSystem>();
     new GameObject("JobMarker").AddComponent<JobMarker>();
     jobs.OnCompleted+=j=>{ if(AudioManager.I) AudioManager.I.Cash(); if(Toast.I) Toast.I.Show($"خلصت الطلب! +{j.pay} ج.م 🎉"); };
     jobs.OnStageChanged+=j=>{ if(j.stage==JobStage.ToDropoff&&AudioManager.I) AudioManager.I.Pickup(); };
+    float lastPing=-99f; // fresh-offer phone ding, at most every 25s and only while idle
+    jobs.OnOffer+=j=>{ if(jobs.Active==null&&Time.time-lastPing>25f){ lastPing=Time.time;
+      if(AudioManager.I) AudioManager.I.OfferPing(); } };
     var culler=new GameObject("Culler").AddComponent<ChunkCuller>(); culler.player=bikeGo.transform;
     culler.chunks=cityGen.chunks;
     foreach(var t in FindObjectsByType<TrafficAI>(FindObjectsSortMode.None)) culler.actors.Add(t.gameObject);
@@ -181,7 +175,7 @@ namespace OjolEgypt.Core {
    var phoneBtn=Btn(root,"📱 طلبات",new Vector2(1,0),new Vector2(-130,80),new Vector2(210,70),new Color(.1f,.45f,.85f));
    phoneBtn.onClick.AddListener(()=>{ phone.Toggle(); if(AudioManager.I) AudioManager.I.Click(); });
    var closeBtn=Btn(phonePanel.transform,"اقفل ✕",new Vector2(.5f,0),new Vector2(0,35),new Vector2(200,52),new Color(.4f,.4f,.45f));
-   closeBtn.onClick.AddListener(()=>phone.Toggle());
+   closeBtn.onClick.AddListener(()=>{ phone.Toggle(); if(AudioManager.I) AudioManager.I.Click(); });
    // touch driving controls
    var gas=Btn(root,"بنزين ▲",new Vector2(1,0),new Vector2(-110,300),new Vector2(170,110),new Color(.15f,.6f,.25f,.85f));
    var rev=Btn(root,"رجوع ▼",new Vector2(1,0),new Vector2(-110,430),new Vector2(170,90),new Color(.5f,.35f,.15f,.85f));
@@ -196,7 +190,7 @@ namespace OjolEgypt.Core {
    TouchControls.Bind(right,()=>TouchControls.Steer=1f,()=>{if(TouchControls.Steer>0)TouchControls.Steer=0f;});
    TouchControls.Bind(brake,()=>TouchControls.Brake=true,()=>TouchControls.Brake=false);
    horn.onClick.AddListener(()=>{ if(AudioManager.I) AudioManager.I.Horn(); });
-   mount.onClick.AddListener(()=>pc.ToggleRide());
+   mount.onClick.AddListener(()=>{ pc.ToggleRide(); if(AudioManager.I) AudioManager.I.Click(); });
    // quest text refresher
    var qr=new GameObject("QuestRefresher").AddComponent<QuestTextRefresher>(); qr.label=questText;
   }
