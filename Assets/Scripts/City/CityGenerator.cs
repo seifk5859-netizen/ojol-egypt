@@ -100,6 +100,7 @@ namespace OjolEgypt.City {
  public static int Phase137Alley,Phase137Market,Phase137Corniche;
  public static int Phase138Alley,Phase138Market,Phase138Corniche;
  public static int Phase139Alley,Phase139Market,Phase139Corniche;
+ public static int Phase140Alley,Phase140Market,Phase140Corniche;
   static readonly Dictionary<Color,Material> Mats=new Dictionary<Color,Material>();
   static Material Mat(Color c){ if(!Mats.TryGetValue(c,out var m)){
     m=new Material(Shader.Find("Universal Render Pipeline/Lit")??Shader.Find("Standard")); m.color=c;
@@ -604,6 +605,7 @@ namespace OjolEgypt.City {
   Phase137Alley=0;Phase137Market=0;Phase137Corniche=0;
   Phase138Alley=0;Phase138Market=0;Phase138Corniche=0;
   Phase139Alley=0;Phase139Market=0;Phase139Corniche=0;
+  Phase140Alley=0;Phase140Market=0;Phase140Corniche=0;
    var rng=new System.Random(seed);
    float pitch=blockSize+roadWidth, totalX=blocksX*pitch, totalZ=blocksZ*pitch;
    roadsRoot=new GameObject("Roads").transform; roadsRoot.SetParent(transform,false);
@@ -1170,6 +1172,15 @@ namespace OjolEgypt.City {
       for(int hp=0;hp<5;hp++) Sph("HandcartProduce",
           new Vector3(hcx+Mathf.Sign(side)*0.32f+(hp%3-1)*0.20f,1.58f,hcz-0.22f+(hp/3-0.5f)*0.24f),
           Vector3.one*0.26f,Goods[(s+hp)%Goods.Length],parent); }
+     // p140 striped ground mats on lane edges: p139 cart foreground was
+     // wide bare paving between runner and stalls. Flat woven strips with
+     // fringe, existing palette colours only (renderer budget), no collide.
+     if(s%2==0){ Phase140Market++;
+      float mgx=side-Mathf.Sign(side)*3.55f;
+      for(int ms=0;ms<5;ms++) Box("LaneMatStripe",new Vector3(mgx,0.165f,z-1.05f+ms*0.53f),
+          new Vector3(1.55f,0.03f,0.50f),ms%2==0?ShopSign[0]:Canvas,parent,false);
+      for(int mf=0;mf<6;mf++) Box("LaneMatFringe",new Vector3(mgx-0.45f+mf*0.18f,0.165f,z+1.38f),
+          new Vector3(0.05f,0.025f,0.22f),Canvas,parent,false); }
      // p40 stall dressing: counter cloth, shelf tiers with produce rows,
      // corner posts, hanging garlic/onion strings -- stalls read as
      // bare brick boxes in the p39 cart shot
@@ -2067,6 +2078,19 @@ namespace OjolEgypt.City {
     Box("BikeBasket",new Vector3(bcx+0.62f,0.82f,bcz),new Vector3(0.34f,0.30f,0.44f),HWood,parent,false);
     Box("BikeBasketRim",new Vector3(bcx+0.62f,0.99f,bcz),new Vector3(0.38f,0.06f,0.48f),HWoodD,parent,false);
     Beam("BikeStand",bb,new Vector3(bcx-0.18f,0.20f,bcz-0.30f),0.035f,HMetal,parent); }
+   // p140 gulls on rail caps + rope coils: p139 rail/water edge read as
+   // bare green bars, bikes hidden behind benches. Existing colours only.
+   foreach(float gx in new[]{-30f,-12f,6f,24f}){ Phase140Corniche++;
+    Sph("GullBody",new Vector3(gx,1.82f,-0.3f),new Vector3(0.56f,0.34f,0.32f),Canvas,parent);
+    Sph("GullHead",new Vector3(gx+0.27f,2.02f,-0.3f),Vector3.one*0.22f,Canvas,parent);
+    Beam("GullBeak",new Vector3(gx+0.36f,2.01f,-0.3f),new Vector3(gx+0.56f,1.97f,-0.3f),0.045f,ShopSign[1],parent);
+    Box("GullWing",new Vector3(gx-0.03f,1.84f,-0.44f),new Vector3(0.36f,0.05f,0.16f),HMetalL,parent,false);
+    Box("GullTail",new Vector3(gx-0.26f,1.80f,-0.3f),new Vector3(0.20f,0.04f,0.16f),HMetalL,parent,false);
+    foreach(float lx in new[]{-0.06f,0.06f})
+     Beam("GullLeg",new Vector3(gx+lx,1.66f,-0.3f),new Vector3(gx+lx,1.52f,-0.3f),0.025f,HBlack,parent);
+    for(int rc=0;rc<8;rc++){ float a1=rc/8f*Mathf.PI*2f,a2=(rc+1)/8f*Mathf.PI*2f;
+     Beam("RopeCoil",new Vector3(gx+1.6f+Mathf.Cos(a1)*0.34f,0.20f,-2.55f+Mathf.Sin(a1)*0.34f),
+         new Vector3(gx+1.6f+Mathf.Cos(a2)*0.34f,0.20f,-2.55f+Mathf.Sin(a2)*0.34f),0.07f,HWood,parent); } }
    foreach(float px in new[]{-26f,0f,26f}){
     Box("Planter",new Vector3(px,0.35f,-12.5f),new Vector3(3.4f,0.7f,3.4f),new Color(.62f,.45f,.35f),parent,false);
     Box("PlanterRim",new Vector3(px,0.74f,-12.5f),new Vector3(3.65f,0.14f,3.65f),StoneD,parent,false);

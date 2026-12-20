@@ -2852,6 +2852,23 @@ namespace OjolEgypt.City {
        WB(0.78f,2.40f,cgT,0.42f,0.04f,0.04f,HWood); // perch
        WS(0.78f,2.54f,cgT,new Vector3(0.19f,0.24f,0.19f),HLit); // songbird body
        WS(0.78f,2.69f,cgT+0.06f,new Vector3(0.13f,0.13f,0.13f),HTeal); } // head
+      // p140 wall tap + bucket + hose coil: p139 alley wall base between
+      // pots was bare plaster, birdcage cropped at frame edge. Existing
+      // palette colours only (renderer budget), flush to wall.
+      if(seg%2==1){ CityGenerator.Phase140Alley++;
+       float tpT=tc-0.55f;
+       WB(0.10f,1.05f,tpT,0.07f,1.10f,0.07f,HMetal); // riser pipe
+       HBeam("TapArm",P(0.10f,1.58f,tpT),P(0.42f,1.58f,tpT),0.055f,HMetal,parent);
+       HBeam("TapSpout",P(0.42f,1.58f,tpT),P(0.42f,1.36f,tpT),0.05f,HMetalL,parent);
+       WB(0.30f,1.68f,tpT,0.26f,0.05f,0.05f,ShopSign[0]); // wheel handle
+       WB(0.30f,1.68f,tpT,0.05f,0.05f,0.26f,ShopSign[0]);
+       WB(0.44f,0.30f,tpT,0.52f,0.60f,0.52f,HTeal); // bucket body
+       WB(0.44f,0.63f,tpT,0.58f,0.07f,0.58f,HMetalL); // bucket rim
+       WS(0.44f,0.60f,tpT,new Vector3(0.46f,0.10f,0.46f),HGlass); // water surface
+       HBeam("BucketHandle",P(0.44f,0.66f,tpT-0.26f),P(0.44f,0.98f,tpT),0.035f,HMetal,parent);
+       HBeam("BucketHandle",P(0.44f,0.98f,tpT),P(0.44f,0.66f,tpT+0.26f),0.035f,HMetal,parent);
+       for(int hc=0;hc<8;hc++){ float ha=hc/8f*Mathf.PI*2f;
+        WB(0.14f,0.95f+Mathf.Sin(ha)*0.30f,tpT+0.85f+Mathf.Cos(ha)*0.30f,0.07f,0.07f,0.07f,HLeaf); } } // hose coil
       // p135 doorstep potted plant: p134 alley foreground wall base was
       // bare plaster. Terracotta pot + rim + leaf clumps, flush to wall.
       CityGenerator.Phase135Alley++; CityGenerator.Phase136Alley++; // p136 round leaves: p135 pot foliage read as green cubes
