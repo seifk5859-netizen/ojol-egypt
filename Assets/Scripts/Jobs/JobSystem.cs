@@ -237,7 +237,11 @@ namespace OjolEgypt.Jobs {
     DistRange(type,out float dMin,out float dMax);
     // long-haul offers for experienced riders: ~1.8x leg, better per-km pay
     bool longHaul=d.level>=3&&UnityEngine.Random.value<0.08f;
-    float dist=UnityEngine.Random.Range(dMin,dMax)*(longHaul?1.8f:1f);
+    // phase 15C variety: if every offer on the board is a long total
+    // ride, make this one a quick hop so there's always a fast option
+    bool boardNoQuick=Offers.Count>=2&&!longHaul;
+    foreach(var o in Offers) if(o.pickupKm+o.distanceKm<0.5f) boardNoQuick=false;
+    float dist=UnityEngine.Random.Range(dMin,dMax)*(longHaul?1.8f:boardNoQuick?0.55f:1f);
     float da=UnityEngine.Random.Range(0f,Mathf.PI*2f);
     Vector3 dropoff=ClampWorld(pickup+new Vector3(Mathf.Cos(da)*dist,0f,Mathf.Sin(da)*dist));
     if(Vector3.Distance(pickup,dropoff)<70f) // clamped into a corner: push back out
@@ -253,6 +257,9 @@ namespace OjolEgypt.Jobs {
       vip=type==JobType.VipPassenger,
       fragile=type==JobType.Parcel||type==JobType.Flower||type==JobType.Pharmacy||type==JobType.PetVet,
       heavy=type==JobType.GasCylinder||type==JobType.Water||type==JobType.FurnitureHelp };
+    for(int t=0;t<3;t++){ bool dup=false; // same shop twice reads as a bug
+      foreach(var o in Offers) if(o.pickupName==j.pickupName) dup=true;
+      if(!dup) break; j.pickupName=PickupName(type); }
     j.pickupKm=Vector3.Distance(centre,pickup)/1000f;
     j.distanceKm=Vector3.Distance(pickup,dropoff)/1000f;
     // multi-stop route: catering 2-3 stops, errands 2, parcels/grocery/
@@ -291,6 +298,7 @@ namespace OjolEgypt.Jobs {
       j.customerName=regulars[UnityEngine.Random.Range(0,regulars.Count)];
       mul*=1.1f; j.eventKind=JobEventKind.RegularCustomer; tag+="❤️ زبونك الدائم — "; }
     if(longHaul){ mul*=1.12f; tag+="🛣️ مشوار طويل — "; }
+    else if(boardNoQuick) tag+="⚡ مشوار سريع — ";
     if(j.vip) tag+="⭐ VIP — "; else if(j.heavy) tag+="🏋️ تقيل — ";
     else if(j.fragile) tag+="📦 قابل للكسر — ";
     if(j.surgeMul>1f) tag+=$"⚡ طلب عالي ×{j.surgeMul:0.0} — ";
@@ -299,8 +307,8 @@ namespace OjolEgypt.Jobs {
     j.pay=Mathf.Max(45,EconomySystem.RoundCash(EconomySystem.JobPay(j.distanceKm,urgency,0)*mul));
     // a long unpaid ride to pickup earns a small capped compensation, so
     // far pickups stop being the offers nobody wants (base fare covers ~220m)
-    if(j.pickupKm>0.22f){ int comp=Mathf.Min(15,
-        EconomySystem.RoundCash((j.pickupKm-0.22f)*40f));
+    if(j.pickupKm>0.22f){ int comp=Mathf.Min(20,
+        EconomySystem.RoundCash((j.pickupKm-0.22f)*45f));
       if(comp>0){ j.pay+=comp; tag+=$"🧭 مشوار استلام +{comp} — "; } }
     // timer: both legs at a traffic-realistic 9 m/s + 35% buffer + 70s slack,
     // tightened by urgency, loosened for heavy loads. Wait time is excluded.
@@ -346,13 +354,14 @@ namespace OjolEgypt.Jobs {
     JobType.Passenger=>1.15f, JobType.VipPassenger=>2.1f, JobType.Catering=>1.8f,
     JobType.GasCylinder=>1.45f, JobType.Water=>1.35f, JobType.FurnitureHelp=>1.5f,
     JobType.Pharmacy=>1.25f, JobType.Grocery=>1.1f, JobType.Errand=>1.2f,
-    JobType.Flower=>1.1f, JobType.Document=>0.95f, JobType.Iftar=>1.3f,
+    JobType.Flower=>1.1f, JobType.Document=>1.0f, JobType.Iftar=>1.3f,
     JobType.SchoolRun=>1.2f, JobType.PetVet=>1.25f, JobType.JumpStart=>1.35f, _=>1f };
   static float TimerMul(JobType t)=>t switch{
     JobType.Food=>0.9f, JobType.Pharmacy=>0.85f, JobType.Passenger=>0.95f,
     JobType.VipPassenger=>0.95f, JobType.GasCylinder=>1.3f, JobType.Water=>1.25f,
     JobType.FurnitureHelp=>1.3f, JobType.Catering=>1.15f, JobType.Iftar=>0.8f,
-    JobType.SchoolRun=>0.9f, _=>1f };
+    JobType.SchoolRun=>0.9f, JobType.Flower=>0.95f, JobType.PetVet=>1.1f,
+    _=>1f };
   static void DistRange(JobType t,out float min,out float max){
     switch(t){ case JobType.VipPassenger: min=350f; max=750f; break;
       case JobType.Catering: min=300f; max=650f; break;
@@ -645,5 +654,17 @@ namespace OjolEgypt.Jobs {
     JobType.JumpStart=>"🔋", _=>"📦" };
   public static int EstimatedNet(Job j)=>
     j.pay-EconomySystem.EstimatedFuelCost(j.pickupKm+j.distanceKm);
+  // phase 15C: one definition of "where am I going" for HUD guidance,
+  // minimap marker and the 3D beam, so they can never disagree
+  public static bool IsPickupStage(Job j)=>
+    j!=null&&(j.stage==JobStage.ToPickup||j.stage==JobStage.WaitingPickup);
+  public static Vector3 TargetOf(Job j)=>
+    j==null?Vector3.zero:IsPickupStage(j)?j.pickup:j.dropoff;
+  // value density for sorting/labelling offers: net EGP per total km
+  public static float OfferNetPerKm(Job j)=>
+    EstimatedNet(j)/Mathf.Max(0.1f,j.pickupKm+j.distanceKm);
+  public static string FormatClock(float seconds){
+    int s=Mathf.Max(0,Mathf.CeilToInt(seconds));
+    return $"{s/60}:{s%60:00}"; }
  }
 }

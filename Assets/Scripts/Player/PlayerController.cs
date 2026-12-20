@@ -18,11 +18,12 @@ namespace OjolEgypt.Player {
   public bool Riding{get;private set;}=true;
   public float FootSpeed{get;private set;}
   public CameraRig Rig{get;private set;}
-  public CameraMode CamMode=>Rig?Rig.Mode:CameraMode.ChaseFar;
+  public CameraMode CamMode=>Rig?Rig.Mode:CameraMode.ChaseNear;
   public Vector3 Velocity=>Riding&&bike?bike.Velocity
                             :cc?cc.velocity:Vector3.zero;
 
-  float kbSteer, kbThrottle;          // ramped digital axes
+  float kbSteer, kbThrottle;          // exp-damped digital axes (phase 15B)
+  float leanSm; Vector2 footMoveSm;   // smoothed lean / on-foot velocity
   float vy, coyote, jumpBuffer;
   int orbitTouchId=-1; Vector2 orbitLast;
   float pinchDist=-1f; // two-finger zoom baseline, -1 = not pinching
@@ -44,6 +45,14 @@ namespace OjolEgypt.Player {
   void AnnounceCamera(){ /* HUD camera pill shows the mode; toast duplicated it centre-screen */ }
 
   public void Jump(){ if(!Riding) jumpBuffer=0.14f; }
+  // exp-damped axis: attack/release/reverse rates, snapped at the ends
+  // so full lock / full throttle are actually reached
+  static float DampAxis(float cur,float target,float attack,float release,
+                        float reverse,float dt){
+    float rate=target==0f?release
+      :cur!=0f&&Mathf.Sign(target)!=Mathf.Sign(cur)?reverse:attack;
+    float next=Mathf.Lerp(cur,target,1f-Mathf.Exp(-rate*dt));
+    return Mathf.Abs(next-target)<0.003f?target:next; }
 
   void Update(){
     float dt=Mathf.Min(Time.deltaTime,0.05f);
@@ -84,13 +93,12 @@ namespace OjolEgypt.Player {
     }
     if(PhotoMode.I&&PhotoMode.I.PanelActive){ // panel open: park, don't drive blind
       hT=vT=lean=0f; brake=Riding; handbrake=wheelie=stoppie=false; }
-    // digital keys ramp to analog so keyboard steering isn't twitchy.
-    // Reversing an input (W->S brake, A->D) ramps much faster than pressing
-    // from neutral: the old single rate took ~0.4s to even start braking.
-    kbSteer=Mathf.MoveTowards(kbSteer,hT,
-      (hT==0f?10f:Mathf.Sign(hT)!=Mathf.Sign(kbSteer)&&kbSteer!=0f?13f:7.5f)*dt);
-    kbThrottle=Mathf.MoveTowards(kbThrottle,vT,
-      (vT==0f?10f:Mathf.Sign(vT)!=Mathf.Sign(kbThrottle)&&kbThrottle!=0f?14f:6f)*dt);
+    // Digital keys exp-damp to analog (phase 15B: replaces linear ramps,
+    // whose constant rate + hard stop felt steppy at the ends). Fast
+    // attack, faster release, fastest through centre on a reversal
+    // (W->S braking, A->D) so responsiveness is kept, ends are soft.
+    kbSteer=DampAxis(kbSteer,hT,9f,13f,16f,dt);
+    kbThrottle=DampAxis(kbThrottle,vT,7.5f,12f,16f,dt);
     float h=kbSteer, v=kbThrottle;
     if(pad!=null){
       Vector2 stick=pad.leftStick.ReadValue();
@@ -130,9 +138,13 @@ namespace OjolEgypt.Player {
     if(PhotoMode.I&&PhotoMode.I.PanelActive){ h=v=lean=0f;
       brake=Riding; handbrake=wheelie=stoppie=false; }
 
+    // lean was binary (Q/E, bumpers): damp it so roll eases in/out
+    leanSm=Mathf.Lerp(leanSm,lean,1f-Mathf.Exp(-8f*dt));
+    if(Mathf.Abs(leanSm-lean)<0.002f) leanSm=lean;
+
     // ---- apply -------------------------------------------------------------
     if(Riding&&bike){
-      bike.SetInput(v,h,brake,handbrake,lean,wheelie,stoppie);
+      bike.SetInput(v,h,brake,handbrake,leanSm,wheelie,stoppie);
       transform.position=bike.transform.position;
       transform.rotation=bike.transform.rotation;
       FootSpeed=0f;
@@ -140,12 +152,18 @@ namespace OjolEgypt.Player {
       if(bike) bike.SetInput(0f,0f,true); // parked bike stays parked
       float yaw=Rig?Rig.Yaw:transform.eulerAngles.y;
       Vector3 move=Quaternion.Euler(0f,yaw,0f)*new Vector3(h,0f,v);
-      float mag=Mathf.Clamp01(move.magnitude);
+      // smooth the move vector itself: instant start/stop (and the
+      // instant direction flip) read as sliding; ~0.12s ease instead
+      footMoveSm=Vector2.Lerp(footMoveSm,new Vector2(move.x,move.z),
+                              1f-Mathf.Exp(-11f*dt));
+      Vector3 smMove=new Vector3(footMoveSm.x,0f,footMoveSm.y);
+      float mag=Mathf.Clamp01(smMove.magnitude);
       FootSpeed=mag*(run?runSpeed:walkSpeed);
-      if(mag>0.08f){
-        transform.rotation=Quaternion.RotateTowards(transform.rotation,
-          Quaternion.LookRotation(move.normalized),turnSpeed*dt);
-        cc.Move(move.normalized*FootSpeed*dt);
+      if(mag>0.02f){
+        if(mag>0.08f) transform.rotation=Quaternion.RotateTowards(
+          transform.rotation,Quaternion.LookRotation(smMove.normalized),
+          turnSpeed*dt);
+        cc.Move(smMove.normalized*FootSpeed*dt);
       }
       // jump with coyote time + input buffer; gravity always applied
       if(cc.isGrounded){ coyote=0.12f; if(vy<0f) vy=-2f; }
@@ -254,7 +272,7 @@ namespace OjolEgypt.Player {
       Riding=false;
       if(bike) bike.SetInput(0f,0f,true,false,0f,false,false);
       transform.position=DismountSpot();
-      vy=0f; if(cc) cc.enabled=true;
+      footMoveSm=Vector2.zero; vy=0f; if(cc) cc.enabled=true;
     } else if(bike&&bike.SpeedKmh<20f&&Vector3.Distance(transform.position,
                                      bike.transform.position)<2.8f){
       Riding=true; if(cc) cc.enabled=false;

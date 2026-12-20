@@ -122,6 +122,23 @@ namespace OjolEgypt.AI {
     Part(v,"Bumper",PrimitiveType.Cube,new Vector3(0,-0.38f,z),new Vector3(1.84f,0.28f,0.10f),
       new Color(.22f,.22f,.25f));
    Part(v,"Plate",PrimitiveType.Cube,new Vector3(0,-0.05f,-len/2f-0.04f),new Vector3(0.62f,0.20f,0.04f),Color.white);
+   Part(v,"PlateF",PrimitiveType.Cube,new Vector3(0,-0.05f,len/2f+0.04f),new Vector3(0.62f,0.20f,0.04f),Color.white);
+   foreach(float sx in new[]{-0.91f,0.91f}){ // door handles + side skirt
+    foreach(float hz in new[]{0.55f,-0.55f})
+     Part(v,"DoorHandle",PrimitiveType.Cube,new Vector3(sx,0.18f,hz),
+          new Vector3(0.03f,0.05f,0.22f),Chrome);
+    Part(v,"SideSkirt",PrimitiveType.Cube,new Vector3(sx,-0.42f,0),
+         new Vector3(0.03f,0.16f,len*0.62f),new Color(.22f,.22f,.25f)); }
+   Part(v,"Exhaust",PrimitiveType.Cube,new Vector3(0.55f,-0.42f,-len/2f-0.08f),
+        new Vector3(0.09f,0.09f,0.22f),Chrome);
+   var wiper=Part(v,"Wiper",PrimitiveType.Cube,
+     new Vector3(-0.30f,0.62f,cabinZ+cabinLen/2f+0.03f),
+     new Vector3(0.55f,0.025f,0.02f),Tyre);
+   wiper.transform.rotation=Quaternion.Euler(0,0,18f);
+   if(Random.value<0.5f) // roof antenna
+    Part(v,"Antenna",PrimitiveType.Cube,
+      new Vector3(0.62f,0.68f+cabinH,cabinZ-cabinLen/2f+0.15f),
+      new Vector3(0.02f,0.42f,0.02f),Tyre);
    Wheels(v,0.82f,len/2f-0.75f,-len/2f+0.75f,0.42f,-0.28f);
    Lights(v,len/2f+0.02f,-len/2f-0.02f); Mirrors(v,0.62f,cabinZ+cabinLen/2f-0.15f);
   }
@@ -133,14 +150,27 @@ namespace OjolEgypt.AI {
     w.transform.rotation=Quaternion.Euler(0,0,90f);
     var hub=Part(v,"Hubcap",PrimitiveType.Cylinder,p+new Vector3(Mathf.Sign(p.x)*0.09f,0,0),
       new Vector3(r*0.9f,0.04f,r*0.9f),Chrome);
-    hub.transform.rotation=Quaternion.Euler(0,0,90f); } }
+    hub.transform.rotation=Quaternion.Euler(0,0,90f);
+    // spoke cross on the outer face (2 cubes/wheel, reads at close range)
+    Vector3 face=p+new Vector3(Mathf.Sign(p.x)*0.105f,0,0);
+    var spokeC=new Color(.35f,.36f,.38f);
+    Part(v,"SpokeV",PrimitiveType.Cube,face,new Vector3(0.02f,r*1.55f,0.07f),spokeC);
+    Part(v,"SpokeH",PrimitiveType.Cube,face,new Vector3(0.02f,0.07f,r*1.55f),spokeC); }
+   foreach(float sx in new[]{-x,x}) // mudflaps behind the rear wheels
+    Part(v,"Mudflap",PrimitiveType.Cube,new Vector3(sx,y-0.05f,zr-r-0.06f),
+         new Vector3(0.30f,0.42f,0.03f),Tyre); }
   static void Lights(GameObject v,float zf,float zr){
    foreach(float x in new[]{-0.6f,0.6f}){
     Part(v,"Headlight",PrimitiveType.Cube,new Vector3(x,0.05f,zf),new Vector3(0.38f,0.22f,0.08f),Head);
     Part(v,"Taillight",PrimitiveType.Cube,new Vector3(x,0.08f,zr),new Vector3(0.36f,0.20f,0.08f),Tail); } }
   static void Mirrors(GameObject v,float y,float z){
-   foreach(float x in new[]{-0.98f,0.98f})
-    Part(v,"Mirror",PrimitiveType.Cube,new Vector3(x,y,z),new Vector3(0.10f,0.22f,0.16f),Tyre); }
+   foreach(float x in new[]{-0.98f,0.98f}){
+    Part(v,"MirrorStalk",PrimitiveType.Cube,
+         new Vector3(Mathf.Sign(x)*0.90f,y-0.06f,z),
+         new Vector3(0.16f,0.04f,0.04f),Tyre);
+    Part(v,"Mirror",PrimitiveType.Cube,new Vector3(x,y,z),new Vector3(0.10f,0.22f,0.16f),Tyre);
+    Part(v,"MirrorGlass",PrimitiveType.Cube,new Vector3(x,y,z-0.085f),
+         new Vector3(0.09f,0.18f,0.015f),new Color(.65f,.78f,.88f)); } }
   static GameObject Part(GameObject parent,string name,PrimitiveType type,Vector3 pos,Vector3 scale,Color color){
    var go=GameObject.CreatePrimitive(type); go.name=name; go.transform.SetParent(parent.transform,false);
    go.transform.localPosition=pos; go.transform.localScale=scale;
@@ -166,6 +196,16 @@ namespace OjolEgypt.AI {
     leg.transform.rotation=Quaternion.Euler(55f,0,0);
     var arm=Part(body,"Arm",PrimitiveType.Capsule,new Vector3(x*1.5f,0.5f,0.25f),new Vector3(0.16f,0.4f,0.16f),Skins[0]);
     arm.transform.rotation=Quaternion.Euler(50f,0,x>0?-12f:12f); }
+   foreach(float x in new[]{-0.22f,0.22f}) // shoes on the pegs
+    Part(body,"Shoe",PrimitiveType.Cube,new Vector3(x,-0.22f,0.42f),
+         new Vector3(0.15f,0.08f,0.28f),new Color(.15f,.15f,.17f));
+   var strap=Part(body,"BagStrap",PrimitiveType.Cube,new Vector3(0,0.55f,0.26f),
+     new Vector3(0.07f,0.55f,0.02f),new Color(.15f,.15f,.17f));
+   strap.transform.rotation=Quaternion.Euler(0,0,35f);
+   Part(body,"BackStripe",PrimitiveType.Cube,new Vector3(0,0.62f,-0.26f),
+        new Vector3(0.40f,0.07f,0.025f),new Color(.88f,.90f,.92f));
+   Part(body,"ScarfTrim",PrimitiveType.Cube,new Vector3(0,0.98f,0.02f),
+        new Vector3(0.34f,0.09f,0.34f),new Color(.95f,.52f,.10f));
    body.SetActive(false);
    var b=transform.Find("DeliveryBox"); if(b){ box=b.gameObject; boxWasActive=box.activeSelf; }
   }

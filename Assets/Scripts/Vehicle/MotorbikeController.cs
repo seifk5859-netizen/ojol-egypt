@@ -1,4 +1,4 @@
-using System; using UnityEngine; using OjolEgypt.Core; using OjolEgypt.World;
+using System; using System.Collections.Generic; using UnityEngine; using OjolEgypt.Core; using OjolEgypt.World;
 namespace OjolEgypt.Vehicle {
  // Phase 11 vehicle model: fully analog throttle/steer (smoothed here so
  // keyboard, touch buttons, joystick and gamepad all feel the same),
@@ -37,6 +37,10 @@ namespace OjolEgypt.Vehicle {
   float impactCooldown, damageCooldown;
   readonly RaycastHit[] groundHits=new RaycastHit[8];
   Light headlight; Material lensMat, tailMat, indMatL, indMatR;
+  float leanDegSm, pitchSm, barSm;      // smoothed visual pose (phase 15B)
+  Transform spokeF, spokeR;             // procedural spoke crosses, spin-synced
+  static readonly Dictionary<Color,Material> DetailMats=
+    new Dictionary<Color,Material>();
   Quaternion handlebarBase; bool handlebarWired;
   // pooled exhaust puffs (phase 14): fixed ring of billboard quads, no
   // per-puff allocation; shared soft-disc sprite material + MPB alpha
@@ -51,7 +55,7 @@ namespace OjolEgypt.Vehicle {
     rb.linearDamping=0.04f; rb.angularDamping=2.5f;
     BuildHeadlight(); BuildTailAndPlate(); BuildPuffPool();
   }
-  void Start(){ WireModelParts(); }
+  void Start(){ WireModelParts(); BuildCloseUpDetail(); }
   // Bootstrap wires the primitive greybox wheels/handlebar, then hides them
   // when the hero FBX loads -- so the model's wheels never spun and its
   // bars never turned. Rewire to the FBX parts by name when present.
@@ -125,8 +129,11 @@ namespace OjolEgypt.Vehicle {
     Shader.Find("Universal Render Pipeline/Lit")??Shader.Find("Standard"));
     m.color=c; if(m.HasProperty("_EmissionColor")) m.EnableKeyword("_EMISSION");
     return m; }
-  Transform Lens(string name,Vector3 pos,Vector3 scale,Material mat){
-    var go=GameObject.CreatePrimitive(PrimitiveType.Sphere); go.name=name;
+  Transform Lens(string name,Vector3 pos,Vector3 scale,Material mat,
+                 bool cube=false){
+    var go=GameObject.CreatePrimitive(cube?PrimitiveType.Cube
+                                           :PrimitiveType.Sphere);
+    go.name=name;
     Destroy(go.GetComponent<Collider>());
     go.transform.SetParent(visual?visual:transform,false);
     go.transform.localPosition=pos; go.transform.localScale=scale;
@@ -135,10 +142,10 @@ namespace OjolEgypt.Vehicle {
     tailMat=LampMat(new Color(0.65f,0.08f,0.08f));
     indMatL=LampMat(new Color(0.9f,0.5f,0.08f)); indMatR=LampMat(new Color(0.9f,0.5f,0.08f));
     Lens("TailLens",new Vector3(0f,0.38f,-1.0f),new Vector3(0.20f,0.11f,0.07f),tailMat);
-    Lens("IndicatorFL",new Vector3(-0.27f,0.47f,0.86f),Vector3.one*0.075f,indMatL);
-    Lens("IndicatorRL",new Vector3(-0.23f,0.37f,-0.99f),Vector3.one*0.07f,indMatL);
-    Lens("IndicatorFR",new Vector3(0.27f,0.47f,0.86f),Vector3.one*0.075f,indMatR);
-    Lens("IndicatorRR",new Vector3(0.23f,0.37f,-0.99f),Vector3.one*0.07f,indMatR);
+    Lens("IndicatorFL",new Vector3(-0.27f,0.47f,0.86f),Vector3.one*0.075f,indMatL,cube:true);
+    Lens("IndicatorRL",new Vector3(-0.23f,0.37f,-0.99f),Vector3.one*0.07f,indMatL,cube:true);
+    Lens("IndicatorFR",new Vector3(0.27f,0.47f,0.86f),Vector3.one*0.075f,indMatR,cube:true);
+    Lens("IndicatorRR",new Vector3(0.23f,0.37f,-0.99f),Vector3.one*0.07f,indMatR,cube:true);
     var plate=new GameObject("RearPlate");
     plate.transform.SetParent(visual?visual:transform,false);
     plate.transform.localPosition=new Vector3(0f,0.20f,-1.0f);
@@ -182,7 +189,7 @@ namespace OjolEgypt.Vehicle {
     float rate=throttle>0.55f?0.05f:throttle>0.12f?0.10f:0.22f; // idle putter
     if(riding&&puffTimer<=0f&&Grounded){ puffTimer=rate;
       var p=puffs[puffNext]; puffNext=(puffNext+1)%puffs.Length;
-      Vector3 tip=visual?visual.TransformPoint(new Vector3(0.20f,0.02f,-0.82f))
+      Vector3 tip=visual?visual.TransformPoint(new Vector3(0.24f,-0.30f,-1.06f))
                         :transform.position;
       p.t.position=tip; p.t.localScale=Vector3.one*0.13f;
       p.vel=-transform.forward*(1.2f+Mathf.Max(0f,throttle)*2.2f)
@@ -199,6 +206,100 @@ namespace OjolEgypt.Vehicle {
       if(cam) p.t.rotation=cam.transform.rotation; // billboard
       puffMpb.SetColor("_Color",new Color(0.72f,0.75f,0.8f,0.32f*(1f-f)*(1f-f)));
       p.r.SetPropertyBlock(puffMpb); } }
+
+  // Phase 15B close-up detail, built in Start (visual is wired by then,
+  // so parts lean with the bike). Almost all cubes (24 verts) with
+  // colour-cached shared materials: mirrors+glass, flyscreen, grips,
+  // fork tubes, engine fins, exhaust muffler/tip/heat-shield, chain,
+  // rear shocks, foot pegs, kickstand, side stripes, rear reflectors
+  // and spoke crosses that spin with each wheel. Coordinates are visual
+  // space (ground y=-0.6, headlight y=0.5/z=0.9, tail z=-1.0).
+  static Material DetailMat(Color c,float smooth=0.35f){
+    if(!DetailMats.TryGetValue(c,out var m)){
+      m=new Material(Shader.Find("Universal Render Pipeline/Lit")
+                     ??Shader.Find("Standard"));
+      m.color=c;
+      if(m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness",smooth);
+      if(m.HasProperty("_Metallic")) m.SetFloat("_Metallic",smooth*0.6f);
+      DetailMats[c]=m; } return m; }
+  Transform Detail(Transform parent,string name,PrimitiveType type,
+                   Vector3 pos,Vector3 scale,Color color,
+                   Vector3 euler=default,float smooth=0.35f){
+    var go=GameObject.CreatePrimitive(type); go.name=name;
+    Destroy(go.GetComponent<Collider>());
+    go.transform.SetParent(parent,false);
+    go.transform.localPosition=pos; go.transform.localScale=scale;
+    go.transform.localRotation=Quaternion.Euler(euler);
+    go.GetComponent<Renderer>().sharedMaterial=DetailMat(color,smooth);
+    return go.transform; }
+  void BuildCloseUpDetail(){
+    Transform v=visual?visual:transform;
+    var chrome=new Color(.62f,.64f,.68f); var dark=new Color(.13f,.13f,.15f);
+    var orange=new Color(.95f,.52f,.10f);
+    foreach(float sx in new[]{-1f,1f}){
+      Detail(v,"MirrorStalk",PrimitiveType.Cube,new Vector3(sx*.36f,.82f,.52f),
+             new Vector3(.035f,.30f,.035f),dark,new Vector3(0,0,-sx*18f));
+      Detail(v,"MirrorHousing",PrimitiveType.Cube,new Vector3(sx*.45f,.98f,.50f),
+             new Vector3(.20f,.13f,.045f),dark);
+      Detail(v,"MirrorGlass",PrimitiveType.Cube,new Vector3(sx*.45f,.98f,.472f),
+             new Vector3(.17f,.10f,.012f),new Color(.65f,.78f,.88f),default,0.9f);
+      Detail(v,"Grip",PrimitiveType.Cube,new Vector3(sx*.37f,.70f,.48f),
+             new Vector3(.16f,.07f,.07f),dark);
+      Detail(v,"ForkTube",PrimitiveType.Cube,new Vector3(sx*.10f,.12f,.80f),
+             new Vector3(.055f,.78f,.055f),chrome,new Vector3(16f,0,0),0.7f);
+      Detail(v,"RearShock",PrimitiveType.Cube,new Vector3(sx*.17f,.08f,-.66f),
+             new Vector3(.06f,.52f,.06f),new Color(.65f,.16f,.16f),
+             new Vector3(-24f,0,0));
+      Detail(v,"FootPeg",PrimitiveType.Cube,new Vector3(sx*.30f,-.34f,-.02f),
+             new Vector3(.20f,.04f,.09f),dark);
+      Detail(v,"SideStripe",PrimitiveType.Cube,new Vector3(sx*.215f,.18f,-.30f),
+             new Vector3(.02f,.09f,.55f),orange);
+      Detail(v,"RearReflector",PrimitiveType.Cube,new Vector3(sx*.18f,.28f,-1.03f),
+             new Vector3(.10f,.05f,.02f),new Color(.85f,.12f,.10f),default,0.6f);
+    }
+    Detail(v,"Flyscreen",PrimitiveType.Cube,new Vector3(0,.70f,.84f),
+           new Vector3(.34f,.30f,.02f),new Color(.12f,.14f,.18f),
+           new Vector3(-22f,0,0),0.85f);
+    Detail(v,"FrontFenderStripe",PrimitiveType.Cube,new Vector3(0,.10f,.85f),
+           new Vector3(.16f,.03f,.42f),orange,new Vector3(-8f,0,0));
+    for(int i=0;i<3;i++) // engine cooling fins
+      Detail(v,"EngineFin",PrimitiveType.Cube,new Vector3(0,-.34f+i*.10f,.02f),
+             new Vector3(.36f,.035f,.42f),new Color(.25f,.25f,.28f));
+    // exhaust: header, muffler, dark tip, heat shield (2 cylinders only)
+    Detail(v,"ExhaustHeader",PrimitiveType.Cube,new Vector3(.18f,-.38f,-.18f),
+           new Vector3(.06f,.06f,.55f),new Color(.45f,.42f,.40f),default,0.6f);
+    Detail(v,"Muffler",PrimitiveType.Cylinder,new Vector3(.24f,-.30f,-.62f),
+           new Vector3(.17f,.40f,.17f),chrome,new Vector3(90f,0,0),0.75f);
+    Detail(v,"MufflerTip",PrimitiveType.Cylinder,new Vector3(.24f,-.30f,-1.04f),
+           new Vector3(.11f,.06f,.11f),dark,new Vector3(90f,0,0));
+    Detail(v,"HeatShield",PrimitiveType.Cube,new Vector3(.335f,-.26f,-.62f),
+           new Vector3(.02f,.10f,.44f),new Color(.45f,.47f,.50f),default,0.6f);
+    Detail(v,"Chain",PrimitiveType.Cube,new Vector3(-.13f,-.32f,-.48f),
+           new Vector3(.025f,.07f,.78f),new Color(.15f,.15f,.16f));
+    Detail(v,"Kickstand",PrimitiveType.Cube,new Vector3(-.24f,-.38f,-.18f),
+           new Vector3(.035f,.55f,.035f),dark,new Vector3(0,0,28f));
+    spokeF=BuildSpokes(v,frontWheel,new Vector3(0,-.25f,.85f));
+    spokeR=BuildSpokes(v,rearWheel,new Vector3(0,-.25f,-.85f));
+  }
+  // Three crossed slim bars per wheel face = six spokes, parented to a
+  // pivot at the axle (read from the wired wheel, so FBX and greybox
+  // both land right) and rotated in FixedUpdate with the wheel spin.
+  Transform BuildSpokes(Transform v,Transform wheel,Vector3 fallback){
+    Vector3 centre=wheel?v.InverseTransformPoint(wheel.position):fallback;
+    float radius=0.30f;
+    var rend=wheel?wheel.GetComponentInChildren<Renderer>():null;
+    if(rend) radius=Mathf.Clamp(rend.bounds.size.y*0.5f,0.24f,0.36f);
+    var pivot=new GameObject("Spokes"); pivot.transform.SetParent(v,false);
+    pivot.transform.localPosition=centre;
+    var spoke=new Color(.55f,.57f,.60f);
+    foreach(float fx in new[]{-0.065f,0.065f})
+      foreach(float a in new[]{0f,60f,120f})
+        Detail(pivot.transform,"Spoke",PrimitiveType.Cube,new Vector3(fx,0,0),
+               new Vector3(.018f,radius*1.82f,.032f),spoke,
+               new Vector3(a,0,0),0.6f);
+    Detail(pivot.transform,"Hub",PrimitiveType.Cube,Vector3.zero,
+           new Vector3(.16f,.11f,.11f),new Color(.30f,.30f,.33f),default,0.6f);
+    return pivot.transform; }
   public void Honk(){ OnHorn?.Invoke();
     if(Systems.AudioManager.I) Systems.AudioManager.I.Horn(); }
 
@@ -212,6 +313,11 @@ namespace OjolEgypt.Vehicle {
   }
   static float Approach(float cur,float target,float rate,float dt)=>
     Mathf.MoveTowards(cur,target,rate*dt);
+  // exp-damped axis (phase 15B): soft ends, no linear-ramp step at full
+  // lock; snapped within a hair of the target so extremes are reached
+  static float DampF(float cur,float target,float rate,float dt){
+    float next=Mathf.Lerp(cur,target,1f-Mathf.Exp(-rate*dt));
+    return Mathf.Abs(next-target)<0.003f?target:next; }
 
   void Update(){ // headlight auto at night until the player overrides it
     float dt=Time.deltaTime;
@@ -241,18 +347,22 @@ namespace OjolEgypt.Vehicle {
 
   void FixedUpdate(){
     float dt=Time.fixedDeltaTime;
-    // analog smoothing: steer centres faster than it turns in (self-centring
-    // feel), throttle rolls on gently but cuts quickly.
-    steer=Approach(steer,steerT,
-      Mathf.Abs(steerT)<Mathf.Abs(steer)?9f:6.5f,dt);
-    throttle=Approach(throttle,throttleT,
-      Mathf.Abs(throttleT)<Mathf.Abs(throttle)?9f:4.5f,dt);
-    lean=Approach(lean,leanT,5f,dt);
-
     int tier=Mathf.Clamp(SaveSystem.Data.bikeTier,0,4);
     var d=SaveSystem.Data;
     Vector3 fwd=transform.forward, vel=rb.linearVelocity;
     float fs=Vector3.Dot(vel,fwd);                       // signed m/s
+    // Analog smoothing (phase 15B, exp-damped): steering turns in a
+    // touch slower at speed (no twitch) but self-centres fast; throttle
+    // rolls on gently, cuts fast, and reverses (gas->brake) fastest;
+    // body lean eases instead of snapping.
+    float steerRate=Mathf.Abs(steerT)<Mathf.Abs(steer)?13f
+      :Mathf.Lerp(11f,7f,Mathf.Clamp01(Mathf.Abs(fs)/18f));
+    steer=DampF(steer,steerT,steerRate,dt);
+    float thrRate=throttleT!=0f&&throttle!=0f&&
+        Mathf.Sign(throttleT)!=Mathf.Sign(throttle)?13f
+      :Mathf.Abs(throttleT)<Mathf.Abs(throttle)?11f:6f;
+    throttle=DampF(throttle,throttleT,thrRate,dt);
+    lean=DampF(lean,leanT,8f,dt);
     Grounded=false; // non-alloc + skip own colliders (ray starts inside them)
     int gn=Physics.RaycastNonAlloc(transform.position+Vector3.up*0.3f,
                                    Vector3.down,groundHits,0.8f);
@@ -327,21 +437,28 @@ namespace OjolEgypt.Vehicle {
 
     // ---- visual pose -------------------------------------------------------
     float speedK=Mathf.Clamp01(Mathf.Abs(fs)/12f);
-    LeanDegrees=-steer*leanMax*speedK-lean*15f;
-    float pitch=-WheelieAmount*26f+StoppieAmount*15f
+    // lean/pitch exp-damped in degrees (the old dt*6 slerp was frame-rate
+    // dependent and still let steer steps through): roll builds and
+    // recovers progressively, fork dive/squat ease instead of stepping
+    leanDegSm=DampF(leanDegSm,-steer*leanMax*speedK-lean*15f,7f,dt);
+    LeanDegrees=leanDegSm;
+    pitchSm=DampF(pitchSm,-WheelieAmount*26f+StoppieAmount*15f
       +(braking||handbrake?2.5f*speedK:0f)      // fork dive
-      -Mathf.Max(0f,throttle)*1.6f*speedK;      // squat on power
-    if(visual) visual.localRotation=Quaternion.Slerp(visual.localRotation,
-      Quaternion.Euler(pitch,0f,LeanDegrees),dt*6f);
+      -Mathf.Max(0f,throttle)*1.6f*speedK,6f,dt); // squat on power
+    if(visual) visual.localRotation=
+      Quaternion.Euler(pitchSm,0f,LeanDegrees);
     float spin=fs*dt*180f/Mathf.PI/0.32f;
     // spin about the bike's world right axis: correct for both the FBX
     // wheels (unknown local axes) and the primitive fallback
     Vector3 axle=visual?visual.right:transform.right;
     if(frontWheel) frontWheel.Rotate(axle,spin*(1f-WheelieAmount*0.9f),Space.World);
     if(rearWheel) rearWheel.Rotate(axle,spin,Space.World);
+    if(spokeF) spokeF.Rotate(spin*(1f-WheelieAmount*0.9f),0f,0f,Space.Self);
+    if(spokeR) spokeR.Rotate(spin,0f,0f,Space.Self);
     if(handlebar){ // bar angle tapers with speed (counter-steer range);
       // applied as a yaw delta in visual axes over the model's base pose
-      float barAngle=(steer*30f+lean*6f)/(1f+Mathf.Abs(fs)*0.055f);
+      barSm=DampF(barSm,(steer*30f+lean*6f)/(1f+Mathf.Abs(fs)*0.055f),14f,dt);
+      float barAngle=barSm;
       if(handlebarWired&&visual)
         handlebar.rotation=visual.rotation*Quaternion.Euler(0f,barAngle,0f)
           *Quaternion.Inverse(visual.rotation)*handlebarBase;

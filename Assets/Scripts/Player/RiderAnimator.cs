@@ -45,6 +45,7 @@ namespace OjolEgypt.Player {
   Transform scarf, scarfTail, bagPivot;
   static Material shirtMat, pantsMat, skinMat, shoeMat;
   static Material hairMat, darkMat, vestMat, trimMat, soleMat;
+  static Material visorMat, reflMat, redMat; bool riderDetailBuilt;
 
   public void Init(params Transform[] riderRoots){
    foreach(var r in riderRoots){ if(!r) continue;
@@ -57,8 +58,92 @@ namespace OjolEgypt.Player {
    foreach(var part in parts) // resolve nearest animated ancestor once
      for(var a=part.t.parent;a!=null;a=a.parent)
        if(byTransform.TryGetValue(a,out var anc)){ part.ancestor=anc; break; }
+   BuildRiderDetail();
    BuildScarf();
    BuildFootLimbs();
+  }
+  // Phase 15B close-up rider detail, attached to the FBX parts so it
+  // rides every animation delta: glossy visor + trim + chin vent +
+  // crown stripe + rear reflector on the helmet, reflective back
+  // stripes / zipper / chest patch on the jacket, glove cuffs and
+  // knuckle pads, sleeve stripes, knee pads, shoe heel reflectors.
+  // All cubes except the visor shell; offsets are in visual axes and
+  // converted through the part transform (FBX nodes carry import scale,
+  // compensated like MotorbikeController's spoke reflectors).
+  Part BiggestPart(Role role,int side=0){ Part best=null; float bestVol=-1f;
+   foreach(var part in parts){ if(part.role!=role) continue;
+     if(side!=0&&part.side!=side) continue;
+     var r=part.t.GetComponentInChildren<Renderer>();
+     float vol=r?r.bounds.size.x*r.bounds.size.y*r.bounds.size.z:0f;
+     if(vol>bestVol){ bestVol=vol; best=part; } } return best; }
+  void AttachDetail(Part part,string name,PrimitiveType type,Vector3 offset,
+                    Vector3 scale,Material mat,Vector3 euler=default){
+   if(part==null) return;
+   var go=GameObject.CreatePrimitive(type); go.name=name;
+   Destroy(go.GetComponent<Collider>());
+   Vector3 baseVisual=transform.InverseTransformPoint(part.t.position);
+   Vector3 world=transform.TransformPoint(baseVisual+offset);
+   go.transform.SetParent(part.t,false);
+   go.transform.localPosition=part.t.InverseTransformPoint(world);
+   go.transform.localRotation=Quaternion.Inverse(part.t.rotation)*
+     transform.rotation*Quaternion.Euler(euler);
+   Vector3 ls=part.t.lossyScale;
+   go.transform.localScale=new Vector3(
+     scale.x/Mathf.Max(0.001f,Mathf.Abs(ls.x)),
+     scale.y/Mathf.Max(0.001f,Mathf.Abs(ls.y)),
+     scale.z/Mathf.Max(0.001f,Mathf.Abs(ls.z)));
+   go.GetComponent<Renderer>().sharedMaterial=mat; }
+  void BuildRiderDetail(){
+   if(riderDetailBuilt||parts.Count==0) return; riderDetailBuilt=true;
+   if(!vestMat){ vestMat=Mat(new Color(.95f,.52f,.10f));
+     trimMat=Mat(new Color(.88f,.90f,.92f)); darkMat=Mat(new Color(.08f,.08f,.10f)); }
+   if(!visorMat){ visorMat=Mat(new Color(.10f,.16f,.24f));
+     if(visorMat.HasProperty("_Smoothness")) visorMat.SetFloat("_Smoothness",0.92f);
+     if(visorMat.HasProperty("_Metallic")) visorMat.SetFloat("_Metallic",0.25f);
+     reflMat=Mat(new Color(.85f,.88f,.90f));
+     if(reflMat.HasProperty("_EmissionColor")){ reflMat.EnableKeyword("_EMISSION");
+       reflMat.SetColor("_EmissionColor",new Color(.35f,.37f,.38f)); }
+     redMat=Mat(new Color(.85f,.12f,.10f)); }
+   var helmet=BiggestPart(Role.Helmet);
+   AttachDetail(helmet,"VisorDetail",PrimitiveType.Sphere,
+     new Vector3(0,.01f,.15f),new Vector3(.30f,.14f,.12f),visorMat);
+   AttachDetail(helmet,"VisorTrim",PrimitiveType.Cube,
+     new Vector3(0,.085f,.17f),new Vector3(.30f,.035f,.03f),vestMat);
+   AttachDetail(helmet,"ChinVent",PrimitiveType.Cube,
+     new Vector3(0,-.13f,.16f),new Vector3(.12f,.05f,.03f),darkMat);
+   AttachDetail(helmet,"CrownStripe",PrimitiveType.Cube,
+     new Vector3(0,.20f,-.01f),new Vector3(.07f,.025f,.34f),vestMat);
+   AttachDetail(helmet,"HelmetReflector",PrimitiveType.Cube,
+     new Vector3(0,-.02f,-.20f),new Vector3(.12f,.05f,.025f),redMat);
+   var torso=BiggestPart(Role.Torso);
+   if(torso==null) foreach(var part in parts) if(part.isRoot) torso=part;
+   float zOff=torso!=null&&torso.role==Role.Torso?0.21f:0.26f;
+   AttachDetail(torso,"JacketBackStripe",PrimitiveType.Cube,
+     new Vector3(0,.10f,-zOff),new Vector3(.44f,.07f,.025f),reflMat);
+   AttachDetail(torso,"JacketBackStripe2",PrimitiveType.Cube,
+     new Vector3(0,-.12f,-zOff),new Vector3(.44f,.07f,.025f),reflMat);
+   AttachDetail(torso,"JacketZipper",PrimitiveType.Cube,
+     new Vector3(0,0,zOff),new Vector3(.035f,.44f,.025f),darkMat);
+   AttachDetail(torso,"ChestPatch",PrimitiveType.Cube,
+     new Vector3(-.13f,.14f,zOff),new Vector3(.13f,.10f,.025f),vestMat);
+   foreach(int side in new[]{-1,1}){
+     var glove=BiggestPart(Role.Glove,side);
+     AttachDetail(glove,"GloveCuff",PrimitiveType.Cube,
+       new Vector3(0,.07f,-.02f),new Vector3(.15f,.06f,.15f),vestMat);
+     AttachDetail(glove,"KnucklePad",PrimitiveType.Cube,
+       new Vector3(0,.02f,.06f),new Vector3(.14f,.05f,.10f),darkMat);
+     AttachDetail(BiggestPart(Role.UpperArm,side),"SleeveStripe",
+       PrimitiveType.Cube,new Vector3(0,-.10f,0),
+       new Vector3(.17f,.05f,.17f),reflMat);
+     AttachDetail(BiggestPart(Role.Thigh,side),"KneePad",
+       PrimitiveType.Cube,new Vector3(0,-.18f,.14f),
+       new Vector3(.16f,.20f,.05f),darkMat);
+     var shoe=BiggestPart(Role.Shoe,side);
+     AttachDetail(shoe,"HeelReflector",PrimitiveType.Cube,
+       new Vector3(0,.01f,-.15f),new Vector3(.12f,.05f,.025f),redMat);
+     AttachDetail(shoe,"ToeStripe",PrimitiveType.Cube,
+       new Vector3(0,.05f,.13f),new Vector3(.15f,.04f,.06f),vestMat);
+   }
   }
   void Start(){ if(parts.Count==0){ BuildScarf(); BuildFootLimbs(); } } // inspector-wired fallback
   static Role Classify(string name,bool isRoot){
@@ -118,6 +203,11 @@ namespace OjolEgypt.Player {
         Vector3.zero,new Vector3(.48f,.07f,.40f),darkMat);
    Limb(footBody.transform,"Buckle",new Vector3(0,.92f,.21f),PrimitiveType.Cube,
         Vector3.zero,new Vector3(.11f,.06f,.02f),trimMat);
+   if(!redMat) redMat=Mat(new Color(.85f,.12f,.10f));
+   Limb(footBody.transform,"BackStripe",new Vector3(0,1.30f,-.215f),
+        PrimitiveType.Cube,Vector3.zero,new Vector3(.44f,.07f,.025f),trimMat);
+   Limb(footBody.transform,"BackPatch",new Vector3(0,1.44f,-.21f),
+        PrimitiveType.Cube,Vector3.zero,new Vector3(.20f,.12f,.025f),vestMat);
    footHead=footBody.transform.Find("Head"); footCap=footBody.transform.Find("Cap");
    // proportions: Bootstrap's head (0.40) read bobble-headed against a 0.52
    // torso; shrink head/cap toward real ratios (face parts are placed in
@@ -186,7 +276,9 @@ namespace OjolEgypt.Player {
     brim.localRotation=Quaternion.Euler(8f,0,0);
     ChildPart(footCap,"CapPanel",PrimitiveType.Sphere,new Vector3(0,.02f,.10f),
               new Vector3(.30f,.13f,.26f),trimMat);
-    ChildPart(footCap,"CapButton",PrimitiveType.Sphere,new Vector3(0,.075f,0),
+    ChildPart(footCap,"CapPatch",PrimitiveType.Cube,new Vector3(0,.01f,.20f),
+              new Vector3(.14f,.08f,.03f),trimMat);
+    ChildPart(footCap,"CapButton",PrimitiveType.Cube,new Vector3(0,.075f,0),
               Vector3.one*.07f,vestMat);
    }
   }
@@ -212,9 +304,11 @@ namespace OjolEgypt.Player {
    var elbow=Pivot(shoulder,"Elbow",new Vector3(0,-.34f,0));
    Limb(elbow,"Forearm",Vector3.zero,PrimitiveType.Capsule,
      new Vector3(0,-.15f,0),new Vector3(.13f,.26f,.13f),skinMat);
+   Limb(elbow,"Wristband",Vector3.zero,PrimitiveType.Cylinder,
+     new Vector3(0,-.27f,0),new Vector3(.15f,.06f,.15f),vestMat);
    Limb(elbow,"Hand",Vector3.zero,PrimitiveType.Sphere,
      new Vector3(0,-.32f,0),new Vector3(.13f,.17f,.13f),skinMat);
-   Limb(elbow,"Thumb",Vector3.zero,PrimitiveType.Sphere,
+   Limb(elbow,"Thumb",Vector3.zero,PrimitiveType.Cube,
      new Vector3(-side*.06f,-.30f,.05f),Vector3.one*.07f,skinMat);
    return shoulder;
   }
@@ -223,7 +317,7 @@ namespace OjolEgypt.Player {
    Limb(hip,"Thigh",Vector3.zero,PrimitiveType.Capsule,
      new Vector3(0,-.21f,0),new Vector3(.20f,.34f,.20f),pantsMat);
    var knee=Pivot(hip,"Knee",new Vector3(0,-.42f,0));
-   Limb(knee,"KneePatch",Vector3.zero,PrimitiveType.Sphere,
+   Limb(knee,"KneePatch",Vector3.zero,PrimitiveType.Cube,
      new Vector3(0,-.02f,.07f),new Vector3(.15f,.15f,.10f),pantsMat);
    Limb(knee,"Shin",Vector3.zero,PrimitiveType.Capsule,
      new Vector3(0,-.19f,0),new Vector3(.16f,.32f,.16f),pantsMat);
@@ -234,8 +328,11 @@ namespace OjolEgypt.Player {
      new Vector3(0,.03f,.06f),new Vector3(.18f,.10f,.33f),shoeMat);
    Limb(shoePivot,"Sole",Vector3.zero,PrimitiveType.Cube,
      new Vector3(0,-.03f,.06f),new Vector3(.19f,.045f,.35f),soleMat);
-   Limb(shoePivot,"ToeCap",Vector3.zero,PrimitiveType.Sphere,
+   Limb(shoePivot,"ToeCap",Vector3.zero,PrimitiveType.Cube,
      new Vector3(0,.03f,.22f),new Vector3(.17f,.09f,.12f),vestMat);
+   Limb(shoePivot,"HeelReflector",Vector3.zero,PrimitiveType.Cube,
+     new Vector3(0,.05f,-.11f),new Vector3(.14f,.05f,.025f),
+     redMat?redMat:vestMat);
    Limb(shoePivot,"Laces",Vector3.zero,PrimitiveType.Cube,
      new Vector3(0,.09f,.08f),new Vector3(.10f,.025f,.14f),soleMat);
    return hip;

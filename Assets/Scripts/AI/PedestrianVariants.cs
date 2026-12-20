@@ -78,10 +78,13 @@ namespace OjolEgypt.AI {
     Part(pv,"Placket",PrimitiveType.Cube,new Vector3(0,0.34f,0.26f),
          new Vector3(0.09f,0.52f,0.05f),Shade(robe,0.82f));
     for(int i=0;i<3;i++)
-     Part(pv,"Button",PrimitiveType.Sphere,new Vector3(0,0.52f-i*0.16f,0.29f),
+     Part(pv,"Button",PrimitiveType.Cube,new Vector3(0,0.52f-i*0.16f,0.29f),
           Vector3.one*0.045f,Shade(robe,0.55f));
     Part(pv,"Pocket",PrimitiveType.Cube,new Vector3(0.17f,0.42f,0.24f),
          new Vector3(0.13f,0.15f,0.04f),Shade(robe,0.9f));
+    if(Random.value<0.45f) // embroidered back yoke stripe
+     Part(pv,"BackYoke",PrimitiveType.Cube,new Vector3(0,0.52f,-0.25f),
+          new Vector3(0.36f,0.08f,0.025f),Shade(robe,0.72f));
     Feet(pv,skin,galabeya:true);
    } else if(hijab){ // dress/abaya cone + torso + waist sash
     Part(pv,"Body",PrimitiveType.Cylinder,new Vector3(0,-0.27f,0),
@@ -115,6 +118,11 @@ namespace OjolEgypt.AI {
           new Vector3(0.13f,0.14f,0.04f),Shade(top,0.82f));
     Part(pv,"Belt",PrimitiveType.Cylinder,new Vector3(0,0.06f,0),
          new Vector3(torsoW*0.96f,0.08f,0.45f),new Color(.25f,.17f,.11f));
+    Part(pv,"Buckle",PrimitiveType.Cube,new Vector3(0,0.06f,0.23f),
+         new Vector3(0.11f,0.06f,0.03f),new Color(.75f,.76f,.78f));
+    if(!worker&&Random.value<0.5f) // shirt back print / number panel
+     Part(pv,"BackPrint",PrimitiveType.Cube,new Vector3(0,0.44f,-0.225f),
+          new Vector3(0.30f,0.26f,0.025f),Pick(Shirt));
     bool shorts=kid||(!female&&Random.value<0.18f);
     foreach(float side in new[]{-1f,1f}){ // leg pivots at the hip for swing
      var hip=new GameObject(side<0?"LegL":"LegR"); hip.transform.SetParent(pv.transform,false);
@@ -143,7 +151,7 @@ namespace OjolEgypt.AI {
    foreach(float side in new[]{-1f,1f}){
     Part(head,"Ear",PrimitiveType.Sphere,new Vector3(side*hs*0.46f,0,0),
          new Vector3(0.07f,0.11f,0.09f),Shade(skin,0.95f));
-    Part(head,"Eye",PrimitiveType.Sphere,new Vector3(side*hs*0.20f,hs*0.08f,hs*0.44f),
+    Part(head,"Eye",PrimitiveType.Cube,new Vector3(side*hs*0.20f,hs*0.08f,hs*0.44f),
          Vector3.one*0.045f,Dark);
     var brow=Part(head,"Brow",PrimitiveType.Cube,
          new Vector3(side*hs*0.20f,hs*0.24f,hs*0.45f),
@@ -184,7 +192,7 @@ namespace OjolEgypt.AI {
     var brim=Part(head,"Brim",PrimitiveType.Cube,new Vector3(0,0.06f,0.26f),
          new Vector3(0.34f,0.04f,0.24f),Shade(cap,0.85f));
     brim.transform.localRotation=Quaternion.Euler(7f,0,0);
-    Part(head,"CapButton",PrimitiveType.Sphere,new Vector3(0,0.26f,-0.02f),
+    Part(head,"CapButton",PrimitiveType.Cube,new Vector3(0,0.26f,-0.02f),
          Vector3.one*0.06f,Shade(cap,0.8f));
    } else if(woman){ // bun / ponytail / long hair
     float style=Random.value;
@@ -237,6 +245,9 @@ namespace OjolEgypt.AI {
     elbow.transform.localPosition=new Vector3(0,-0.38f,0f);
     Part(elbow,"Forearm",PrimitiveType.Capsule,new Vector3(0,-0.16f,0),
          new Vector3(0.14f,0.22f,0.14f),longSleeve?top:skin);
+    if(side<0&&Random.value<0.4f) // watch / wristband
+     Part(elbow,"Watch",PrimitiveType.Cylinder,new Vector3(0,-0.30f,0),
+          new Vector3(0.16f,0.06f,0.16f),Pick(Shirt));
     Part(elbow,"Hand",PrimitiveType.Sphere,new Vector3(0,-0.36f,0),
          new Vector3(0.13f,0.16f,0.13f),worker?new Color(.85f,.70f,.30f):skin);
     if(side>0&&Random.value<0.30f){ // shopping bag in the right hand
@@ -254,7 +265,7 @@ namespace OjolEgypt.AI {
     var cane=Part(pv,"Cane",PrimitiveType.Cylinder,new Vector3(0.50f,-0.38f,0.10f),
       new Vector3(0.055f,0.52f,0.055f),new Color(.45f,.32f,.20f));
     cane.transform.localRotation=Quaternion.Euler(8f,0f,-6f);
-    Part(pv,"CaneHandle",PrimitiveType.Sphere,new Vector3(0.45f,0.16f,0.03f),
+    Part(pv,"CaneHandle",PrimitiveType.Cube,new Vector3(0.45f,0.16f,0.03f),
          Vector3.one*0.09f,new Color(.35f,.24f,.15f));
    }
    if(!galabeya&&!hijab&&Random.value<(kid?0.5f:0.22f)){ // backpack + flap + straps
@@ -296,8 +307,12 @@ namespace OjolEgypt.AI {
          new Vector3(0.20f,0.11f,0.33f),shoe);
     Part(parent,"Sole",PrimitiveType.Cube,new Vector3(0,localY-0.02f,0.06f),
          new Vector3(0.21f,0.05f,0.35f),Color.white);
-    Part(parent,"ToeCap",PrimitiveType.Sphere,new Vector3(0,localY+0.04f,0.22f),
+    Part(parent,"ToeCap",PrimitiveType.Cube,new Vector3(0,localY+0.04f,0.22f),
          new Vector3(0.19f,0.10f,0.12f),Shade(shoe,0.85f));
+    Part(parent,"HeelReflector",PrimitiveType.Cube,new Vector3(0,localY+0.05f,-0.11f),
+         new Vector3(0.14f,0.05f,0.025f),new Color(.85f,.15f,.12f));
+    Part(parent,"Laces",PrimitiveType.Cube,new Vector3(0,localY+0.10f,0.08f),
+         new Vector3(0.11f,0.025f,0.15f),Color.white);
    }
   }
   static GameObject Part(GameObject parent,string name,PrimitiveType type,Vector3 pos,Vector3 scale,Color color){

@@ -1,19 +1,67 @@
 using UnityEngine;
 namespace OjolEgypt.Jobs {
- // Glowing beam + floating arrow at current job target; also auto-accepts first offer in test mode.
+ // Guidance at the current job target (phase 15C): a THIN translucent
+ // beam (was a 2.2m-wide opaque-looking cylinder — the material never
+ // enabled blending, so alpha was ignored), a pulsing ground ring at
+ // the arrive radius, and a bobbing/spinning chevron above the spot.
+ // Colour matches the HUD arrow + minimap marker: amber = go pick up,
+ // green = go deliver. Works with the HUD guidance pill for bearing.
  public class JobMarker : MonoBehaviour {
-  GameObject beam; Transform arrow;
-  void Start(){ beam=GameObject.CreatePrimitive(PrimitiveType.Cylinder); beam.name="JobBeam";
-   Destroy(beam.GetComponent<Collider>()); beam.transform.localScale=new Vector3(2.2f,25f,2.2f);
-   var m=new Material(Shader.Find("Universal Render Pipeline/Unlit")??Shader.Find("Unlit/Color"));
-   m.color=new Color(1f,0.75f,0.1f,0.55f); beam.GetComponent<Renderer>().sharedMaterial=m;
-   beam.GetComponent<Renderer>().shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
-   var a=GameObject.CreatePrimitive(PrimitiveType.Cube); Destroy(a.GetComponent<Collider>());
-   a.transform.SetParent(beam.transform,false); a.transform.localScale=new Vector3(0.5f,0.02f,0.5f);
-   a.GetComponent<Renderer>().sharedMaterial=m; arrow=a.transform; beam.SetActive(false); }
-  void Update(){ var j=JobSystem.I?.Active; if(j==null){ beam.SetActive(false); return; }
-   beam.SetActive(true); Vector3 t=(j.stage==JobStage.ToPickup||j.stage==JobStage.WaitingPickup)?j.pickup:j.dropoff;
-   beam.transform.position=new Vector3(t.x,12f,t.z);
-   if(arrow) arrow.localPosition=new Vector3(0,0.35f+Mathf.Sin(Time.time*3f)*0.01f,0); }
+  GameObject root; Transform chevron, ring;
+  Material beamMat, solidMat;
+  static readonly Color PickupCol=new Color(1f,0.72f,0.12f);
+  static readonly Color DropCol=new Color(0.35f,1f,0.45f);
+  static Material MakeMat(float alpha){
+   var m=new Material(Shader.Find("Universal Render Pipeline/Unlit")
+                      ??Shader.Find("Unlit/Color"));
+   // actually blend: URP Unlit surface-type + Standard fallback knobs
+   if(m.HasProperty("_Surface")) m.SetFloat("_Surface",1f);
+   if(m.HasProperty("_Mode")) m.SetFloat("_Mode",3f);
+   m.SetInt("_SrcBlend",(int)UnityEngine.Rendering.BlendMode.SrcAlpha);
+   m.SetInt("_DstBlend",(int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+   m.SetInt("_ZWrite",0);
+   m.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+   m.EnableKeyword("_ALPHABLEND_ON");
+   m.renderQueue=(int)UnityEngine.Rendering.RenderQueue.Transparent;
+   m.color=new Color(1f,0.72f,0.12f,alpha);
+   return m; }
+  static GameObject Part(Transform parent,string name,PrimitiveType type,
+                         Vector3 pos,Vector3 scale,Material mat){
+   var go=GameObject.CreatePrimitive(type); go.name=name;
+   Destroy(go.GetComponent<Collider>());
+   go.transform.SetParent(parent,false);
+   go.transform.localPosition=pos; go.transform.localScale=scale;
+   var r=go.GetComponent<Renderer>(); r.sharedMaterial=mat;
+   r.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
+   r.receiveShadows=false;
+   return go; }
+  void Start(){
+   root=new GameObject("JobMarker");
+   beamMat=MakeMat(0.30f); solidMat=MakeMat(0.85f);
+   Part(root.transform,"JobBeam",PrimitiveType.Cylinder,
+        new Vector3(0f,9f,0f),new Vector3(1.3f,9f,1.3f),beamMat);
+   ring=Part(root.transform,"JobRing",PrimitiveType.Cylinder,
+             new Vector3(0f,0.06f,0f),new Vector3(7f,0.06f,7f),beamMat).transform;
+   // chevron: flattened cube on its corner reads as a floating diamond
+   var ch=Part(root.transform,"JobChevron",PrimitiveType.Cube,
+               new Vector3(0f,3.4f,0f),new Vector3(0.85f,0.85f,0.85f),solidMat);
+   ch.transform.localRotation=Quaternion.Euler(45f,45f,0f);
+   chevron=ch.transform;
+   root.SetActive(false); }
+  void Update(){
+   var j=JobSystem.I?.Active;
+   if(j==null||!root){ if(root) root.SetActive(false); return; }
+   root.SetActive(true);
+   Vector3 t=JobSystem.TargetOf(j);
+   root.transform.position=new Vector3(t.x,0f,t.z);
+   Color c=JobSystem.IsPickupStage(j)?PickupCol:DropCol;
+   beamMat.color=new Color(c.r,c.g,c.b,0.30f);
+   solidMat.color=new Color(c.r,c.g,c.b,0.85f);
+   if(chevron){
+     chevron.localPosition=new Vector3(0f,3.4f+Mathf.Sin(Time.time*3f)*0.35f,0f);
+     chevron.localRotation=Quaternion.Euler(45f,45f+Time.time*90f,0f); }
+   if(ring){ float s=7f+Mathf.Sin(Time.time*4f)*0.7f; // breathe at arrive radius
+     ring.localScale=new Vector3(s,0.06f,s); }
+  }
  }
 }
