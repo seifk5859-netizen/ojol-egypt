@@ -139,6 +139,14 @@ namespace OjolEgypt.City {
   static GameObject HBeam(string name,Vector3 a,Vector3 b,float d,Color col,Transform parent){
    var go=HCyl(name,(a+b)/2f,d,(b-a).magnitude/2f,col,parent);
    go.transform.localRotation=Quaternion.FromToRotation(Vector3.up,(b-a).normalized); return go; }
+  // p124 lantern cage for any bare lit orb: dark cap/base + 4 ribs
+  static void LanternCage(Transform parent,Vector3 c,float r){
+   CityGenerator.Phase124Alley++;
+   HCyl("LanternCap",c+Vector3.up*(r*1.12f),r*2.35f,r*0.20f,HBlack,parent);
+   HCyl("LanternBase",c-Vector3.up*(r*1.02f),r*2.0f,r*0.15f,HBlack,parent);
+   foreach(var rib in new[]{Vector3.right,Vector3.forward,-Vector3.right,-Vector3.forward})
+    HBeam("LanternRib",c+rib*(r*1.08f)+Vector3.up*(r*0.95f),
+          c+rib*(r*1.08f)-Vector3.up*(r*0.95f),0.038f,HBlack,parent); }
   // Ficus street tree (phase 15A): the old 2-3 smooth spheres read as green
   // blobs. Now a tapered trunk splitting into 4 branches, 6 layered canopy
   // masses (dark underside, mid layer, light top) in 3 greens, each rotated
@@ -1046,8 +1054,8 @@ namespace OjolEgypt.City {
    FBox(parent,c,n,doorU-doorSide*0.5f,1.42f,0.27f,0.15f,0.15f,0.09f,Gold);
    FBox(parent,c,n,doorU,3.22f,0.6f,2.4f,0.14f,1.2f,s.trim);          // canopy
    FBox(parent,c,n,doorU,0.12f,0.55f,2.1f,0.24f,1.1f,HStone);         // step
-   HSph("AlleyDoorLamp",c+t*(doorU+doorSide*1.3f)+n*0.38f+Vector3.up*2.85f,
-       Vector3.one*0.4f,HLit,parent);
+   var adl=c+t*(doorU+doorSide*1.3f)+n*0.38f+Vector3.up*2.85f;
+   HSph("AlleyDoorLamp",adl,Vector3.one*0.4f,HLit,parent); LanternCage(parent,adl,0.20f);
    // p54 meter cabinet beside the door: p53 alley shot identified the
    // plain HMetal slab (conduit into its top, west wall in shade) as a
    // floating black/grey box. Light cabinet paint, framed door leaf,
@@ -1240,8 +1248,8 @@ namespace OjolEgypt.City {
    FBox(parent,c,n,doorU,3.35f,0.85f,2.7f,0.16f,1.8f,signC);
    FBox(parent,c,n,doorU,0.14f,0.75f,2.3f,0.28f,1.5f,HStone);
    FBox(parent,c,n,doorU,0.05f,1.35f,2.6f,0.1f,0.9f,HPaveD);
-   HSph("DoorLamp",c+new Vector3(n.z,0f,-n.x)*(doorU-1.35f)+n*0.4f+Vector3.up*2.95f,
-       Vector3.one*0.42f,HLit,parent);
+   var dlp=c+new Vector3(n.z,0f,-n.x)*(doorU-1.35f)+n*0.4f+Vector3.up*2.95f;
+   HSph("DoorLamp",dlp,Vector3.one*0.42f,HLit,parent); LanternCage(parent,dlp,0.21f);
    // phase24 entrance finish: recessed door panels, intercom, number plate
    foreach(float py in new[]{0.85f,1.95f}) foreach(float px in new[]{-0.38f,0.38f})
     FBox(parent,c,n,doorU+px,py,0.30f,0.58f,0.85f,0.05f,HWood);
@@ -1638,8 +1646,8 @@ namespace OjolEgypt.City {
        Mathf.Abs(n.z)>0.5f?n.z*14f:0f,Mathf.Atan2(n.x,n.z)*Mathf.Rad2Deg,
        Mathf.Abs(n.x)>0.5f?-n.x*14f:0f);
    int lanterns=s.detail>=1f||s.district==1?3:2;
-   for(int i=0;i<lanterns;i++) HSph("ShopLantern",
-       c+bt*(su-sw*0.36f+i*(sw*0.72f/Mathf.Max(1,lanterns-1)))+n*1.85f+Vector3.up*2.45f,Vector3.one*0.46f,HLit,parent);
+   for(int i=0;i<lanterns;i++){ var slp=c+bt*(su-sw*0.36f+i*(sw*0.72f/Mathf.Max(1,lanterns-1)))+n*1.85f+Vector3.up*2.45f;
+    HSph("ShopLantern",slp,Vector3.one*0.46f,HLit,parent); LanternCage(parent,slp,0.23f); }
   }
 
   // Parked car (phase 16): the bays were painted but always empty, so the
@@ -2228,7 +2236,7 @@ namespace OjolEgypt.City {
    foreach(float pz in new[]{22.25f,24.75f})
     HBeam("NewsCanopyPole",new Vector3(32.55f,0.28f,pz),
         new Vector3(32.55f,1.88f,pz),0.11f,HMetal,parent);
-   HSph("NewsLantern",new Vector3(32.45f,1.62f,23.5f),Vector3.one*0.36f,HLit,parent);
+   HSph("NewsLantern",new Vector3(32.45f,1.62f,23.5f),Vector3.one*0.36f,HLit,parent); LanternCage(parent,new Vector3(32.45f,1.62f,23.5f),0.18f);
    // parked scooter pair (delivery top-boxes) + bicycle, kerb side
    ContactShadow(parent,new Vector3(31.65f,0f,-11f),2.4f);
    ParkedScooter(parent,new Vector3(31.65f,0.28f,-11f),Vector3.forward,
@@ -2545,15 +2553,26 @@ namespace OjolEgypt.City {
     var wall=C*(side*gap/2f)+A*t;
     HBeam("AlleyLampArm",wall+Vector3.up*3.55f,
           wall-C*(side*0.55f)+Vector3.up*3.68f,0.06f,HMetal,parent);
-    HSph("AlleyLamp",wall-C*(side*0.58f)+Vector3.up*3.50f,
-         Vector3.one*0.32f,HLit,parent); // phase18: was a view-blocking orb
+    var lampC=wall-C*(side*0.58f)+Vector3.up*3.50f;
+    HSph("AlleyLamp",lampC,Vector3.one*0.32f,HLit,parent); // phase18: was a view-blocking orb
+    CityGenerator.Phase124Alley++; // p124 lantern cage: p123 bare yellow orb on a stick
+    HCyl("AlleyLampCap",lampC+Vector3.up*0.20f,0.44f,0.06f,HBlack,parent);
+    HCyl("AlleyLampBase",lampC-Vector3.up*0.19f,0.36f,0.05f,HBlack,parent);
+    HBeam("AlleyLampDrop",lampC-Vector3.up*0.24f,lampC-Vector3.up*0.38f,0.035f,HMetal,parent);
+    foreach(var rib in new[]{Vector3.right,Vector3.forward,-Vector3.right,-Vector3.forward})
+     HBeam("AlleyLampRib",lampC+rib*0.185f+Vector3.up*0.18f,
+           lampC+rib*0.185f-Vector3.up*0.18f,0.042f,HBlack,parent);
    }
    // crossing: shrine lamp on a wire + lantern cluster (shaabi/market)
    HBeam("AlleyWire",new Vector3(-gapX/2f,4.95f,0f),new Vector3(gapX/2f,4.95f,0f),
          0.05f,HBlack,parent);
    HSph("AlleyLamp",new Vector3(0f,4.22f,0f),Vector3.one*0.36f,HLit,parent);
-   if(district<=1) foreach(float sd in new[]{-1f,1f})
+   HCyl("AlleyLampCap",new Vector3(0f,4.44f,0f),0.50f,0.07f,HBlack,parent);
+   HCyl("AlleyLampBase",new Vector3(0f,4.02f,0f),0.38f,0.05f,HBlack,parent);
+   if(district<=1) foreach(float sd in new[]{-1f,1f}){
     HSph("AlleyLantern",new Vector3(sd*0.55f,4.55f,0f),Vector3.one*0.27f,HLit,parent);
+    HCyl("AlleyLanternCap",new Vector3(sd*0.55f,4.71f,0f),0.38f,0.05f,HBlack,parent);
+    HCyl("AlleyLanternBase",new Vector3(sd*0.55f,4.40f,0f),0.30f,0.04f,HBlack,parent); }
    HawariWallDressing(parent,rng,district,gapX,gapZ,hero);
    // wall-hugging stations, alternating sides, seeded along both arms
    int stations=hero?14:district==0?11:district==1?10:district==2?8:6;
@@ -2626,8 +2645,15 @@ namespace OjolEgypt.City {
    }
    HBeam("ArchLanternWire",P(0f,3.85f,0f),P(0f,3.62f,0f),0.04f,HBlack,parent);
    // phase18: two small side lanterns, not one orb in the camera path
-   foreach(float sd in new[]{-1f,1f})
-    HSph("ArchLantern",P(sd*(gap/2f-0.55f),3.62f,0f),Vector3.one*0.22f,HLit,parent);
+   foreach(float sd in new[]{-1f,1f}){
+    var alc=P(sd*(gap/2f-0.55f),3.62f,0f);
+    HSph("ArchLantern",alc,Vector3.one*0.22f,HLit,parent);
+    CityGenerator.Phase124Alley++; // p124 arch lantern cage: p123 bare orb beside alley sign
+    HCyl("ArchLanternCap",alc+Vector3.up*0.14f,0.32f,0.05f,HBlack,parent);
+    HCyl("ArchLanternBase",alc-Vector3.up*0.13f,0.26f,0.04f,HBlack,parent);
+    foreach(var rib in new[]{Vector3.right,Vector3.forward,-Vector3.right,-Vector3.forward})
+     HBeam("ArchLanternRib",alc+rib*0.13f+Vector3.up*0.12f,
+           alc+rib*0.13f-Vector3.up*0.12f,0.034f,HBlack,parent); }
   }
 
   // Laundry line across one alley arm: sagging wire, varied cloth sizes.
@@ -2677,8 +2703,8 @@ namespace OjolEgypt.City {
         HWhite,parent,false);
    HBeam("BladeArm",C*(side*gap/2f)+A*t+Vector3.up*3.5f,
          centre+Vector3.up*0.48f,0.07f,HMetal,parent);
-   HSph("BladeLantern",C*(side*(gap/2f-1.35f))+A*t+Vector3.up*2.42f,
-        Vector3.one*0.28f,HLit,parent);
+   var blp=C*(side*(gap/2f-1.35f))+A*t+Vector3.up*2.42f;
+   HSph("BladeLantern",blp,Vector3.one*0.28f,HLit,parent); LanternCage(parent,blp,0.14f);
    if(text!=null){ // 20A text on BOTH faces, each rotated for its own
     // reader (never seen mirrored through the board from behind)
     float rotY=armZ?180f:270f;
@@ -2947,7 +2973,7 @@ namespace OjolEgypt.City {
     AB(0.27f,1.27f,0.55f,0.62f,0.85f,0.09f,HWood);                   // chair back
     AB(0.8f,0.57f,0.55f,0.5f,0.42f,0.09f,HWoodD);                    // chair legs slab
     HBeam("StoopLampArm",P(0.05f,1.95f,0.85f),P(0.5f,2.72f,0.85f),0.06f,HMetal,parent);
-    HSph("StoopLamp",P(0.52f,2.58f,0.85f),Vector3.one*0.29f,HLit,parent);
+    HSph("StoopLamp",P(0.52f,2.58f,0.85f),Vector3.one*0.29f,HLit,parent); LanternCage(parent,P(0.52f,2.58f,0.85f),0.145f);
    } else if(r<0.90){ // AC unit dripping into a bucket over a puddle
     Phase117Alley++; // p117 real AC scale + grille slats: p116 beige slabs at frame top
     AB(0.30f,2.75f,0f,0.86f,0.60f,0.50f,HWhite);

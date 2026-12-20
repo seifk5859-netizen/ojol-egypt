@@ -84,6 +84,7 @@ namespace OjolEgypt.City {
  public static int Phase121Alley,Phase121Market,Phase121Corniche;
  public static int Phase122Alley,Phase122Market,Phase122Corniche;
  public static int Phase123Alley,Phase123Market,Phase123Corniche;
+ public static int Phase124Alley,Phase124Market,Phase124Corniche;
   static readonly Dictionary<Color,Material> Mats=new Dictionary<Color,Material>();
   static Material Mat(Color c){ if(!Mats.TryGetValue(c,out var m)){
     m=new Material(Shader.Find("Universal Render Pipeline/Lit")??Shader.Find("Standard")); m.color=c;
@@ -572,6 +573,7 @@ namespace OjolEgypt.City {
   Phase121Alley=0;Phase121Market=0;Phase121Corniche=0;
   Phase122Alley=0;Phase122Market=0;Phase122Corniche=0;
   Phase123Alley=0;Phase123Market=0;Phase123Corniche=0;
+  Phase124Alley=0;Phase124Market=0;Phase124Corniche=0;
    var rng=new System.Random(seed);
    float pitch=blockSize+roadWidth, totalX=blocksX*pitch, totalZ=blocksZ*pitch;
    roadsRoot=new GameObject("Roads").transform; roadsRoot.SetParent(transform,false);
@@ -995,6 +997,17 @@ namespace OjolEgypt.City {
          Cloth[(s+(side>0?1:4))%Cloth.Length],parent,false);
      for(int el=0;el<3;el++) Box("StallEndLine",new Vector3(side-0.15f+el*0.12f,1.82f-el*0.24f,z-1.83f),
          new Vector3(1.25f-el*0.28f,0.07f,0.03f),Canvas,parent,false);
+     Phase124Market++; // p124 hanging balance: p123 stall fronts had goods/price board but no scale
+     { float scx=side-Mathf.Sign(side)*2.48f, scz=z+1.15f;
+       Beam("ScaleChain",new Vector3(scx,2.72f,scz),new Vector3(scx,2.38f,scz),0.035f,HBlack,parent);
+       Beam("ScaleBeam",new Vector3(scx,2.38f,scz-0.52f),new Vector3(scx,2.34f,scz+0.52f),0.045f,HMetal,parent);
+       Sph("ScalePivot",new Vector3(scx,2.40f,scz),Vector3.one*0.11f,Gold,parent);
+       foreach(float pz in new[]{-0.52f,0.52f}){
+        float py=pz<0?2.38f:2.34f;
+        Beam("ScaleString",new Vector3(scx,py,scz+pz),new Vector3(scx,1.98f,scz+pz),0.025f,HBlack,parent);
+        Cyl("ScalePan",new Vector3(scx,1.94f,scz+pz),0.50f,0.04f,HMetalL,parent);
+        Sph("ScaleWeights",new Vector3(scx,2.02f,scz+pz),new Vector3(0.24f,0.10f,0.24f),
+            pz<0?Goods[(s+2)%Goods.Length]:HBlack,parent); } }
      foreach(float hx in new[]{-1.55f,1.55f}){
       Box("StallEndString",new Vector3(side+hx,1.95f,z-1.82f),new Vector3(0.04f,0.8f,0.04f),HBlack,parent,false);
       for(int hb2=0;hb2<3;hb2++) Sph("StallEndGarlic",new Vector3(side+hx,1.72f-hb2*0.24f,z-1.84f),
@@ -1829,7 +1842,11 @@ namespace OjolEgypt.City {
     foreach(float ox in new[]{-1.35f,1.35f}){
      Box("BenchLeg",new Vector3(bx+ox,0.28f,-3.6f),new Vector3(0.14f,0.55f,0.75f),RailGreen,parent,false);
      Box("BenchArm",new Vector3(bx+ox,0.78f,-3.65f),new Vector3(0.12f,0.09f,0.85f),RailGreen,parent,false);
-     Box("BenchBackPost",new Vector3(bx+ox,0.62f,-4.2f),new Vector3(0.12f,1.05f,0.12f),RailGreen,parent,false); } }
+     Box("BenchBackPost",new Vector3(bx+ox,0.62f,-4.2f),new Vector3(0.12f,1.05f,0.12f),RailGreen,parent,false);
+     Phase124Corniche++; // p124 bench ironwork: p123 bench ends plain leg/arm sticks
+     Beam("BenchSideBrace",new Vector3(bx+ox,0.18f,-3.28f),new Vector3(bx+ox,0.74f,-4.14f),0.09f,RailGreen,parent);
+     Box("BenchFoot",new Vector3(bx+ox,0.24f,-3.72f),new Vector3(0.20f,0.08f,1.02f),RailGreen,parent,false);
+     Sph("BenchBolt",new Vector3(bx+ox+(ox<0?-0.09f:0.09f),0.78f,-3.65f),Vector3.one*0.09f,HMetal,parent); } }
    foreach(float lx in new[]{-32f,0f,32f}){ // double-arm corniche lamps (p34 denser)
     Cyl("LampBase",new Vector3(lx,0.35f,-6f),0.75f,0.35f,StoneD,parent);
     Cyl("LampCollar",new Vector3(lx,1.15f,-6f),0.42f,0.16f,RailGreen,parent);
