@@ -326,12 +326,15 @@ namespace OjolEgypt.City {
    // District paint via a tiny shared-material cache (TintPaint's
    // per-car random pool cost +118 combined renderers); taxi paint
    // slots are not CarPaint, so taxis keep their livery.
-   if(paint.HasValue){ Color faded79=Color.Lerp(paint.Value,HWhite,0.45f); // district paint is awning-saturated
+   if(paint.HasValue){ Color faded79=Color.Lerp(paint.Value,HWhite,0.16f); // p197 parked paint depth (was 0.45 wash)
     foreach(var r in go.GetComponentsInChildren<Renderer>(true)){
     var ms=r.sharedMaterials; bool ch=false;
     for(int i=0;i<ms.Length;i++) if(ms[i]&&ms[i].name.StartsWith("CarPaint")){
      if(!ParkedPaintMats.TryGetValue(faded79,out var pm)){
       pm=new Material(ms[i]); pm.color=faded79;
+      if(pm.HasProperty("_Smoothness"))pm.SetFloat("_Smoothness",0.85f);
+      if(pm.HasProperty("_Glossiness"))pm.SetFloat("_Glossiness",0.85f);
+      if(pm.HasProperty("_Metallic"))pm.SetFloat("_Metallic",0.25f);
       if(pm.HasProperty("_BaseColor"))pm.SetColor("_BaseColor",faded79);
       if(pm.HasProperty("_Color"))pm.SetColor("_Color",faded79);
       ParkedPaintMats[faded79]=pm; }

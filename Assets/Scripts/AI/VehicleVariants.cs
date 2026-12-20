@@ -15,10 +15,12 @@ namespace OjolEgypt.AI {
  // p69 licensed-model harmonisation: Quaternius paint reads toy-like at
   // full saturation under the p61 colour grade (phase68 purple/yellow
   // cars). Sun-faded Egyptian fleet palette, no purple/neon.
- static readonly Color[] CarColors={ Color.white,new Color(.84f,.85f,.86f),new Color(.58f,.64f,.70f),
-   new Color(.68f,.72f,.76f),new Color(.76f,.72f,.64f),new Color(.62f,.24f,.20f),
-   new Color(.24f,.38f,.62f),new Color(.22f,.52f,.52f),new Color(.42f,.56f,.40f),
-   new Color(.72f,.50f,.32f),new Color(.82f,.64f,.30f),new Color(.48f,.52f,.60f) };
+ // p197 BIG LEAP 3: deeper saturated Egyptian fleet (p196 cars washed pale)
+ static readonly Color[] CarColors={ new Color(.78f,.80f,.82f),new Color(.42f,.50f,.60f),
+   new Color(.55f,.16f,.14f),new Color(.68f,.28f,.24f),new Color(.14f,.26f,.48f),
+   new Color(.16f,.42f,.44f),new Color(.16f,.48f,.28f),new Color(.74f,.50f,.30f),
+   new Color(.82f,.64f,.30f),new Color(.30f,.12f,.18f),new Color(.20f,.24f,.34f),
+   new Color(.62f,.52f,.38f) };
   static readonly Color Glass=new Color(.18f,.24f,.33f), Tyre=new Color(.14f,.14f,.15f), // p60 fallback glass/tyre lifted
     Chrome=new Color(.75f,.76f,.78f), Tail=new Color(.75f,.12f,.12f), Head=new Color(1f,.95f,.75f);
   public static Vector3 ColliderSize(VehicleKind k)=>k switch{
@@ -88,14 +90,14 @@ namespace OjolEgypt.AI {
     float groove=(x%32<4||chev>0.82f)?0f:1f;
     return groove*(0.75f+Hash01(x/4,y/4,13)*0.25f); };
    treadTex=MakeTex(128,false,(x,y)=>{
-    float n=0.62f+treadH(x,y)*0.38f+((float)rng.NextDouble()-0.5f)*0.05f;
+    float n=0.42f+treadH(x,y)*0.58f+((float)rng.NextDouble()-0.5f)*0.05f;
     return new Color(n,n,n*1.02f); });
    treadNorm=HeightToNormal(128,treadH,2.4f);
    // glass sky gradient + diagonal sheen (same read as city glass)
    glassTex=MakeTex(128,false,(x,y)=>{
     float v=y/128f;
     float sheen=Mathf.Clamp01(1f-Mathf.Abs((x*0.55f+y*0.85f)%128f-60f)/26f);
-    float n=Mathf.Clamp01(0.40f+v*0.64f+sheen*sheen*0.36f);
+    float n=Mathf.Clamp01(0.20f+v*0.58f+sheen*sheen*0.55f);
     return new Color(n*0.94f,n,n*1.10f); });
    // fabric weave for seats/tarp/sackcloth
    System.Func<int,int,float> weaveH=(x,y)=>((x/2+y/2)%2)*0.7f+Hash01(x/16,y/16,17)*0.3f;
@@ -147,25 +149,25 @@ namespace OjolEgypt.AI {
    EnsureFinishTex();
    pooled=new Material(src);
    switch(tag){
-    case "glass": { Color gc=pooled.color*1.18f; // p69 deeper licensed-model glass pooled.color=gc;
+    case "glass": { Color gc=new Color(.16f,.28f,.45f); pooled.color=gc; // p197 deep sky glass
      if(pooled.HasProperty("_Color")) pooled.SetColor("_Color",gc);
-     SetFinish(pooled,0.88f,0.35f); ApplyTex(pooled,glassTex,null,1f,1f,0f); break; }
-    case "chrome": SetFinish(pooled,0.88f,0.95f); break;
+     SetFinish(pooled,0.95f,0.55f); ApplyTex(pooled,glassTex,null,1f,1f,0f); break; }
+    case "chrome": { Color cc=Color.Lerp(pooled.color,Color.white,0.45f); pooled.color=cc; if(pooled.HasProperty("_Color")) pooled.SetColor("_Color",cc); SetFinish(pooled,0.95f,1f); break; }
     case "tyre": SetFinish(pooled,0.18f,0f);
      // p60: authored tyre colour near 0.05 x tread multiplier read as
      // solid black blobs; floor it at dark grey so tread/shoulder show
-     if(pooled.color.maxColorComponent<0.18f){ var tc=new Color(.17f,.17f,.18f);
+     if(pooled.color.maxColorComponent<0.18f){ var tc=new Color(.11f,.11f,.12f);
       pooled.color=tc; if(pooled.HasProperty("_Color")) pooled.SetColor("_Color",tc); }
      ApplyTex(pooled,treadTex,treadNorm,10f,2f,0.8f); break;
     case "headlens": SetFinish(pooled,0.90f,0.20f);
      pooled.EnableKeyword("_EMISSION");
-     pooled.SetColor("_EmissionColor",pooled.color*0.30f); break;
+     pooled.SetColor("_EmissionColor",pooled.color*0.48f); break;
     case "taillens": SetFinish(pooled,0.82f,0.10f);
      pooled.EnableKeyword("_EMISSION");
-     pooled.SetColor("_EmissionColor",pooled.color*0.38f); break;
+     pooled.SetColor("_EmissionColor",pooled.color*0.58f); break;
     case "reflect": SetFinish(pooled,0.60f,0.30f);
      pooled.EnableKeyword("_EMISSION");
-     pooled.SetColor("_EmissionColor",pooled.color*0.30f); break;
+     pooled.SetColor("_EmissionColor",pooled.color*0.48f); break;
     case "fabric": SetFinish(pooled,0.05f,0f);
      ApplyTex(pooled,fabricTex,fabricNorm,4f,4f,0.45f); break;
     case "vinyl": SetFinish(pooled,0.48f,0.05f);
@@ -181,7 +183,7 @@ namespace OjolEgypt.AI {
       var pc=Color.Lerp(pooled.color,new Color(.34f,.34f,.36f),lift);
       pooled.color=pc; if(pooled.HasProperty("_Color")) pooled.SetColor("_Color",pc); }
      ApplyTex(pooled,flakeTex,null,6f,6f,0f); break;
-    case "fixedpaint": SetFinish(pooled,0.88f,0.38f);
+    case "fixedpaint": SetFinish(pooled,0.92f,0.30f);
      ApplyTex(pooled,flakeTex,null,3f,3f,0f); break;
    }
    PaintPool[key]=pooled; return pooled; }
@@ -193,12 +195,12 @@ namespace OjolEgypt.AI {
    // now white 45% / silver 41% / charcoal 14% of that branch, so
    // charcoal is ~11% of the fleet and pure black is gone entirely.
    float pick=Random.value;
-   Color c=Random.value<0.48f?(pick<0.45f?Color.white
-     :pick<0.86f?new Color(.82f,.83f,.85f):new Color(.45f,.58f,.72f)) // p61 was charcoal
-     :CarColors[Random.Range(0,CarColors.Length)];
+   Color c=Random.value<0.34f?(pick<0.50f?Color.white
+     :pick<0.85f?new Color(.80f,.82f,.85f):new Color(.38f,.50f,.66f))
+     :CarColors[Random.Range(0,CarColors.Length)]; // p197 colour majority
    float gloss=Random.value; // one finish per vehicle, not per panel
-   int glossBucket=gloss<0.3f?0:gloss<0.75f?1:2;
-   Color paint=glossBucket==0?Color.Lerp(c,Color.white,0.18f):c; // sun-faded
+   int glossBucket=gloss<0.18f?0:gloss<0.65f?1:2;
+   Color paint=glossBucket==0?Color.Lerp(c,Color.white,0.10f):c; // sun-faded
    foreach(var r in v.GetComponentsInChildren<Renderer>(true)){
     var ms=r.sharedMaterials; bool changed=false;
     for(int i=0;i<ms.Length;i++){
@@ -213,8 +215,8 @@ namespace OjolEgypt.AI {
        // phase32 clearcoat: sun-faded bucket stays satin, fresh paint
        // gets a hard env reflection over the colour + flake/dust tex
        EnsureFinishTex();
-       SetFinish(pooled,glossBucket==0?0.42f:glossBucket==1?0.68f:0.84f,
-                        glossBucket==0?0.08f:glossBucket==1?0.16f:0.24f); // p69 less metallic toy paint
+       SetFinish(pooled,glossBucket==0?0.55f:glossBucket==1?0.78f:0.92f,
+                        glossBucket==0?0.10f:glossBucket==1?0.18f:0.26f); // p197 clearcoat depth
        ApplyTex(pooled,flakeTex,null,3f,3f,0f);
        PaintPool[key]=pooled; }
       ms[i]=pooled; changed=true; slotDone=true; break; }
@@ -904,11 +906,15 @@ namespace OjolEgypt.AI {
    // pickup gets a ribbed bed floor/inner walls/tailgate panel, cars a
    // recessed grille + lens blocks, everyone an exhaust + fuel flap.
    var b23=new DetailBatch();
-   var shadowMat=DetailMat(new Color(.10f,.10f,.11f),0.05f); // p60 contact shadow softer
+   var shadowMat=DetailMat(new Color(.07f,.07f,.08f),0.05f); // p197 deep core
+   var shadowHalo=DetailMat(new Color(.24f,.24f,.25f),0.05f); // p197 soft halo
    var clad23=DetailMat(new Color(.46f,.47f,.50f),0.35f); // p60
+   b23.Add(shadowHalo,PrimitiveType.Cylinder,
+     new Vector3(0f,ground+0.012f,0f),
+     new Vector3(bodyHalf*2.34f,0.008f,halfL*2.14f));
    b23.Add(shadowMat,PrimitiveType.Cylinder,
-     new Vector3(0f,ground+0.018f,0f),
-     new Vector3(bodyHalf*2.08f,0.010f,halfL*1.94f));
+     new Vector3(0f,ground+0.020f,0f),
+     new Vector3(bodyHalf*2.10f,0.010f,halfL*1.96f));
    if(kind!=VehicleKind.TukTuk) foreach(float sx in new[]{-1f,1f}){
     float creaseY=kind==VehicleKind.Microbus?ground+1.14f
       :kind==VehicleKind.Pickup?ground+0.82f:ground+0.74f;

@@ -126,9 +126,10 @@ namespace OjolEgypt.AI {
    Color skinTone=Pick(Skin);
    // p69 curated warm/cool/desaturated tints; independent RGB rolls made
    // magenta/green outfits that fought the licensed models' authored cloth
-   Color clothTint=Pick(new[]{new Color(1f,.96f,.90f),new Color(.92f,.97f,1.05f),
-     new Color(.88f,.90f,.94f),new Color(1.05f,.94f,.88f),new Color(.94f,1f,.96f),
-     new Color(.82f,.86f,.92f),new Color(1.02f,1f,.94f)});
+   // p197 saturated street cloth (p196 crowd washed grey-beige)
+   Color clothTint=Pick(new[]{new Color(1.25f,.62f,.55f),new Color(.55f,.80f,1.25f),
+     new Color(.50f,1.10f,.72f),new Color(1.30f,.95f,.45f),new Color(.62f,.58f,1.15f),
+     new Color(1.15f,.70f,.95f),new Color(.85f,1.05f,.55f),new Color(1.05f,.98f,.90f)});
    foreach(var r in go.GetComponentsInChildren<SkinnedMeshRenderer>(true)){
     r.updateWhenOffscreen=true; // bind-pose bounds would cull mid-stride
     r.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.On; // p69 ground the model crowd

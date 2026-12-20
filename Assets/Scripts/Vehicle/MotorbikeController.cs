@@ -80,7 +80,21 @@ namespace OjolEgypt.Vehicle {
      if(r&&r.parent==transform) r.SetParent(visual,false);
    if(visual) visualBasePos=visual.localPosition;
    wheelRadiusF=MeasureWheel(frontWheel); wheelRadiusR=MeasureWheel(rearWheel);
-   MergeBikeVisual(); }
+   MergeBikeVisual(); BuildContactShadow(); }
+  // p197 grounding: two-tone contact disc under hero (batch screenshots
+  // have no sun shadows; on phone it deepens the real one)
+  void BuildContactShadow(){
+   foreach(var (dia,len,col,y) in new[]{(0.82f,1.95f,new Color(.22f,.22f,.23f),0.012f),
+                                        (0.62f,1.75f,new Color(.12f,.12f,.13f),0.020f)}){
+    var go=GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+    go.name="HeroContactShadow"; Destroy(go.GetComponent<Collider>());
+    go.transform.SetParent(transform,false);
+    go.transform.localPosition=new Vector3(0f,y,0f);
+    go.transform.localScale=new Vector3(dia,0.003f,len);
+    var m=new Material(Shader.Find("Universal Render Pipeline/Lit")??Shader.Find("Standard"));
+    m.color=col; if(m.HasProperty("_Glossiness")) m.SetFloat("_Glossiness",0.05f);
+    var r=go.GetComponent<Renderer>(); r.sharedMaterial=m;
+    r.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off; r.receiveShadows=false; } }
   // Phase 59 bike merging: hero FBX + close-up detail was 385 enabled
   // renderers. Static matte parts bake into vertex colours / merge per
   // material; everything that moves, glows, gets repainted or is
@@ -168,13 +182,13 @@ namespace OjolEgypt.Vehicle {
     float chev=Mathf.Abs(((x+y)%32)/32f-0.5f)+Mathf.Abs(((x-y)%32+32)%32/32f-0.5f);
     return (x%32<4||chev>0.82f)?0f:0.75f+Hash01(x/4,y/4,13)*0.25f; };
    treadTex=MakeTex(128,false,(x,y)=>{
-    float n=0.62f+treadH(x,y)*0.38f+((float)rng.NextDouble()-0.5f)*0.05f;
+    float n=0.42f+treadH(x,y)*0.58f+((float)rng.NextDouble()-0.5f)*0.05f;
     return new Color(n,n,n*1.02f); });
    treadNorm=HeightToNormal(128,treadH,2.4f);
    glassTex=MakeTex(128,false,(x,y)=>{ // sky gradient + sheen
     float v=y/128f;
     float sheen=Mathf.Clamp01(1f-Mathf.Abs((x*0.55f+y*0.85f)%128f-60f)/26f);
-    float n=Mathf.Clamp01(0.40f+v*0.64f+sheen*sheen*0.36f);
+    float n=Mathf.Clamp01(0.20f+v*0.58f+sheen*sheen*0.55f);
     return new Color(n*0.94f,n,n*1.10f); });
    Func<int,int,float> weaveH=(x,y)=>((x/2+y/2)%2)*0.7f+Hash01(x/16,y/16,17)*0.3f;
    fabricTex=MakeTex(128,false,(x,y)=>{
@@ -219,11 +233,11 @@ namespace OjolEgypt.Vehicle {
    EnsureFinishTex();
    pooled=new Material(src);
    switch(tag){
-    case "paint": SetFinish(pooled,0.90f,0.38f);
+    case "paint": SetFinish(pooled,0.94f,0.30f);
      ApplyTex(pooled,flakeTex,null,3f,3f,0f); break;
-    case "helmet": SetFinish(pooled,0.93f,0.15f);
+    case "helmet": SetFinish(pooled,0.96f,0.12f);
      ApplyTex(pooled,flakeTex,null,2f,2f,0f); break;
-    case "glass": { Color gc=pooled.color*1.45f; pooled.color=gc;
+    case "glass": { Color gc=new Color(.16f,.28f,.45f); pooled.color=gc;
      if(pooled.HasProperty("_Color")) pooled.SetColor("_Color",gc);
      SetFinish(pooled,0.94f,0.78f); ApplyTex(pooled,glassTex,null,1f,1f,0f); break; }
     case "chrome": SetFinish(pooled,0.88f,0.95f); break;
@@ -231,7 +245,7 @@ namespace OjolEgypt.Vehicle {
      ApplyTex(pooled,treadTex,treadNorm,12f,2f,0.8f); break;
     case "reflect": SetFinish(pooled,0.60f,0.30f);
      pooled.EnableKeyword("_EMISSION");
-     pooled.SetColor("_EmissionColor",pooled.color*0.32f); break;
+     pooled.SetColor("_EmissionColor",pooled.color*0.50f); break;
     case "fabric": SetFinish(pooled,0.06f,0f);
      ApplyTex(pooled,fabricTex,fabricNorm,5f,5f,0.5f); break;
     case "vinyl": SetFinish(pooled,0.50f,0.05f);
@@ -241,7 +255,7 @@ namespace OjolEgypt.Vehicle {
     case "skin": SetFinish(pooled,0.38f,0f); break;
     case "lens": SetFinish(pooled,0.88f,0.15f);
      pooled.EnableKeyword("_EMISSION");
-     pooled.SetColor("_EmissionColor",pooled.color*0.30f); break;
+     pooled.SetColor("_EmissionColor",pooled.color*0.50f); break;
    }
    FinishPool[key]=pooled; return pooled; }
   static void UpgradeHeroMaterials(Transform root){
