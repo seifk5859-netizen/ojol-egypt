@@ -2687,12 +2687,12 @@ namespace OjolEgypt.City {
    int items=hero?4:3;
    for(int cl=0;cl<items;cl++){
     float f=(cl+0.5f)/items;
-    CityGenerator.Phase163Alley++; Phase110Alley++; Phase115Laundry++; float w=0.36f+(float)rng.NextDouble()*0.16f, hh=0.40f+(float)rng.NextDouble()*0.20f; // p163 laundry fix: p162 overhead laundry still beige slabs filling alley frame top; smaller garments, same colours/geometry. Was p115 smaller
+    CityGenerator.Phase185Alley++; CityGenerator.Phase163Alley++; Phase110Alley++; Phase115Laundry++; float w=0.31f+(float)rng.NextDouble()*0.13f, hh=0.34f+(float)rng.NextDouble()*0.16f; // p185 laundry fix: p184 overhead laundry still beige slabs at alley frame top; smaller more sun-faded garments, same colours/geometry. Was p163 laundry fix
     var lp=Vector3.Lerp(a,b,f)
            +Vector3.down*(Mathf.Sin(f*Mathf.PI)*0.32f+hh/2f);
     // p81: p80 alley laundry read as flat grey/red slabs overhead.
     // Three folded strips per item with hem offsets break the slab.
-    Color clothC=Color.Lerp(Cloth[(clothOff+rng.Next(hero?Cloth.Length:4))%Cloth.Length],Canvas,0.56f); // p115 more sun-faded
+    Color clothC=Color.Lerp(Cloth[(clothOff+rng.Next(hero?Cloth.Length:4))%Cloth.Length],Canvas,0.66f); // p185 more sun-faded (Canvas already in chunk, renderer budget)
     for(int fs=0;fs<3;fs++){
      float off=-w/3f+fs*(w/3f);
      var sp=lp+(armZ?new Vector3(off,-(fs%2)*0.08f,(fs%2)*0.05f)
