@@ -2804,6 +2804,15 @@ namespace OjolEgypt.City {
        WB(0.075f,0.92f,tc-2.45f+tw*0.70f,0.62f,0.34f,0.035f,
           (tw+seg)%2==0?HTeal:HCurtain);
       WB(0.08f,1.13f,tc,5.66f,0.07f,0.045f,HStoneD);
+      // p133 rain downpipe: p132 house frontages had no vertical service
+      // line between pilaster and window. Pipe + brackets + shoe, flush
+      // palette metal already merged in this chunk.
+      CityGenerator.Phase133Alley++;
+      WB(0.20f,3.05f,tc-2.52f,0.10f,5.70f,0.10f,HMetal);
+      foreach(float bpy in new[]{1.15f,2.95f,4.75f})
+       WB(0.13f,bpy,tc-2.52f,0.22f,0.09f,0.16f,HMetalL);
+      WB(0.30f,0.28f,tc-2.52f,0.10f,0.34f,0.28f,HMetal); // shoe kicking out at base
+      WB(0.20f,5.95f,tc-2.52f,0.20f,0.14f,0.14f,HMetalL); // hopper head
       float upT=tc+((seg+(armZ?1:0))%2==0?-1.15f:1.25f);
       WB(0.09f,4.78f,upT,1.02f,1.22f,0.18f,HStone);
       WB(0.15f,4.78f,upT,0.76f,0.96f,0.10f,seg%8==1?HLit:HGlassL);

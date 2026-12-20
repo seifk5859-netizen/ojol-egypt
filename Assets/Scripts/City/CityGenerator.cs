@@ -93,6 +93,7 @@ namespace OjolEgypt.City {
  public static int Phase130Alley,Phase130Market,Phase130Corniche;
  public static int Phase131Alley,Phase131Market,Phase131Corniche;
  public static int Phase132Alley,Phase132Market,Phase132Corniche;
+ public static int Phase133Alley,Phase133Market,Phase133Corniche;
   static readonly Dictionary<Color,Material> Mats=new Dictionary<Color,Material>();
   static Material Mat(Color c){ if(!Mats.TryGetValue(c,out var m)){
     m=new Material(Shader.Find("Universal Render Pipeline/Lit")??Shader.Find("Standard")); m.color=c;
@@ -590,6 +591,7 @@ namespace OjolEgypt.City {
   Phase130Alley=0;Phase130Market=0;Phase130Corniche=0;
   Phase131Alley=0;Phase131Market=0;Phase131Corniche=0;
   Phase132Alley=0;Phase132Market=0;Phase132Corniche=0;
+  Phase133Alley=0;Phase133Market=0;Phase133Corniche=0;
    var rng=new System.Random(seed);
    float pitch=blockSize+roadWidth, totalX=blocksX*pitch, totalZ=blocksZ*pitch;
    roadsRoot=new GameObject("Roads").transform; roadsRoot.SetParent(transform,false);
@@ -1168,6 +1170,11 @@ namespace OjolEgypt.City {
        Phase127Market++; // p127 woven basket: p126 smooth brown barrels, identical domes
        foreach(float wy in new[]{0.24f,0.38f,0.50f})
         Cyl("BasketWeave",new Vector3(mx-Mathf.Sign(side)*0.55f,wy,z+bz2),0.685f,0.028f,HWoodD,parent);
+       Phase133Market++; // p133 vertical woven stakes: p132 baskets read as stacked discs
+       for(int stk=0;stk<10;stk++){ float sa=stk/10f*Mathf.PI*2f;
+        var stake=Box("BasketStake",new Vector3(mx-Mathf.Sign(side)*0.55f+Mathf.Cos(sa)*0.325f,0.38f,z+bz2+Mathf.Sin(sa)*0.325f),
+            new Vector3(0.045f,0.36f,0.045f),HWoodD,parent,false);
+        stake.transform.localRotation=Quaternion.Euler(0f,-sa*Mathf.Rad2Deg,0f); }
        Sph("BasketMound",new Vector3(mx-Mathf.Sign(side)*0.55f,0.74f,z+bz2),Vector3.one*0.30f,
            Goods[(s+(bz2>0?3:1))%Goods.Length],parent);
        for(int g4=0;g4<5;g4++){
@@ -1196,6 +1203,11 @@ namespace OjolEgypt.City {
        Phase127Market++;
        foreach(float wy in new[]{0.23f,0.36f,0.47f})
         Cyl("BasketFrontWeave",new Vector3(mx2,wy,z+bz3),0.605f,0.026f,HWoodD,parent);
+       Phase133Market++;
+       for(int stk=0;stk<10;stk++){ float sa=stk/10f*Mathf.PI*2f+0.31f;
+        var stake=Box("BasketFrontStake",new Vector3(mx2+Mathf.Cos(sa)*0.285f,0.36f,z+bz3+Mathf.Sin(sa)*0.285f),
+            new Vector3(0.042f,0.33f,0.042f),HWoodD,parent,false);
+        stake.transform.localRotation=Quaternion.Euler(0f,-sa*Mathf.Rad2Deg,0f); }
        Sph("BasketFrontMound",new Vector3(mx2,0.68f,z+bz3),Vector3.one*0.27f,
            Goods[(s+2)%Goods.Length],parent);
        for(int g6=0;g6<5;g6++){ float ba2=g6/5f*Mathf.PI*2f;
@@ -1738,7 +1750,14 @@ namespace OjolEgypt.City {
       Sph("GrassMound",new Vector3(mdx+0.01f,0.25f,mdz-0.24f),
           new Vector3(0.36f,0.30f,0.32f),new Color(.29f,.34f,.20f),parent);
       Sph("GrassMound",new Vector3(gx-5.85f+seg82*5.1f+md*1.1f,0.26f,-13.85f+(md%2==0?0.16f:-0.16f)),
-          new Vector3(0.40f,0.32f,0.34f),md%2==0?Field:FieldD,parent); } }
+          new Vector3(0.40f,0.32f,0.34f),md%2==0?Field:FieldD,parent);
+      Phase133Corniche++; // p133 leaf caps: p132 foreground mounds read as flat green discs
+      Sph("GrassMoundCap",new Vector3(mdx-0.10f,0.46f,mdz+0.02f),
+          new Vector3(0.26f,0.20f,0.24f),md%2==0?Field:FieldD,parent);
+      Sph("GrassMoundCap",new Vector3(mdx+0.16f,0.50f,mdz+0.14f),
+          new Vector3(0.22f,0.22f,0.20f),md%2==0?FieldD:Field,parent);
+      Sph("GrassMoundCap",new Vector3(mdx+0.02f,0.42f,mdz-0.20f),
+          new Vector3(0.20f,0.16f,0.18f),new Color(.29f,.34f,.20f),parent); } }
     for(int seg82=0;seg82<3;seg82++) for(int ms=0;ms<4;ms++){
      var stripe=Box("GrassStripe",new Vector3(gx-6.35f+seg82*5.1f+ms*0.85f,0.208f,-13.85f+(ms%2==0?-0.18f:0.18f)),
         new Vector3(0.40f,0.010f,0.55f),ms%2==0?FieldD:new Color(.29f,.34f,.20f),parent,false); // p130 smaller/lower: p129 flat mats on bed top
