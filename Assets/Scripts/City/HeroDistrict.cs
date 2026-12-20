@@ -1911,23 +1911,23 @@ namespace OjolEgypt.City {
       // flecks. Same registered HLeafD/HLeaf/HLeafL (foliage texture,
       // already merged in chunk) but a lighter dry-olive mix: half the
       // clumps and every fleck are HLeafL.
-      Box("MedianHedgeSkirt",MP(t,0.35f),MS(1.08f,1.95f,0.10f),HLeafD,parent,false);
+      Box("MedianHedgeSkirt",MP(t,0.35f),MS(0.92f,1.62f,0.10f),HLeafD,parent,false); // p89 narrower/shorter, soil gaps
       Vector3 hedgeAcross=east?Vector3.right:Vector3.forward;
       for(int hs=0;hs<6;hs++){
-       float ht=t-0.80f+hs*0.32f+(((hs*7+i)%3)-1)*0.03f;
-       float hh=0.32f+((hs*5+i)%3)*0.03f; // 0.32-0.38, was 0.54-0.70
-       float hwid=1.08f+((hs*3+i)%3)*0.04f, hlen=0.36f+((hs+i)%3)*0.03f;
+       float ht=t-0.66f+hs*0.27f+(((hs*7+i)%3)-1)*0.03f;
+       float hh=0.26f+((hs*5+i)%3)*0.025f; // p89 lower clipped band
+       float hwid=0.90f+((hs*3+i)%3)*0.035f, hlen=0.31f+((hs+i)%3)*0.025f;
        float side=hs%2==0?-0.05f:0.05f; // break the straight sides
        HSph("MedianHedgeClump",
-           MP(ht,0.67f-hh/2f+(hs+i)%2*0.02f)+hedgeAcross*side, // tops ~0.67-0.69
+           MP(ht,0.60f-hh/2f+(hs+i)%2*0.015f)+hedgeAcross*side, // tops ~0.67-0.69
            east?new Vector3(hwid,hh,hlen):new Vector3(hlen,hh,hwid),
            (hs+i)%2==0?HLeafL:HLeaf,parent);
-       if(hs%2==1) HSph("MedianHedgeFleck",MP(ht+0.06f,0.66f)-hedgeAcross*side,
+       if(hs%2==1) HSph("MedianHedgeFleck",MP(ht+0.06f,0.59f)-hedgeAcross*side,
            east?new Vector3(0.55f,0.13f,0.30f):new Vector3(0.30f,0.13f,0.55f),
            HLeafL,parent); } // thin dry highlight, not a cone
       // p29 bougainvillea dots so hedges stop reading as green blobs
       for(int fl=0;fl<3;fl++){ float ft=t-0.55f+fl*0.55f;
-       HSph("MedianFlower",MP(ft,0.63f),new Vector3(0.12f,0.09f,0.12f),
+       HSph("MedianFlower",MP(ft,0.57f),new Vector3(0.12f,0.09f,0.12f),
            fl%2==0?new Color(.66f,.30f,.34f):new Color(.80f,.58f,.28f),parent); } // p83 lower/smaller on the clipped band
      }
     }

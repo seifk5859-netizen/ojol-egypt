@@ -1344,11 +1344,11 @@ namespace OjolEgypt.City {
    // p44 foreground grout: p43 paving read as empty brown slabs in the
    // lower half of the shot -- fine dark joints both ways + worn patches
    // + fallen leaves give the near ground scale and wear.
-   var grout=new Color(.43f,.39f,.33f); // p78 grout matches cooler tiles
+   var grout=new Color(.475f,.44f,.385f); // p89 grout closer tile tone, grid was bathroom-strong
    for(int gz=0;gz<9;gz++) Box("PavingGrout",new Vector3(0,0.195f,-16f+gz*2f),
-       new Vector3(78f,0.02f,0.05f),grout,parent,false); // p60 thinner grout
+       new Vector3(78f,0.02f,0.035f),grout,parent,false); // p60 thinner grout
    for(int gx2=0;gx2<25;gx2++) Box("PavingGrout",new Vector3(-39f+gx2*3.25f,0.195f,-8f),
-       new Vector3(0.05f,0.02f,16f),grout,parent,false); // p60 thinner grout
+       new Vector3(0.035f,0.02f,16f),grout,parent,false); // p60 thinner grout
    for(int wp=0;wp<14;wp++) Box("PavingWear",new Vector3(-36f+wp*5.4f+(float)(rng.NextDouble()-.5)*2f,
        0.19f,-13.5f+(float)rng.NextDouble()*11f),
        new Vector3(1.1f+(float)rng.NextDouble()*1.4f,0.015f,0.8f+(float)rng.NextDouble()),
@@ -2206,19 +2206,19 @@ namespace OjolEgypt.City {
     // patched segments with gaps, hairline seams, small dark valves.
     bool trenchNS=((ix+iz)%2==0);
     float tOff=((ix*3+iz)%3-1)*1.35f;
-    var trenchC=new Color(.202f,.206f,.216f); var seamC=new Color(.168f,.171f,.180f); // p88b .174 rendered as dark slabs vs textured asphalt
+    var trenchC=new Color(.176f,.179f,.190f); var seamC=new Color(.150f,.153f,.163f); // p89 p88 fill still read as dark runway slabs in closeup; near asphalt .155
     foreach(float segC in new[]{-4.35f,0f,4.35f}){
-     float segL=segC==0f?3.9f:4.1f;
+     float segL=segC==0f?3.1f:3.3f; // p89 bigger gaps
      Box("UtilityTrench",new Vector3(cx+(trenchNS?tOff:segC),0.035f,cz+(trenchNS?segC:tOff)),
-         trenchNS?new Vector3(0.44f,0.007f,segL):new Vector3(segL,0.007f,0.44f),
+         trenchNS?new Vector3(0.32f,0.007f,segL):new Vector3(segL,0.007f,0.32f), // p89 narrower
          trenchC,roadsRoot,false);
      foreach(float sd in new[]{-1f,1f})
-      Box("TrenchSeam",new Vector3(cx+(trenchNS?tOff+sd*0.25f:segC),0.036f,cz+(trenchNS?segC:tOff+sd*0.25f)),
+      Box("TrenchSeam",new Vector3(cx+(trenchNS?tOff+sd*0.19f:segC),0.036f,cz+(trenchNS?segC:tOff+sd*0.19f)),
           trenchNS?new Vector3(0.05f,0.008f,segL):new Vector3(segL,0.008f,0.05f),
           seamC,roadsRoot,false); }
     for(int v=0;v<3;v++){ float vo=-4.4f+v*4.4f; // square valve covers on the trench
      Box("ValveCover",new Vector3(cx+(trenchNS?tOff:vo),0.038f,cz+(trenchNS?vo:tOff)),
-         new Vector3(0.36f,0.008f,0.36f),new Color(.240f,.245f,.255f),roadsRoot,false); }
+         new Vector3(0.36f,0.008f,0.36f),new Color(.205f,.210f,.220f),roadsRoot,false); } // p89 valve dimmer
     var oil=new Color(.128f,.131f,.140f); // p88 darker than asphalt too
     // idle oil stains just inside each stop line, flattened discs
     foreach(int s in new[]{-1,1}){
