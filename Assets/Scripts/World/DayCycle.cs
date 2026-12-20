@@ -84,8 +84,8 @@ namespace OjolEgypt.World {
      Color warm=new Color(1f,0.60f,0.38f), noon=new Color(1f,0.90f,0.76f); // p32 warm noon
      sun.color=dayF<0.03f?new Color(0.62f,0.72f,0.95f) // moonlight blue
                           :Color.Lerp(warm,noon,Mathf.Clamp01(elev/45f));
-     sun.intensity=(dayF<0.03f?0.34f:Mathf.Lerp(0.55f,1.16f,dayF))*weatherDim; // p83 moon grazes verticals, barely touches road: was blowing white rears // p32 stronger sun
-     sun.shadowStrength=Mathf.Lerp(0.25f,0.68f,dayF)*(1f-golden*0.38f); // p98 golden bounce fills building shadow: p97 foreground road near-black at 4deg sun; p48 softer noon
+     sun.intensity=(dayF<0.03f?0.34f:Mathf.Lerp(0.62f,1.42f,dayF))*weatherDim; // p194 big leap: real sun key, ambient cut below // p83 moon grazes verticals, barely touches road: was blowing white rears // p32 stronger sun
+     sun.shadowStrength=Mathf.Lerp(0.25f,0.84f,dayF)*(1f-golden*0.30f); // p194 grounding shadows // p98 golden bounce fills building shadow: p97 foreground road near-black at 4deg sun; p48 softer noon
     }
     // p83 trilight split by facing: sky ambient is what up-facing
     // asphalt/zebra receive, equator is what facades/vehicle rears
@@ -95,21 +95,21 @@ namespace OjolEgypt.World {
     // while facades glowed -- sky/ground ambient (what up-facing road
     // receives) warm up at golden hour only, noon/night unchanged.
     RenderSettings.ambientSkyColor=Color.Lerp(Color.Lerp(Color.Lerp(new Color(.30f,.38f,.58f),
-        new Color(.48f,.57f,.68f),dayF), // p60 noon hemisphere warmer/paler
+        new Color(.34f,.50f,.72f),dayF), // p194 cooler sky fill
         new Color(1.22f,1.04f,.87f),golden*0.90f), // p98 sky ambient >1 golden-only: up-facing road was still dark brown in p97 despite p97 lift
         new Color(.50f,.53f,.60f),nightW); // p96 night sky ambient up: p95 asphalt still near-black
     RenderSettings.ambientEquatorColor=Color.Lerp(Color.Lerp(
         // night equator is warm sodium streetlight bounce, not blue
-        Color.Lerp(new Color(.29f,.27f,.30f),new Color(.74f,.63f,.48f),dayF), // p95 noon equator cooled a touch: alley orange
+        Color.Lerp(new Color(.29f,.27f,.30f),new Color(.62f,.52f,.40f),dayF), // p194 less flat facade fill
         new Color(.88f,.58f,.38f),golden*0.50f), // p98 equator blend cut so facades don't blow while sky/road lift
         new Color(.29f,.25f,.21f),nightW); // p96 sodium bounce up slightly, p83 anti-clip split kept
     RenderSettings.ambientGroundColor=Color.Lerp(Color.Lerp(Color.Lerp(new Color(.18f,.16f,.18f),
-        new Color(.52f,.43f,.33f),dayF), // p95 noon ground bounce cooled a touch
+        new Color(.44f,.36f,.27f),dayF), // p95 noon ground bounce cooled a touch
         new Color(.82f,.62f,.46f),golden*0.65f), // p98 warm ground bounce up at golden
         new Color(.15f,.13f,.12f),nightW); // p95 ground bounce warm-neutral
-    RenderSettings.ambientIntensity=Mathf.Lerp(1.22f,0.95f,dayF)
+    RenderSettings.ambientIntensity=Mathf.Lerp(1.22f,0.82f,dayF) // p194 contrast
         *Mathf.Lerp(1f,0.98f,nightW)*(1f+golden*0.80f); // p98 golden ambient up again, equator cut above keeps facades put
-    Color horizon=Color.Lerp(new Color(.32f,.38f,.55f),new Color(.88f,.79f,.62f),dayF); // p32 warm sand haze
+    Color horizon=Color.Lerp(new Color(.32f,.38f,.55f),new Color(.78f,.76f,.66f),dayF); // p194 less yellow wash // p32 warm sand haze
     if(hour>16.5f&&hour<19.5f) horizon=Color.Lerp(horizon,new Color(.95f,.62f,.40f),
         Mathf.Sin((hour-16.5f)/3f*Mathf.PI)*0.75f); // apricot, not yellow
     if(hour>5f&&hour<8f) horizon=Color.Lerp(horizon,new Color(.92f,.64f,.44f),
@@ -124,19 +124,19 @@ namespace OjolEgypt.World {
      // Soft midday haze: skyline chunks (~240m cull radius) sit ~30% into
      // the fog and melt into the warm horizon instead of ending on a line.
      // nearer at night so the brighter horizon still gives depth
-     RenderSettings.fogStartDistance=Mathf.Lerp(128f,165f,dayF); // p80 night depth // p32 less noon wash
-     RenderSettings.fogEndDistance=Mathf.Lerp(430f,560f,dayF);
+     RenderSettings.fogStartDistance=Mathf.Lerp(128f,120f,dayF); // p194 depth haze // p80 night depth // p32 less noon wash
+     RenderSettings.fogEndDistance=Mathf.Lerp(430f,470f,dayF);
     }
     if(sky){
      // p60: midday zenith was saturated royal blue (p59 closeup/
      // corniche). Paler, warmer tint + thicker atmosphere below
      // hazes it toward the sand horizon; night endpoint unchanged.
      sky.SetColor("_SkyTint",Color.Lerp(new Color(.28f,.36f,.58f),
-         new Color(.48f,.64f,.84f),dayF));
+         new Color(.30f,.54f,.84f),dayF)); // p194 deep azure zenith
      sky.SetColor("_GroundColor",Color.Lerp(new Color(.17f,.19f,.28f),new Color(.62f,.55f,.45f),dayF)); // warm ground
-     sky.SetFloat("_Exposure",Mathf.Lerp(0.78f,1.02f,dayF)*Mathf.Lerp(0.75f,1f,weatherDim)
+     sky.SetFloat("_Exposure",Mathf.Lerp(0.78f,1.06f,dayF)*Mathf.Lerp(0.75f,1f,weatherDim)
          *Mathf.Lerp(1f,0.78f,nightW)); // p83 night sky was dusk-blue // p60 noon exposure down a touch
-     sky.SetFloat("_AtmosphereThickness",Mathf.Lerp(1.0f,0.95f,dayF)); // p60 thicker noon haze pales zenith
+     sky.SetFloat("_AtmosphereThickness",Mathf.Lerp(1.0f,0.76f,dayF)); // p194 gradient reads // p60 thicker noon haze pales zenith
      if(sky.HasProperty("_SunSize")) sky.SetFloat("_SunSize",0.035f);
      if(sky.HasProperty("_SunSizeConvergence")) sky.SetFloat("_SunSizeConvergence",6f);
     }

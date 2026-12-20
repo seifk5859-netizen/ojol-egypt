@@ -224,19 +224,20 @@ namespace OjolEgypt.City {
   // normalized per kind after authoring, so richer contrast cannot darken
   // the night read.
   static readonly Dictionary<int,Texture2D> NormCache=new Dictionary<int,Texture2D>();
-  static readonly float[] KindSmooth={0.12f,0.12f,0.10f,0.20f,0.12f,0.06f,0.28f, // p60 asphalt sheen down again (grazing tile grid)
+  static readonly float[] KindSmooth={0.18f,0.18f,0.14f,0.30f,0.24f,0.08f,0.34f, // p194 sheen // p60 asphalt sheen down again (grazing tile grid)
     0.08f,0.16f,0.05f,0.55f,0.92f,0.40f,0.46f}; // p78 water gloss up for sparkle (env intensity capped in Mat)
-  static readonly float[] KindBump={0.38f,0.30f,0.55f,0.45f,0.12f,0.9f,0.8f, // p105 plaster/concrete relief calmed // p93 exposed-brick bump halved again: p92 alley courses embossed/orange // p60 asphalt bump halved: bump edge = tile seam line
-    0.35f,0.9f,0.8f,0.3f,0f,0f,0.7f};
+  static readonly float[] KindBump={0.62f,0.52f,0.80f,0.58f,0.30f,1.2f,1.0f, // p194 relief reads in sun // p105 plaster/concrete relief calmed // p93 exposed-brick bump halved again: p92 alley courses embossed/orange // p60 asphalt bump halved: bump edge = tile seam line
+    0.55f,1.1f,1.0f,0.5f,0f,0f,1.1f};
   static Texture2D SurfaceTex(int kind){
    if(TexCache.TryGetValue(kind,out var cached)) return cached;
-   int S=(kind<=1||kind==4)?512:256, seed=1407+kind*131;
+   int S=(kind<=4||kind==8||kind==13)?512:256, seed= // p194 hero surfaces 512
+   1407+kind*131;
    float k=S/256f;
    var tex=new Texture2D(S,S,TextureFormat.RGB24,true);
    // Repeat even for plaster (phase 17A): facade variants offset/scale U
    // per building; V stays 0..1 so foot grime/parapet lines never tile.
    tex.wrapMode=TextureWrapMode.Repeat;
-   tex.filterMode=FilterMode.Bilinear; tex.anisoLevel=kind==4?8:4;
+   tex.filterMode=FilterMode.Bilinear; tex.anisoLevel=8; // p194 grazing-angle detail
    var rng=new System.Random(seed); var px=new Color[S*S];
    var ht=new float[S*S];
    var streak=new float[256];
@@ -257,8 +258,8 @@ namespace OjolEgypt.City {
       // p105: p104 shaabi walls read as coarse sandpaper/brick courses at
       // gameplay distance -- keep large dust blotches, cut fine/micro/grain
       // and bump so plaster is a surface, not noise. Mean renormalized below.
-      n=0.98f+blotch*0.105f+fine*0.045f+micro*0.018f+grain*0.32f;
-      hh=blotch*0.20f+fine*0.13f+micro*0.10f+grain*0.35f;
+      n=0.98f+blotch*0.20f+fine*0.10f+micro*0.045f+grain*0.7f; // p194 plaster life
+      hh=blotch*0.42f+fine*0.30f+micro*0.24f+grain*0.7f;
       if(kind==1){ float brickVar=(TexHash((int)((u+(row%2)*21f)/42f),row,seed+3)-0.5f)*0.09f;
        float show=Mathf.Clamp01((TexNoise(u,w,64,seed+11)-0.40f)*2.2f);
        n+=show*(brickVar-(mortar?0.11f:0f)); tr=1f+show*0.010f; tb=1f-show*0.025f;
@@ -282,10 +283,10 @@ namespace OjolEgypt.City {
       // p105: p104 market/corniche foreground was speckled sandpaper --
       // pitting is now sparse/shallow and high-frequency terms are cut;
       // blotch + joints still carry worn concrete at world scale.
-      n=0.97f+tile*0.7f+blotch*0.10f+fine*0.055f+micro*0.025f+grain*0.45f-(joint?0.07f:0f);
+      n=0.97f+tile*1.4f+blotch*0.18f+fine*0.11f+micro*0.055f+grain*0.9f-(joint?0.14f:0f); // p194 paving
       if(rng.NextDouble()<0.030) n-=0.075f;
       tr=1.025f; tb=0.945f;                         // warm sandy concrete
-      hh=joint?-0.24f:tile*1.4f+fine*0.22f+micro*0.22f; break; // p60 joint relief halved
+      hh=joint?-0.55f:tile*2.2f+fine*0.45f+micro*0.45f; break; // p60 joint relief halved
      case 4: // asphalt aggregate + sandy dust settled in the blotches
       // p60: tile is 7m now (RoadMat repeat halved) so the repeat grid
       // falls outside gameplay read; a big soft octave (cell 64, ~1.75m
@@ -297,19 +298,19 @@ namespace OjolEgypt.City {
       // p103: p60-p97 halved every term until foreground asphalt was one
       // flat grey slab in p102 shots; contrast back up (mean renormalized
       // below, tile seamless) at a finer 4.7m repeat in RoadMat.
-      n=0.96f+big*0.075f+clus*0.065f+blotch*0.040f+fine*0.080f+micro*0.040f+grain*0.9f;
+      n=0.96f+big*0.11f+clus*0.10f+blotch*0.06f+fine*0.12f+micro*0.06f+grain*1.1f; // p194 asphalt aggregate
       float sp=(float)rng.NextDouble();
-      if(sp<0.09f) n+=0.075f; else if(sp<0.17f) n-=0.090f; // aggregate flecks, no height step
+      if(sp<0.12f) n+=0.14f; else if(sp<0.24f) n-=0.16f; // aggregate flecks, no height step
       float dust=Mathf.Clamp01(big*2.2f+blotch*1.2f); // pale dust patches
       tr=1f+dust*0.11f; tg=1f+dust*0.05f; tb=1f-dust*0.07f;
       // p60 seamless height: ONLY tileable noise (fine/micro wrap);
       // the old hh carried per-pixel grain + speckle steps, whose tile
       // edge discontinuity baked a dark bump seam every repeat.
-      hh=fine*0.16f+micro*0.18f; break;
+      hh=fine*0.26f+micro*0.30f; break; // p194
      case 5: // foliage two-tone: deep blue-green shade clusters, warm
       // yellow-green sun flecks on top -- discs read volumetric, not flat
       float clump=TexNoise(u,w,14,seed+5), leaf=TexNoise(u,w,5,seed+9);
-      n=0.52f+clump*0.38f+leaf*0.22f; // p77 calmer foliage contrast
+      n=0.46f+clump*0.48f+leaf*0.30f; // p194 foliage depth // p77 calmer foliage contrast
       float lf=(float)rng.NextDouble();
       if(lf<0.12f) n-=0.12f; else if(lf>0.90f) n+=0.07f;
       float sun=Mathf.Clamp01((n-0.78f)*2.2f), shade=Mathf.Clamp01((0.62f-n)*1.8f);
@@ -356,8 +357,8 @@ namespace OjolEgypt.City {
       // albedo barely moved and the Nile read as one flat cyan sheet)
       float rip=TexNoise(u,w,18,seed+5)*0.55f+TexNoise(u,w,7,seed+9)*0.30f
                +TexNoise(u,w,3,seed+13)*0.15f;
-      n=0.82f+rip*0.26f; tr=0.94f; tg=1.0f; tb=1.0f;
-      if(rip>0.78f) n+=0.16f; // glitter flecks on ripple crests
+      n=0.74f+rip*0.42f; // p194 Nile ripple contrast tr=0.94f; tg=1.0f; tb=1.0f;
+      if(rip>0.74f) n+=0.26f; // glitter flecks on ripple crests
       hh=(rip-0.5f)*1.9f; break;
      default: // dirt / soil
       n=0.95f+blotch*0.18f+fine*0.12f+micro*0.06f+grain;
@@ -428,10 +429,10 @@ namespace OjolEgypt.City {
   // past that aliases on mobile anyway). X wraps (facade U offsets, tiling
   // kinds); Y wraps except plaster, whose V is the wall height.
   static Texture2D BakeNormal(float[] ht,int S,int kind){
-   int N=256, stride=S/N;
+   int N=S, stride=1; // p194 normals at albedo res (512 hero kinds)
    var tex=new Texture2D(N,N,TextureFormat.RGB24,true,true); // linear
    tex.wrapMode=TextureWrapMode.Repeat; tex.filterMode=FilterMode.Bilinear;
-   tex.anisoLevel=kind==4?8:4;
+   tex.anisoLevel=8;
    var px=new Color[N*N];
    float H(int x,int y){ x=((x%N)+N)%N;
     y=kind<=1?Mathf.Clamp(y,0,N-1):((y%N)+N)%N;

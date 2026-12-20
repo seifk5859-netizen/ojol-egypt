@@ -20,6 +20,7 @@ Shader "Hidden/Ojol/Grade" {
    float4 _MainTex_TexelSize;
    float _Exposure, _Contrast, _Saturation, _Vibrance, _Warmth;
    float _Split, _Vignette, _Sharpen, _Grain, _GrainSeed;
+   float _Glow, _Clarity;
    float3 _ShadowTint, _HighlightTint;
    struct v2f { float4 pos : SV_POSITION; float2 uv : TEXCOORD0; };
    v2f vert(appdata_base v) {
@@ -38,6 +39,17 @@ Shader "Hidden/Ojol/Grade" {
                   + tex2D(_MainTex, i.uv + float2(0, t.y)).rgb
                   + tex2D(_MainTex, i.uv - float2(0, t.y)).rgb) * 0.25;
      c += (c - blur) * _Sharpen;
+     // p194 clarity: wider-radius local contrast on midtones only
+     float2 t2 = t * 3.0;
+     float3 blur2 = (tex2D(_MainTex, i.uv + float2(t2.x, 0)).rgb
+                  + tex2D(_MainTex, i.uv - float2(t2.x, 0)).rgb
+                  + tex2D(_MainTex, i.uv + float2(0, t2.y)).rgb
+                  + tex2D(_MainTex, i.uv - float2(0, t2.y)).rgb) * 0.25;
+     float lum0 = dot(c, float3(0.299, 0.587, 0.114));
+     c += (c - blur2) * _Clarity * (1.0 - abs(lum0 - 0.5) * 1.6);
+     // p194 cheap highlight glow (sunlit paint, lamps, water glitter)
+     float3 glow = max(blur2 - 0.72, 0.0);
+     c += glow * glow * _Glow * 2.2;
     #endif
     // Exposure, then a filmic soft shoulder so sun/sky/headlight
     // highlights roll off instead of clipping to flat white.
