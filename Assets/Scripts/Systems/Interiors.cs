@@ -1,5 +1,5 @@
 using System.Collections.Generic; using UnityEngine; using UnityEngine.InputSystem;
-using OjolEgypt.Core; using OjolEgypt.Economy; using OjolEgypt.Player;
+using OjolEgypt.Core; using OjolEgypt.Economy; using OjolEgypt.Player; using OjolEgypt.UI;
 namespace OjolEgypt.Systems {
  // Enterable places: walk/ride into marker -> service. Home + koshary are walk-in
  // rooms instead (walkIn=true, built by Interiors below); the rest stay instant.
@@ -42,7 +42,10 @@ namespace OjolEgypt.Systems {
  }
  // Walk-in interiors: home + koshary shop rooms built from primitives far east of
  // the city (x=900/970), door triggers teleport the on-foot player in/out.
- // No ceiling + no camera collision yet, so the third-person cam can clip walls.
+ // Phase 6A: real ceilings + exterior roofs (parapet/tank), ceiling fans,
+ // two-tone walls, curtains, posters, Arabic signs, richer furnishing. Static
+ // meshes combine per room by material; the camera now collision-pulls inside
+ // (PlayerController.UpdateCamera), so the roof no longer clips the view.
  public class Interiors : MonoBehaviour {
   public PlayerController player;
   static readonly Dictionary<Color,Material> Mats=new Dictionary<Color,Material>();
@@ -50,15 +53,18 @@ namespace OjolEgypt.Systems {
    m=new Material(Shader.Find("Universal Render Pipeline/Lit")??Shader.Find("Standard")); m.color=c; Mats[c]=m; } return m; }
   static readonly Vector3 HomeAt=new Vector3(900f,0,0), KosharyAt=new Vector3(970f,0,0);
   bool marked; float markTimer;
- void Update(){ if(marked) return; markTimer-=Time.deltaTime; if(markTimer>0f) return; markTimer=0.5f;
+  readonly List<Transform> fans=new List<Transform>();
+ void Update(){
+   foreach(var f in fans) if(f) f.Rotate(0f,260f*Time.deltaTime,0f); // ceiling fans
+   if(marked) return; markTimer-=Time.deltaTime; if(markTimer>0f) return; markTimer=0.5f;
    var places=FindObjectsByType<Place>(FindObjectsSortMode.None); if(places.Length==0) return;
    foreach(var p in places) if(p.service=="rest"||p.service=="food") p.walkIn=true; // replaced by rooms
    marked=true; }
  void Start(){
-   Room("HomeInterior",HomeAt,new Color(.92f,.85f,.72f),new Color(.55f,.38f,.25f));
-   FurnishHome(HomeAt);
-   Room("KosharyInterior",KosharyAt,new Color(.95f,.9f,.8f),new Color(.75f,.72f,.68f));
-   FurnishKoshary(KosharyAt);
+   CombineStatic(Room("HomeInterior",HomeAt,new Color(.92f,.85f,.72f),new Color(.55f,.38f,.25f),new Color(.45f,.62f,.55f)));
+   CombineStatic(FurnishHome(HomeAt));
+   CombineStatic(Room("KosharyInterior",KosharyAt,new Color(.95f,.9f,.8f),new Color(.75f,.72f,.68f),new Color(.25f,.55f,.45f)));
+   CombineStatic(FurnishKoshary(KosharyAt));
    // doors: outside spots match the city home marker + Shop_Koshary model position
    Door(new Vector3(-24f,0,-28.5f),HomeAt+new Vector3(0,0.2f,-1.2f),"ادخل بيتك 🏠");
    Door(HomeAt+new Vector3(0,0,-4.6f),new Vector3(-24f,0.2f,-32.5f),"اخرج للشارع 🚪");
@@ -99,9 +105,28 @@ namespace OjolEgypt.Systems {
     if(UI.Toast.I) UI.Toast.I.Show("كشري بالدقة والشطة 🍲 طاقتك كاملة");
     if(AudioManager.I) AudioManager.I.Cash(); }
    else if(UI.Toast.I) UI.Toast.I.Show("معكش ٤٠ ج.م للكشري 😅"); }
-  void Room(string name,Vector3 at,Color wall,Color floor){
+  GameObject Room(string name,Vector3 at,Color wall,Color floor,Color band){
    var r=new GameObject(name); r.transform.SetParent(transform,false); r.transform.position=at;
    Box(r,"Floor",new Vector3(0,-0.1f,0),new Vector3(12f,0.2f,10f),floor,true);
+   for(int i=0;i<5;i++) Box(r,"FloorStrip",new Vector3(-4.8f+i*2.4f,0.012f,0),new Vector3(0.14f,0.025f,10f),
+       new Color(floor.r*0.75f,floor.g*0.75f,floor.b*0.75f),false);
+   // ceiling (collides, so the camera pulls under it) + exterior roof above
+   Box(r,"Ceiling",new Vector3(0,3.32f,0),new Vector3(12.4f,0.24f,10.4f),new Color(.96f,.93f,.86f),true);
+   Box(r,"RoofSlab",new Vector3(0,3.56f,0),new Vector3(12.9f,0.24f,10.9f),new Color(.62f,.42f,.32f),false);
+   Box(r,"Parapet",new Vector3(0,3.95f,-5.25f),new Vector3(12.9f,0.55f,0.3f),wall,false);
+   Box(r,"Parapet",new Vector3(0,3.95f,5.25f),new Vector3(12.9f,0.55f,0.3f),wall,false);
+   Box(r,"Parapet",new Vector3(-6.3f,3.95f,0),new Vector3(0.3f,0.55f,10.9f),wall,false);
+   Box(r,"Parapet",new Vector3(6.3f,3.95f,0),new Vector3(0.3f,0.55f,10.9f),wall,false);
+   Cyl(r,"RoofTank",new Vector3(4.2f,4.55f,3.2f),2.1f,1.7f,new Color(.16f,.16f,.19f));
+   Box(r,"RoofDish",new Vector3(-4.4f,4.15f,-3.4f),new Vector3(1.4f,0.14f,1.4f),new Color(.85f,.85f,.87f),false);
+   // ceiling beams + cornice + two-tone wall band + skirting
+   foreach(float bx in new[]{-4f,0f,4f})
+    Box(r,"Beam",new Vector3(bx,3.08f,0),new Vector3(0.32f,0.24f,10f),new Color(.5f,.36f,.22f),false);
+   Box(r,"WallBand",new Vector3(0,0.55f,4.82f),new Vector3(12f,1.1f,0.08f),band,false);
+   Box(r,"WallBand",new Vector3(-5.82f,0.55f,0),new Vector3(0.08f,1.1f,10f),band,false);
+   Box(r,"WallBand",new Vector3(5.82f,0.55f,0),new Vector3(0.08f,1.1f,10f),band,false);
+   Box(r,"Cornice",new Vector3(0,3.02f,4.82f),new Vector3(12f,0.18f,0.1f),Color.white,false);
+   Box(r,"Skirting",new Vector3(0,0.09f,4.83f),new Vector3(12f,0.18f,0.07f),new Color(.4f,.3f,.2f),false);
    Box(r,"WallBack",new Vector3(0,1.6f,5f),new Vector3(12f,3.2f,0.3f),wall,true);
    Box(r,"WallL",new Vector3(-6f,1.6f,0),new Vector3(0.3f,3.2f,10f),wall,true);
    Box(r,"WallR",new Vector3(6f,1.6f,0),new Vector3(0.3f,3.2f,10f),wall,true);
@@ -109,14 +134,43 @@ namespace OjolEgypt.Systems {
    Box(r,"WallFL",new Vector3(-3.6f,1.6f,-5f),new Vector3(4.8f,3.2f,0.3f),wall,true);
    Box(r,"WallFR",new Vector3(3.6f,1.6f,-5f),new Vector3(4.8f,3.2f,0.3f),wall,true);
    Box(r,"WallTop",new Vector3(0,2.9f,-5f),new Vector3(2.4f,0.6f,0.3f),wall,true);
-   Box(r,"Window",new Vector3(-3f,1.9f,4.8f),new Vector3(2.2f,1.3f,0.12f),new Color(.75f,.88f,1f),false);
-   Box(r,"Window",new Vector3(3f,1.9f,4.8f),new Vector3(2.2f,1.3f,0.12f),new Color(.75f,.88f,1f),false);
+   foreach(float wx in new[]{-3f,3f}){ // framed windows with curtains + sill
+    Box(r,"WinFrame",new Vector3(wx,1.9f,4.8f),new Vector3(2.45f,1.55f,0.1f),new Color(.45f,.32f,.20f),false);
+    Box(r,"Window",new Vector3(wx,1.9f,4.76f),new Vector3(2.2f,1.3f,0.12f),new Color(.75f,.88f,1f),false);
+    Box(r,"WinBar",new Vector3(wx,1.9f,4.7f),new Vector3(0.09f,1.3f,0.06f),new Color(.45f,.32f,.20f),false);
+    Box(r,"Curtain",new Vector3(wx-1.05f,1.95f,4.62f),new Vector3(0.5f,1.7f,0.1f),new Color(.72f,.30f,.32f),false);
+    Box(r,"Curtain",new Vector3(wx+1.05f,1.95f,4.62f),new Vector3(0.5f,1.7f,0.1f),new Color(.72f,.30f,.32f),false);
+    Box(r,"Sill",new Vector3(wx,1.08f,4.68f),new Vector3(2.6f,0.12f,0.3f),Color.white,false);
+   }
+   // open door leaf against the front wall + wall clock + poster
+   var leaf=Box(r,"DoorLeaf",new Vector3(-1.75f,1.25f,-4.55f),new Vector3(1.15f,2.5f,0.09f),new Color(.42f,.30f,.18f),false);
+   leaf.transform.localRotation=Quaternion.Euler(0f,38f,0f);
+   var clock=Cyl(r,"Clock",new Vector3(0,2.55f,4.78f),0.85f,0.09f,Color.white);
+   clock.transform.localRotation=Quaternion.Euler(90f,0f,0f);
+   Box(r,"Poster",new Vector3(-5.8f,2f,1.5f),new Vector3(0.07f,1.5f,1.1f),new Color(.2f,.5f,.75f),false);
+   Box(r,"Poster",new Vector3(5.8f,2f,-1.5f),new Vector3(0.07f,1.5f,1.1f),new Color(.85f,.55f,.15f),false);
+   CeilingFan(at);
    var lamp=new GameObject("RoomLight"); lamp.transform.SetParent(r.transform,false);
    lamp.transform.localPosition=new Vector3(0,2.9f,0);
    var li=lamp.AddComponent<Light>(); li.type=LightType.Point; li.range=15f; li.intensity=1.1f;
    li.color=new Color(1f,.88f,.7f); li.shadows=LightShadows.None;
+   return r;
   }
-  void FurnishHome(Vector3 at){
+  // مروحة سقف: static down-rod + spinning 3-blade rotor (kept out of combining)
+  void CeilingFan(Vector3 at){
+   var root=new GameObject("CeilingFan"); root.transform.SetParent(transform,false);
+   root.transform.position=at+new Vector3(0,3.2f,0);
+   Cyl(root,"FanRod",new Vector3(0,-0.18f,0),0.09f,0.36f,new Color(.35f,.35f,.37f));
+   var rotor=new GameObject("FanRotor"); rotor.transform.SetParent(root.transform,false);
+   rotor.transform.localPosition=new Vector3(0,-0.4f,0);
+   Cyl(rotor,"FanHub",Vector3.zero,0.42f,0.22f,new Color(.75f,.72f,.68f));
+   for(int b=0;b<3;b++){ float a=b*120f*Mathf.Deg2Rad;
+    var blade=Box(rotor,"FanBlade",new Vector3(Mathf.Cos(a)*0.95f,0,Mathf.Sin(a)*0.95f),
+        new Vector3(1.55f,0.05f,0.42f),new Color(.82f,.78f,.72f),false);
+    blade.transform.localRotation=Quaternion.Euler(0f,-a*Mathf.Rad2Deg,7f); }
+   fans.Add(rotor.transform);
+  }
+  GameObject FurnishHome(Vector3 at){
    var r=new GameObject("HomeFurniture"); r.transform.SetParent(transform,false); r.transform.position=at;
    Box(r,"Rug",new Vector3(0,0.03f,0.5f),new Vector3(5f,0.06f,3.6f),new Color(.65f,.18f,.2f),false);
    Box(r,"Bed",new Vector3(-3.8f,0.35f,3.4f),new Vector3(2.2f,0.7f,3.4f),new Color(.35f,.5f,.8f),true);
@@ -128,8 +182,33 @@ namespace OjolEgypt.Systems {
    Box(r,"Table",new Vector3(0.5f,0.45f,-2.5f),new Vector3(1.8f,0.12f,1.2f),new Color(.5f,.36f,.22f),true);
    Box(r,"KitchenCounter",new Vector3(5.2f,0.55f,-1.5f),new Vector3(1.2f,1.1f,3.4f),new Color(.85f,.85f,.82f),true);
    Cyl(r,"Pot",new Vector3(5.2f,1.25f,-2.2f),0.55f,0.35f,new Color(.7f,.72f,.75f));
+   // Phase 6A detail: blanket/headboard, cushions, TV stand, shelves+books,
+   // desk+chair, kitchen cabinets/fridge, wall AC, plant, rug border
+   Box(r,"RugBorder",new Vector3(0,0.015f,0.5f),new Vector3(5.5f,0.03f,4.1f),new Color(.45f,.25f,.35f),false);
+   Box(r,"Blanket",new Vector3(-3.8f,0.78f,2.9f),new Vector3(2.25f,0.18f,2.2f),new Color(.75f,.35f,.3f),false);
+   Box(r,"Headboard",new Vector3(-3.8f,1f,4.95f),new Vector3(2.3f,1.5f,0.18f),new Color(.45f,.3f,.18f),false);
+   Box(r,"Cushion",new Vector3(2.7f,0.98f,3.55f),new Vector3(0.85f,0.55f,0.3f),new Color(.9f,.65f,.25f),false);
+   Box(r,"Cushion",new Vector3(4.5f,0.98f,3.55f),new Vector3(0.85f,0.55f,0.3f),new Color(.3f,.55f,.75f),false);
+   Box(r,"TVStand",new Vector3(3.6f,0.32f,-4.55f),new Vector3(2.8f,0.64f,0.55f),new Color(.4f,.28f,.17f),true);
+   Box(r,"TVGlow",new Vector3(3.6f,1.12f,-4.5f),new Vector3(2.2f,1.15f,0.06f),new Color(.35f,.55f,.75f),false);
+   Box(r,"Shelf",new Vector3(-5.65f,1.9f,2.2f),new Vector3(0.5f,0.09f,2.6f),new Color(.5f,.36f,.22f),false);
+   var bookC=new[]{new Color(.8f,.25f,.2f),new Color(.2f,.45f,.8f),new Color(.3f,.65f,.3f),new Color(.9f,.7f,.25f),new Color(.55f,.3f,.7f)};
+   for(int b=0;b<6;b++) Box(r,"Book",new Vector3(-5.65f,2.18f,1.25f+b*0.34f),new Vector3(0.34f,0.5f,0.24f),bookC[b%bookC.Length],false);
+   Box(r,"Desk",new Vector3(-4.6f,0.72f,-3.6f),new Vector3(2.2f,0.12f,1.1f),new Color(.5f,.36f,.22f),true);
+   Box(r,"Chair",new Vector3(-4.6f,0.45f,-2.6f),new Vector3(0.85f,0.12f,0.85f),new Color(.35f,.5f,.65f),false);
+   Box(r,"ChairBack",new Vector3(-4.6f,0.95f,-2.25f),new Vector3(0.85f,0.9f,0.12f),new Color(.35f,.5f,.65f),false);
+   Box(r,"Cabinet",new Vector3(5.55f,2.25f,-1.5f),new Vector3(0.7f,1.1f,3.2f),new Color(.65f,.5f,.35f),false);
+   Box(r,"Fridge",new Vector3(5.15f,0.95f,1.6f),new Vector3(1.25f,1.9f,1.1f),new Color(.85f,.88f,.9f),true);
+   Box(r,"WallAC",new Vector3(0,2.72f,-4.7f),new Vector3(1.9f,0.62f,0.4f),new Color(.88f,.88f,.86f),false);
+   Cyl(r,"PlantPot",new Vector3(-5.2f,0.35f,4.2f),0.7f,0.7f,new Color(.65f,.35f,.22f));
+   var leaves=GameObject.CreatePrimitive(PrimitiveType.Sphere); leaves.name="Plant";
+   leaves.transform.SetParent(r.transform,false); leaves.transform.localPosition=new Vector3(-5.2f,1.25f,4.2f);
+   leaves.transform.localScale=new Vector3(1.1f,1.3f,1.1f); Destroy(leaves.GetComponent<Collider>());
+   leaves.GetComponent<Renderer>().sharedMaterial=Mat(new Color(.28f,.55f,.28f));
+   SignText(r,"بيتي",new Vector3(0,2.6f,-4.72f),180f,0.55f,new Color(.45f,.28f,.16f));
+   return r;
   }
-  void FurnishKoshary(Vector3 at){
+  GameObject FurnishKoshary(Vector3 at){
    var r=new GameObject("KosharyFurniture"); r.transform.SetParent(transform,false); r.transform.position=at;
    Box(r,"Counter",new Vector3(0,0.6f,4f),new Vector3(7f,1.2f,1.1f),new Color(.8f,.25f,.18f),true);
    Box(r,"CounterTop",new Vector3(0,1.28f,4f),new Vector3(7.3f,0.14f,1.35f),new Color(.92f,.9f,.85f),false);
@@ -143,12 +222,71 @@ namespace OjolEgypt.Systems {
     foreach(float s in new[]{-1f,1f}) Cyl(r,"Stool",new Vector3(x+s*1f,0.28f,-0.5f),0.55f,0.12f,new Color(.2f,.45f,.8f));
     Cyl(r,"Bowl",new Vector3(x,0.62f,-0.5f),0.42f,0.16f,new Color(.9f,.75f,.45f)); }
    Box(r,"Fridge",new Vector3(5.2f,1f,3.6f),new Vector3(1.3f,2f,1.1f),new Color(.85f,.88f,.9f),true);
+   // Phase 6A detail: tile band, hanging lamps, shelves of jars, counter glass,
+   // bowl rows, extra seating, Arabic menu/sign text
+   for(int i=0;i<8;i++) Box(r,"Tile",new Vector3(-5.25f+i*1.5f,1.35f,4.8f),new Vector3(1.42f,0.55f,0.07f),
+       i%2==0?new Color(.25f,.55f,.45f):Color.white,false);
+   foreach(float lx in new[]{-3.6f,0f,3.6f}){
+    Cyl(r,"LampCord",new Vector3(lx,2.85f,-0.5f),0.05f,0.7f,new Color(.2f,.2f,.2f));
+    Cyl(r,"LampShade",new Vector3(lx,2.42f,-0.5f),0.85f,0.42f,new Color(.8f,.3f,.18f));
+    var bulb=GameObject.CreatePrimitive(PrimitiveType.Sphere); bulb.name="Bulb";
+    bulb.transform.SetParent(r.transform,false); bulb.transform.localPosition=new Vector3(lx,2.22f,-0.5f);
+    bulb.transform.localScale=Vector3.one*0.3f; Destroy(bulb.GetComponent<Collider>());
+    bulb.GetComponent<Renderer>().sharedMaterial=Mat(new Color(1f,.88f,.6f)); }
+   Box(r,"Shelf",new Vector3(-5.6f,2.1f,3.4f),new Vector3(0.55f,0.09f,2.8f),new Color(.5f,.36f,.22f),false);
+   var jarC=new[]{new Color(.85f,.6f,.2f),new Color(.7f,.25f,.15f),new Color(.4f,.65f,.3f),new Color(.9f,.8f,.5f)};
+   for(int j=0;j<5;j++) Cyl(r,"Jar",new Vector3(-5.6f,2.42f,2.35f+j*0.55f),0.4f,0.55f,jarC[j%jarC.Length]);
+   Box(r,"CounterGlass",new Vector3(1.9f,1.75f,4f),new Vector3(2.6f,0.85f,0.08f),new Color(.7f,.85f,.9f),false);
+   for(int b=0;b<4;b++) Cyl(r,"BowlRow",new Vector3(-2.9f+b*0.75f,1.42f,3.55f),0.5f,0.18f,new Color(.9f,.75f,.45f));
+   Box(r,"Sink",new Vector3(5.35f,0.55f,0.6f),new Vector3(1.1f,1.1f,2.2f),new Color(.75f,.78f,.8f),true);
+   SignText(r,"كشري بالدقة والشطة",new Vector3(0,2.32f,4.68f),0f,0.46f,Color.white);
+   SignText(r,"أهلاً بيك",new Vector3(0,2.65f,-4.72f),180f,0.55f,new Color(.7f,.2f,.15f));
+   return r;
   }
-  static void Cyl(GameObject parent,string name,Vector3 pos,float diameter,float height,Color c){
+  // Shaped Arabic wall text (fictional signage), one draw call per sign.
+  static Font signFont; static bool signFontTried;
+  static void SignText(GameObject parent,string text,Vector3 pos,float rotY,float height,Color color){
+   if(!signFontTried){ signFontTried=true;
+    signFont=Resources.Load<Font>("Fonts/OjolArabicUI-Bold")??Resources.Load<Font>("Fonts/NotoSansArabic-Bold"); }
+   if(!signFont) return;
+   var go=new GameObject("SignText"); go.transform.SetParent(parent.transform,false);
+   go.transform.localPosition=pos; go.transform.localRotation=Quaternion.Euler(0f,rotY,0f);
+   var tm=go.AddComponent<TextMesh>(); tm.font=signFont; tm.text=ArabicShaper.Shape(text);
+   tm.fontSize=64; tm.characterSize=height*10f/64f; tm.anchor=TextAnchor.MiddleCenter;
+   tm.alignment=TextAlignment.Center; tm.color=color;
+   var rend=go.GetComponent<Renderer>(); rend.sharedMaterial=signFont.material;
+   rend.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
+  }
+  // Combine a room root's static meshes by material (fans/signs/lights stay
+  // dynamic); collider carriers keep colliders with renderers disabled.
+  static void CombineStatic(GameObject root){
+   var groups=new Dictionary<Material,List<CombineInstance>>();
+   var sources=new List<MeshFilter>();
+   foreach(var mf in root.GetComponentsInChildren<MeshFilter>()){
+    var rend=mf.GetComponent<Renderer>(); if(!rend||!mf.sharedMesh||!rend.enabled) continue;
+    if(!groups.TryGetValue(rend.sharedMaterial,out var list)) groups[rend.sharedMaterial]=list=new List<CombineInstance>();
+    list.Add(new CombineInstance{mesh=mf.sharedMesh,
+      transform=root.transform.worldToLocalMatrix*mf.transform.localToWorldMatrix});
+    sources.Add(mf);
+   }
+   foreach(var kv in groups){
+    var go=new GameObject("Combined"); go.transform.SetParent(root.transform,false);
+    var mesh=new Mesh(); mesh.indexFormat=UnityEngine.Rendering.IndexFormat.UInt32;
+    mesh.CombineMeshes(kv.Value.ToArray(),true,true);
+    go.AddComponent<MeshFilter>().sharedMesh=mesh;
+    var rend=go.AddComponent<MeshRenderer>(); rend.sharedMaterial=kv.Key;
+    rend.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
+   }
+   foreach(var mf in sources){
+    if(mf.GetComponent<Collider>()) mf.GetComponent<Renderer>().enabled=false;
+    else Destroy(mf.gameObject);
+   }
+  }
+  static GameObject Cyl(GameObject parent,string name,Vector3 pos,float diameter,float height,Color c){
    var go=GameObject.CreatePrimitive(PrimitiveType.Cylinder); go.name=name;
    go.transform.SetParent(parent.transform,false); go.transform.localPosition=pos;
    go.transform.localScale=new Vector3(diameter,height,diameter);
-   Destroy(go.GetComponent<Collider>()); go.GetComponent<Renderer>().sharedMaterial=Mat(c); }
+   Destroy(go.GetComponent<Collider>()); go.GetComponent<Renderer>().sharedMaterial=Mat(c); return go; }
   static GameObject Box(GameObject parent,string name,Vector3 pos,Vector3 size,Color color,bool collide){
    var go=GameObject.CreatePrimitive(PrimitiveType.Cube); go.name=name;
    go.transform.SetParent(parent.transform,false); go.transform.localPosition=pos; go.transform.localScale=size;

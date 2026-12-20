@@ -1,4 +1,4 @@
-using UnityEngine;
+using UnityEngine; using OjolEgypt.City;
 namespace OjolEgypt.AI {
  public enum VehicleKind { Car, Microbus, TukTuk, Truck, Taxi, Police }
  // Lane-following traffic on the city grid with obstacle braking + horn-ready events.
@@ -12,7 +12,29 @@ namespace OjolEgypt.AI {
     bool blocked=Physics.SphereCast(transform.position+Vector3.up*0.8f,1.1f,fwd,out var hit,7f)
                  && hit.transform!=transform && !hit.collider.isTrigger;
     float target=blocked?0f:cruiseSpeed;
-    speed=Mathf.MoveTowards(speed,target,(blocked?brake:accel)*Time.deltaTime);
+    // obey the traffic light at the next intersection ahead: ease to a stop
+    // with the nose at the stop line (13m from centre, before the crosswalk).
+    // Yellow only stops us if we still have room; once past the line we clear
+    // the junction. Queueing behind a stopped car is the spherecast above.
+    bool lightStop=false;
+    if(kind!=VehicleKind.Police){
+     bool ns=dirZ!=0; int sign=ns?dirZ:dirX;
+     float along=ns?transform.position.z:transform.position.x;
+     float cross=ns?transform.position.x:transform.position.z;
+     float centre=(sign>0?Mathf.Ceil((along+13.1f)/blockPitch):Mathf.Floor((along-13.1f)/blockPitch))*blockPitch;
+     float dist=(centre-sign*13f-along)*sign; // metres to the stop line
+     if(dist<20f){
+      var centrePos=ns?new Vector3(Mathf.Round(cross/blockPitch)*blockPitch,0,centre)
+                      :new Vector3(centre,0,Mathf.Round(cross/blockPitch)*blockPitch);
+      var state=TrafficLights.StateAt(centrePos,ns);
+      if(state==TrafficLights.State.Red||(state==TrafficLights.State.Yellow&&dist>7f)){
+       lightStop=true;
+       target=Mathf.Min(target,cruiseSpeed*Mathf.Clamp01(dist/11f));
+       if(dist<0.6f) target=0f;
+      }
+     }
+    }
+    speed=Mathf.MoveTowards(speed,target,((blocked||lightStop)?brake:accel)*Time.deltaTime);
     transform.position+=fwd*speed*Time.deltaTime;
     // keep to right lane
     Vector3 right=new Vector3(dirZ,0,-dirX);

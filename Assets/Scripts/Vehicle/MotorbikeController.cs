@@ -28,7 +28,7 @@ namespace OjolEgypt.Vehicle {
       // lateral grip: kill sideways slide progressively
       Vector3 lateral=transform.right*Vector3.Dot(vel,transform.right);
       rb.AddForce(-lateral*grip*(WeatherSystem.I?WeatherSystem.I.GripMultiplier:1f)*rb.mass*0.35f); // weather grip hook
-      d.fuel=Mathf.Max(0f,d.fuel-Mathf.Abs(throttle)*Time.fixedDeltaTime*0.35f); // slow drain, anti-grind
+      d.fuel=Mathf.Max(0f,d.fuel-Mathf.Abs(throttle)*Time.fixedDeltaTime*OjolEgypt.Economy.EconomySystem.FuelDrainPerSecond); // slow drain, anti-grind
     }
     if(visual){ float lean=-steer*leanMax*Mathf.Clamp01(Mathf.Abs(forwardSpeed)/12f);
       visual.localRotation=Quaternion.Slerp(visual.localRotation,Quaternion.Euler(0f,0f,lean),Time.fixedDeltaTime*6f); }

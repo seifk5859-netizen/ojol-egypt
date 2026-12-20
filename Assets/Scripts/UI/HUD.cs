@@ -15,7 +15,7 @@ namespace OjolEgypt.UI {
     if(bikeBar) bikeBar.value=d.bikeHealth/100f;
     var js=jobs?jobs:JobSystem.I;
     if(jobText) jobText.text = ArabicShaper.Shape(js&&js.Active!=null
-      ? (js.Active.stage==JobStage.ToPickup? $"استلم من: {js.Active.pickupName}" : $"وصّل لـ: {js.Active.customerName} - {js.Active.dropoffName}")
+      ? (js.Active.stage==JobStage.ToPickup? $"استلم من: {js.Active.pickupName}" : js.Active.stage==JobStage.WaitingPickup? $"استنى الاستلام من: {js.Active.pickupName}" : $"وصّل لـ: {js.Active.customerName} - {js.Active.dropoffName}")
         + $"  |  {js.Active.pay} ج.م  |  {Mathf.Max(0,(int)js.Active.timeLeft)} ث"
       : "افتح الموبايل واختار طلب 📱");
   }

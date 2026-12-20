@@ -10,7 +10,7 @@ namespace OjolEgypt.Core {
     // bike greybox
     var bikeGo=new GameObject("Bike"); bikeGo.transform.position=new Vector3(0,0.6f,0);
     var rb=bikeGo.AddComponent<Rigidbody>(); rb.mass=180f; rb.constraints=RigidbodyConstraints.FreezeRotationX|RigidbodyConstraints.FreezeRotationZ;
-    var col=bikeGo.AddComponent<CapsuleCollider>(); col.radius=0.35f; col.height=1.9f; col.direction=2; col.center=new Vector3(0,0.1f,0);
+    var col=bikeGo.AddComponent<CapsuleCollider>(); col.radius=0.35f; col.height=1.9f; col.direction=2; col.center=new Vector3(0,0.1f,0); col.material=new PhysicsMaterial("BikeTyre"){dynamicFriction=0f,staticFriction=0f,frictionCombine=PhysicsMaterialCombine.Minimum}; // lateral grip coded in MotorbikeController; ground friction must not stall drive force
     var visual=new GameObject("Visual"); visual.transform.SetParent(bikeGo.transform,false);
     var bikeModel=LoadModel("DeliveryMotorbike",visual.transform,new Vector3(0,-0.3f,0),Quaternion.Euler(-90f,0,0));
     var riderModel=LoadModel("Rider",visual.transform,new Vector3(0,-0.3f,0),Quaternion.Euler(-90f,0,0));
@@ -38,7 +38,7 @@ namespace OjolEgypt.Core {
     var cam=camGo.AddComponent<Camera>(); cam.farClipPlane=600f; cam.clearFlags=CameraClearFlags.SolidColor; cam.backgroundColor=new Color(.55f,.75f,.92f); camGo.AddComponent<AudioListener>();
     new GameObject("PerformanceManager").AddComponent<PerformanceManager>(); // after camera: its Awake reads Camera.main
     // jobs
-    var jobs=new GameObject("JobSystem").AddComponent<JobSystem>(); jobs.player=bikeGo.transform;
+    var jobs=new GameObject("JobSystem").AddComponent<JobSystem>(); jobs.player=playerGo.transform; // follows bike when riding, counts on-foot arrival too
     // traffic + pedestrians greybox
     for(int i=0;i<(Application.isBatchMode?10:44);i++){
       var v=new GameObject("Traffic"+i); float lane=(i%8-4)*78f;

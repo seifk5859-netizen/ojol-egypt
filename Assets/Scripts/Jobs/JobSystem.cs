@@ -1,57 +1,328 @@
-using System; using System.Collections.Generic; using UnityEngine; using OjolEgypt.Core; using OjolEgypt.Economy;
+using System; using System.Collections.Generic; using UnityEngine;
+using OjolEgypt.Core; using OjolEgypt.Economy; using OjolEgypt.World;
 namespace OjolEgypt.Jobs {
- public enum JobType { Food, Passenger, Parcel, Grocery, Pharmacy, Document, Flower, FurnitureHelp }
+ // Original 8 types keep their order (UI switches / saves); 6B appends 5 more:
+ // gas cylinders + water jars (heavy, slow, well paid), wedding catering
+ // (long, multi-stop), VIP passenger (level/rating gated), errands (buy-and-
+ // return, often two stops). On top of types, a job can carry modifiers:
+ // rush/night pay (EconomySystem), rain bonus, regular customer, fragile /
+ // passenger-comfort care score, a mid-job event (address change / promised
+ // tip), a pickup wait, and an extra stop. All of it is encoded in `note`
+ // too, so the existing phone UI shows it without changes.
+ public enum JobType { Food, Passenger, Parcel, Grocery, Pharmacy, Document, Flower, FurnitureHelp,
+                       GasCylinder, Water, Catering, VipPassenger, Errand }
  public enum JobStage { Offered, ToPickup, WaitingPickup, ToDropoff, Done, Failed }
+ public enum JobEventKind { None, AddressChange, PromisedTip, RegularCustomer, WeatherBonus }
  [Serializable] public class Job {
   public int id; public JobType type; public JobStage stage=JobStage.Offered;
   public Vector3 pickup, dropoff; public string pickupName, dropoffName, customerName, note;
   public int pay; public float timeLimit, timeLeft; public float distanceKm;
+  // phase 6B (additive; defaults keep old saves/serialization valid)
+  public float pickupKm;          // player->pickup leg at generation (unpaid ride)
+  public float waitSeconds;       // pickup preparation wait (timer paused)
+  public bool rush, night, fragile, heavy, vip, late;
+  public float careScore=1f;      // fragile goods / passenger comfort, 0..1
+  public int stopsLeft; public Vector3 secondDropoff; public string secondName;
+  public int promisedTip; public JobEventKind eventKind; public float offerAge;
  }
  public class JobSystem : MonoBehaviour {
   public static JobSystem I; public List<Job> Offers=new List<Job>(); public Job Active;
   public Transform player; public float arriveRadius=4f;
+  public int Streak { get; private set; } // on-time completions in a row; every 3rd pays +30
   public event Action<Job> OnOffer, OnStageChanged, OnCompleted;
-  static readonly string[] Shops={"كشري أبو طارق","مطعم البرنس","قهوة الفيشاوي","صيدلية العزبي","سوبر ماركت أولاد رجب","محل عصير قصب","فرن بلدي","محل موبايلات","مكتبة الشروق","حلواني العبد"};
-  static readonly string[] People={"أستاذ محمود","الحاجة فاطمة","كريم","نورهان","عم سيد","أم أحمد","يوسف","مريم","الحاج حسن","سارة"};
-  int nextId=1; float offerTimer;
+  public event Action<string> OnEvent;    // mid-job events (also toasted directly)
+  static readonly string[] People={"أستاذ محمود","الحاجة فاطمة","كريم","نورهان","عم سيد","أم أحمد","يوسف","مريم","الحاج حسن","سارة","أستاذة هبة","عم رمضان"};
+  static readonly string[] Areas={"شارع السوق","عند الجامع الكبير","جنب المدرسة","ميدان المحطة","حارة النجارين","عند الكوبري","السوق القديم","شارع البحر","جنب القهوة","موقف الميكروباص"};
+  readonly List<string> regulars=new List<string>(); // recent customers who may re-order
+  int nextId=1; float offerTimer, waitTimer, prevSpeed, bumpCooldown, hintCooldown;
+  int emergencyFuelDay=-1; Rigidbody playerRb;
   void Awake(){ I=this; }
+  void Say(string msg){ OnEvent?.Invoke(msg); if(UI.Toast.I) UI.Toast.I.Show(msg); }
+  float SpeedMs{ get{ if(!playerRb&&player) playerRb=player.GetComponent<Rigidbody>();
+    return playerRb?new Vector3(playerRb.linearVelocity.x,0f,playerRb.linearVelocity.z).magnitude:0f; } }
+
   void Update(){
-    offerTimer-=Time.deltaTime;
-    if(Active==null && Offers.Count<4 && offerTimer<=0f){ GenerateOffer(); offerTimer=UnityEngine.Random.Range(4f,9f); }
-    if(Active!=null){
-      Active.timeLeft-=Time.deltaTime;
-      if(Active.timeLeft<=0f && Active.stage!=JobStage.Done){ /* soft fail: pay halved, no harsh punishment */ Active.pay/=2; Active.timeLeft=9999f; }
-      Vector3 target=Active.stage==JobStage.ToPickup?Active.pickup:Active.dropoff;
-      if(player && Vector3.Distance(player.position,target)<arriveRadius) Advance();
+    float dt=Time.deltaTime, hour=SaveSystem.Data.dayTime;
+    // offers rotate: stale ones expire so the board never dead-ends
+    for(int i=Offers.Count-1;i>=0;i--){ Offers[i].offerAge+=dt;
+      if(Offers[i].offerAge>80f) Offers.RemoveAt(i); }
+    offerTimer-=dt;
+    int target=Active!=null?2:(EconomySystem.IsRushHour(hour)?5:4); // next job ready while busy
+    if(Offers.Count<target&&offerTimer<=0f){ GenerateOffer();
+      offerTimer=EconomySystem.IsRushHour(hour)?UnityEngine.Random.Range(2.5f,5f)
+               : EconomySystem.IsNightShift(hour)?UnityEngine.Random.Range(6f,11f)
+               : UnityEngine.Random.Range(4f,8f); }
+    if(Active==null) return;
+    bumpCooldown-=dt; hintCooldown-=dt;
+    EmergencyFuel();
+    if(Active.stage==JobStage.WaitingPickup){ // shop is preparing; timer paused (fair)
+      waitTimer-=dt; if(waitTimer<=0f) FinishPickup(); return; }
+    Active.timeLeft-=dt;
+    if(Active.timeLeft<=0f&&!Active.late){ // soft fail: pay cut once, never cancel at the door
+      Active.late=true; Active.pay=Mathf.Max(25,EconomySystem.RoundCash(Active.pay*0.55f));
+      Say("⏰ اتأخرت شوية… الأجر قل بس كمّل، الزبون مستنيك"); }
+    TrackCare(dt);
+    Vector3 targetPos=Active.stage==JobStage.ToPickup?Active.pickup:Active.dropoff;
+    if(player&&Vector3.Distance(player.position,targetPos)<arriveRadius){
+      bool mustSlow=Active.stage==JobStage.ToPickup
+        ||Active.type==JobType.Passenger||Active.type==JobType.VipPassenger;
+      if(mustSlow&&SpeedMs>6f){ if(hintCooldown<=0f){ hintCooldown=4f;
+          Say("هدّي السرعة عشان تستلم/تنزّل بأمان 🛑"); } }
+      else Advance();
     }
+    prevSpeed=SpeedMs;
   }
+
+  // Running dry mid-job used to strand the player (bike gates on fuel>0).
+  // Once per in-game day a fellow rider passes you a jerrycan instead.
+  void EmergencyFuel(){
+    var d=SaveSystem.Data;
+    if(d.fuel>0.5f||emergencyFuelDay==d.day) return;
+    emergencyFuelDay=d.day; d.fuel=18f; SaveSystem.Save();
+    Say("⛽ البنزين خلص! عدّى عليك زميلك وادّاك جركن صغير، كمّل يا كابتن");
+  }
+
+  // Fragile goods / passenger comfort: hard impacts and sustained speeding
+  // lower careScore, which scales final pay (0.75x..1x) and the rating.
+  void TrackCare(float dt){
+    if(Active.stage!=JobStage.ToDropoff) return;
+    bool passenger=Active.type==JobType.Passenger||Active.type==JobType.VipPassenger;
+    if(!Active.fragile&&!passenger) return;
+    float speed=SpeedMs;
+    if(prevSpeed-speed>3.5f+9f*dt&&prevSpeed>5f&&bumpCooldown<=0f){ // crash / hard brake
+      bumpCooldown=2f; Active.careScore=Mathf.Max(0f,Active.careScore-0.25f);
+      Say(passenger?"😬 الراكب اتخض من الخبطة! سوّق بهدوء":"📦 خبطة جامدة! الحاجة ممكن تتكسر، خلي بالك"); }
+    float limitKmh=passenger?65f:60f;
+    if(speed*3.6f>limitKmh){ Active.careScore=Mathf.Max(0f,Active.careScore-dt*0.008f);
+      if(hintCooldown<=0f){ hintCooldown=6f;
+        Say(passenger?"الراكب قالك: على مهلك يا كابتن 🙏":"السرعة دي خطر على الحاجة اللي معاك ⚠️"); } }
+  }
+
+  // ---- offer generation ---------------------------------------------------
   public Job GenerateOffer(){
-    var j=new Job{ id=nextId++, type=(JobType)UnityEngine.Random.Range(0,8),
-      pickup=RandomPoint(), dropoff=RandomPoint(),
-      pickupName=Shops[UnityEngine.Random.Range(0,Shops.Length)],
-      dropoffName="شارع "+UnityEngine.Random.Range(1,90), customerName=People[UnityEngine.Random.Range(0,People.Length)] };
-    j.distanceKm=Vector3.Distance(j.pickup,j.dropoff)/1000f;
-    float urgency=UnityEngine.Random.value;
-    j.pay=EconomySystem.JobPay(j.distanceKm,urgency,UnityEngine.Random.Range(0,25));
-    j.timeLimit=j.timeLeft=180f+j.distanceKm*240f; // generous timer
-    j.note=j.type switch{ JobType.Food=>"الأكل سخن، متتأخرش", JobType.Passenger=>"سواقة هادية لو سمحت", JobType.Parcel=>"خلي بالك، قابل للكسر", _=>"شكرًا يا كابتن" };
+    var d=SaveSystem.Data; float hour=d.dayTime;
+    var type=PickType(hour,d);
+    Vector3 centre=player?player.position:Vector3.zero;
+    float pa=UnityEngine.Random.Range(0f,Mathf.PI*2f);
+    float pr=50f+230f*Mathf.Pow(UnityEngine.Random.value,1.35f); // biased near: less unpaid riding
+    Vector3 pickup=ClampWorld(centre+new Vector3(Mathf.Cos(pa)*pr,0f,Mathf.Sin(pa)*pr));
+    DistRange(type,out float dMin,out float dMax);
+    float dist=UnityEngine.Random.Range(dMin,dMax);
+    float da=UnityEngine.Random.Range(0f,Mathf.PI*2f);
+    Vector3 dropoff=ClampWorld(pickup+new Vector3(Mathf.Cos(da)*dist,0f,Mathf.Sin(da)*dist));
+    if(Vector3.Distance(pickup,dropoff)<70f) // clamped into a corner: push back out
+      dropoff=ClampWorld(pickup+(dropoff-pickup).normalized*140f);
+    var j=new Job{ id=nextId++, type=type, pickup=pickup, dropoff=dropoff,
+      pickupName=PickupName(type), dropoffName=DropoffName(),
+      customerName=People[UnityEngine.Random.Range(0,People.Length)],
+      rush=EconomySystem.IsRushHour(hour), night=EconomySystem.IsNightShift(hour),
+      vip=type==JobType.VipPassenger,
+      fragile=type==JobType.Parcel||type==JobType.Flower||type==JobType.Pharmacy,
+      heavy=type==JobType.GasCylinder||type==JobType.Water||type==JobType.FurnitureHelp };
+    j.pickupKm=Vector3.Distance(centre,pickup)/1000f;
+    j.distanceKm=Vector3.Distance(pickup,dropoff)/1000f;
+    // extra stop: catering always, errands often, parcels sometimes
+    float multiChance=type==JobType.Catering?1f:type==JobType.Errand?0.5f:type==JobType.Parcel?0.15f:0f;
+    if(UnityEngine.Random.value<multiChance){
+      float sa=UnityEngine.Random.Range(0f,Mathf.PI*2f), sd=UnityEngine.Random.Range(100f,300f);
+      j.secondDropoff=ClampWorld(dropoff+new Vector3(Mathf.Cos(sa)*sd,0f,Mathf.Sin(sa)*sd));
+      j.secondName=DropoffName(); j.stopsLeft=1;
+      j.distanceKm+=Vector3.Distance(dropoff,j.secondDropoff)/1000f; }
+    WaitRange(type,out float wMin,out float wMax);
+    j.waitSeconds=UnityEngine.Random.Range(wMin,wMax);
+    float urgency=type==JobType.Pharmacy||type==JobType.Food
+      ? UnityEngine.Random.Range(0.5f,1f) : UnityEngine.Random.value;
+    float mul=PayMul(type)*(j.stopsLeft>0?1.35f:1f);
+    string tag="";
+    var weather=WeatherSystem.I?WeatherSystem.I.Current:WeatherKind.Clear;
+    if(weather==WeatherKind.Rain||weather==WeatherKind.Dust){
+      mul*=weather==WeatherKind.Rain?1.2f:1.1f; j.eventKind=JobEventKind.WeatherBonus;
+      tag+=weather==WeatherKind.Rain?"🌧️ بدل مطر +٢٠٪ — ":"🌪️ بدل تراب +١٠٪ — "; }
+    if(regulars.Count>0&&UnityEngine.Random.value<0.18f){
+      j.customerName=regulars[UnityEngine.Random.Range(0,regulars.Count)];
+      mul*=1.1f; j.eventKind=JobEventKind.RegularCustomer; tag+="❤️ زبونك الدائم — "; }
+    if(j.vip) tag+="⭐ VIP — "; else if(j.heavy) tag+="🏋️ تقيل — ";
+    else if(j.fragile) tag+="📦 قابل للكسر — ";
+    if(j.stopsLeft>0) tag+="🛑 محطتين — ";
+    if(j.night) tag+="🌙 وردية ليل — "; else if(j.rush) tag+="🔥 وقت ذروة — ";
+    j.pay=Mathf.Max(45,EconomySystem.RoundCash(EconomySystem.JobPay(j.distanceKm,urgency,0)*mul));
+    // timer: both legs at a traffic-realistic 9 m/s + 35% buffer + 70s slack,
+    // tightened by urgency, loosened for heavy loads. Wait time is excluded.
+    float totalM=(j.pickupKm+j.distanceKm)*1000f;
+    j.timeLimit=j.timeLeft=Mathf.Clamp(
+      (70f+totalM/9f*1.35f)*TimerMul(type)*(1f-urgency*0.12f),100f,900f);
+    j.note=tag+Note(type);
     Offers.Add(j); OnOffer?.Invoke(j); return j;
   }
-  Vector3 RandomPoint(){ float a=UnityEngine.Random.Range(0f,Mathf.PI*2f), r=UnityEngine.Random.Range(60f,420f);
-    Vector3 c=player?player.position:Vector3.zero; return new Vector3(c.x+Mathf.Cos(a)*r,0f,c.z+Mathf.Sin(a)*r); }
-  public void Accept(Job j){ if(Active!=null) return; Offers.Remove(j); Active=j; j.stage=JobStage.ToPickup; OnStageChanged?.Invoke(j); }
-  public void Decline(Job j)=>Offers.Remove(j); // no penalty for declining
+  static Vector3 ClampWorld(Vector3 p)=>new Vector3(
+    Mathf.Clamp(p.x,-430f,430f),0f,Mathf.Clamp(p.z,-430f,430f));
+  static string DropoffName()=>Areas[UnityEngine.Random.Range(0,Areas.Length)]
+    +"، شارع "+UnityEngine.Random.Range(1,90);
+
+  JobType PickType(float hour,PlayerData d){
+    bool night=EconomySystem.IsNightShift(hour), rush=EconomySystem.IsRushHour(hour);
+    float W(JobType t){ float w=t switch{
+      JobType.Food=>22f, JobType.Passenger=>18f, JobType.Parcel=>14f, JobType.Grocery=>10f,
+      JobType.Pharmacy=>8f, JobType.Document=>7f, JobType.Flower=>5f, JobType.FurnitureHelp=>4f,
+      JobType.GasCylinder=>5f, JobType.Water=>5f, JobType.Errand=>6f,
+      JobType.Catering=>d.level>=2?3f:0f,
+      JobType.VipPassenger=>(d.level>=3||d.rating>=4.8f)?3f:0f, _=>1f };
+      if(rush&&(t==JobType.Food||t==JobType.Catering)) w*=1.8f;
+      if(night){ if(t==JobType.Food||t==JobType.Pharmacy||t==JobType.Passenger||t==JobType.VipPassenger) w*=1.5f;
+                 if(t==JobType.Grocery||t==JobType.Flower||t==JobType.FurnitureHelp) w*=0.3f; }
+      return w; }
+    float total=0f; foreach(JobType t in Enum.GetValues(typeof(JobType))) total+=W(t);
+    float roll=UnityEngine.Random.value*total;
+    foreach(JobType t in Enum.GetValues(typeof(JobType))){ roll-=W(t); if(roll<=0f) return t; }
+    return JobType.Food;
+  }
+  static float PayMul(JobType t)=>t switch{
+    JobType.Passenger=>1.15f, JobType.VipPassenger=>2.1f, JobType.Catering=>1.8f,
+    JobType.GasCylinder=>1.45f, JobType.Water=>1.35f, JobType.FurnitureHelp=>1.5f,
+    JobType.Pharmacy=>1.25f, JobType.Grocery=>1.1f, JobType.Errand=>1.2f,
+    JobType.Flower=>1.1f, JobType.Document=>0.95f, _=>1f };
+  static float TimerMul(JobType t)=>t switch{
+    JobType.Food=>0.9f, JobType.Pharmacy=>0.85f, JobType.Passenger=>0.95f,
+    JobType.VipPassenger=>0.95f, JobType.GasCylinder=>1.3f, JobType.Water=>1.25f,
+    JobType.FurnitureHelp=>1.3f, JobType.Catering=>1.15f, _=>1f };
+  static void DistRange(JobType t,out float min,out float max){
+    switch(t){ case JobType.VipPassenger: min=350f; max=750f; break;
+      case JobType.Catering: min=300f; max=650f; break;
+      case JobType.GasCylinder: case JobType.Water: case JobType.FurnitureHelp:
+        min=120f; max=380f; break;
+      case JobType.Document: case JobType.Flower: min=150f; max=450f; break;
+      default: min=120f; max=420f; break; } }
+  static void WaitRange(JobType t,out float min,out float max){
+    switch(t){ case JobType.Catering: min=10f; max=18f; break;
+      case JobType.Grocery: case JobType.Errand: min=6f; max=12f; break;
+      case JobType.Food: min=4f; max=10f; break;
+      case JobType.Passenger: case JobType.VipPassenger: min=2f; max=5f; break;
+      case JobType.GasCylinder: case JobType.Water: min=3f; max=7f; break;
+      default: min=2f; max=6f; break; } }
+  static int XpBonus(JobType t)=>t switch{
+    JobType.VipPassenger=>15, JobType.Catering=>15, JobType.GasCylinder=>8,
+    JobType.Water=>8, JobType.FurnitureHelp=>8, JobType.Errand=>6, _=>0 };
+  static string PickupName(JobType t){
+    string[] names=t switch{
+      JobType.Food=>new[]{"كشري الحارة","مطعم الحاج","قهوة الحتة","محل عصير قصب","فرن بلدي","حلواني السكر"},
+      JobType.Pharmacy=>new[]{"صيدلية النور","صيدلية الشفا"},
+      JobType.Grocery=>new[]{"سوبر ماركت الخير","بقالة عم حسن","سوق الخضار"},
+      JobType.GasCylinder=>new[]{"مستودع الأنابيب","محل غاز الحارة"},
+      JobType.Water=>new[]{"محطة المية","محل جراكن النيل"},
+      JobType.Catering=>new[]{"مطبخ الولائم","قاعة الأفراح","حلواني السكر"},
+      JobType.VipPassenger=>new[]{"فندق النيل","كافيه الروف","مول المدينة"},
+      JobType.Flower=>new[]{"محل ورد الياسمين"},
+      JobType.Document=>new[]{"مكتب المحاماة","شركة الشحن السريع"},
+      JobType.FurnitureHelp=>new[]{"ورشة النجارين","معرض الموبيليا"},
+      JobType.Errand=>new[]{"السوق القديم","محل موبايلات","مكتبة النور"},
+      JobType.Passenger=>new[]{"موقف الميكروباص","محطة المترو","ميدان المحطة"},
+      _=>new[]{"مخزن الطرود","محل موبايلات"} };
+    return names[UnityEngine.Random.Range(0,names.Length)]; }
+  static string Note(JobType t){
+    string[] notes=t switch{
+      JobType.Food=>new[]{"الأكل سخن، متتأخرش","الكشري بالدقة والشطة، خلي بالك","العصير هيبوظ لو اتأخرت"},
+      JobType.Passenger=>new[]{"سواقة هادية لو سمحت","مستعجل على الشغل يا كابتن","نزلني عند أول الشارع"},
+      JobType.VipPassenger=>new[]{"عايز أوصل من غير ما أحس بالمطبات","الشنطة دي غالية، خلي بالك عليها"},
+      JobType.Parcel=>new[]{"خلي بالك، قابل للكسر","الطرد ده هدية، متبهدلوش"},
+      JobType.Pharmacy=>new[]{"الدواء ده مهم، بسرعة لو سمحت","الحاجة تعبانة ومستنية الدواء"},
+      JobType.GasCylinder=>new[]{"الأنبوبة تقيلة، سوّق على مهلك","الغاز خلص والعيال جعانة"},
+      JobType.Water=>new[]{"جركنين مية، المية قاطعة عندنا","متوقعش المية في الطريق"},
+      JobType.Catering=>new[]{"عزومة فرح! الأكل لازم يوصل سخن","دي طلبية العروسة، متغلطش في العنوان"},
+      JobType.Errand=>new[]{"هاتلي الحاجة دي وارجعلي بيها","اشتري وارجع، هحاسبك على المشوار"},
+      JobType.Flower=>new[]{"بوكيه لخطيبتي، وصّله سليم","الورد هيدبل لو اتأخرت"},
+      JobType.Document=>new[]{"ورق مهم، لازم يوصل النهاردة"},
+      JobType.FurnitureHelp=>new[]{"ساعدني نطلع الكنبة دي","خلي بالك من الخشب، لسه جديد"},
+      JobType.Grocery=>new[]{"الطلبية تقيلة شوية، معلش","البيض في الكيس، على مهلك"},
+      _=>new[]{"شكرًا يا كابتن"} };
+    return notes[UnityEngine.Random.Range(0,notes.Length)]; }
+
+  // ---- flow -----------------------------------------------------------------
+  public void Accept(Job j){
+    if(Active!=null||j==null||!Offers.Contains(j)) return;
+    Offers.Remove(j); Active=j; j.stage=JobStage.ToPickup; j.careScore=1f;
+    prevSpeed=SpeedMs; OnStageChanged?.Invoke(j);
+    Say($"✅ قبلت الطلب: استلم من {j.pickupName}"); }
+  public void Decline(Job j)=>Offers.Remove(j); // no penalty for declining, ever
+  public void AbandonActive(){ // for a future cancel button; tiny rating cost only
+    if(Active==null) return; Active.stage=JobStage.Failed; Active=null; Streak=0;
+    var d=SaveSystem.Data; d.rating=Mathf.Clamp(d.rating-0.01f,3.5f,5f); SaveSystem.Save();
+    Say("لغيت الطلب، مفيش مشكلة يا كابتن"); }
   void Advance(){
-    if(Active.stage==JobStage.ToPickup){ Active.stage=JobStage.ToDropoff; OnStageChanged?.Invoke(Active); }
-    else if(Active.stage==JobStage.ToDropoff) Complete();
+    if(Active.stage==JobStage.ToPickup){
+      Active.stage=JobStage.WaitingPickup; waitTimer=Active.waitSeconds;
+      OnStageChanged?.Invoke(Active);
+      Say(Active.type==JobType.Passenger||Active.type==JobType.VipPassenger
+        ?"الراكب بيجهز ويركب… 🧍":$"بيجهزولك الطلب في {Active.pickupName}… ⏳");
+      if(waitTimer<=0.1f) FinishPickup(); }
+    else if(Active.stage==JobStage.ToDropoff){
+      if(Active.stopsLeft>0){ // multi-stop: marker/HUD read dropoff, so they follow
+        Active.stopsLeft--; Active.dropoff=Active.secondDropoff;
+        Active.dropoffName=Active.secondName; OnStageChanged?.Invoke(Active);
+        Say("🛑 خلصت محطة، لسه محطة تانية على الخريطة"); }
+      else Complete(); }
+  }
+  void FinishPickup(){
+    Active.stage=JobStage.ToDropoff; OnStageChanged?.Invoke(Active);
+    Say(Active.type==JobType.Passenger||Active.type==JobType.VipPassenger
+      ?"الراكب ركب، يلا بينا 🏍️":"استلمت الطلب، يلا على الزبون 🏍️");
+    // one mid-job surprise on ~35% of jobs that have no event yet
+    if(Active.eventKind!=JobEventKind.None||UnityEngine.Random.value>0.35f) return;
+    if(UnityEngine.Random.value<0.5f){ // customer changed the address
+      float a=UnityEngine.Random.Range(0f,Mathf.PI*2f), shift=UnityEngine.Random.Range(90f,220f);
+      Vector3 old=Active.dropoff;
+      Active.dropoff=ClampWorld(old+new Vector3(Mathf.Cos(a)*shift,0f,Mathf.Sin(a)*shift));
+      Active.distanceKm+=Vector3.Distance(old,Active.dropoff)/1000f;
+      Active.pay=EconomySystem.RoundCash(Active.pay*1.25f)+10;
+      Active.timeLeft+=50f; Active.timeLimit+=50f;
+      Active.eventKind=JobEventKind.AddressChange;
+      Say("📍 الزبون غيّر العنوان! الأجر زاد ٢٥٪ والوقت اتمدد"); }
+    else { // promised tip for a fast arrival
+      Active.promisedTip=Active.vip?UnityEngine.Random.Range(40,71):UnityEngine.Random.Range(20,41);
+      Active.eventKind=JobEventKind.PromisedTip;
+      Say($"💸 الزبون وعدك ببقشيش {Active.promisedTip} ج.م لو وصلت بدري!"); }
   }
   void Complete(){
     var j=Active; j.stage=JobStage.Done;
-    int tip = j.timeLeft>j.timeLimit*0.4f ? UnityEngine.Random.Range(5,30) : 0;
-    EconomySystem.Earn(j.pay+tip,"job "+j.type);
-    EconomySystem.AddXp(20+Mathf.RoundToInt(j.distanceKm*15f));
-    var d=SaveSystem.Data; d.jobsDone++; d.rating=Mathf.Clamp(d.rating+(tip>0?0.02f:-0.01f),3.5f,5f); SaveSystem.Save();
+    bool passenger=j.type==JobType.Passenger||j.type==JobType.VipPassenger;
+    float frac=j.timeLimit>0f?j.timeLeft/j.timeLimit:0f;
+    int tip=j.late?0:frac>0.5f?UnityEngine.Random.Range(15,36)
+                    :frac>0.25f?UnityEngine.Random.Range(8,21)
+                    :UnityEngine.Random.Range(0,9);
+    if(j.vip) tip*=2;
+    if(j.promisedTip>0&&frac>0.25f) tip=Mathf.Max(tip,j.promisedTip);
+    float careFactor=(j.fragile||passenger)?0.75f+0.25f*j.careScore:1f;
+    Streak=j.late?0:Streak+1;
+    int streakBonus=(!j.late&&Streak%3==0)?30:0;
+    int final=EconomySystem.RoundCash(j.pay*careFactor)+tip+streakBonus;
+    j.pay=final; // so completion toasts/UI show the true total incl. tip
+    EconomySystem.Earn(final,"job "+j.type);
+    EconomySystem.AddXp(18+Mathf.RoundToInt(j.distanceKm*22f)+XpBonus(j.type)
+      +(j.late?0:6)+((j.fragile||passenger)&&j.careScore>=0.9f?4:0));
+    var d=SaveSystem.Data; d.jobsDone++;
+    float ratingDelta=(j.late?-0.03f:0.02f)+(j.careScore<0.5f?-0.04f:0f);
+    d.rating=Mathf.Clamp(d.rating+(j.vip?ratingDelta*2f:ratingDelta),3.5f,5f);
+    SaveSystem.Save();
+    if(!regulars.Contains(j.customerName)){ regulars.Add(j.customerName);
+      if(regulars.Count>6) regulars.RemoveAt(0); }
     OnCompleted?.Invoke(j); Active=null;
+    // after OnCompleted so it isn't overwritten by the completion toast
+    if(streakBonus>0) Say($"🔥 {Streak} طلبات ورا بعض في المعاد! بونص سلسلة +{streakBonus} ج.م");
+    offerTimer=Mathf.Min(offerTimer,1.5f); // keep the loop tight
   }
+
+  // ---- UI helpers (phone/HUD can adopt these; not required) ------------------
+  public static string TypeLabel(JobType t)=>t switch{
+    JobType.Food=>"أكل", JobType.Passenger=>"راكب", JobType.Parcel=>"طرد",
+    JobType.Grocery=>"بقالة", JobType.Pharmacy=>"صيدلية", JobType.Document=>"ورق",
+    JobType.Flower=>"ورد", JobType.FurnitureHelp=>"نقل عفش", JobType.GasCylinder=>"أنبوبة غاز",
+    JobType.Water=>"مية", JobType.Catering=>"عزومة", JobType.VipPassenger=>"راكب VIP",
+    JobType.Errand=>"مشوار", _=>"طلب" };
+  public static string IconFor(JobType t)=>t switch{
+    JobType.Food=>"🍔", JobType.Passenger=>"🧍", JobType.Parcel=>"📦", JobType.Grocery=>"🛒",
+    JobType.Pharmacy=>"💊", JobType.Document=>"✉️", JobType.Flower=>"🌹",
+    JobType.FurnitureHelp=>"🛋️", JobType.GasCylinder=>"🔥", JobType.Water=>"💧",
+    JobType.Catering=>"🎉", JobType.VipPassenger=>"⭐", JobType.Errand=>"🧾", _=>"📦" };
+  public static int EstimatedNet(Job j)=>
+    j.pay-EconomySystem.EstimatedFuelCost(j.pickupKm+j.distanceKm);
  }
 }
