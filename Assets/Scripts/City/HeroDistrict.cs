@@ -2819,6 +2819,14 @@ namespace OjolEgypt.City {
       for(int br=0;br<5;br++) for(int bc=0;bc<3;bc++)
        WB(0.03f,1.70f+br*0.15f,tc+2.08f+bc*0.26f+(br%2)*0.11f,0.23f,0.12f,0.025f,
           (br+bc)%2==0?HBrick:HBrickD);
+      // p135 doorstep potted plant: p134 alley foreground wall base was
+      // bare plaster. Terracotta pot + rim + leaf clumps, flush to wall.
+      CityGenerator.Phase135Alley++;
+      WB(0.24f,0.27f,tc+2.38f,0.44f,0.54f,0.44f,HBrick);
+      WB(0.24f,0.57f,tc+2.38f,0.52f,0.09f,0.52f,HBrickD);
+      WB(0.24f,0.82f,tc+2.38f,0.46f,0.42f,0.46f,HLeaf);
+      WB(0.30f,1.02f,tc+2.26f,0.30f,0.30f,0.30f,HLeafL);
+      WB(0.28f,0.98f,tc+2.54f,0.26f,0.26f,0.26f,HLeaf);
       float upT=tc+((seg+(armZ?1:0))%2==0?-1.15f:1.25f);
       WB(0.09f,4.78f,upT,1.02f,1.22f,0.18f,HStone);
       WB(0.15f,4.78f,upT,0.76f,0.96f,0.10f,seg%8==1?HLit:HGlassL);

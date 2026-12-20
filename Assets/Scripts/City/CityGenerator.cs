@@ -95,6 +95,7 @@ namespace OjolEgypt.City {
  public static int Phase132Alley,Phase132Market,Phase132Corniche;
  public static int Phase133Alley,Phase133Market,Phase133Corniche;
  public static int Phase134Alley,Phase134Market,Phase134Corniche;
+ public static int Phase135Alley,Phase135Market,Phase135Corniche;
   static readonly Dictionary<Color,Material> Mats=new Dictionary<Color,Material>();
   static Material Mat(Color c){ if(!Mats.TryGetValue(c,out var m)){
     m=new Material(Shader.Find("Universal Render Pipeline/Lit")??Shader.Find("Standard")); m.color=c;
@@ -594,6 +595,7 @@ namespace OjolEgypt.City {
   Phase132Alley=0;Phase132Market=0;Phase132Corniche=0;
   Phase133Alley=0;Phase133Market=0;Phase133Corniche=0;
   Phase134Alley=0;Phase134Market=0;Phase134Corniche=0;
+  Phase135Alley=0;Phase135Market=0;Phase135Corniche=0;
    var rng=new System.Random(seed);
    float pitch=blockSize+roadWidth, totalX=blocksX*pitch, totalZ=blocksZ*pitch;
    roadsRoot=new GameObject("Roads").transform; roadsRoot.SetParent(transform,false);
@@ -936,6 +938,18 @@ namespace OjolEgypt.City {
         new Vector3(0.58f,0.007f,0.58f),
         rd%2==0?new Color(.47f,.35f,.27f):HPaveD,parent,false);
     rdi.transform.localRotation=Quaternion.Euler(0f,45f,0f); }
+   // p135 market pigeons: p134 cart foreground lane was empty tile
+   // between runner and stalls. Pecking flock hugging runner edges
+   // (ride line stays clear), palette metal/teal already in chunk.
+   for(int pg=0;pg<14;pg++){ Phase135Market++;
+    float pgx=(pg%2==0?-1f:1f)*(1.75f+(pg%3)*0.35f), pgz=-27f+pg*4.1f+(pg%3)*0.6f;
+    float hd=(pg%2==0?1f:-1f); // facing along lane, alternating
+    Sph("PigeonBody",new Vector3(pgx,0.30f,pgz),new Vector3(0.20f,0.18f,0.32f),HMetalL,parent);
+    Sph("PigeonNeck",new Vector3(pgx,0.38f,pgz+hd*0.15f),Vector3.one*0.11f,HTeal,parent);
+    Sph("PigeonHead",new Vector3(pgx,0.45f,pgz+hd*0.20f),Vector3.one*0.09f,HMetal,parent);
+    var tail=Box("PigeonTail",new Vector3(pgx,0.30f,pgz-hd*0.20f),
+        new Vector3(0.14f,0.03f,0.20f),HWoodD,parent,false);
+    tail.transform.localRotation=Quaternion.Euler(hd*18f,0f,0f); }
    for(int d2=0;d2<14;d2++){ float dz=-28f+d2*4.3f+(float)rng.NextDouble()*2f;
     float dx=(d2%2==0?-1f:1f)*(3.8f+(float)rng.NextDouble()*1.8f); // p46 hug stall rows
     Cyl("LaneDust",new Vector3(dx,0.148f,dz),0.75f+(float)rng.NextDouble()*0.55f,0.004f,
@@ -1762,10 +1776,14 @@ namespace OjolEgypt.City {
           new Vector3(0.26f,0.20f,0.24f),md%2==0?Field:FieldD,parent);
       Sph("GrassMoundCap",new Vector3(mdx+0.16f,0.50f,mdz+0.14f),
           new Vector3(0.22f,0.22f,0.20f),md%2==0?FieldD:Field,parent);
-      Phase134Corniche++; // p134 flower stems: p133 bed caps read as green discs
+      Phase134Corniche++; Phase135Corniche++; // p135 clustered low blooms: p134 tall thin stems read as lollipops in foreground bed
       foreach(float flo in new[]{-0.14f,0.10f}){
-       Box("FlowerStem",new Vector3(mdx+flo,0.58f,mdz+0.04f),new Vector3(0.025f,0.22f,0.025f),FieldD,parent,false);
-       Sph("FlowerHead",new Vector3(mdx+flo,0.71f,mdz+0.04f),Vector3.one*0.09f,
+       Box("FlowerStem",new Vector3(mdx+flo,0.50f,mdz+0.04f),new Vector3(0.03f,0.10f,0.03f),FieldD,parent,false);
+       Sph("FlowerHead",new Vector3(mdx+flo,0.58f,mdz+0.04f),Vector3.one*0.14f,
+           flo<0?new Color(.85f,.35f,.30f):new Color(.95f,.80f,.25f),parent);
+       Sph("FlowerHead",new Vector3(mdx+flo+0.09f,0.54f,mdz+0.10f),Vector3.one*0.09f,
+           flo<0?new Color(.95f,.80f,.25f):new Color(.85f,.35f,.30f),parent);
+       Sph("FlowerHead",new Vector3(mdx+flo-0.08f,0.53f,mdz-0.03f),Vector3.one*0.08f,
            flo<0?new Color(.85f,.35f,.30f):new Color(.95f,.80f,.25f),parent); } } }
     for(int seg82=0;seg82<3;seg82++) for(int ms=0;ms<4;ms++){
      var stripe=Box("GrassStripe",new Vector3(gx-6.35f+seg82*5.1f+ms*0.85f,0.208f,-13.85f+(ms%2==0?-0.18f:0.18f)),
