@@ -83,6 +83,7 @@ namespace OjolEgypt.City {
  public static int Phase120Alley,Phase120Market,Phase120Corniche;
  public static int Phase121Alley,Phase121Market,Phase121Corniche;
  public static int Phase122Alley,Phase122Market,Phase122Corniche;
+ public static int Phase123Alley,Phase123Market,Phase123Corniche;
   static readonly Dictionary<Color,Material> Mats=new Dictionary<Color,Material>();
   static Material Mat(Color c){ if(!Mats.TryGetValue(c,out var m)){
     m=new Material(Shader.Find("Universal Render Pipeline/Lit")??Shader.Find("Standard")); m.color=c;
@@ -570,6 +571,7 @@ namespace OjolEgypt.City {
   Phase120Alley=0;Phase120Market=0;Phase120Corniche=0;
   Phase121Alley=0;Phase121Market=0;Phase121Corniche=0;
   Phase122Alley=0;Phase122Market=0;Phase122Corniche=0;
+  Phase123Alley=0;Phase123Market=0;Phase123Corniche=0;
    var rng=new System.Random(seed);
    float pitch=blockSize+roadWidth, totalX=blocksX*pitch, totalZ=blocksZ*pitch;
    roadsRoot=new GameObject("Roads").transform; roadsRoot.SetParent(transform,false);
@@ -959,6 +961,12 @@ namespace OjolEgypt.City {
           new Color(.4f,.3f,.2f),parent,false);
       Box("AwningPole",new Vector3(side-Mathf.Sign(side)*2.45f,1.35f,z+1.8f),new Vector3(0.12f,2.7f,0.12f),
           new Color(.4f,.3f,.2f),parent,false);
+      Phase123Market++; // p123 awning valance: p122 striped roof read as flat slab, no front edge
+      for(int st=0;st<5;st++){
+       Box("AwningValance",new Vector3(side-Mathf.Sign(side)*2.58f,2.44f-(st%2)*0.05f,z-1.68f+st*0.84f),
+           new Vector3(0.05f,0.52f-(st%2)*0.10f,0.80f),st%2==0?Canvas:awn,parent,false);
+       Sph("AwningScallop",new Vector3(side-Mathf.Sign(side)*2.58f,2.20f-(st%2)*0.10f,z-1.68f+st*0.84f),
+           new Vector3(0.06f,0.16f,0.62f),st%2==0?awn:Canvas,parent); }
      }
      for(int c=0;c<3;c++) Box("Goods",new Vector3(side+(c-1)*1.4f,2.35f,z),new Vector3(1.1f,0.35f,2.6f),
        Goods[rng.Next(Goods.Length)],parent,false);
@@ -1669,8 +1677,13 @@ namespace OjolEgypt.City {
      for(int fp=0;fp<4;fp++) Sph("Flower",new Vector3(flx+(fp%2-0.5f)*0.11f,0.335f+(fp==1?0.02f:0f),flz+(fp/2-0.5f)*0.09f),
         Vector3.one*0.045f,fl%3==0?new Color(.80f,.34f,.38f):fl%3==1?new Color(.85f,.62f,.25f):Canvas,parent); } } // p44 flower clusters on stems, not floating balls
    foreach(float px2 in new[]{-19.5f,19.5f}){ // shade pergola over benches
-    foreach(float ox in new[]{-2.6f,2.6f}) foreach(float oz in new[]{-1.6f,1.6f})
+    foreach(float ox in new[]{-2.6f,2.6f}) foreach(float oz in new[]{-1.6f,1.6f}){
      Box("PergolaPost",new Vector3(px2+ox,1.5f,-5.5f+oz),new Vector3(0.22f,3f,0.22f),WoodD,parent,false);
+     Phase123Corniche++; // p123 post joinery: p122 posts plain sticks meeting beams with no structure
+     Box("PergolaPostBase",new Vector3(px2+ox,0.16f,-5.5f+oz),new Vector3(0.42f,0.32f,0.42f),StoneD,parent,false);
+     Box("PergolaPostCollar",new Vector3(px2+ox,2.62f,-5.5f+oz),new Vector3(0.34f,0.14f,0.34f),Wood,parent,false);
+     Beam("PergolaBrace",new Vector3(px2+ox,2.18f,-5.5f+oz),
+         new Vector3(px2+ox+(ox<0?0.62f:-0.62f),2.88f,-5.5f+oz),0.11f,WoodD,parent); }
     for(int sl=0;sl<6;sl++) Box("PergolaSlat",new Vector3(px2-2.75f+sl*1.1f,3.1f,-5.5f),
         new Vector3(0.5f,0.12f,4.2f),Wood,parent,false);
     Phase102Corniche++;

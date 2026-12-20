@@ -1033,6 +1033,9 @@ namespace OjolEgypt.City {
    bool hero=s.detail>=1f;
    for(int f=1;f<s.floors;f++)
     FBox(parent,c,n,0f,f*s.floorH-0.12f,0.09f,len,0.26f,0.2f,s.trim);
+   CityGenerator.Phase123Alley++; // p123 dado band: p122 lower alley walls blank beige planes
+   FBox(parent,c,n,0f,0.42f,0.045f,len-0.6f,0.84f,0.09f,HStoneD);
+   FBox(parent,c,n,0f,0.88f,0.07f,len-0.6f,0.10f,0.14f,s.trim);
    foreach(float sd in new[]{-1f,1f}) // edge pilasters frame the face
     FBox(parent,c,n,sd*(len/2f-0.45f),h/2f+0.6f,0.08f,0.7f,h-1.2f,0.18f,
          hero?new Color(s.body.r*0.92f,s.body.g*0.92f,s.body.b*0.92f):s.trim);
