@@ -264,26 +264,30 @@ namespace OjolEgypt.City {
      int ix=((Mathf.RoundToInt(cx)%S)+S)%S, iy=Mathf.Clamp(Mathf.RoundToInt(cy),0,S-1);
      int i=iy*S+ix; var c0=px[i];
      px[i]=new Color(c0.r*0.88f,c0.g*0.88f,c0.b*0.88f); ht[i]-=0.5f; } }
-   if(kind==4){ // asphalt repair patches + tar cracks, wrapped so the
-    // 3.5m road tile stays seamless (19A: patches ~0.2-0.7m, not slabs)
-    for(int p=0;p<14;p++){
-     int pw=(int)((14+rng.Next(38))*k),ph=(int)((10+rng.Next(28))*k),
+   if(kind==4){ // phase33: repair wear as soft irregular feathered blobs.
+    // The old 14 hard rectangles with dark tar edges repeated every 3.5m
+    // tile and read as paving-slab seams across the whole carriageway.
+    for(int p=0;p<9;p++){
+     int pw=(int)((30+rng.Next(52))*k),ph=(int)((22+rng.Next(40))*k),
          px0=rng.Next(S),py0=rng.Next(S);
-     float f=0.94f+(float)rng.NextDouble()*0.09f;
+     float f=0.965f+(float)rng.NextDouble()*0.055f;
      for(int y=0;y<ph;y++) for(int x=0;x<pw;x++){
+      float ex=(x/(float)pw-0.5f)*2f, ey=(y/(float)ph-0.5f)*2f;
+      float d=ex*ex+ey*ey+ (TexNoise((px0+x)/k,(py0+y)/k,24,seed+31+p)-0.5f)*0.55f;
+      float m=Mathf.Clamp01((1f-d)*2.2f); m=m*m*(3f-2f*m); // feathered edge
+      if(m<=0f) continue;
       int i=((py0+y)%S)*S+(px0+x)%S; var c0=px[i];
-      bool edge=x<2||y<2||x>=pw-2||y>=ph-2; // tarred seam round the patch
-      float ff=edge?f*0.88f:f;
+      float ff=Mathf.Lerp(1f,f,m);
       px[i]=new Color(c0.r*ff,c0.g*ff,c0.b*ff);
-      ht[i]+=edge?-0.4f:0.15f; } }
+      ht[i]+=0.10f*m; } }
     for(int p=0;p<9;p++){ // wandering crack, 1px hairline (19A: was 2px
      float cx=rng.Next(S),cy=rng.Next(S),ang=(float)rng.NextDouble()*6.28f;
      for(int s2=0;s2<42;s2++){ // ~0.9m long at the 3.5m tile, not 3m)
       ang+=(float)(rng.NextDouble()-0.5)*0.55f;
       cx+=Mathf.Cos(ang)*1.6f*k; cy+=Mathf.Sin(ang)*1.6f*k;
       int i=((Mathf.RoundToInt(cy)%S)+S)%S*S+((Mathf.RoundToInt(cx)%S)+S)%S;
-      var c0=px[i]; px[i]=new Color(c0.r*0.84f,c0.g*0.84f,c0.b*0.84f);
-      ht[i]-=0.55f; } }
+      var c0=px[i]; px[i]=new Color(c0.r*0.90f,c0.g*0.90f,c0.b*0.90f);
+      ht[i]-=0.30f; } }
    }
    // Normalize mean luminance to the pre-phase-32 level per kind: contrast
    // goes up, average (and therefore night readability) does not move.
@@ -1427,12 +1431,12 @@ namespace OjolEgypt.City {
     foreach(float tw in new[]{-0.75f,0.75f})
      Box("WheelTrack",pos+(vertical?new Vector3(sd*3.2f+tw,0.0225f,0f)
                                     :new Vector3(0f,0.0225f,sd*3.2f+tw)),
-         vertical?new Vector3(0.42f,0.005f,size.z):new Vector3(size.x,0.005f,0.42f),
-         new Color(.215f,.205f,.19f),roadsRoot,false); // p30 subtle polish, no black grid
+         vertical?new Vector3(0.34f,0.005f,size.z):new Vector3(size.x,0.005f,0.34f),
+         new Color(.232f,.219f,.201f),roadsRoot,false); // p30 subtle polish, no black grid
     Box("KerbDust",pos+(vertical?new Vector3(sd*6.72f,0.022f,0f)
                                  :new Vector3(0f,0.022f,sd*6.72f)),
-        vertical?new Vector3(0.45f,0.004f,size.z):new Vector3(size.x,0.004f,0.45f),
-        new Color(.45f,.42f,.38f),roadsRoot,false);
+        vertical?new Vector3(0.36f,0.004f,size.z):new Vector3(size.x,0.004f,0.36f),
+        new Color(.365f,.345f,.305f),roadsRoot,false);
    }
    int n=Mathf.FloorToInt((vertical?size.z:size.x)/8f);
    // Phase 14 road wear: the 14m streets read as empty dark slabs. Deterministic
@@ -1457,11 +1461,11 @@ namespace OjolEgypt.City {
      // 20A: seam/patch tops +0.027/+0.030 over pos.y (seam was buried
      // under the asphalt top, patch only 2mm proud and z-fighting).
      Box("RoadPatchSeam",q+Vector3.up*0.024f,
-         vertical?new Vector3(pw2+0.22f,0.006f,pl2+0.22f):new Vector3(pl2+0.22f,0.006f,pw2+0.22f),
-         new Color(.16f,.155f,.15f),roadsRoot,false);
+         vertical?new Vector3(pw2+0.10f,0.006f,pl2+0.10f):new Vector3(pl2+0.10f,0.006f,pw2+0.10f),
+         new Color(.195f,.188f,.176f),roadsRoot,false);
      Box("RoadPatch",q+Vector3.up*0.026f,
          vertical?new Vector3(pw2,0.008f,pl2):new Vector3(pl2,0.008f,pw2),
-         h2<0.5f?new Color(.20f,.20f,.21f):new Color(.14f,.14f,.15f),roadsRoot,false);
+         h2<0.5f?new Color(.228f,.218f,.205f):new Color(.205f,.197f,.188f),roadsRoot,false);
     } else if(h1<0.62f){ // tar snake: two thin angled segments, not a plank
      for(int cs=0;cs<2;cs++){
       var cq=q+(vertical?new Vector3((cs-0.5f)*0.5f,0f,(cs-0.5f)*1.9f)
@@ -1502,13 +1506,13 @@ namespace OjolEgypt.City {
      Box("Walk",new Vector3(pos.x+hw,0.06f,along),new Vector3(3f,0.12f,blockSize),HPave,roadsRoot,false);
      foreach(float sd in new[]{-1f,1f})
       Box("Shoulder",new Vector3(pos.x+sd*5.85f,pos.y+0.0215f,along),
-          new Vector3(2.3f,0.003f,blockSize),new Color(.235f,.225f,.21f),roadsRoot,false); // p29 shoulder
+          new Vector3(2.3f,0.003f,blockSize),new Color(.240f,.226f,.208f),roadsRoot,false); // p33 shoulder ~asphalt
     } else {
      Box("Walk",new Vector3(along,0.06f,pos.z-hw),new Vector3(blockSize,0.12f,3f),HPave,roadsRoot,false);
      Box("Walk",new Vector3(along,0.06f,pos.z+hw),new Vector3(blockSize,0.12f,3f),HPave,roadsRoot,false);
      foreach(float sd in new[]{-1f,1f})
       Box("Shoulder",new Vector3(along,pos.y+0.0215f,pos.z+sd*5.85f),
-          new Vector3(blockSize,0.003f,2.3f),new Color(.235f,.225f,.21f),roadsRoot,false); // p29 shoulder
+          new Vector3(blockSize,0.003f,2.3f),new Color(.240f,.226f,.208f),roadsRoot,false); // p33 shoulder ~asphalt
     } }
   }
   // Zebra crossings + stop lines on all four arms of every intersection.

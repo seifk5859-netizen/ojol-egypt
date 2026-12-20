@@ -70,7 +70,7 @@ Shader "Ojol/Clouds" {
     // Vertical shading: sunlit top, blue-grey base (tints from DayCycle).
     o.col = float4(lerp(_BaseColor.rgb, _TopColor.rgb,
                         smoothstep(0.12, 0.85, o.uv.y)), v.uv3.z);
-    o.fade = 1.0 - smoothstep(110.0, 165.0, dist);
+    o.fade = 1.0 - smoothstep(150.0, 225.0, dist); // p33 puffs seeded to ~170m were faded out entirely
     return o;
    }
    fixed4 frag(v2f i) : SV_Target {

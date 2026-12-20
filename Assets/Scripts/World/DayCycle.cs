@@ -46,12 +46,16 @@ namespace OjolEgypt.World {
   public Gradient skyColor; public AnimationCurve sunIntensity;
   public float Hour => SaveSystem.Data.dayTime;
   Material sky; Transform clouds; Material cloudMat; Light headlight;
+  Transform horizon; Material horizonMat; // p33 skyline ring
   Transform camT; float cloudDrift;
   void Start(){
    sky=RenderSettings.skybox;
    var c=GameObject.Find("Clouds");
    if(c){ clouds=c.transform;
     var r=c.GetComponent<Renderer>(); if(r) cloudMat=r.sharedMaterial; }
+   var hz=GameObject.Find("Horizon");
+   if(hz){ horizon=hz.transform;
+    var r=hz.GetComponent<Renderer>(); if(r) horizonMat=r.sharedMaterial; }
    if(Camera.main) camT=Camera.main.transform;
    RenderSettings.ambientMode=UnityEngine.Rendering.AmbientMode.Trilight;
   }
@@ -132,6 +136,12 @@ namespace OjolEgypt.World {
      cloudDrift=Mathf.Repeat(cloudDrift+Time.deltaTime*1.1f,380f);
      cloudMat.SetFloat("_Drift",cloudDrift);
     }
+    // p33 horizon tint follows the hour (fog does most of the blending)
+    if(horizonMat){
+     Color tint=Color.Lerp(new Color(.30f,.34f,.48f),Color.white,dayF);
+     tint=Color.Lerp(tint,new Color(1.05f,.72f,.52f),golden*0.55f);
+     horizonMat.SetColor("_Tint",tint);
+    }
   }
   // Headlight blowout guard: MotorbikeController (not owned here) switches
   // its spot to intensity 160, which in URP physical units whites out the
@@ -141,9 +151,11 @@ namespace OjolEgypt.World {
     // Cloud layer rides with the camera (sky-like, no parallax) so
     // puffs always stay inside the far plane / layer-cull distance;
     // drift is a shader offset, so following never fights it.
-    if(clouds){
+    if(clouds||horizon){
      if(!camT&&Camera.main) camT=Camera.main.transform;
-     if(camT) clouds.position=new Vector3(camT.position.x,0f,camT.position.z);
+     if(camT){ var p=new Vector3(camT.position.x,0f,camT.position.z);
+      if(clouds) clouds.position=p;
+      if(horizon) horizon.position=p; }
     }
     if(!headlight){ var go=GameObject.Find("Headlight");
      if(go) headlight=go.GetComponent<Light>(); }

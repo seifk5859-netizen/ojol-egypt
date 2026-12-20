@@ -81,9 +81,10 @@ namespace OjolEgypt.Core {
     QualitySettings.shadowDistance=shadowDistance*(t==0?1f:t==1?0.65f:0.4f);
     QualitySettings.lodBias=baseLodBias*(t==0?1f:t==1?0.75f:0.55f);
     var cam=Camera.main;
-    if(cam){ cam.allowDynamicResolution=true; cam.farClipPlane=cull+35f;
+    if(cam){ cam.allowDynamicResolution=true; cam.farClipPlane=Mathf.Max(cull+35f,470f); // p33 sky layer (clouds/horizon, layer 31) lives past chunk cull
       var lcd=new float[32];
       for(int i=0;i<32;i++) lcd[i]=cull;
+      lcd[31]=520f;
       cam.layerCullDistances=lcd; }
     if(!culler) culler=FindFirstObjectByType<Systems.ChunkCuller>();
     if(culler){ culler.chunkDist=cull;

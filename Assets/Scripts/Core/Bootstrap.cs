@@ -30,7 +30,7 @@ namespace OjolEgypt.Core {
     RenderSettings.fog=true; RenderSettings.fogMode=FogMode.Linear;
     RenderSettings.fogColor=new Color(.88f,.79f,.62f);
     RenderSettings.fogStartDistance=165f; RenderSettings.fogEndDistance=560f;
-    BuildClouds();
+    BuildClouds(); BuildHorizon(); // p33 open-area skyline ring
     var dc=new GameObject("DayCycle").AddComponent<DayCycle>(); dc.sun=sun;
     // bike greybox
     var bikeGo=new GameObject("Bike"); bikeGo.transform.position=new Vector3(0,0.6f,0);
@@ -179,11 +179,11 @@ namespace OjolEgypt.Core {
     tris.AddRange(new[]{b,b+1,b+2,b,b+2,b+3});
    }
    float R(float a,float b)=>(float)(a+rng.NextDouble()*(b-a));
-   for(int i=0;i<6;i++) // seeded ahead of spawn, above the skyline
-    Puff(R(-0.55f,0.55f),R(118f,158f),R(44f,62f),R(10f,16f),R(2.8f,4.2f),R(0.65f,0.9f));
-   for(int i=0;i<30;i++) // low cumulus ring
-    Puff(R(0f,Mathf.PI*2f),62f+Mathf.Pow((float)rng.NextDouble(),0.7f)*100f,
-         R(40f,66f),R(9f,17f),R(2.6f,4.4f),R(0.55f,0.9f));
+   for(int i=0;i<8;i++) // seeded ahead of spawn, above the skyline (p33 closer/lower: was faded out)
+    Puff(R(-0.7f,0.7f),R(85f,140f),R(36f,56f),R(10f,16f),R(2.8f,4.2f),R(0.7f,0.95f));
+   for(int i=0;i<38;i++) // low cumulus ring
+    Puff(R(0f,Mathf.PI*2f),58f+Mathf.Pow((float)rng.NextDouble(),0.7f)*105f,
+         R(34f,60f),R(9f,17f),R(2.6f,4.4f),R(0.6f,0.92f));
    for(int i=0;i<18;i++) // high wispy layer
     Puff(R(0f,Mathf.PI*2f),R(35f,165f),R(105f,160f),R(14f,26f),
          R(3.5f,6f),R(0.26f,0.48f));
@@ -191,7 +191,7 @@ namespace OjolEgypt.Core {
    mesh.SetVertices(verts); mesh.SetUVs(1,uv2); mesh.SetUVs(2,uv3);
    mesh.SetUVs(3,uv4); mesh.SetTriangles(tris,0);
    mesh.bounds=new Bounds(new Vector3(0f,90f,0f),new Vector3(420f,240f,420f));
-   var go=new GameObject("Clouds");
+   var go=new GameObject("Clouds"); go.layer=31; // sky layer: exempt from chunk cull distances
    go.AddComponent<MeshFilter>().sharedMesh=mesh;
    var r=go.AddComponent<MeshRenderer>();
    var mat=new Material(Shader.Find("Ojol/Clouds"));
@@ -200,6 +200,58 @@ namespace OjolEgypt.Core {
    mat.SetColor("_BaseColor",new Color(0.72f,0.78f,0.88f,1f));
    mat.SetFloat("_Tile",380f);
    r.sharedMaterial=mat;
+   r.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
+   r.receiveShadows=false;
+   r.lightProbeUsage=UnityEngine.Rendering.LightProbeUsage.Off;
+   r.reflectionProbeUsage=UnityEngine.Rendering.ReflectionProbeUsage.Off;
+   r.motionVectorGenerationMode=MotionVectorGenerationMode.ForceNoMotion;
+  }
+
+  // Phase 33: distant skyline ring (one combined mesh, layer 31) that
+  // rides with the camera like the clouds. Open areas -- corniche over
+  // the Nile, canal/bridge, city edge, market gaps -- used to end on a
+  // hard ground edge against solid sky; now hazy rooftops, a few thin
+  // minarets and a low dune band sit at ~400m where fog (~60%) melts
+  // them into the horizon. Vertex colours carry two haze tones;
+  // DayCycle tints the material per hour.
+  static void BuildHorizon(){
+   var rng=new System.Random(4242);
+   var verts=new System.Collections.Generic.List<Vector3>();
+   var cols=new System.Collections.Generic.List<Color>();
+   var tris=new System.Collections.Generic.List<int>();
+   void BoxAt(float ang,float radius,float w,float h,float depth,Color c){
+    var centre=new Vector3(Mathf.Sin(ang)*radius,h/2f-2f,Mathf.Cos(ang)*radius);
+    var right=new Vector3(Mathf.Cos(ang),0f,-Mathf.Sin(ang));
+    var fwd=new Vector3(Mathf.Sin(ang),0f,Mathf.Cos(ang));
+    int b=verts.Count;
+    foreach(var sgn in new[]{new Vector3(-1,-1,-1),new Vector3(1,-1,-1),
+        new Vector3(1,1,-1),new Vector3(-1,1,-1),new Vector3(-1,-1,1),
+        new Vector3(1,-1,1),new Vector3(1,1,1),new Vector3(-1,1,1)}){
+     verts.Add(centre+right*(sgn.x*w/2f)+Vector3.up*(sgn.y*h/2f)+fwd*(sgn.z*depth/2f));
+     cols.Add(c); }
+    foreach(int idx in new[]{0,1,2,0,2,3, 5,4,7,5,7,6, 4,0,3,4,3,7,
+        1,5,6,1,6,2, 3,2,6,3,6,7}) tris.Add(b+idx);
+   }
+   float R(float a,float b)=>(float)(a+rng.NextDouble()*(b-a));
+   var near=new Color(.74f,.69f,.60f); var far=new Color(.80f,.76f,.68f); // p33 haze baked in (URP ignores CG fog here)
+   for(int i=0;i<120;i++){ // far rooftops
+    float ang=i/120f*Mathf.PI*2f+R(-0.02f,0.02f);
+    float cluster=0.5f+0.5f*Mathf.Sin(ang*3f+1.7f)*Mathf.Sin(ang*7f);
+    BoxAt(ang,R(395f,435f),R(16f,34f),R(9f,19f)+cluster*15f,R(12f,22f),far);
+    if(rng.NextDouble()<0.10) // minaret silhouette
+     BoxAt(ang+0.03f,410f,3.2f,R(34f,46f),3.2f,far);
+   }
+   for(int i=0;i<70;i++){ // nearer, lower band (dunes / low blocks)
+    float ang=i/70f*Mathf.PI*2f+R(-0.03f,0.03f);
+    BoxAt(ang,R(330f,365f),R(24f,48f),R(5f,11f),R(14f,24f),near);
+   }
+   var mesh=new Mesh();
+   mesh.SetVertices(verts); mesh.SetColors(cols); mesh.SetTriangles(tris,0);
+   mesh.bounds=new Bounds(new Vector3(0f,20f,0f),new Vector3(940f,140f,940f));
+   var go=new GameObject("Horizon"); go.layer=31;
+   go.AddComponent<MeshFilter>().sharedMesh=mesh;
+   var r=go.AddComponent<MeshRenderer>();
+   r.sharedMaterial=new Material(Shader.Find("Ojol/Horizon"));
    r.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
    r.receiveShadows=false;
    r.lightProbeUsage=UnityEngine.Rendering.LightProbeUsage.Off;
