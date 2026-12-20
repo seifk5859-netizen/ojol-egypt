@@ -146,6 +146,7 @@ namespace OjolEgypt.City {
  public static int Phase183Alley,Phase183Market,Phase183Corniche;
  public static int Phase184Alley,Phase184Market,Phase184Corniche;
  public static int Phase185Alley,Phase185Market,Phase185Corniche;
+ public static int Phase186Alley,Phase186Market,Phase186Corniche;
   static readonly Dictionary<Color,Material> Mats=new Dictionary<Color,Material>();
   static Material Mat(Color c){ if(!Mats.TryGetValue(c,out var m)){
     m=new Material(Shader.Find("Universal Render Pipeline/Lit")??Shader.Find("Standard")); m.color=c;
@@ -696,6 +697,7 @@ namespace OjolEgypt.City {
   Phase183Alley=0;Phase183Market=0;Phase183Corniche=0;
   Phase184Alley=0;Phase184Market=0;Phase184Corniche=0;
   Phase185Alley=0;Phase185Market=0;Phase185Corniche=0;
+  Phase186Alley=0;Phase186Market=0;Phase186Corniche=0;
    var rng=new System.Random(seed);
    float pitch=blockSize+roadWidth, totalX=blocksX*pitch, totalZ=blocksZ*pitch;
    roadsRoot=new GameObject("Roads").transform; roadsRoot.SetParent(transform,false);
@@ -1277,25 +1279,25 @@ namespace OjolEgypt.City {
      // p141 market tea corner: p140 lane edges between handcart/mat
      // stalls were still bare paving. Two plastic chairs + round tea
      // table with pot/glasses, lane channel clear, palette colours only.
-     if(s%3==1){ Phase173Market++; Phase141Market++; Phase166Market++; Phase167Market++; // p173 tea-corner fix: p172 white table/chairs foreground left; smaller table/pot/glasses/chairs, same colours/geometry. Was p167 tea-chair fix: p166 white chair backs tall boards foreground left; lower backs/top, same colours/geometry. Was p166 tea-table fix: p165 white disc on hairline pole read as floating UFO foreground; smaller thicker top, stouter leg, smaller foot, same colours/geometry
+     if(s%3==1){ Phase186Market++; Phase173Market++; Phase141Market++; Phase166Market++; Phase167Market++; // p173 tea-corner fix: p172 white table/chairs foreground left; smaller table/pot/glasses/chairs, same colours/geometry. Was p167 tea-chair fix: p166 white chair backs tall boards foreground left; lower backs/top, same colours/geometry. Was p166 tea-table fix: p165 white disc on hairline pole read as floating UFO foreground; smaller thicker top, stouter leg, smaller foot, same colours/geometry
       float txx=side-Mathf.Sign(side)*4.35f, txz=z-2.35f;
-      Cyl("TeaTableTop",new Vector3(txx,0.68f,txz),0.56f,0.055f,Canvas,parent);
-      Cyl("TeaTableLeg",new Vector3(txx,0.38f,txz),0.12f,0.30f,HMetal,parent);
-      Cyl("TeaTableFoot",new Vector3(txx,0.18f,txz),0.30f,0.04f,HMetal,parent);
-      Sph("TeaPot",new Vector3(txx,0.81f,txz),new Vector3(0.21f,0.18f,0.21f),HMetalL,parent);
-      Beam("TeaSpout",new Vector3(txx+0.09f,0.83f,txz),new Vector3(txx+0.26f,0.92f,txz),0.032f,HMetalL,parent);
-      foreach(float ga in new[]{-0.21f,0.21f})
-       Cyl("TeaGlass",new Vector3(txx+ga,0.77f,txz+ga*0.6f),0.08f,0.065f,Goods[1],parent); // p144 amber tea, Goods already in chunk; Gold cost renderers
-      foreach(float cz2 in new[]{-0.70f,0.70f}){
+      Cyl("TeaTableTop",new Vector3(txx,0.64f,txz),0.48f,0.05f,Canvas,parent);
+      Cyl("TeaTableLeg",new Vector3(txx,0.36f,txz),0.10f,0.27f,HMetal,parent);
+      Cyl("TeaTableFoot",new Vector3(txx,0.17f,txz),0.26f,0.035f,HMetal,parent);
+      Sph("TeaPot",new Vector3(txx,0.76f,txz),new Vector3(0.18f,0.16f,0.18f),HMetalL,parent);
+      Beam("TeaSpout",new Vector3(txx+0.08f,0.78f,txz),new Vector3(txx+0.22f,0.86f,txz),0.028f,HMetalL,parent);
+      foreach(float ga in new[]{-0.18f,0.18f})
+       Cyl("TeaGlass",new Vector3(txx+ga,0.72f,txz+ga*0.6f),0.07f,0.06f,Goods[1],parent); // p144 amber tea, Goods already in chunk; Gold cost renderers
+      foreach(float cz2 in new[]{-0.62f,0.62f}){
        Color chairC=Canvas; // p144 white plastic chair: Canvas already in every market chunk (tea table top/cloth trim); ShopSign[0] cost a merged renderer in chunks without it (renderer budget 4700)
-       Box("PlasticChairSeat",new Vector3(txx,0.45f,txz+cz2),new Vector3(0.46f,0.055f,0.44f),chairC,parent,false);
-       foreach(float bx3 in new[]{-0.18f,0f,0.18f})
-        Box("PlasticChairBack",new Vector3(txx+bx3,0.69f,txz+cz2+Mathf.Sign(cz2)*0.23f),
-            new Vector3(0.10f,0.40f,0.045f),chairC,parent,false);
-       Box("PlasticChairTop",new Vector3(txx,0.91f,txz+cz2+Mathf.Sign(cz2)*0.23f),
-           new Vector3(0.48f,0.08f,0.045f),chairC,parent,false);
-       foreach(float lx2 in new[]{-0.19f,0.19f}) foreach(float lz2 in new[]{-0.18f,0.18f})
-        Beam("PlasticChairLeg",new Vector3(txx+lx2,0.43f,txz+cz2+lz2),
+       Box("PlasticChairSeat",new Vector3(txx,0.42f,txz+cz2),new Vector3(0.42f,0.05f,0.40f),chairC,parent,false);
+       foreach(float bx3 in new[]{-0.16f,0f,0.16f})
+        Box("PlasticChairBack",new Vector3(txx+bx3,0.64f,txz+cz2+Mathf.Sign(cz2)*0.21f),
+            new Vector3(0.09f,0.36f,0.04f),chairC,parent,false);
+       Box("PlasticChairTop",new Vector3(txx,0.84f,txz+cz2+Mathf.Sign(cz2)*0.21f),
+           new Vector3(0.43f,0.07f,0.04f),chairC,parent,false);
+       foreach(float lx2 in new[]{-0.17f,0.17f}) foreach(float lz2 in new[]{-0.16f,0.16f})
+        Beam("PlasticChairLeg",new Vector3(txx+lx2,0.40f,txz+cz2+lz2),
             new Vector3(txx+lx2*1.15f,0.16f,txz+cz2+lz2*1.15f),0.045f,chairC,parent); } }
      // p142 watermelon pile: p141 lane edges on s%3==2 stalls were bare
      // paving between mats/crates. Straw mat + striped melons + cut half,
@@ -2034,11 +2036,11 @@ namespace OjolEgypt.City {
      float tfz=-13.85f+(float)(rng.NextDouble()-.5)*1.15f;
      // p100 low clustered domes: p99 crossed thin boxes read as green
      // X/+ marks from the chase camera. Same palette, merged chunk.
-     Phase100Tufts++; Phase148Corniche++; Phase170Corniche++; // p170 tuft fix: p169 foreground bed still dotted lily discs; smaller lower tufts, same colours // p148 tuft fix: p147 foreground bed still dotted lily discs + cactus spikes; smaller lower tufts, same colours
-     float ts2=0.132f+((tf*37)%10)*0.008f;
-     Sph("GrassTuft",new Vector3(tfx,0.23f,tfz),new Vector3(ts2,0.058f,ts2*0.80f), // p110 low tufts, p109 domes dotted the bed
+     Phase100Tufts++; Phase148Corniche++; Phase170Corniche++; Phase186Corniche++; // p170 tuft fix: p169 foreground bed still dotted lily discs; smaller lower tufts, same colours // p148 tuft fix: p147 foreground bed still dotted lily discs + cactus spikes; smaller lower tufts, same colours
+     float ts2=0.112f+((tf*37)%10)*0.007f;
+     Sph("GrassTuft",new Vector3(tfx,0.222f,tfz),new Vector3(ts2,0.048f,ts2*0.80f), // p110 low tufts, p109 domes dotted the bed
          tf%3==0?Field:tf%3==1?FieldD:new Color(.29f,.34f,.20f),parent);
-     Sph("GrassTuft",new Vector3(tfx+0.07f,0.245f,tfz+0.04f),new Vector3(ts2*0.58f,0.05f,ts2*0.50f),
+     Sph("GrassTuft",new Vector3(tfx+0.06f,0.235f,tfz+0.035f),new Vector3(ts2*0.58f,0.042f,ts2*0.50f),
          tf%3==0?FieldD:Field,parent);
      float spin=(float)rng.NextDouble()*90f; // keep RNG stream position of old tuft rotation
      if(spin<-1f) Debug.Log(spin); }

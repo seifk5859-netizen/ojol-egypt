@@ -2793,21 +2793,22 @@ namespace OjolEgypt.City {
       WB(0.055f,3.05f,tc-2.78f,0.12f,6.10f,0.08f,HStone); // p157b slimmer/lighter: first pass still brown board at frame edge
       WB(0.075f,3.05f,tc-2.78f,0.05f,5.72f,0.04f,HStreak);
       float winT=tc+((seg+(side>0f?1:0))%2==0?1.55f:-0.35f);
-      WB(0.09f,2.02f,winT,1.18f,1.42f,0.18f,HStone);
-      WB(0.15f,2.02f,winT,0.88f,1.14f,0.10f,seg%6==0?HLit:HGlass); // p96 fewer lit panes: daytime yellow shutters read wrong
-      WB(0.20f,2.02f,winT,0.06f,1.14f,0.05f,HWoodD);
-      WB(0.20f,2.02f,winT,0.88f,0.06f,0.05f,HWoodD);
+      CityGenerator.Phase186Alley++; // p186 lower-window fix: p185 foreground window frame/glass/shutters filled alley left; smaller frame/glass/shutters/sill, same colours/geometry
+      WB(0.08f,2.02f,winT,1.04f,1.28f,0.15f,HStone);
+      WB(0.14f,2.02f,winT,0.78f,1.02f,0.09f,seg%6==0?HLit:HGlass); // p96 fewer lit panes: daytime yellow shutters read wrong
+      WB(0.19f,2.02f,winT,0.055f,1.02f,0.045f,HWoodD);
+      WB(0.19f,2.02f,winT,0.78f,0.055f,0.045f,HWoodD);
       if(seg%3!=0){ CityGenerator.Phase121Alley++; CityGenerator.Phase159Alley++; // p159 curtain fix: p158 cream half-curtain read as huge board foreground left (not the p158 shutter); narrower/shorter/flusher, tucked to window side, same colours/geometry. Was p121 half-curtain
-       WB(0.165f,2.06f,winT-0.30f,0.27f,0.92f,0.03f,HCurtain);
-       foreach(float cf in new[]{-0.38f,-0.30f,-0.22f}) WB(0.185f,2.06f,winT+cf,0.025f,0.92f,0.02f,HStreak); }
+       WB(0.155f,2.06f,winT-0.27f,0.24f,0.84f,0.03f,HCurtain);
+       foreach(float cf in new[]{-0.34f,-0.27f,-0.20f}) WB(0.175f,2.06f,winT+cf,0.022f,0.84f,0.02f,HStreak); }
       foreach(float sh in new[]{-1f,1f}){
        CityGenerator.Phase158Alley++; // p158 shutter fix: p157 cream shutter read as huge board foreground left; narrower/shorter, same colours/geometry
-       WB(0.14f,2.02f,winT+sh*0.71f,0.27f,1.18f,0.12f,
+       WB(0.13f,2.02f,winT+sh*0.63f,0.24f,1.06f,0.10f,
           DistrictPaint[district][(seg+(sh>0f?1:0))%3]); // district paint already in chunk: no new combined renderer
        CityGenerator.Phase120Alley++; CityGenerator.Phase129Alley++; // p129 louvers thicker: p128 slats invisible, shutters solid green slabs
-       for(int lv=0;lv<6;lv++) WB(0.22f,1.55f+lv*0.19f,winT+sh*0.71f,0.22f,0.065f,0.04f,HWoodD);
-       WB(0.22f,2.02f,winT+sh*0.71f,0.05f,1.18f,0.04f,HWoodD); }
-      WB(0.14f,1.24f,winT,1.24f,0.11f,0.26f,HStoneD); // p118 sill depth .40->.26
+       for(int lv=0;lv<6;lv++) WB(0.20f,1.60f+lv*0.17f,winT+sh*0.63f,0.19f,0.058f,0.035f,HWoodD);
+       WB(0.20f,2.02f,winT+sh*0.63f,0.045f,1.06f,0.035f,HWoodD); }
+      WB(0.13f,1.30f,winT,1.10f,0.10f,0.22f,HStoneD); // p118 sill depth .40->.26
       // p131 ceramic house-number plaque beside the lower window:
       // p130 alley walls still read as plain plaster between windows.
       // Teal plaque + cream inset + two numeral strokes, flush, all
