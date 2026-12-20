@@ -76,6 +76,7 @@ namespace OjolEgypt.City {
  public static int Phase113Alley,Phase113Glass,Phase113Market,Phase113Road;
  public static int Phase114Road,Phase114Median,Phase114Alley;
  public static int Phase115Laundry,Phase115Lane;
+ public static int Phase116Balcony,Phase116Corniche;
   static readonly Dictionary<Color,Material> Mats=new Dictionary<Color,Material>();
   static Material Mat(Color c){ if(!Mats.TryGetValue(c,out var m)){
     m=new Material(Shader.Find("Universal Render Pipeline/Lit")??Shader.Find("Standard")); m.color=c;
@@ -556,6 +557,7 @@ namespace OjolEgypt.City {
   Phase113Alley=0;Phase113Glass=0;Phase113Market=0;Phase113Road=0;
   Phase114Road=0;Phase114Median=0;Phase114Alley=0;
   Phase115Laundry=0;Phase115Lane=0;
+  Phase116Balcony=0;Phase116Corniche=0;
    var rng=new System.Random(seed);
    float pitch=blockSize+roadWidth, totalX=blocksX*pitch, totalZ=blocksZ*pitch;
    roadsRoot=new GameObject("Roads").transform; roadsRoot.SetParent(transform,false);
@@ -1538,17 +1540,17 @@ namespace OjolEgypt.City {
    foreach(float ez in new[]{-9.55f,-6.45f}){ Phase112Corniche++;
     Box("WalkEdge",new Vector3(0,0.225f,ez),new Vector3(78f,0.025f,0.08f),new Color(.63f,.56f,.45f),parent,false); } // p112 edge into paving, p111 yellow rope across frame
    for(int tb=0;tb<6;tb++){ Phase102Corniche++; // p102 designed crossing bands break empty foreground paving
-    Box("WalkBand",new Vector3(-32.5f+tb*13f,0.228f,-8f),new Vector3(0.55f,0.022f,3.1f),new Color(.36f,.46f,.43f),parent,false);
+    Phase116Corniche++; Box("WalkBand",new Vector3(-32.5f+tb*13f,0.228f,-8f),new Vector3(0.42f,0.022f,3.1f),new Color(.44f,.48f,.43f),parent,false); // p116 narrower grey-teal, was saturated teal stripe across frame
     Box("WalkBandLine",new Vector3(-32.5f+tb*13f,0.232f,-8f),new Vector3(0.14f,0.024f,3.1f),new Color(.78f,.68f,.50f),parent,false); }
    for(int d=0;d<24;d++){ var dia=Box("PromenadeInlay",new Vector3(-37.4f+d*3.25f,0.23f,-8f),
-       new Vector3(0.38f,0.03f,0.38f),d%2==0?new Color(.38f,.50f,.47f):StoneD,parent,false); // p41 smaller muted inlay
+       new Vector3(0.26f,0.03f,0.26f),d%2==0?new Color(.44f,.48f,.43f):StoneD,parent,false); // p116 smaller paving-close inlay, was pickup-like diamond
     dia.transform.localRotation=Quaternion.Euler(0f,45f,0f);
     Box("PromenadeInlayDot",new Vector3(-37.4f+d*3.25f,0.245f,-8f),
-        new Vector3(0.12f,0.03f,0.12f),d%2==0?Canvas:new Color(.38f,.50f,.47f),parent,false); }
+        new Vector3(0.09f,0.03f,0.09f),d%2==0?StoneD:new Color(.44f,.48f,.43f),parent,false); } // p116 dot into paving tones
    // patterned border band along the railing: alternating teal diamonds
    Box("BorderStrip",new Vector3(0,0.205f,-1.6f),new Vector3(78f,0.025f,1.5f),new Color(.60f,.54f,.45f),parent,false); // p78 border into paving tone
    for(int d=0;d<39;d++){ var dia=Box("BorderDiamond",new Vector3(-38f+d*2f,0.225f,-1.6f),
-       new Vector3(0.45f,0.03f,0.45f),new Color(.25f,.45f,.43f),parent,false); // p75 muted sparse border inlay, was cyan confetti
+       new Vector3(0.32f,0.03f,0.32f),new Color(.44f,.48f,.43f),parent,false); // p116 smaller grey-teal border diamond
     dia.transform.localRotation=Quaternion.Euler(0f,45f,0f); }
    for(int s=0;s<6;s++) Box("PavingBand",new Vector3(-32.5f+s*13f,0.173f,-8f),
        new Vector3(0.10f,0.016f,16f),new Color(.470f,.435f,.383f),parent,false); // p98b band flush + tile-mean tone

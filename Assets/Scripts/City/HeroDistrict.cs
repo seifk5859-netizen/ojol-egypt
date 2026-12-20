@@ -1371,6 +1371,10 @@ namespace OjolEgypt.City {
          c+bt2*(u+sd*bw/2f)+n*depth+Vector3.up*(y0+0.03f),0.27f,slab,parent);
    FBox(parent,c,n,u,y0-0.16f,depth/2f,bw-0.3f,0.14f,depth-0.25f,HStoneD);
    FBox(parent,c,n,u,y0-0.30f,0.06f,bw*0.94f,0.16f,0.1f,HStreak); // fake AO under slab
+   // p116: slab underside was a blank beige board filling alley frame
+   // tops (phase115/116-alley). Joist strips under the slab read as
+   // structure from below.
+   for(int js=0;js<4;js++) FBox(parent,c,n,u-bw*0.36f+js*(bw*0.24f),y0-0.24f,depth/2f,0.14f,0.10f,depth-0.2f,HWoodD);
    foreach(float sd in (s.detail>=1f?new[]{-0.38f,0f,0.38f}:new[]{-0.36f,0.36f})){ // corbels
     var t=new Vector3(n.z,0f,-n.x);
     HBeam("Corbel",c+t*(u+sd*bw)+n*0.12f+Vector3.up*(y0-0.95f),
@@ -1383,6 +1387,11 @@ namespace OjolEgypt.City {
    if(s.enclosed&&rng.NextDouble()<(s.district==3?0.7:s.style==1?0.65:0.4)){ // enclosed balcony
     Color shut=PickShut(s,rng);
     FBox(parent,c,n,u,y0+0.62f,depth-0.06f,bw,0.95f,0.1f,s.district==3?s.paint:shut);
+    // p116: enclosed lower panel was a blank beige slab filling alley
+    // frame tops (phase115-alley). Louvre slats + panel divisions break it.
+    Phase116Balcony++;
+    for(int lv=0;lv<3;lv++) FBox(parent,c,n,u,y0+0.32f+lv*0.30f,depth+0.005f,bw*0.96f,0.07f,0.04f,HWoodD);
+    for(int pd=1;pd<4;pd++) FBox(parent,c,n,u-bw/2f+pd*(bw/4f),y0+0.62f,depth+0.005f,0.08f,0.95f,0.04f,HWoodD);
     FBox(parent,c,n,u,y0+1.78f,depth-0.06f,bw,1.3f,0.08f,HGlassL);
     int encMull=s.detail>=1f?4:3;
     for(int i=0;i<encMull;i++) FBox(parent,c,n,u-bw/2f+i*(bw/(encMull-1)),y0+1.78f,depth-0.01f,0.1f,1.3f,0.06f,HWoodD);
