@@ -541,9 +541,10 @@ namespace OjolEgypt.City {
    // Front facade faces one of the two streets at the block corner.
    // Converted Kenney FBX fronts face local -Z after the -90 X import
    // rotation below; these yaws turn that front toward the street
-   // normal (verified in phase71 screenshots).
+   // normal. Phase72 screenshot review: old yaws put the detailed
+   // front toward the alley and the blank back to the street; flipped 180.
    bool faceX=s.style%2==0;
-   float yaw=faceX?(nx>0?90f:-90f):(nz>0?0f:180f);
+   float yaw=faceX?(nx>0?-90f:90f):(nz>0?180f:0f); // p72 front was inward
    holder.transform.localRotation=Quaternion.Euler(0f,yaw,0f);
    var go=Object.Instantiate(prefab,holder.transform); go.name=model;
    go.transform.localPosition=Vector3.zero;
@@ -596,6 +597,68 @@ namespace OjolEgypt.City {
    var c=new Vector3(s.x,0f,s.z);
    if(s.textZ) FSign(parent,s.shopZ,c,new Vector3(0,0,nz),0f,3.7f,s.d/2f+0.18f,1.05f,s.w*0.72f);
    if(s.textX) FSign(parent,s.shopX,c,new Vector3(nx,0,0),0f,3.7f,s.w/2f+0.18f,1.05f,s.d*0.72f);
+   ReadySideFace(parent,rng,s,faceX); // p72 blank Kenney side elevation
+  }
+  // Phase 72: Kenney commercial models are detailed on their front but
+  // almost blank on the side street face (phase71 left building). Dress
+  // that second street face as an Egyptian side elevation: shopfront
+  // glazing/door under the Arabic sign, shuttered windows, balconies,
+  // AC units and laundry. Existing quantized colours only; all batch
+  // geometry merges into the chunk, so no new renderers/materials.
+  void ReadySideFace(Transform parent,System.Random rng,HeroSpec s,bool frontIsX){
+   int nx=s.faceX!=0?s.faceX:(s.x>0?1:-1), nz=s.faceZ!=0?s.faceZ:(s.z>0?1:-1);
+   var c=new Vector3(s.x,0f,s.z);
+   var n=frontIsX?new Vector3(0f,0f,nz):new Vector3(nx,0f,0f);
+   float faceLen=frontIsX?s.w:s.d, half=frontIsX?s.d/2f:s.w/2f;
+   float h=s.floors*s.floorH;
+   // ground-floor shopfront: stone frame, dark glazing, mullions, door
+   FBox(parent,c,n,0f,1.65f,half+0.07f,faceLen*0.72f,3.1f,0.14f,s.trim);
+   FBox(parent,c,n,-faceLen*0.10f,1.55f,half+0.16f,faceLen*0.48f,2.55f,0.10f,HGlass);
+   for(int i=0;i<5;i++)
+    FBox(parent,c,n,-faceLen*0.31f+i*faceLen*0.105f,1.55f,half+0.23f,0.09f,2.55f,0.08f,HMetal);
+   FBox(parent,c,n,faceLen*0.27f,1.45f,half+0.18f,1.25f,2.85f,0.12f,HWoodD);
+   FBox(parent,c,n,faceLen*0.27f,2.35f,half+0.26f,0.82f,0.72f,0.06f,HGlassL);
+   // striped awning over the side shop (canvas colours already in chunk)
+   var awn=FBox(parent,c,n,-faceLen*0.08f,3.28f,half+0.72f,faceLen*0.62f,0.10f,1.45f,
+       PickCloth(s,rng));
+   awn.transform.localRotation=Quaternion.AngleAxis(
+       Mathf.Abs(n.z)>0.5f?nz*14f:14f,Mathf.Abs(n.z)>0.5f?Vector3.right:Vector3.forward);
+   // upper floors: three bays, shutters in mixed states, sill + lintel
+   for(int f=1;f<s.floors;f++){
+    float y=0.65f+f*s.floorH;
+    if(y>h-0.8f) break;
+    FBox(parent,c,n,0f,y-1.02f,half+0.05f,faceLen*0.86f,0.13f,0.10f,s.trim);
+    foreach(float bu in new[]{-0.32f,0f,0.32f}){
+     float u=bu*faceLen;
+     FBox(parent,c,n,u,y,half+0.08f,1.72f,2.05f,0.13f,s.trim);
+     FBox(parent,c,n,u,y,half+0.16f,1.38f,1.78f,0.10f,
+         (f+(bu>0?1:0))%3==0?HLit:HGlass);
+     FBox(parent,c,n,u,y,half+0.23f,0.08f,1.78f,0.07f,HMetal);
+     FBox(parent,c,n,u,y+0.12f,half+0.23f,1.38f,0.08f,0.07f,HMetal);
+     Color shut=PickShut(s,rng);
+     FBox(parent,c,n,u-1.02f,y,half+0.13f,0.52f,1.92f,0.10f,shut);
+     if((f+(bu<0?1:0))%2==0)
+      FBox(parent,c,n,u+1.02f,y,half+0.13f,0.52f,1.92f,0.10f,shut);
+     if(f%2==0&&bu==0f){ // balcony on the middle bay every other floor
+      FBox(parent,c,n,u,y-1.12f,half+0.62f,2.65f,0.16f,1.25f,s.trim);
+      FBox(parent,c,n,u,y-0.55f,half+1.22f,2.65f,0.09f,0.09f,HMetal);
+      for(int rb=0;rb<7;rb++)
+       FBox(parent,c,n,u-1.14f+rb*0.38f,y-0.82f,half+1.22f,0.06f,0.62f,0.06f,HMetal);
+      if(rng.NextDouble()<0.75)
+       FBox(parent,c,n,u-0.55f,y-0.28f,half+1.28f,0.72f,0.78f,0.05f,PickCloth(s,rng));
+     } else if(rng.NextDouble()<0.55){ // wall AC with fan grille
+      FBox(parent,c,n,u+1.18f,y-0.72f,half+0.34f,0.92f,0.68f,0.55f,HMetalL);
+      FBox(parent,c,n,u+1.18f,y-0.72f,half+0.64f,0.68f,0.46f,0.05f,HMetal);
+     }
+    }
+   }
+   // soil pipe + cable drop break up the remaining flat wall
+   float pipeU=faceLen*0.43f;
+   var t=new Vector3(n.z,0f,-n.x);
+   var pipeBase=c+t*pipeU+n*(half+0.28f);
+   HCyl("ReadySidePipe",pipeBase+Vector3.up*(h/2f),0.22f,h/2f,HMetal,parent);
+   HBeam("ReadySideCable",pipeBase+Vector3.up*(h-0.7f),
+       c-t*(faceLen*0.38f)+n*(half+0.55f)+Vector3.up*(h-2.0f),0.045f,HBlack,parent);
   }
   // Phase 71: ready-made CC0 city props (Kenney/KayKit, reconverted in
   // ArtSource/convert_city_props.py). Normalized to a target height and
@@ -1768,7 +1831,7 @@ namespace OjolEgypt.City {
    CityProp(parent,"PropKenney_ConstructionCone",new Vector3(31f,0f,-8f),0f,0.75f);
    CityProp(parent,"PropKayKit_BoxA",new Vector3(29.8f,0f,-14f),20f,0.8f);
    CityProp(parent,"PropKayKit_Bush",new Vector3(8f,0f,30.2f),0f,0.9f);
-   CityProp(parent,"PropKenney_Dumpster",new Vector3(-14f,0f,30.4f),90f,1.3f);
+   CityProp(parent,"PropKayKit_Dumpster",new Vector3(-14f,0f,30.4f),90f,1.35f);
    CityProp(parent,"PropKenney_TreeSmall",new Vector3(-8f,0f,30.2f),0f,3.2f);
    // double-arm lamps on the spawn corner + mid-block
    foreach(var lp in new[]{new Vector3(30.8f,0f,30.8f),new Vector3(30.8f,0f,-2f),
@@ -1855,10 +1918,7 @@ namespace OjolEgypt.City {
    GasBottles(parent,new Vector3(30.6f,0f,-14f),Vector3.forward);
    for(int i=0;i<4;i++) Crate(parent,new Vector3(30.4f,0.5f+(i>1?0.95f:0f),-24f+(i%2)*1.15f),
        0.95f,i%2==0?HWood:new Color(.62f,.47f,.30f));
-   Box("Dumpster",new Vector3(-30.2f,0.85f,26f),new Vector3(1.6f,1.5f,2.9f),HDump,parent,true);
-   Box("DumpsterLid",new Vector3(-30.2f,1.68f,26f),new Vector3(1.7f,0.14f,3.0f),
-       new Color(.16f,.36f,.24f),parent,false);
-   DumpsterDetails(parent,new Vector3(-30.2f,0f,26f));
+   CityProp(parent,"PropKayKit_Dumpster",new Vector3(-30.2f,0f,26f),90f,1.35f); // p72 ready-made, was green procedural cube
    for(int i=0;i<3;i++) HSph("TrashBag",new Vector3(-29.2f,0.42f,23.9f+i*0.95f),
        new Vector3(0.85f,0.8f,0.85f),HBlack,parent);
    Box("PosterBoard",new Vector3(18f,1.7f,31.9f),new Vector3(4.6f,2.5f,0.16f),HWoodD,parent,false);
@@ -2053,10 +2113,7 @@ namespace OjolEgypt.City {
    // dumpster + bags on the far corner, bus stop on one edge sometimes
    var dp=P(-30.2f,26f);
    ContactShadow(parent,dp,3.6f);
-   Box("Dumpster",dp+Vector3.up*0.85f,new Vector3(1.6f,1.5f,2.9f),HDump,parent,true);
-   Box("DumpsterLid",dp+Vector3.up*1.68f,new Vector3(1.7f,0.14f,3.0f),
-       new Color(.16f,.36f,.24f),parent,false);
-   DumpsterDetails(parent,dp);
+   CityProp(parent,"PropKayKit_Dumpster",dp,sx>0?90f:-90f,1.35f); // p72 ready-made dumpster
    for(int i=0;i<3;i++){ var bp2=P(-29.2f,23.9f+i*0.95f);
     HSph("TrashBag",bp2+Vector3.up*0.42f,new Vector3(0.85f,0.8f,0.85f),HBlack,parent); }
    if(rng.NextDouble()<0.35){

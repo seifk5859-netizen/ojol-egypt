@@ -35,19 +35,22 @@ namespace OjolEgypt.Systems {
   static readonly string[] PaintNames={"أحمر","أزرق","أخضر","برتقالي","أصفر","بنفسجي","أبيض","أسود","وردي","تركوازي"};
   // shirt / pants / helmet per preset; count matches SaveSystem outfit clamp 0..5
   static readonly Color[,] Outfits={
-   { new Color(.15f,.35f,.80f), new Color(.16f,.18f,.30f), new Color(.95f,.80f,.10f) }, // أزرق (الأساسي)
+   { new Color(.95f,.48f,.10f), new Color(.08f,.16f,.34f), new Color(.95f,.95f,.92f) }, // وصّلها برتقالي/كحلي (الأساسي)
    { new Color(.80f,.20f,.18f), new Color(.20f,.20f,.24f), new Color(.15f,.15f,.18f) }, // أحمر
    { new Color(.18f,.55f,.30f), new Color(.35f,.28f,.20f), new Color(.92f,.92f,.94f) }, // أخضر
    { new Color(.92f,.60f,.12f), new Color(.25f,.35f,.55f), new Color(.85f,.15f,.15f) }, // برتقالي
    { new Color(.45f,.28f,.65f), new Color(.16f,.16f,.22f), new Color(.10f,.65f,.70f) }, // بنفسجي
    { new Color(.90f,.88f,.85f), new Color(.30f,.45f,.35f), new Color(.95f,.55f,.08f) }  // أبيض
   };
-  static readonly string[] OutfitNames={"أزرق","أحمر","أخضر","برتقالي","بنفسجي","أبيض"};
+  static readonly string[] OutfitNames={"وصّلها","أحمر","أخضر","برتقالي","بنفسجي","أبيض"};
   public int PaintCount=>Paints.Length;
   public int OutfitCount=>OutfitNames.Length;
   public int CurrentPaint { get; private set; }
   public int CurrentOutfit { get; private set; }
   public Color PaintColor(int i)=>Paints[Wrap(i,Paints.Length)];
+  public Color OutfitShirt(int i)=>Outfits[Wrap(i,OutfitNames.Length),0];
+  public Color OutfitPants(int i)=>Outfits[Wrap(i,OutfitNames.Length),1];
+  public Color OutfitHelmet(int i)=>Outfits[Wrap(i,OutfitNames.Length),2];
 
   Transform bikeVisual, riderModel, footBody;
   GameObject panel; Text paintLabel, outfitLabel;
@@ -170,6 +173,7 @@ namespace OjolEgypt.Systems {
     string mn=r.sharedMaterial?r.sharedMaterial.name.ToLowerInvariant():"";
     if(mn.Contains("helmet")){ Tint(r,helmet); continue; }
     if(mn.Contains("pants")||mn.Contains("trouser")){ Tint(r,pants); continue; }
+    if(mn.Contains("jacketnavy")){ Tint(r,pants); continue; } // p72 keep two-tone delivery jacket
     if(mn.Contains("jacket")||mn.Contains("shirt")||mn.Contains("vest")){ Tint(r,shirt); continue; }
     if(n.Contains("visor")||n.Contains("glove")||
        n.Contains("head")||n.Contains("neck")||n.Contains("hand")) continue; // skin/gear
