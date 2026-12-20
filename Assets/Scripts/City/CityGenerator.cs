@@ -66,6 +66,7 @@ namespace OjolEgypt.City {
  public static int Phase103Road,Phase103Walk;
  public static int Phase104Market,Phase104Corniche;
  public static int Phase105Plaster,Phase105Ground,Phase105Alley;
+ public static int Phase106Market;
   static readonly Dictionary<Color,Material> Mats=new Dictionary<Color,Material>();
   static Material Mat(Color c){ if(!Mats.TryGetValue(c,out var m)){
     m=new Material(Shader.Find("Universal Render Pipeline/Lit")??Shader.Find("Standard")); m.color=c;
@@ -537,7 +538,7 @@ namespace OjolEgypt.City {
   Phase102Alley=0;Phase102Market=0;Phase102Corniche=0;
   Phase103Road=0;Phase103Walk=0;
   Phase104Market=0;Phase104Corniche=0;
-  Phase105Plaster=0;Phase105Ground=0;Phase105Alley=0;
+  Phase105Plaster=0;Phase105Ground=0;Phase105Alley=0;Phase106Market=0;
    var rng=new System.Random(seed);
    float pitch=blockSize+roadWidth, totalX=blocksX*pitch, totalZ=blocksZ*pitch;
    roadsRoot=new GameObject("Roads").transform; roadsRoot.SetParent(transform,false);
@@ -942,11 +943,12 @@ namespace OjolEgypt.City {
      if(rng.NextDouble()<0.6) Box("Crate",new Vector3(side-Mathf.Sign(side)*3.1f,1.32f,z+1.2f),
          Vector3.one*0.82f,new Color(.62f,.47f,.30f),parent,false); // stacked crate
      // p96 tied sack at real scale (was 0.85m boulder): body, neck, tie band
-     Sph("Sack",new Vector3(side-Mathf.Sign(side)*3.0f,0.34f,z-1.3f),new Vector3(0.64f,0.62f,0.64f),
-         new Color(.68f,.60f,.47f),parent); // p96 darker canvas, was pale blob
-     Cyl("SackNeck",new Vector3(side-Mathf.Sign(side)*3.0f,0.72f,z-1.3f),0.30f,0.16f,
-         new Color(.68f,.60f,.47f),parent);
-     Cyl("SackTie",new Vector3(side-Mathf.Sign(side)*3.0f,0.64f,z-1.3f),0.36f,0.05f,HWoodD,parent);
+     Phase106Market++; // p106 sacks: p105 read as chess pawns (round body+centred neck)
+     Sph("Sack",new Vector3(side-Mathf.Sign(side)*3.0f,0.30f,z-1.3f),new Vector3(0.88f,0.46f,0.72f),
+         new Color(.55f,.47f,.35f),parent); // wide squashed burlap, settled under its load
+     Sph("SackFold",new Vector3(side-Mathf.Sign(side)*3.0f+0.10f,0.58f,z-1.38f),new Vector3(0.34f,0.20f,0.30f),
+         new Color(.49f,.41f,.30f),parent); // folded-over mouth, off-centre
+     Cyl("SackTie",new Vector3(side-Mathf.Sign(side)*3.0f+0.06f,0.54f,z-1.34f),0.30f,0.04f,HWoodD,parent);
      // p40 stall dressing: counter cloth, shelf tiers with produce rows,
      // corner posts, hanging garlic/onion strings -- stalls read as
      // bare brick boxes in the p39 cart shot
@@ -1037,10 +1039,12 @@ namespace OjolEgypt.City {
             Vector3.one*0.24f,Goods[(s+g6+1)%Goods.Length],parent); } }
       Box("FrontCrate",new Vector3(mx2-Mathf.Sign(side)*0.1f,0.40f,z+2.05f),Vector3.one*0.58f,
           new Color(.55f,.4f,.25f),parent,false);
-      Sph("FrontSack",new Vector3(mx2,0.43f,z-2.0f),new Vector3(0.58f,0.56f,0.58f), // p102 grounded
-          new Color(.68f,.60f,.47f),parent);
-      Cyl("FrontSackNeck",new Vector3(mx2,0.76f,z-2.0f),0.28f,0.16f,new Color(.68f,.60f,.47f),parent);
-      Cyl("FrontSackTie",new Vector3(mx2,0.68f,z-2.0f),0.34f,0.05f,HWoodD,parent);
+      Phase106Market++;
+      Sph("FrontSack",new Vector3(mx2,0.38f,z-2.0f),new Vector3(0.82f,0.43f,0.66f), // p106 squashed burlap
+          new Color(.55f,.47f,.35f),parent);
+      Sph("FrontSackFold",new Vector3(mx2-0.09f,0.63f,z-2.08f),new Vector3(0.32f,0.18f,0.28f),
+          new Color(.49f,.41f,.30f),parent);
+      Cyl("FrontSackTie",new Vector3(mx2-0.05f,0.59f,z-2.04f),0.28f,0.04f,HWoodD,parent);
       for(int stn=0;stn<3;stn++){
        var stain=Cyl("LaneStain",new Vector3(mx2-Mathf.Sign(side)*(0.9f+stn*0.55f),0.152f,
            z-1.6f+stn*1.5f+((s*31+stn*17)%10-5)*0.06f),0.7f,0.004f, // deterministic, no RNG shift
@@ -1067,10 +1071,12 @@ namespace OjolEgypt.City {
        Sph("LaneProduce",new Vector3(ex+Mathf.Cos(la)*0.20f,0.86f,z+0.9f+Mathf.Sin(la)*0.20f),
            Vector3.one*0.30f,Goods[(s+g5)%Goods.Length],parent); }
       if(rng.NextDouble()<0.5){
-       Sph("LaneSack",new Vector3(ex,0.47f,z-0.6f), // p102 grounded
-           new Vector3(0.66f,0.64f,0.66f),new Color(.68f,.60f,.47f),parent);
-       Cyl("LaneSackNeck",new Vector3(ex,0.86f,z-0.6f),0.30f,0.15f,
-           new Color(.68f,.60f,.47f),parent); }
+       Phase106Market++;
+       Sph("LaneSack",new Vector3(ex,0.42f,z-0.6f), // p106 squashed burlap
+           new Vector3(0.86f,0.46f,0.70f),new Color(.55f,.47f,.35f),parent);
+       Sph("LaneSackFold",new Vector3(ex+0.09f,0.68f,z-0.68f),new Vector3(0.34f,0.19f,0.29f),
+           new Color(.49f,.41f,.30f),parent);
+       Cyl("LaneSackTie",new Vector3(ex+0.05f,0.64f,z-0.64f),0.29f,0.04f,HWoodD,parent); }
       Phase96MarketDetails++;
      }
      if((s==1||s==4||s==7||s==9)&&(side<0)==(s%2==1)){ // Arabic stall sign, 4 per block

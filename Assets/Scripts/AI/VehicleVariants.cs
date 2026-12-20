@@ -5,6 +5,7 @@ namespace OjolEgypt.AI {
  // builders below remain as fallback if a model is missing from Resources.
  // Materials cached by colour.
  public static class VehicleVariants {
+  public static int Phase106Trim; // p106 cargo rear-gate/side-strap detail counter
   // p60: no Color.black in the fleet palette -- p59 hud/night shots had
   // several pure-black flatbeds reading as cages. Charcoal replaces it
   // and the navy is lifted so dark paint still shows panel structure.
@@ -1916,6 +1917,68 @@ namespace OjolEgypt.AI {
        (int)UnityEngine.Rendering.CompareFunction.LessEqual);
      rr.sharedMaterial=tm67;
      rr.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off; } }
+   if(!root.Find("P106Trim")&&(kind==VehicleKind.Pickup||kind==VehicleKind.Truck||kind==VehicleKind.Trailer)){
+    // p106: p105 hud foreground pickup/truck rear + flank was one blank
+    // beige slab (only a faint seam). Real Egyptian work-truck rear gate:
+    // recessed twin doors, vertical latch rods, hinges, centre handle,
+    // reflective chevron band, plate surround; canvas side straps +
+    // horizontal seam + rub rail so the flank reads as lashed canvas.
+    Phase106Trim++;
+    var b106=new DetailBatch();
+    var gate106=DetailMat(new Color(.72f,.68f,.56f),0.30f); // sun-faded gate paint
+    var canvas106=DetailMat(new Color(.48f,.46f,.34f),0.22f);
+    var strap106=DetailMat(new Color(.30f,.27f,.20f),0.25f);
+    var steel106=DetailMat(new Color(.38f,.39f,.42f),0.65f);
+    var chev106=DetailMat(new Color(.82f,.24f,.14f),0.55f);
+    var refl106=DetailMat(new Color(.94f,.90f,.74f),0.55f);
+    bool tall106=kind!=VehicleKind.Pickup;
+    float gateY=ground+(tall106?1.72f:1.18f), gateH=tall106?1.95f:1.05f;
+    float rearZ=min.z-0.035f;
+    foreach(float sx in new[]{-1f,1f}){
+     // twin rear doors, slightly proud of the blank tailgate
+     b106.Add(gate106,PrimitiveType.Cube,new Vector3(sx*bodyHalf*0.47f,gateY,rearZ),
+       new Vector3(bodyHalf*0.90f,gateH,0.035f));
+     // door frame + horizontal pressed ribs
+     foreach(float fy in new[]{-0.48f,0.48f})
+      b106.Add(strap106,PrimitiveType.Cube,new Vector3(sx*bodyHalf*0.47f,gateY+fy*gateH,rearZ-0.022f),
+        new Vector3(bodyHalf*0.90f,0.055f,0.02f));
+     foreach(float fy in new[]{-0.24f,0.02f,0.28f})
+      b106.Add(canvas106,PrimitiveType.Cube,new Vector3(sx*bodyHalf*0.47f,gateY+fy*gateH,rearZ-0.020f),
+        new Vector3(bodyHalf*0.82f,0.045f,0.018f));
+     // vertical latch rod near centre + hinges at outer edge
+     b106.Add(steel106,PrimitiveType.Cylinder,new Vector3(sx*bodyHalf*0.13f,gateY,rearZ-0.045f),
+       new Vector3(0.055f,gateH*0.92f,0.055f));
+     foreach(float fy in new[]{-0.36f,0f,0.36f})
+      b106.Add(steel106,PrimitiveType.Cube,new Vector3(sx*bodyHalf*0.92f,gateY+fy*gateH,rearZ-0.035f),
+        new Vector3(0.09f,0.16f,0.045f));
+     // canvas side: vertical lashing straps + seams + rub rail
+     float cz106=tall106?-halfL*0.28f:-halfL*0.58f;
+     float len106=tall106?halfL*1.14f:halfL*0.70f;
+     float cy106=ground+(tall106?1.78f:1.52f);
+     float ch106=tall106?1.55f:0.92f;
+     for(int i=0;i<6;i++)
+      b106.Add(strap106,PrimitiveType.Cube,
+        new Vector3(sx*(bodyHalf+0.045f),cy106,cz106-len106*0.46f+i*len106*0.184f),
+        new Vector3(0.028f,ch106,0.075f));
+     foreach(float fy in new[]{-0.30f,0.30f})
+      b106.Add(canvas106,PrimitiveType.Cube,new Vector3(sx*(bodyHalf+0.042f),cy106+fy*ch106,cz106),
+        new Vector3(0.024f,0.05f,len106));
+     b106.Add(steel106,PrimitiveType.Cube,new Vector3(sx*(bodyHalf+0.05f),cy106-ch106*0.52f,cz106),
+       new Vector3(0.035f,0.07f,len106)); }
+    // centre seam, handle, reflective chevrons, plate surround
+    b106.Add(strap106,PrimitiveType.Cube,new Vector3(0f,gateY,rearZ-0.028f),
+      new Vector3(0.045f,gateH,0.02f));
+    b106.Add(steel106,PrimitiveType.Cube,new Vector3(0f,gateY+0.05f,rearZ-0.075f),
+      new Vector3(0.34f,0.055f,0.045f));
+    for(int i=0;i<6;i++)
+     b106.Add(i%2==0?chev106:refl106,PrimitiveType.Cube,
+       new Vector3(-bodyHalf*0.78f+i*bodyHalf*0.31f,ground+0.52f,rearZ-0.03f),
+       new Vector3(bodyHalf*0.26f,0.14f,0.025f),new Vector3(0f,0f,28f));
+    b106.Add(steel106,PrimitiveType.Cube,new Vector3(0f,ground+0.78f,rearZ-0.035f),
+      new Vector3(0.62f,0.24f,0.03f));
+    b106.Add(refl106,PrimitiveType.Cube,new Vector3(0f,ground+0.78f,rearZ-0.055f),
+      new Vector3(0.54f,0.17f,0.02f));
+    b106.Flush(root,"P106Trim"); }
    }
   }
   // ---- primitive fallback (phase 20) --------------------------------------
