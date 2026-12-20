@@ -86,6 +86,7 @@ namespace OjolEgypt.City {
  public static int Phase123Alley,Phase123Market,Phase123Corniche;
  public static int Phase124Alley,Phase124Market,Phase124Corniche;
  public static int Phase125Alley,Phase125Market,Phase125Corniche;
+ public static int Phase126Alley,Phase126Market,Phase126Corniche;
   static readonly Dictionary<Color,Material> Mats=new Dictionary<Color,Material>();
   static Material Mat(Color c){ if(!Mats.TryGetValue(c,out var m)){
     m=new Material(Shader.Find("Universal Render Pipeline/Lit")??Shader.Find("Standard")); m.color=c;
@@ -576,6 +577,7 @@ namespace OjolEgypt.City {
   Phase123Alley=0;Phase123Market=0;Phase123Corniche=0;
   Phase124Alley=0;Phase124Market=0;Phase124Corniche=0;
   Phase125Alley=0;Phase125Market=0;Phase125Corniche=0;
+  Phase126Alley=0;Phase126Market=0;Phase126Corniche=0;
    var rng=new System.Random(seed);
    float pitch=blockSize+roadWidth, totalX=blocksX*pitch, totalZ=blocksZ*pitch;
    roadsRoot=new GameObject("Roads").transform; roadsRoot.SetParent(transform,false);
@@ -1013,12 +1015,16 @@ namespace OjolEgypt.City {
      // p125 hanging bag bundle on the awning pole: p124 stall fronts
      // had goods/scale/price board but nothing a customer carries away in
      { float bgx=side-Mathf.Sign(side)*2.45f, bgz=z+1.8f;
-       Beam("BagHook",new Vector3(bgx,2.62f,bgz),new Vector3(bgx-Mathf.Sign(side)*0.34f,2.62f,bgz),0.035f,HBlack,parent);
-       for(int bg=0;bg<4;bg++){ Phase125Market++;
-        float by=2.42f-bg*0.34f, bx2=bgx-Mathf.Sign(side)*(0.34f+(bg%2)*0.08f);
-        Beam("BagTie",new Vector3(bgx-Mathf.Sign(side)*0.34f,2.62f,bgz),new Vector3(bx2,by+0.16f,bgz+(bg-1.5f)*0.05f),0.02f,HBlack,parent);
-        Sph("ShopBag",new Vector3(bx2,by,bgz+(bg-1.5f)*0.05f),new Vector3(0.38f,0.46f,0.20f),
-            bg%2==0?Canvas:Cloth[(s+bg)%Cloth.Length],parent); } }
+       // p126 bags proud of the valance + bigger + striped: p125 bundle
+       // hid behind the scallops and was invisible in the cart shot
+       Beam("BagHook",new Vector3(bgx,2.66f,bgz),new Vector3(bgx-Mathf.Sign(side)*0.78f,2.66f,bgz),0.04f,HBlack,parent);
+       for(int bg=0;bg<4;bg++){ Phase125Market++; Phase126Market++;
+        float by=2.36f-bg*0.42f, bx2=bgx-Mathf.Sign(side)*(0.78f+(bg%2)*0.10f);
+        Beam("BagTie",new Vector3(bgx-Mathf.Sign(side)*0.78f,2.66f,bgz),new Vector3(bx2,by+0.26f,bgz+(bg-1.5f)*0.07f),0.025f,HBlack,parent);
+        Sph("ShopBag",new Vector3(bx2,by,bgz+(bg-1.5f)*0.07f),new Vector3(0.56f,0.66f,0.28f),
+            bg%2==0?Canvas:Cloth[(s+bg)%Cloth.Length],parent);
+        Box("ShopBagStripe",new Vector3(bx2-Mathf.Sign(side)*0.27f,by,bgz+(bg-1.5f)*0.07f),
+            new Vector3(0.04f,0.14f,0.20f),bg%2==0?Cloth[(s+bg)%Cloth.Length]:Canvas,parent,false); } }
      foreach(float hx in new[]{-1.55f,1.55f}){
       Box("StallEndString",new Vector3(side+hx,1.95f,z-1.82f),new Vector3(0.04f,0.8f,0.04f),HBlack,parent,false);
       for(int hb2=0;hb2<3;hb2++) Sph("StallEndGarlic",new Vector3(side+hx,1.72f-hb2*0.24f,z-1.84f),
@@ -1696,6 +1702,14 @@ namespace OjolEgypt.City {
      Sph("GrassShrub",new Vector3(shx+0.16f,0.38f,-13.72f),new Vector3(0.36f,0.19f,0.30f),sh%2==0?FieldD:Field,parent);
      Sph("GrassShrub",new Vector3(shx+0.02f,0.34f,-13.88f),new Vector3(0.30f,0.15f,0.26f),new Color(.29f,.34f,.20f),parent); // dry bed tone
      Sph("GrassShrub",new Vector3(shx+(sh%2==0?0.34f:-0.36f),0.33f,-14.10f),new Vector3(0.24f,0.13f,0.22f),Field,parent); }
+    // p126 clipped hedge row on the bed front edge: p125 foreground bed
+    // read as flat green slab with grey stones from the chase camera
+    for(int hg=0;hg<18;hg++){ Phase126Corniche++;
+     float hgx=gx-6.8f+hg*0.80f;
+     Sph("BedHedge",new Vector3(hgx,0.30f+(hg%3)*0.02f,-13.20f),
+         new Vector3(0.58f,0.22f+(hg%2)*0.05f,0.34f),hg%2==0?FieldD:Field,parent);
+     if(hg%3==0) Sph("BedHedgeBloom",new Vector3(hgx,0.44f,-13.14f),Vector3.one*0.08f,
+         hg%6==0?new Color(.80f,.34f,.38f):new Color(.85f,.62f,.25f),parent); }
     for(int fl=0;fl<10;fl++){ float flx=gx-6.4f+fl*1.42f, flz=-13.85f+(fl%3-1)*0.42f; // p95 denser flower clusters, smaller heads (p94 toy lollipops)
      Box("FlowerStem",new Vector3(flx,0.27f,flz),new Vector3(0.03f,0.10f,0.03f),FieldD,parent,false);
      for(int fp=0;fp<4;fp++) Sph("Flower",new Vector3(flx+(fp%2-0.5f)*0.11f,0.335f+(fp==1?0.02f:0f),flz+(fp/2-0.5f)*0.09f),
