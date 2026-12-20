@@ -833,7 +833,7 @@ namespace OjolEgypt.City {
        new Vector3(0.55f,0.006f,62f),new Color(.56f,.40f,.31f),parent,false); // p63 desaturated border
    for(int ti=0;ti<40;ti++) foreach(float tx2 in new[]{-5.4f,5.4f})
     Box("LaneTile",new Vector3(tx2,0.149f,-30.2f+ti*1.55f),new Vector3(0.85f,0.006f,0.85f),
-        ti%2==0?new Color(.60f,.50f,.38f):new Color(.50f,.41f,.32f),parent,false); // p60 tile checker calmed
+        ti%2==0?new Color(.565f,.478f,.368f):new Color(.525f,.442f,.340f),parent,false); // p98 lane tile checker diff halved
    for(int ti=0;ti<20;ti++) Box("LaneDiamond",new Vector3(0,0.154f,-29.5f+ti*3.1f),
        new Vector3(0.22f,0.006f,0.22f),new Color(.47f,.35f,.27f),parent,false) // p94 smaller/desaturated: p93 red diamonds scattered foreground
        .transform.localRotation=Quaternion.Euler(0f,45f,0f); // p57 deep terracotta, was pale peach squares
@@ -847,12 +847,14 @@ namespace OjolEgypt.City {
    // p92: slabs halved again (24x120, ~0.55m) + calmer checker --
    // p91 npc foreground still read as huge pale tiles at chase height
    for(int row=0;row<120;row++) for(int col=0;col<24;col++){
-    // p93 irregular 7-step hash tone, no checker rhythm: p92 market
-    // foreground still read as a regular bathroom-tile grid
-    float tone=((row*17+col*29)%7-3)*0.0035f; // p93 hash range halved
+    // p98 contiguous slabs (no gap/side-face grid lines) with a
+    // low-frequency tone: 6x4-slab worn patches + a whisper per slab.
+    // p97 cart foreground was an empty regular tile grid; large soft
+    // patches read as worn stone instead of bathroom tiles.
+    float tone=(((row/3)*17+(col/2)*29)%7-3)*0.003f+((row*17+col*29)%5-2)*0.0012f; // p98b smaller/softer patches: 6x4 read as big rectangles
     Box("LaneSlab",new Vector3(-6.325f+col*0.55f,0.147f,-30.75f+row*0.5175f),
-        new Vector3(0.549f,0.005f,0.516f),
-        new Color(.438f+tone,.410f+tone,.358f+tone*0.8f),parent,false); } // p93 close gaps + hash tone
+        new Vector3(0.55f,0.005f,0.5175f),
+        new Color(.445f+tone,.417f+tone,.365f+tone*0.8f),parent,false); }
    // drain grates along the centre channel + worn stall-front strips
    for(int gr=0;gr<10;gr++){
     Box("LaneGrate",new Vector3(0,0.153f,-27.9f+gr*6.2f),
@@ -863,7 +865,7 @@ namespace OjolEgypt.City {
    foreach(float ws in new[]{-4.35f,4.35f}) for(int wseg=0;wseg<40;wseg++) // p92 segmented, was 4.6m strips
     Box("LaneWear",new Vector3(ws,0.151f,-30.2f+wseg*1.55f),
         new Vector3(1.5f,0.004f,1.38f),
-        (wseg/2)%2==0?new Color(.42f,.37f,.30f):new Color(.445f,.395f,.325f),parent,false);
+        (wseg/2)%2==0?new Color(.435f,.388f,.318f):new Color(.452f,.403f,.330f),parent,false); // p98 wear strips closer to slab tone
    // rows of stalls with coloured canopies/umbrellas + goods along a pedestrian lane
    for(int s=0;s<10;s++){ float z=-blockSize/2+4f+s*6.2f;
     foreach(float side in new[]{-9f,9f}){
@@ -1383,10 +1385,10 @@ namespace OjolEgypt.City {
    // as giant bathroom tiles filling the p36 corniche foreground
    for(int tx=0;tx<96;tx++) for(int tz=0;tz<16;tz++) // p76 half-size tiles, p75 foreground slabs giant
     Box("Promenade",new Vector3(-38.2f+tx*0.8125f,0.09f,-15f+tz*1f),
-        new Vector3(0.8125f,0.18f,1f),(tx+tz)%2==0?new Color(.505f,.467f,.414f):new Color(.476f,.440f,.392f),parent,false); // p93 checker contrast halved: p92 promenade read chessboard
+        new Vector3(0.8125f,0.18f,1f),(tx+tz)%2==0?new Color(.498f,.462f,.410f):new Color(.486f,.450f,.398f),parent,false); // p98 checker diff .029->.012: p97 foreground tile grid still strong
    for(int tx=0;tx<48;tx++) foreach(float wz in new[]{-8.8f,-7.2f}) // p92 two checker rows, was one 3.2m pink band
     Box("WalkStrip",new Vector3(-38.2f+tx*1.625f,0.20f,wz),
-       new Vector3(1.60f,0.04f,1.57f),(tx+(wz<-8f?0:1))%2==0?new Color(.515f,.428f,.360f):new Color(.498f,.414f,.348f),parent,false); // p93 walk checker calmed
+       new Vector3(1.60f,0.04f,1.57f),(tx+(wz<-8f?0:1))%2==0?new Color(.510f,.426f,.358f):new Color(.500f,.418f,.350f),parent,false); // p98 walk checker diff halved
    // p38 inlaid runner: teal/stone diamonds down the walk strip + edge
    // lines, so the promenade foreground has a designed pattern to ride
    // over instead of one empty slab (phase37-corniche foreground).
@@ -1402,20 +1404,20 @@ namespace OjolEgypt.City {
    for(int d=0;d<39;d++){ var dia=Box("BorderDiamond",new Vector3(-38f+d*2f,0.225f,-1.6f),
        new Vector3(0.45f,0.03f,0.45f),new Color(.25f,.45f,.43f),parent,false); // p75 muted sparse border inlay, was cyan confetti
     dia.transform.localRotation=Quaternion.Euler(0f,45f,0f); }
-   for(int s=0;s<6;s++) Box("PavingBand",new Vector3(-32.5f+s*13f,0.21f,-8f),
-       new Vector3(0.10f,0.03f,16f),new Color(.44f,.405f,.35f),parent,false); // p60 band into tile tone
+   for(int s=0;s<6;s++) Box("PavingBand",new Vector3(-32.5f+s*13f,0.173f,-8f),
+       new Vector3(0.10f,0.016f,16f),new Color(.470f,.435f,.383f),parent,false); // p98b band flush + tile-mean tone
    // p44 foreground grout: p43 paving read as empty brown slabs in the
    // lower half of the shot -- fine dark joints both ways + worn patches
    // + fallen leaves give the near ground scale and wear.
-   var grout=new Color(.488f,.452f,.400f); // p93 grout near tile mean, p92 grid still bathroom-strong
-   for(int gz=0;gz<17;gz++) Box("PavingGrout",new Vector3(0,0.195f,-16f+gz*1f),
-       new Vector3(78f,0.02f,0.025f),grout,parent,false); // p92 1m grout: 2m grid read as giant slabs
-   for(int gx2=0;gx2<49;gx2++) Box("PavingGrout",new Vector3(-39f+gx2*1.625f,0.195f,-8f),
-       new Vector3(0.025f,0.02f,16f),grout,parent,false); // p92 1.625m grout, was 3.25m
+   var grout=new Color(.492f,.456f,.404f); // p98 grout = tile mean exactly, thinner below
+   for(int gz=0;gz<17;gz++) Box("PavingGrout",new Vector3(0,0.173f,-16f+gz*1f),
+       new Vector3(78f,0.016f,0.016f),grout,parent,false); // p98b grout flush with tile top (.18): proud strips' shaded sides drew the grid
+   for(int gx2=0;gx2<49;gx2++) Box("PavingGrout",new Vector3(-39f+gx2*1.625f,0.173f,-8f),
+       new Vector3(0.016f,0.016f,16f),grout,parent,false); // p98b flush grout
    for(int wp=0;wp<14;wp++) Box("PavingWear",new Vector3(-36f+wp*5.4f+(float)(rng.NextDouble()-.5)*2f,
        0.19f,-13.5f+(float)rng.NextDouble()*11f),
        new Vector3(1.1f+(float)rng.NextDouble()*1.4f,0.015f,0.8f+(float)rng.NextDouble()),
-       wp%2==0?new Color(.40f,.36f,.29f):new Color(.32f,.29f,.23f),parent,false);
+       wp%2==0?new Color(.458f,.422f,.368f):new Color(.430f,.396f,.344f),parent,false); // p98 wear near tile tone: p97 dark brown rectangles
    for(int lf=0;lf<26;lf++){ var leaf=Box("FallenLeaf",new Vector3(-37f+(float)rng.NextDouble()*74f,
        0.215f,-14.5f+(float)rng.NextDouble()*12f),new Vector3(0.16f,0.015f,0.11f), // p51 leaves smaller, p50 read as paper scraps
        lf%3==0?new Color(.55f,.42f,.20f):lf%3==1?new Color(.35f,.45f,.22f):new Color(.62f,.50f,.28f),parent,false);
@@ -1440,7 +1442,7 @@ namespace OjolEgypt.City {
      dry.transform.localRotation=Quaternion.Euler(0f,(float)rng.NextDouble()*50f-25f,0f); }
     for(int seg82=0;seg82<3;seg82++) foreach(float ez2 in new[]{-13.02f,-14.68f})
      for(int kb=0;kb<4;kb++) Box("GrassEdge",new Vector3(gx-6.42f+seg82*5.1f+kb*0.88f,0.17f,ez2),
-        new Vector3(0.78f,0.12f,0.14f),kb%2==0?new Color(.476f,.440f,.392f):new Color(.505f,.467f,.414f),parent,false); // promenade kerb tones
+        new Vector3(0.78f,0.12f,0.14f),kb%2==0?new Color(.486f,.450f,.398f):new Color(.498f,.462f,.410f),parent,false); // p98 promenade kerb tones follow checker
     for(int st2=0;st2<3;st2++) Cyl("SteppingStone",new Vector3(gx-4f+st2*4f,0.24f,-13.85f),
         0.52f,0.05f,new Color(.42f,.39f,.34f),parent); // p44 crossing stones
     // p78 grass tufts: crossed thin clumps so the foreground bed stops
@@ -2003,7 +2005,7 @@ namespace OjolEgypt.City {
   static Material RoadMat(bool vertical){
    var m=vertical?roadMatV:roadMatH;
    if(!m){ m=new Material(Shader.Find("Universal Render Pipeline/Lit")??Shader.Find("Standard"));
-    var asphalt=new Color(.175f,.172f,.168f); // p95 neutral warm-grey, a shade up: p94 night road one flat dark-blue slab
+    var asphalt=new Color(.198f,.194f,.188f); // p98 dusty asphalt up: p97 golden foreground near-black, noon/night keep zebra contrast
     m.color=asphalt; // set both names: grazing-angle shots washed pale in testing
     if(m.HasProperty("_BaseColor")) m.SetColor("_BaseColor",asphalt);
     if(m.HasProperty("_Color")) m.SetColor("_Color",asphalt);

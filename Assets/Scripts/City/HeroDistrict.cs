@@ -39,7 +39,7 @@ namespace OjolEgypt.City {
    HGlass=new Color(.24f,.34f,.42f), HGlassL=new Color(.25f,.38f,.45f),
    HLit=new Color(.98f,.78f,.42f), HCurtain=new Color(.92f,.88f,.80f),
    HPave=new Color(.64f,.57f,.47f), HPaveD=new Color(.49f,.43f,.35f), // phase23: less pale/plank-like
-   HAsphalt=new Color(.215f,.205f,.19f), HLine=new Color(.92f,.90f,.82f),
+   HAsphalt=new Color(.232f,.222f,.206f), HLine=new Color(.92f,.90f,.82f), // p98 hero asphalt up with CityGenerator road
    HBlack=new Color(.13f,.13f,.14f), HWhite=new Color(.94f,.93f,.90f),
    // leaf greens match PalmLeaf[0]/[1] exactly: ficus + palm share materials
    HLeaf=new Color(.17f,.29f,.16f), HLeafL=new Color(.25f,.35f,.19f), HLeafD=new Color(.10f,.20f,.11f), // p82 drier olive, p81 lime median at night
