@@ -1378,10 +1378,17 @@ namespace OjolEgypt.City {
      var tuft2=Box("GrassTuft",new Vector3(tfx,0.35f,tfz),new Vector3(0.06f,0.14f,0.25f),
          tf%2==0?FieldD:Field,parent,false);
      tuft2.transform.localRotation=tuft.transform.localRotation; }
-    for(int sh=0;sh<5;sh++){ float shx=gx-6f+sh*3f;
-     Sph("GrassShrub",new Vector3(shx,0.40f,-13.85f),new Vector3(0.46f,0.27f,0.42f),sh%2==0?Field:FieldD,parent); // p49 smaller shrubs, p48 foreground blobs
-     Sph("GrassShrub",new Vector3(shx+0.26f,0.37f,-13.68f),new Vector3(0.33f,0.22f,0.30f),sh%2==0?FieldD:Field,parent);
-     Sph("GrassShrub",new Vector3(shx-0.24f,0.36f,-14.00f),new Vector3(0.30f,0.20f,0.27f),Field,parent); } // p49 clustered shrubs, trimmed
+    // p83 small clustered shrubs: p82 three smooth mounds (tops ~0.54)
+    // read as green domes, and two of the five sat in the paved gaps
+    // between the p82 bed segments. Now two clusters per bed segment
+    // (gaps stay paved), each four small flat clumps (tops ~0.40-0.48)
+    // in Field/FieldD + the bed tone -- all registered foliage colours
+    // already merged in this chunk, so no new renderer.
+    for(int sh=0;sh<6;sh++){ float shx=gx-6.05f+(sh/2)*5.1f+(sh%2)*1.9f;
+     Sph("GrassShrub",new Vector3(shx-0.20f,0.36f,-14.02f),new Vector3(0.34f,0.17f,0.28f),sh%2==0?Field:FieldD,parent);
+     Sph("GrassShrub",new Vector3(shx+0.16f,0.38f,-13.72f),new Vector3(0.36f,0.19f,0.30f),sh%2==0?FieldD:Field,parent);
+     Sph("GrassShrub",new Vector3(shx+0.02f,0.34f,-13.88f),new Vector3(0.30f,0.15f,0.26f),new Color(.35f,.37f,.27f),parent); // dry bed tone
+     Sph("GrassShrub",new Vector3(shx+(sh%2==0?0.34f:-0.36f),0.33f,-14.10f),new Vector3(0.24f,0.13f,0.22f),Field,parent); }
     for(int fl=0;fl<9;fl++){ float flx=gx-6.5f+fl*1.6f, flz=-13.85f+(fl%2==0?-0.42f:0.42f);
      Box("FlowerStem",new Vector3(flx,0.35f,flz),new Vector3(0.035f,0.16f,0.035f),FieldD,parent,false);
      for(int fp=0;fp<3;fp++) Sph("Flower",new Vector3(flx+(fp-1)*0.08f,0.45f+(fp==1?0.03f:0f),flz+(fp%2)*0.06f),
@@ -1395,26 +1402,32 @@ namespace OjolEgypt.City {
     Box("PergolaBeam",new Vector3(px2,2.95f,-3.9f),new Vector3(6f,0.2f,0.24f),WoodD,parent,false);
     foreach(float ox in new[]{-2.6f,2.6f}) Box("PergolaSide",new Vector3(px2+ox,2.95f,-5.5f),
         new Vector3(0.24f,0.2f,3.6f),WoodD,parent,false);
-    // bougainvillea blobs spilling over the pergola corners + lanterns
-    foreach(float ox in new[]{-2.4f,0f,2.4f}){ // p41 clustered round vine, flat discs read as lily pads in p40
-     foreach(var vo in new[]{new Vector3(-0.45f,0f,0f),new Vector3(0.1f,0.14f,0.25f),new Vector3(0.55f,-0.02f,-0.15f)})
-      Sph("PergolaVine",new Vector3(px2+ox+vo.x,3.30f+vo.y,-6.95f+vo.z),
-          new Vector3(0.48f,0.32f,0.46f),new Color(.30f,.42f,.25f),parent); // p82 small dry vine, p81 blobs hid slats
-     foreach(var bo in new[]{new Vector3(-0.2f,0.28f,0.3f),new Vector3(0.45f,0.18f,0.1f)})
-      Sph("PergolaBloom",new Vector3(px2+ox+bo.x,3.30f+bo.y,-6.95f+bo.z),
-          Vector3.one*0.19f,new Color(.70f,.38f,.44f),parent); }
+    // p83 trailing front-edge vine, slats bare: p82 back+front+centre
+    // rows of round blobs read as watermelons on top hiding the slats,
+    // in five unregistered flat colours (no foliage texture, five extra
+    // merged renderers in this chunk). Now Field/FieldD only (registered
+    // foliage, already merged here): small flat clusters mostly spilling
+    // over the front beam with gaps between, sparse patches at the back
+    // corners, nothing over the centre slats (z=-5.5 stays timber).
+    foreach(float ox in new[]{-2.45f,2.45f}){ // back corner patches only
+     Sph("PergolaVine",new Vector3(px2+ox,3.20f,-6.98f),
+         new Vector3(0.44f,0.18f,0.36f),FieldD,parent);
+     Sph("PergolaVine",new Vector3(px2+ox+(ox<0?0.30f:-0.30f),3.16f,-6.80f),
+         new Vector3(0.32f,0.15f,0.28f),Field,parent);
+     Sph("PergolaBloom",new Vector3(px2+ox,3.30f,-6.82f),
+         Vector3.one*0.13f,new Color(.70f,.38f,.44f),parent); }
     foreach(float ox in new[]{-2.6f,2.6f}) // hanging vine strands at posts
-     Sph("PergolaVineDrop",new Vector3(px2+ox,2.72f,-3.95f),new Vector3(0.20f,0.58f,0.20f),
-         new Color(.26f,.38f,.23f),parent); // p82 strand not sausage
-    // p42 vine canopy across the front beam + slats: p41 pergola read
-    // as bare timber from the promenade (vines hid on the back beam)
-    for(int vc=0;vc<7;vc++){ float vx=px2-2.7f+vc*0.9f; if(vc==3) continue; // p82 gap in canopy
-     Sph("PergolaVineFront",new Vector3(vx,3.20f,-3.95f),new Vector3(0.54f,0.28f,0.44f),
-         vc%2==0?new Color(.29f,.41f,.25f):new Color(.33f,.45f,.27f),parent); // p82 dry olive
-     if(vc%2==0) Sph("PergolaBloomFront",new Vector3(vx+0.25f,3.42f,-3.85f),
-         Vector3.one*0.17f,new Color(.70f,.38f,.44f),parent);
-     Sph("PergolaVineTop",new Vector3(vx,3.24f,-5.5f),new Vector3(0.55f,0.25f,0.95f),
-         new Color(.31f,.43f,.26f),parent); } // p82 slats visible between vines
+     Sph("PergolaVineDrop",new Vector3(px2+ox,2.74f,-3.95f),new Vector3(0.15f,0.44f,0.15f),
+         FieldD,parent); // p83 thinner/shorter strand
+    for(int vc=0;vc<5;vc++){ float vx=px2-2.35f+vc*1.18f; // gaps between clusters
+     Sph("PergolaVineFront",new Vector3(vx,3.18f,-3.95f),new Vector3(0.46f,0.19f,0.38f),
+         vc%2==0?Field:FieldD,parent);
+     Sph("PergolaVineFront",new Vector3(vx+0.30f,3.10f,-3.74f),new Vector3(0.32f,0.16f,0.30f),
+         vc%2==0?FieldD:Field,parent); // trailing over the front face
+     if(vc%2==0) Sph("PergolaVineDrop",new Vector3(vx-0.18f,2.90f,-3.72f),
+         new Vector3(0.15f,0.36f,0.15f),FieldD,parent); // hanging tendril
+     if(vc%2==1) Sph("PergolaBloomFront",new Vector3(vx+0.12f,3.28f,-3.80f),
+         Vector3.one*0.13f,new Color(.70f,.38f,.44f),parent); }
     // p42 seated couple on the pergola bench: corniche was empty of people
     foreach(float sx2 in new[]{-0.8f,0.55f}){
      Sph("BenchSitterHead",new Vector3(px2+sx2,1.52f,-3.88f),Vector3.one*0.36f,

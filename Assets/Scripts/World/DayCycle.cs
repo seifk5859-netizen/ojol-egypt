@@ -31,6 +31,15 @@ namespace OjolEgypt.World {
  // bounce, slightly less ambient fill and stronger shadowStrength for
  // contrast. Every night endpoint (dayF=0: moon, ambient, horizon,
  // sky, fog) is unchanged, so night readability is preserved.
+ // Phase 83 night rebalance (phase82-night: white microbus rear 35%
+ // clipped, asphalt lum ~36/255, facades near-daylight): the fault was
+ // ratio, not exposure -- LDR gamma clips in-scene before PostGrade, so
+ // verticals (equator ambient + moon + stacked headlight) summed >2x on
+ // white paint while up-facing asphalt only got blue sky ambient at a
+ // grazing headlight angle. Fix is gated by nightW (dayF<0.25) so noon
+ // and golden hour are bit-identical: equator/moon/fog/sky pulled down,
+ // sky ambient (what the road sees) raised, headlight stack cut in
+ // MotorbikeController, PostGrade lifts shadows instead of exposure.
  // Phase 32 visual leap: sun noon 1.05 -> 1.28 with less ambient fill
  // (0.78 -> 0.72) for real contrast, deeper azure zenith + thinner
  // atmosphere (0.85 -> 0.72) + sky exposure 1.05 so the gradient reads
@@ -64,6 +73,7 @@ namespace OjolEgypt.World {
     if(d.dayTime>=24f){ d.dayTime-=24f; d.day++; SaveSystem.Save(); }
     float hour=d.dayTime;
     float dayF=Mathf.Clamp01(Mathf.Sin(Mathf.Clamp01((hour-5.5f)/14f)*Mathf.PI)*1.6f);
+    float nightW=Mathf.Clamp01((0.25f-dayF)/0.25f); // p83 1=deep night, 0 by golden/noon
     float elev=Mathf.Lerp(-8f,62f,Mathf.Clamp01(Mathf.Sin(Mathf.Clamp01((hour-6f)/12.5f)*Mathf.PI)));
     float azim=Mathf.Lerp(-115f,115f,Mathf.Clamp01((hour-6f)/12.5f));
     float weatherDim=WeatherSystem.I?WeatherSystem.I.SunDim:1f;
@@ -72,25 +82,34 @@ namespace OjolEgypt.World {
      Color warm=new Color(1f,0.60f,0.38f), noon=new Color(1f,0.90f,0.76f); // p32 warm noon
      sun.color=dayF<0.03f?new Color(0.62f,0.72f,0.95f) // moonlight blue
                           :Color.Lerp(warm,noon,Mathf.Clamp01(elev/45f));
-     sun.intensity=(dayF<0.03f?0.50f:Mathf.Lerp(0.55f,1.16f,dayF))*weatherDim; // p80 night road was near-black // p32 stronger sun
+     sun.intensity=(dayF<0.03f?0.34f:Mathf.Lerp(0.55f,1.16f,dayF))*weatherDim; // p83 moon grazes verticals, barely touches road: was blowing white rears // p32 stronger sun
      sun.shadowStrength=Mathf.Lerp(0.25f,0.68f,dayF); // p48 softer noon shadow, market band was navy slab
     }
     float golden=(hour>16f&&hour<20f)?Mathf.Sin((hour-16f)/4f*Mathf.PI)
                :(hour>5f&&hour<8f)?Mathf.Sin((hour-5f)/3f*Mathf.PI):0f;
-    RenderSettings.ambientSkyColor=Color.Lerp(new Color(.30f,.38f,.58f), // p80 readable night hemisphere
-        new Color(.48f,.57f,.68f),dayF); // p60 noon hemisphere warmer/paler
-    RenderSettings.ambientEquatorColor=Color.Lerp(
+    // p83 trilight split by facing: sky ambient is what up-facing
+    // asphalt/zebra receive, equator is what facades/vehicle rears
+    // receive -- raise the former, cut the latter, or white paint
+    // clips while the road stays black. Blended by nightW only.
+    RenderSettings.ambientSkyColor=Color.Lerp(Color.Lerp(new Color(.30f,.38f,.58f),
+        new Color(.48f,.57f,.68f),dayF), // p60 noon hemisphere warmer/paler
+        new Color(.46f,.54f,.72f),nightW); // p83 road-facing ambient up
+    RenderSettings.ambientEquatorColor=Color.Lerp(Color.Lerp(
         // night equator is warm sodium streetlight bounce, not blue
-        Color.Lerp(new Color(.29f,.27f,.30f),new Color(.78f,.64f,.46f),dayF), // p80 sodium bounce lift // p48 warmer equator fill in shade
-        new Color(.94f,.60f,.38f),golden*0.65f); // warm golden bounce
-    RenderSettings.ambientGroundColor=Color.Lerp(new Color(.18f,.16f,.18f), // p80 ground bounce
-        new Color(.55f,.43f,.30f),dayF); // p48 warm sand bounce lifts shadows
-    RenderSettings.ambientIntensity=Mathf.Lerp(1.22f,0.95f,dayF); // p82 night facades overexposed // p48 shade fill, market shadow band was navy // p30 night lift; p32 less noon fill, sun does the work
+        Color.Lerp(new Color(.29f,.27f,.30f),new Color(.78f,.64f,.46f),dayF), // p48 warmer equator fill in shade
+        new Color(.94f,.60f,.38f),golden*0.65f), // warm golden bounce
+        new Color(.23f,.20f,.21f),nightW); // p83 verticals down: facades/rears stop clipping
+    RenderSettings.ambientGroundColor=Color.Lerp(Color.Lerp(new Color(.18f,.16f,.18f),
+        new Color(.55f,.43f,.30f),dayF), // p48 warm sand bounce lifts shadows
+        new Color(.13f,.12f,.15f),nightW); // p83
+    RenderSettings.ambientIntensity=Mathf.Lerp(1.22f,0.95f,dayF)
+        *Mathf.Lerp(1f,0.84f,nightW); // p83 net: road ~+15%, verticals ~-35% vs p82
     Color horizon=Color.Lerp(new Color(.32f,.38f,.55f),new Color(.88f,.79f,.62f),dayF); // p32 warm sand haze
     if(hour>16.5f&&hour<19.5f) horizon=Color.Lerp(horizon,new Color(.95f,.62f,.40f),
         Mathf.Sin((hour-16.5f)/3f*Mathf.PI)*0.75f); // apricot, not yellow
     if(hour>5f&&hour<8f) horizon=Color.Lerp(horizon,new Color(.92f,.64f,.44f),
         Mathf.Sin((hour-5f)/3f*Mathf.PI)*0.55f); // dawn warms like dusk
+    horizon=Color.Lerp(horizon,new Color(.20f,.26f,.41f),nightW*0.85f); // p83 p82 horizon glowed dusk-bright behind a black road
     if(WeatherSystem.I&&WeatherSystem.I.Current==WeatherKind.Dust)
      horizon=Color.Lerp(horizon,new Color(.82f,.68f,.47f),0.75f);
     if(WeatherSystem.I&&WeatherSystem.I.Current==WeatherKind.Rain)
@@ -110,7 +129,8 @@ namespace OjolEgypt.World {
      sky.SetColor("_SkyTint",Color.Lerp(new Color(.28f,.36f,.58f),
          new Color(.48f,.64f,.84f),dayF));
      sky.SetColor("_GroundColor",Color.Lerp(new Color(.17f,.19f,.28f),new Color(.62f,.55f,.45f),dayF)); // warm ground
-     sky.SetFloat("_Exposure",Mathf.Lerp(0.78f,1.02f,dayF)*Mathf.Lerp(0.75f,1f,weatherDim)); // p60 noon exposure down a touch
+     sky.SetFloat("_Exposure",Mathf.Lerp(0.78f,1.02f,dayF)*Mathf.Lerp(0.75f,1f,weatherDim)
+         *Mathf.Lerp(1f,0.78f,nightW)); // p83 night sky was dusk-blue // p60 noon exposure down a touch
      sky.SetFloat("_AtmosphereThickness",Mathf.Lerp(1.0f,0.95f,dayF)); // p60 thicker noon haze pales zenith
      if(sky.HasProperty("_SunSize")) sky.SetFloat("_SunSize",0.035f);
      if(sky.HasProperty("_SunSizeConvergence")) sky.SetFloat("_SunSizeConvergence",6f);
@@ -163,8 +183,8 @@ namespace OjolEgypt.World {
     if(!headlight){ var go=GameObject.Find("Headlight");
      if(go) headlight=go.GetComponent<Light>(); }
     if(headlight&&headlight.intensity>8.5f){ // p67 clamp keeps the two-layer beam shape
-     headlight.intensity=3.7f; headlight.range=46f; // p82 softer pool
-     headlight.spotAngle=92f; headlight.innerSpotAngle=16f; } // p82 edge out of frame
+     headlight.intensity=1.7f; headlight.range=40f; // p83 match MotorbikeController beam
+     headlight.spotAngle=92f; headlight.innerSpotAngle=12f; } // p82 edge out of frame
   }
   public bool IsNight => Hour<5.5f||Hour>19f;
   public float DemandMultiplier => (Hour>=12&&Hour<=15)||(Hour>=19&&Hour<=23) ? 1.6f : 1f;

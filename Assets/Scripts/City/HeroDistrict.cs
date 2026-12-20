@@ -1902,21 +1902,33 @@ namespace OjolEgypt.City {
       // p80 organic hedge: p79 clipped boxes still read as green
       // Minecraft blocks down the avenue. Overlapping flattened leaf
       // masses, lower and narrower, with soil gaps and no top slab.
-      Box("MedianHedgeSkirt",MP(t,0.34f),MS(0.96f,2.25f,0.10f),HLeafD,parent,false);
+      // p83 clipped band, not caterpillar: p82 six tall humps + top
+      // cones (tops ~1.1-1.25, width 0.84-0.94) read as dark green
+      // caterpillar/cone blobs. Now one low wide flat-topped band --
+      // tops aligned ~0.67-0.69, width 1.08-1.16 (soil strip is 1.25),
+      // unit shortened to ~1.9m so soil gaps show between hedge masses
+      // even on the short segments, no top cones, only thin light
+      // flecks. Same registered HLeafD/HLeaf/HLeafL (foliage texture,
+      // already merged in chunk) but a lighter dry-olive mix: half the
+      // clumps and every fleck are HLeafL.
+      Box("MedianHedgeSkirt",MP(t,0.35f),MS(1.08f,1.95f,0.10f),HLeafD,parent,false);
+      Vector3 hedgeAcross=east?Vector3.right:Vector3.forward;
       for(int hs=0;hs<6;hs++){
-       float ht=t-0.95f+hs*0.38f+((hs+i)%2)*0.04f;
-       float hh=0.54f+((hs*5+i*2)%3)*0.08f;
-       HSph("MedianHedgeClump",MP(ht,0.34f+hh*0.62f),
-           east?new Vector3(0.94f-((hs+i)%2)*0.10f,hh,0.62f)
-               :new Vector3(0.62f,hh,0.94f-((hs+i)%2)*0.10f),
-           hs%4==1?HLeafL:HLeaf,parent); // p82 mostly mid olive, rare highlight
-       if(hs%2==0) HSph("MedianHedgeClump",MP(ht+0.16f,0.42f+hh),
-           east?new Vector3(0.58f,0.28f,0.48f):new Vector3(0.48f,0.28f,0.58f),
-           HLeaf,parent); } // p82 top clump not lime
+       float ht=t-0.80f+hs*0.32f+(((hs*7+i)%3)-1)*0.03f;
+       float hh=0.32f+((hs*5+i)%3)*0.03f; // 0.32-0.38, was 0.54-0.70
+       float hwid=1.08f+((hs*3+i)%3)*0.04f, hlen=0.36f+((hs+i)%3)*0.03f;
+       float side=hs%2==0?-0.05f:0.05f; // break the straight sides
+       HSph("MedianHedgeClump",
+           MP(ht,0.67f-hh/2f+(hs+i)%2*0.02f)+hedgeAcross*side, // tops ~0.67-0.69
+           east?new Vector3(hwid,hh,hlen):new Vector3(hlen,hh,hwid),
+           (hs+i)%2==0?HLeafL:HLeaf,parent);
+       if(hs%2==1) HSph("MedianHedgeFleck",MP(ht+0.06f,0.66f)-hedgeAcross*side,
+           east?new Vector3(0.55f,0.13f,0.30f):new Vector3(0.30f,0.13f,0.55f),
+           HLeafL,parent); } // thin dry highlight, not a cone
       // p29 bougainvillea dots so hedges stop reading as green blobs
-      for(int fl=0;fl<4;fl++){ float ft=t-0.8f+fl*0.55f;
-       HSph("MedianFlower",MP(ft,0.68f),new Vector3(0.14f,0.11f,0.14f),
-           fl%2==0?new Color(.66f,.30f,.34f):new Color(.80f,.58f,.28f),parent); } // p75 smaller muted bougainvillea
+      for(int fl=0;fl<3;fl++){ float ft=t-0.55f+fl*0.55f;
+       HSph("MedianFlower",MP(ft,0.63f),new Vector3(0.12f,0.09f,0.12f),
+           fl%2==0?new Color(.66f,.30f,.34f):new Color(.80f,.58f,.28f),parent); } // p83 lower/smaller on the clipped band
      }
     }
     // one date palm per avenue (not in new blocks), offset from the lamp
