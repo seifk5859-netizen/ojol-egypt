@@ -13,10 +13,28 @@ namespace OjolEgypt.Core {
   public bool tutorialDone=false;
   public float musicVolume=0.8f, sfxVolume=0.9f, sensitivity=1f; // sensitivity 0.3..2.5
   public int graphicsQuality=1; // 0 Low, 1 Medium, 2 High (PerformanceManager)
+  // Phase9 accessibility + events (defaults keep old saves valid)
+  public float uiScale=1f; public bool colorblindSafe=false, reduceFlashing=false, bigText=false;
+  public int eventWins=0, lanternsLit=0;
  }
  public static class SaveSystem {
   public static PlayerData Data = new PlayerData();
-  static string PathFile => Path.Combine(Application.persistentDataPath,"ojol-egypt-save.json");
+  // Phase9: 3 save slots + cloud-ready JSON export/import. Active slot in
+  // PlayerPrefs; slot 1 keeps the legacy filename so old saves just work.
+  public static int ActiveSlot{ get=>Mathf.Clamp(PlayerPrefs.GetInt("ojol.slot",1),1,3);
+   set{ PlayerPrefs.SetInt("ojol.slot",Mathf.Clamp(value,1,3)); PlayerPrefs.Save(); } }
+  static string SlotPath(int slot)=>Path.Combine(Application.persistentDataPath,
+   slot<=1?"ojol-egypt-save.json":$"ojol-egypt-save{slot}.json");
+  static string PathFile => SlotPath(ActiveSlot);
+  public static bool SlotExists(int slot)=>File.Exists(SlotPath(slot));
+  public static string SlotSummary(int slot){ try{ if(!SlotExists(slot)) return "فاضية";
+    var d=JsonUtility.FromJson<PlayerData>(File.ReadAllText(SlotPath(slot)));
+    return d==null?"فاضية":$"يوم {d.day} • مستوى {d.level} • {d.money} ج.م • {d.jobsDone} طلب";
+   }catch{ return "تالفة"; } }
+  public static void SwitchSlot(int slot){ Save(); ActiveSlot=slot; loaded=false; Load(); }
+  public static string ExportJson()=>JsonUtility.ToJson(Data,true); // cloud-ready payload
+  public static bool ImportJson(string json){ try{ var d=JsonUtility.FromJson<PlayerData>(json);
+    if(d==null) return false; Data=d; Sanitize(); Save(); return true; }catch{ return false; } }
   public static void Save(){ // atomic: write temp then swap, so a crash/kill mid-write can't corrupt the save
    try{ string tmp=PathFile+".tmp"; File.WriteAllText(tmp, JsonUtility.ToJson(Data,true));
     if(File.Exists(PathFile)) File.Replace(tmp,PathFile,null); else File.Move(tmp,PathFile);
@@ -42,6 +60,8 @@ namespace OjolEgypt.Core {
    d.sfxVolume=float.IsNaN(d.sfxVolume)?0.9f:Mathf.Clamp01(d.sfxVolume);
    d.sensitivity=float.IsNaN(d.sensitivity)?1f:Mathf.Clamp(d.sensitivity,0.3f,2.5f);
    d.graphicsQuality=Mathf.Clamp(d.graphicsQuality,0,2);
+   d.uiScale=float.IsNaN(d.uiScale)?1f:Mathf.Clamp(d.uiScale,0.8f,1.4f);
+   d.eventWins=Mathf.Max(0,d.eventWins); d.lanternsLit=Mathf.Max(0,d.lanternsLit);
    if(d.achievements==null) d.achievements=new List<string>();
    d.achievements.RemoveAll(a=>string.IsNullOrEmpty(a));
    for(int i=d.achievements.Count-1;i>=0;i--) if(d.achievements.IndexOf(d.achievements[i])<i) d.achievements.RemoveAt(i); }

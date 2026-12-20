@@ -90,6 +90,9 @@ namespace OjolEgypt.Core {
     var riderAnim=visual.AddComponent<RiderAnimator>(); riderAnim.bike=bike; riderAnim.player=pc; riderAnim.footBody=footBody;
     if(riderModel!=null) riderAnim.Init(riderModel.transform); else riderAnim.Init(primRider.transform,primHelmet.transform);
     visual.AddComponent<PassengerView>();
+   // Phase9: rotating events/mini-games + visible bike/house upgrade tiers
+   var events=new GameObject("Events").AddComponent<EventsSystem>(); events.player=playerGo.transform;
+   var upgrades=new GameObject("UpgradeVisuals").AddComponent<UpgradeVisuals>(); upgrades.bikeVisual=visual.transform;
     BuildUI(bike,jobs,bikeGo.transform,pc);
   }
 
@@ -125,7 +128,7 @@ namespace OjolEgypt.Core {
    return s; }
   void BuildUI(MotorbikeController bike,JobSystem jobs,Transform player,PlayerController pc){
    if(!FindObjectOfType<EventSystem>()){ var es=new GameObject("EventSystem");
-     es.AddComponent<EventSystem>(); es.AddComponent<StandaloneInputModule>(); }
+     es.AddComponent<EventsSystem>(); es.AddComponent<StandaloneInputModule>(); }
    var canvasGo=new GameObject("Canvas"); var canvas=canvasGo.AddComponent<Canvas>();
    canvas.renderMode=RenderMode.ScreenSpaceOverlay; canvasGo.AddComponent<CanvasScaler>().uiScaleMode=CanvasScaler.ScaleMode.ScaleWithScreenSize;
    canvasGo.GetComponent<CanvasScaler>().referenceResolution=new Vector2(1280,720);
@@ -212,6 +215,10 @@ namespace OjolEgypt.Core {
    custBtn.onClick.AddListener(()=>{ cust.Toggle(); if(AudioManager.I) AudioManager.I.Click(); });
    var photoBtn=Btn(root,"📸 تصوير",new Vector2(0,1),new Vector2(105,-415),new Vector2(190,62),new Color(.2f,.5f,.55f,.9f));
    photoBtn.onClick.AddListener(()=>{ photo.Toggle(); if(AudioManager.I) AudioManager.I.Click(); });
+   var saves=new GameObject("SaveSlotsPanel").AddComponent<SaveSlotsPanel>();
+   saves.Build(root,canvasGo.GetComponent<CanvasScaler>());
+   var saveBtn=Btn(root,"💾 حفظ",new Vector2(0,1),new Vector2(105,-485),new Vector2(190,62),new Color(.3f,.45f,.3f,.9f));
+   saveBtn.onClick.AddListener(()=>{ saves.Toggle(); if(AudioManager.I) AudioManager.I.Click(); });
    var tutorial=new GameObject("Tutorial").AddComponent<Tutorial>();
    tutorial.Build(root); settings.tutorial=tutorial;
   }
