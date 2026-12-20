@@ -2869,6 +2869,23 @@ namespace OjolEgypt.City {
        HBeam("BucketHandle",P(0.44f,0.98f,tpT),P(0.44f,0.66f,tpT+0.26f),0.035f,HMetal,parent);
        for(int hc=0;hc<8;hc++){ float ha=hc/8f*Mathf.PI*2f;
         WB(0.14f,0.95f+Mathf.Sin(ha)*0.30f,tpT+0.85f+Mathf.Cos(ha)*0.30f,0.07f,0.07f,0.07f,HLeaf); } } // hose coil
+      // p141 doorstep shoe rack: p140 alley wall base was bare plaster
+      // between pot and window. Two-shelf rack with slipper pairs, flush
+      // to wall, palette colours already in chunk. p141b every segment:
+      // even-only racks were cropped/hidden in the alley shot.
+      { CityGenerator.Phase141Alley++;
+       float srT=tc+0.85f;
+       foreach(float sy2 in new[]{0.18f,0.52f})
+        WB(0.26f,sy2,srT,1.20f,0.06f,0.52f,HWoodD); // shelves
+       foreach(float sx4 in new[]{-0.57f,0.57f})
+        WB(0.26f,0.35f,srT+sx4,0.06f,0.68f,0.52f,HWood); // sides
+       for(int pr=0;pr<4;pr++){ float py2=pr<2?0.25f:0.59f;
+        float pt2=srT+(pr%2==0?-0.30f:0.30f);
+        Color shoeC=pr%2==0?HBlack:HTeal; // p141b two shoe colours only (renderer budget)
+        foreach(float so2 in new[]{-0.09f,0.09f}){
+         WB(0.28f,py2,pt2+so2,0.14f,0.05f,0.42f,shoeC); // sole, toe out
+         WB(0.16f,py2+0.07f,pt2+so2,0.14f,0.10f,0.16f,shoeC); // heel cup
+         WB(0.38f,py2+0.05f,pt2+so2,0.14f,0.06f,0.18f,shoeC); } } } // toe cap
       // p135 doorstep potted plant: p134 alley foreground wall base was
       // bare plaster. Terracotta pot + rim + leaf clumps, flush to wall.
       CityGenerator.Phase135Alley++; CityGenerator.Phase136Alley++; // p136 round leaves: p135 pot foliage read as green cubes

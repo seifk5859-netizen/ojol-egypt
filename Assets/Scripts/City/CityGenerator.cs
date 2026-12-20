@@ -101,6 +101,7 @@ namespace OjolEgypt.City {
  public static int Phase138Alley,Phase138Market,Phase138Corniche;
  public static int Phase139Alley,Phase139Market,Phase139Corniche;
  public static int Phase140Alley,Phase140Market,Phase140Corniche;
+ public static int Phase141Alley,Phase141Market,Phase141Corniche;
   static readonly Dictionary<Color,Material> Mats=new Dictionary<Color,Material>();
   static Material Mat(Color c){ if(!Mats.TryGetValue(c,out var m)){
     m=new Material(Shader.Find("Universal Render Pipeline/Lit")??Shader.Find("Standard")); m.color=c;
@@ -606,6 +607,7 @@ namespace OjolEgypt.City {
   Phase138Alley=0;Phase138Market=0;Phase138Corniche=0;
   Phase139Alley=0;Phase139Market=0;Phase139Corniche=0;
   Phase140Alley=0;Phase140Market=0;Phase140Corniche=0;
+  Phase141Alley=0;Phase141Market=0;Phase141Corniche=0;
    var rng=new System.Random(seed);
    float pitch=blockSize+roadWidth, totalX=blocksX*pitch, totalZ=blocksZ*pitch;
    roadsRoot=new GameObject("Roads").transform; roadsRoot.SetParent(transform,false);
@@ -1181,6 +1183,29 @@ namespace OjolEgypt.City {
           new Vector3(1.55f,0.03f,0.50f),ms%2==0?ShopSign[0]:Canvas,parent,false);
       for(int mf=0;mf<6;mf++) Box("LaneMatFringe",new Vector3(mgx-0.45f+mf*0.18f,0.165f,z+1.38f),
           new Vector3(0.05f,0.025f,0.22f),Canvas,parent,false); }
+     // p141 market tea corner: p140 lane edges between handcart/mat
+     // stalls were still bare paving. Two plastic chairs + round tea
+     // table with pot/glasses, lane channel clear, palette colours only.
+     if(s%3==1){ Phase141Market++;
+      float txx=side-Mathf.Sign(side)*4.35f, txz=z-2.35f;
+      Cyl("TeaTableTop",new Vector3(txx,0.72f,txz),0.78f,0.05f,Canvas,parent);
+      Cyl("TeaTableLeg",new Vector3(txx,0.38f,txz),0.09f,0.36f,HMetal,parent);
+      Cyl("TeaTableFoot",new Vector3(txx,0.18f,txz),0.42f,0.04f,HMetal,parent);
+      Sph("TeaPot",new Vector3(txx,0.86f,txz),new Vector3(0.24f,0.20f,0.24f),HMetalL,parent);
+      Beam("TeaSpout",new Vector3(txx+0.10f,0.88f,txz),new Vector3(txx+0.30f,0.98f,txz),0.035f,HMetalL,parent);
+      foreach(float ga in new[]{-0.24f,0.24f})
+       Cyl("TeaGlass",new Vector3(txx+ga,0.82f,txz+ga*0.6f),0.09f,0.07f,Gold,parent);
+      foreach(float cz2 in new[]{-0.78f,0.78f}){
+       Color chairC=ShopSign[0]; // p141b one chair colour: blue added merged renderers per market chunk
+       Box("PlasticChairSeat",new Vector3(txx,0.48f,txz+cz2),new Vector3(0.52f,0.06f,0.50f),chairC,parent,false);
+       foreach(float bx3 in new[]{-0.20f,0f,0.20f})
+        Box("PlasticChairBack",new Vector3(txx+bx3,0.82f,txz+cz2+Mathf.Sign(cz2)*0.26f),
+            new Vector3(0.11f,0.62f,0.05f),chairC,parent,false);
+       Box("PlasticChairTop",new Vector3(txx,1.12f,txz+cz2+Mathf.Sign(cz2)*0.26f),
+           new Vector3(0.54f,0.09f,0.05f),chairC,parent,false);
+       foreach(float lx2 in new[]{-0.21f,0.21f}) foreach(float lz2 in new[]{-0.20f,0.20f})
+        Beam("PlasticChairLeg",new Vector3(txx+lx2,0.46f,txz+cz2+lz2),
+            new Vector3(txx+lx2*1.15f,0.16f,txz+cz2+lz2*1.15f),0.045f,chairC,parent); } }
      // p40 stall dressing: counter cloth, shelf tiers with produce rows,
      // corner posts, hanging garlic/onion strings -- stalls read as
      // bare brick boxes in the p39 cart shot
@@ -2091,6 +2116,15 @@ namespace OjolEgypt.City {
     for(int rc=0;rc<8;rc++){ float a1=rc/8f*Mathf.PI*2f,a2=(rc+1)/8f*Mathf.PI*2f;
      Beam("RopeCoil",new Vector3(gx+1.6f+Mathf.Cos(a1)*0.34f,0.20f,-2.55f+Mathf.Sin(a1)*0.34f),
          new Vector3(gx+1.6f+Mathf.Cos(a2)*0.34f,0.20f,-2.55f+Mathf.Sin(a2)*0.34f),0.07f,HWood,parent); } }
+   // p141 life rings on the rail: p140 rail between bikes/gulls still
+   // read as bare green bars over flat water. Segmented ring (canvas +
+   // red quarters, both already in this chunk) hung facing promenade.
+   foreach(float lrx in new[]{-19.5f,-3f,13.5f,30f}){ Phase141Corniche++;
+    Beam("LifeRingRope",new Vector3(lrx,1.48f,-0.42f),new Vector3(lrx,1.28f,-0.58f),0.035f,HBlack,parent);
+    for(int lr=0;lr<12;lr++){ float a1=lr/12f*Mathf.PI*2f,a2=(lr+1)/12f*Mathf.PI*2f;
+     Beam("LifeRing",new Vector3(lrx+Mathf.Cos(a1)*0.34f,0.92f+Mathf.Sin(a1)*0.34f,-0.58f),
+         new Vector3(lrx+Mathf.Cos(a2)*0.34f,0.92f+Mathf.Sin(a2)*0.34f,-0.58f),0.13f,
+         lr%3==0?ShopSign[0]:Canvas,parent); } }
    foreach(float px in new[]{-26f,0f,26f}){
     Box("Planter",new Vector3(px,0.35f,-12.5f),new Vector3(3.4f,0.7f,3.4f),new Color(.62f,.45f,.35f),parent,false);
     Box("PlanterRim",new Vector3(px,0.74f,-12.5f),new Vector3(3.65f,0.14f,3.65f),StoneD,parent,false);
