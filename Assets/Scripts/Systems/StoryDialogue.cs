@@ -113,6 +113,10 @@ namespace OjolEgypt.Systems {
   Transform player;
   GameObject panel; Text titleText, speakerText, lineText, countText, nextLabel;
   Transform[] npcRoots; Renderer[] rings; TextMesh[] bangs;
+  // p54 home yaw per chapter, toward the street/lane each NPC serves:
+  // ahwa SE, market E, pharmacy SW, workshop SE, koshary S, mosque S,
+  // microbus E, corniche S, mobile shop W, corniche S.
+  static readonly float[] HomeYaw={135f,110f,-135f,135f,165f,175f,105f,190f,-105f,185f};
   int chapter=-1, line; float dwell, cooldown, pollTimer;
   int nearNpc=-1; bool prompted, armed=true; Vector3 lastPlayerPos;
   static readonly Dictionary<Color,Material> Mats=new Dictionary<Color,Material>();
@@ -191,7 +195,7 @@ namespace OjolEgypt.Systems {
     bool female=i==2||i==4||i==8;
     Color coat=ch.coat, dark=new Color(coat.r*.72f,coat.g*.72f,coat.b*.72f);
     Color skinI=new Color(.85f-.05f*(i%3),.65f-.04f*(i%3),.5f-.03f*(i%3));
-    go.transform.rotation=Quaternion.Euler(0f,ch.at.z>300f?205f:ch.at.x>0f?-135f:135f,0f); // p53 diagonal face
+    go.transform.rotation=Quaternion.Euler(0f,HomeYaw[i],0f); // p54 per-NPC street-facing yaw (p53 sign rule faced عم حسن SW, back to the market lane)
     Part(go,PrimitiveType.Cylinder,new Vector3(0,.55f,0),new Vector3(.60f,.55f,.56f),coat); // robe skirt
     Part(go,PrimitiveType.Cylinder,new Vector3(0,.08f,0),new Vector3(.64f,.08f,.60f),dark); // hem
     Part(go,PrimitiveType.Capsule,new Vector3(0,1.12f,0),new Vector3(.54f,.34f,.46f),coat); // torso
@@ -338,6 +342,18 @@ namespace OjolEgypt.Systems {
   }
   void Update(){
    if(panel==null||player==null) return;
+   // p54 NPC facing: turn smoothly to the player inside 9m (dialogue
+   // included, unscaled so pause does not freeze the turn), else ease
+   // back to the street-facing home yaw. 10 NPCs, no allocations.
+   if(npcRoots!=null) for(int i=0;i<npcRoots.Length;i++){
+    if(!npcRoots[i]) continue;
+    Vector3 to=player.position-npcRoots[i].position; to.y=0f;
+    float targetYaw=(to.sqrMagnitude<81f&&to.sqrMagnitude>0.04f)
+     ?Mathf.Atan2(to.x,to.z)*Mathf.Rad2Deg:HomeYaw[i];
+    var target=Quaternion.Euler(0f,targetYaw,0f);
+    npcRoots[i].rotation=Quaternion.Slerp(npcRoots[i].rotation,target,
+     1f-Mathf.Exp(-3.2f*Time.unscaledDeltaTime));
+   }
    var kb=Keyboard.current;
    if(PanelActive){ // E/Space/Enter advance (time is paused; input still reads)
     if(kb!=null&&(kb.eKey.wasPressedThisFrame||kb.spaceKey.wasPressedThisFrame

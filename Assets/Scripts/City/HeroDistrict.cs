@@ -605,8 +605,14 @@ namespace OjolEgypt.City {
          new Vector3(cxp+nx*0.88f,0.34f,czp-nz*(s.d*0.30f)),0.20f,HMetal,parent);
    HCyl("DrainCollar",new Vector3(cxp+nx*0.28f,0.78f,czp-nz*(s.d*0.30f)),
         0.32f,0.07f,HMetal,parent);
-   Box("MeterBox",new Vector3(cxp+nx*0.22f,1.7f,czp-nz*(s.d*0.18f)),
-       new Vector3(0.3f,1.0f,0.85f),HMetal,parent,false);
+   Box("MeterBox",new Vector3(cxp+nx*0.20f,1.7f,czp-nz*(s.d*0.18f)),
+       new Vector3(0.26f,1.0f,0.85f),HMetalL,parent,false); // p54 light cabinet, was dark slab
+   Box("MeterDoor",new Vector3(cxp+nx*0.34f,1.7f,czp-nz*(s.d*0.18f)),
+       new Vector3(0.04f,0.82f,0.66f),HMetal,parent,false);
+   Box("MeterDial",new Vector3(cxp+nx*0.37f,1.92f,czp-nz*(s.d*0.18f)),
+       new Vector3(0.03f,0.28f,0.40f),HGlassL,parent,false);
+   Box("MeterStripe",new Vector3(cxp+nx*0.37f,1.28f,czp-nz*(s.d*0.18f)),
+       new Vector3(0.03f,0.07f,0.66f),Gold,parent,false);
   }
 
   // Compact alley window: surround, glass, mullion, sill and شيش shutters in
@@ -684,9 +690,22 @@ namespace OjolEgypt.City {
    FBox(parent,c,n,doorU,0.12f,0.55f,2.1f,0.24f,1.1f,HStone);         // step
    HSph("AlleyDoorLamp",c+t*(doorU+doorSide*1.3f)+n*0.38f+Vector3.up*2.85f,
        Vector3.one*0.4f,HLit,parent);
-   // meter boxes + conduit beside the door
-   FBox(parent,c,n,doorU-doorSide*1.55f,1.65f,0.2f,0.85f,1.05f,0.3f,HMetal);
-   if(hero) FBox(parent,c,n,doorU-doorSide*1.55f,2.85f,0.14f,0.12f,1.4f,0.12f,HMetalL);
+   // p54 meter cabinet beside the door: p53 alley shot identified the
+   // plain HMetal slab (conduit into its top, west wall in shade) as a
+   // floating black/grey box. Light cabinet paint, framed door leaf,
+   // dial glass, vents, handle, cap and a slimmer conduit now read as
+   // an electricity meter box at riding distance, palette colours only.
+   float mu=doorU-doorSide*1.55f;
+   FBox(parent,c,n,mu,1.65f,0.15f,0.85f,1.05f,0.22f,HMetalL);       // cabinet
+   FBox(parent,c,n,mu,2.22f,0.17f,0.95f,0.09f,0.30f,HStoneD);       // rain cap
+   FBox(parent,c,n,mu,1.65f,0.27f,0.68f,0.88f,0.03f,HMetal);        // door leaf
+   FBox(parent,c,n,mu,1.92f,0.29f,0.44f,0.30f,0.02f,HGlassL);       // dial glass
+   FBox(parent,c,n,mu,1.92f,0.30f,0.30f,0.05f,0.02f,HWhite);        // dial face strip
+   foreach(float vy in new[]{1.42f,1.30f,1.18f})
+    FBox(parent,c,n,mu-0.12f,vy,0.29f,0.40f,0.045f,0.02f,HBlack);   // vents
+   FBox(parent,c,n,mu+0.26f,1.62f,0.30f,0.06f,0.22f,0.04f,Gold);    // handle
+   FBox(parent,c,n,mu,1.08f,0.29f,0.68f,0.07f,0.02f,Gold);          // warning stripe
+   if(hero) FBox(parent,c,n,mu,2.85f,0.12f,0.08f,1.25f,0.08f,HMetalL); // conduit
    // barred ground-floor windows (kitchen/bathroom size)
    foreach(float gu in new[]{-len/4f,len/4f}){
     FBox(parent,c,n,gu,1.85f,0.06f,1.5f,1.35f,0.14f,s.trim);
@@ -755,8 +774,10 @@ namespace OjolEgypt.City {
    HCyl("AlleyPipe",c+t*pipeU+n*0.3f+Vector3.up*(h/2f),0.26f,h/2f,HMetalL,parent);
    for(int f=1;f<s.floors;f+=2){
     FBox(parent,c,n,pipeU,f*s.floorH,0.3f,0.4f,0.16f,0.4f,HMetal);    // collar
-    if(hero||f==1) // junction boxes: every collar on hero, one at district detail
-     FBox(parent,c,n,pipeU+0.55f,f*s.floorH+0.9f,0.18f,0.55f,0.7f,0.22f,HMetal);
+    if(hero||f==1){ // junction box: p54 light body + door inset + stripe (was plain dark slab)
+     FBox(parent,c,n,pipeU+0.55f,f*s.floorH+0.9f,0.16f,0.55f,0.7f,0.20f,HMetalL);
+     FBox(parent,c,n,pipeU+0.55f,f*s.floorH+0.9f,0.27f,0.42f,0.56f,0.03f,HMetal);
+     FBox(parent,c,n,pipeU+0.55f,f*s.floorH+0.62f,0.29f,0.42f,0.06f,0.02f,Gold); }
    }
    HBeam("AlleyPipeElbow",c+t*pipeU+n*0.3f+Vector3.up*0.55f,
          c+t*pipeU+n*0.95f+Vector3.up*0.08f,0.22f,HMetalL,parent);

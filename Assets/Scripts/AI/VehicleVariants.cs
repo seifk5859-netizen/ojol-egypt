@@ -1439,6 +1439,19 @@ namespace OjolEgypt.AI {
     b53.Add(red53,PrimitiveType.Cube,new Vector3(0f,ground+0.52f,min.z-0.015f),
       new Vector3(bodyHalf*1.15f,0.05f,0.02f)); // rear reflector
     b53.Flush(root,"P53Trim"); }
+   if(!root.Find("P54Trim")){
+    // p54: fog lamps in front valance, roof drip rails, rear badge strip
+    var b54=new DetailBatch();
+    var fog54=DetailMat(new Color(.96f,.90f,.70f),0.25f);
+    foreach(float sx in new[]{ -1f,1f }){
+     b54.Add(fog54,PrimitiveType.Cube,new Vector3(sx*bodyHalf*0.72f,ground+0.38f,max.z+0.012f),
+       new Vector3(0.20f,0.09f,0.02f)); // fog lamp
+     if(kind!=VehicleKind.TukTuk)
+      b54.Add(trim27,PrimitiveType.Cube,new Vector3(sx*(bodyHalf*0.92f),ground+(big27?1.86f:1.42f),-halfL*0.05f),
+        new Vector3(0.03f,0.035f,halfL*1.05f)); } // drip rail
+    b54.Add(trim27,PrimitiveType.Cube,new Vector3(0f,ground+(big27?1.05f:0.86f),min.z-0.014f),
+      new Vector3(bodyHalf*0.85f,0.045f,0.02f)); // rear badge strip
+    b54.Flush(root,"P54Trim"); }
    }
   }
   // ---- primitive fallback (phase 20) --------------------------------------
