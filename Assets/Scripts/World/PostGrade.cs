@@ -34,9 +34,9 @@ namespace OjolEgypt.World {
                 : (hour > 5f && hour < 8f) ? Mathf.Sin((hour - 5f) / 3f * Mathf.PI) : 0f;
    float exposure  = Mathf.Lerp(1.08f, 1.02f, dayF) + golden * 0.01f; // p61 noon lift // night lifted, stays readable
    float contrast  = Mathf.Lerp(0.10f, 0.15f, dayF) + golden * 0.03f; // p61
-   float satur     = Mathf.Lerp(1.06f, 1.15f, dayF) + golden * 0.05f; // p61 Ojol-warm saturation revival (p49-60 muting went dull)
-   float vibrance  = Mathf.Lerp(0.16f, 0.19f, dayF); // p60
-   float warmth    = Mathf.Lerp(-0.012f, 0.024f, dayF) + golden * 0.035f; // p60 warmer noon
+   float satur     = Mathf.Lerp(1.02f, 1.06f, dayF) + golden * 0.04f; // p75: p61 revival overshot, alley walls glowed orange
+   float vibrance  = Mathf.Lerp(0.08f, 0.10f, dayF); // p75
+   float warmth    = Mathf.Lerp(-0.012f, 0.010f, dayF) + golden * 0.030f; // p75
    float split     = Mathf.Lerp(0.70f, 1.00f, dayF);
    float vignette  = Mathf.Lerp(0.40f, 0.30f, dayF) + golden * 0.06f;
    float sharpen   = Mathf.Lerp(0.25f, 0.32f, dayF);

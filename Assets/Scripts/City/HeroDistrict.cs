@@ -31,7 +31,7 @@ namespace OjolEgypt.City {
  public partial class CityGenerator {
   // Egyptian hero palette (quantized; a handful of extra shared materials).
   static readonly Color HStone=new Color(.80f,.72f,.58f), HStoneD=new Color(.62f,.54f,.43f),
-   HBrick=new Color(.68f,.35f,.23f), HBrickD=new Color(.55f,.28f,.19f),
+   HBrick=new Color(.62f,.38f,.28f), HBrickD=new Color(.52f,.32f,.24f), // p75 faded brick, p74 alley glowed orange
    HTeal=new Color(.17f,.42f,.40f), HGreen=new Color(.23f,.43f,.30f), // p25 sun-faded, not neon
    HDump=new Color(.20f,.36f,.27f), HDumpD=new Color(.15f,.27f,.20f),
    HWood=new Color(.45f,.31f,.19f), HWoodD=new Color(.44f,.32f,.20f), // p53 door panels read black
@@ -1824,17 +1824,17 @@ namespace OjolEgypt.City {
      int hedges=district==3?2:3;
      for(int i=0;i<hedges;i++){
       float t=seg[0]+len*(i+0.5f)/hedges+(float)(rng.NextDouble()-0.5)*0.8f;
-      var hedge=HSph("MedianHedge",MP(t,0.55f),
-          east?new Vector3(1.0f,0.38f,1.8f):new Vector3(1.8f,0.38f,1.0f),
+      var hedge=HSph("MedianHedge",MP(t,0.62f), // p75 taller hedge, was green pancake
+          east?new Vector3(0.92f,0.58f,1.8f):new Vector3(1.8f,0.58f,0.92f),
           district==3?HLeaf:(i%2==0?HLeafD:HLeaf),parent);
       hedge.transform.localRotation=Quaternion.Euler(0f,(float)rng.NextDouble()*40f,0f);
-      HSph("MedianHedgeTop",MP(t+0.5f,0.72f),
-          east?new Vector3(0.8f,0.32f,1.15f):new Vector3(1.15f,0.32f,0.8f),
+      HSph("MedianHedgeTop",MP(t+0.5f,0.82f),
+          east?new Vector3(0.72f,0.42f,1.15f):new Vector3(1.15f,0.42f,0.72f),
           HLeafL,parent);
       // p29 bougainvillea dots so hedges stop reading as green blobs
       for(int fl=0;fl<4;fl++){ float ft=t-0.8f+fl*0.55f;
-       HSph("MedianFlower",MP(ft,0.78f),new Vector3(0.22f,0.16f,0.22f),
-           fl%2==0?new Color(.72f,.22f,.32f):new Color(.88f,.62f,.18f),parent); }
+       HSph("MedianFlower",MP(ft,0.74f),new Vector3(0.17f,0.13f,0.17f),
+           fl%2==0?new Color(.66f,.30f,.34f):new Color(.80f,.58f,.28f),parent); } // p75 smaller muted bougainvillea
      }
     }
     // one date palm per avenue (not in new blocks), offset from the lamp
@@ -2653,10 +2653,14 @@ namespace OjolEgypt.City {
     GasBottles(parent,P(0.55f,0.08f),A,2);
    } else if(r<0.72){ // barrel + grain sacks
     Hit(0.56f,0.65f,2.7f,1.3f,0.90f);
-    HCyl("AlleyBarrel",P(0.58f,0.68f),0.8f,0.6f,new Color(.28f,.42f,.58f),parent);
-    HCyl("BarrelBand",P(0.58f,1.03f),0.84f,0.07f,HMetal,parent);
-    HSph("AlleySack",P(0.6f,0.5f,1.0f),new Vector3(0.9f,0.82f,0.9f),HStone,parent);
-    HSph("AlleySack",P(0.55f,0.46f,-0.95f),new Vector3(0.82f,0.76f,0.82f),HStone,parent);
+    // p75 real drum scale (0.62m dia x 0.90m: HCyl height is half-height);
+    // p74 drum was 0.80x1.20m saturated blue and sacks were 0.9m boulders
+    HCyl("AlleyBarrel",P(0.52f,0.53f),0.62f,0.45f,new Color(.32f,.43f,.50f),parent);
+    HCyl("BarrelBand",P(0.52f,0.30f),0.65f,0.035f,HMetal,parent);
+    HCyl("BarrelBand",P(0.52f,0.76f),0.65f,0.035f,HMetal,parent);
+    HCyl("BarrelLid",P(0.52f,0.99f),0.58f,0.025f,new Color(.38f,.48f,.54f),parent);
+    HSph("AlleySack",P(0.55f,0.38f,0.95f),new Vector3(0.72f,0.62f,0.72f),new Color(.68f,.60f,.47f),parent);
+    HSph("AlleySack",P(0.52f,0.35f,-0.90f),new Vector3(0.66f,0.58f,0.66f),new Color(.62f,.55f,.44f),parent);
    } else if(r<0.82){ // stoop: platform, step, pot, chair, wall lamp
     Hit(0.55f,0.85f,2.35f,1.7f,0.90f);
     AB(0.5f,0.24f,0f,2.3f,0.32f,1.0f,HStone);
