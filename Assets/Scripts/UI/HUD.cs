@@ -77,9 +77,9 @@ namespace OjolEgypt.UI {
   Job reviewJob; Button[] replyBtns; // phase 12 rating dialogue
   Image fuelFill, staminaFill, bikeFill, guideBg;
 
-  static readonly Color Panel=new Color(0.04f,0.07f,0.12f,0.80f); // p50 opaque: p49 money pill ghosted over facade
-  static readonly Color JobPanel=new Color(0.03f,0.09f,0.06f,0.84f); // p50 objective card solid over bright street
-  static readonly Color SurgePanel=new Color(0.16f,0.10f,0.03f,0.85f); // p50
+  static readonly Color Panel=new Color(0.05f,0.09f,0.19f,0.90f); // p199 brand navy
+  static readonly Color JobPanel=new Color(0.05f,0.09f,0.19f,0.92f); // p199 brand navy objective
+  static readonly Color SurgePanel=new Color(0.96f,0.45f,0.08f,0.94f); // p199 brand orange surge
   static readonly Color PickupCol=new Color(1f,.75f,.2f);
   static readonly Color DropCol=new Color(.45f,1f,.55f);
 
@@ -146,6 +146,8 @@ namespace OjolEgypt.UI {
     var img=go.AddComponent<Image>();
     img.sprite=Bootstrap.RoundedSprite; img.type=Image.Type.Sliced;
     img.color=color; img.raycastTarget=false;
+    Bootstrap.PanelOutline(go);
+    if(size.y>=34f&&size.x>=110f) Bootstrap.AccentStrip(go.transform,4f);
     return go; }
   static void PlaceText(Text t,Transform parent,Vector2 anchor,Vector2 pos,
                         Vector2 size,int font,Color color,int minFont=0){
@@ -180,7 +182,7 @@ namespace OjolEgypt.UI {
     bar.direction=Slider.Direction.RightToLeft; // RTL: drains toward the left
     var bg=bar.GetComponent<Image>();
     if(bg){ bg.sprite=Bootstrap.RoundedSprite; bg.type=Image.Type.Sliced;
-      bg.color=new Color(0f,0f,0f,0.45f); bg.raycastTarget=false; }
+      bg.color=new Color(1f,.96f,.88f,0.20f); bg.raycastTarget=false; } // p199 cream track
     if(bar.fillRect){ fillImg=bar.fillRect.GetComponent<Image>();
       if(fillImg){ fillImg.sprite=Bootstrap.RoundedSprite;
         fillImg.type=Image.Type.Sliced;
@@ -199,7 +201,7 @@ namespace OjolEgypt.UI {
     // Darker + wider card, rows re-spaced, icons fully inside.
     statusCard=MakePanel(root,"HudStatusCard",new Vector2(0f,1f),
                        new Vector2(94f,-59f),new Vector2(168f,98f),
-                       new Color(0.03f,0.06f,0.10f,0.84f)); // p47 readable over bright facade
+                       new Color(0.05f,0.09f,0.19f,0.92f)); // p199 brand navy status
     PlaceText(clockText,statusCard.transform,new Vector2(.5f,1f),
               new Vector2(0f,-14f),new Vector2(132f,22f),15,Color.white,12);
     PlaceBar(fuelBar,statusCard.transform,-31f,new Color(.95f,.55f,.1f),out fuelFill);
@@ -223,10 +225,10 @@ namespace OjolEgypt.UI {
     // Wrap (not Overflow) so best-fit shrinks long lines to the card
     PlaceText(jobText,jobCard.transform,new Vector2(.5f,.5f),
               new Vector2(0f,10f),new Vector2(360f,26f),16,
-              DropCol,minFont:12);
+              new Color(1f,.96f,.88f),minFont:12); // p199 cream job line
     if(questText) PlaceText(questText,jobCard.transform,new Vector2(.5f,.5f),
               new Vector2(0f,-15f),new Vector2(420f,18f),12,
-              new Color(1f,.9f,.6f),minFont:9);
+              new Color(1f,.72f,.38f),minFont:9); // p199 orange quest
     // guidance pill under the card: arrow (right, RTL start) rotates
     // toward the target; stage + distance + ETA beside it
     guidePill=MakePanel(root,"HudGuide",new Vector2(.5f,1f),
@@ -246,14 +248,16 @@ namespace OjolEgypt.UI {
     guidePill.SetActive(false);
     // surge only while live; Update stacks it under the guidance pill
     surgePill=Pill(surgeText,new Vector2(.5f,1f),new Vector2(0f,-98f),
-         new Vector2(460f,34f),16,new Color(1f,.75f,.2f));
+         new Vector2(460f,34f),16,new Color(.05f,.09f,.19f)); // p199 navy on orange
     if(surgePill) surgePill.GetComponent<Image>()?.SetColor(SurgePanel);
     if(surgeText){ surgeText.horizontalOverflow=HorizontalWrapMode.Wrap;
       surgeText.resizeTextForBestFit=true;
       surgeText.resizeTextMinSize=11; surgeText.resizeTextMaxSize=16; }
     // ---- money + phone, matched width, top-right -------------------------
     moneyPill=Pill(moneyText,new Vector2(1f,1f),new Vector2(-84f,-28f),
-         new Vector2(148f,36f),20,new Color(1f,.85f,.2f));
+         new Vector2(148f,38f),21,new Color(.05f,.09f,.19f));
+    if(moneyPill) moneyPill.GetComponent<Image>().color=
+      new Color(.96f,.45f,.08f,.97f); // p199 money = brand orange capsule
     // ---- toast + transient camera pill + speed ---------------------------
     if(toastPanel){ var timg=toastPanel.GetComponent<Image>();
       if(timg){ Color c=timg.color; c.a=0.66f; timg.color=c; } }
@@ -326,7 +330,7 @@ namespace OjolEgypt.UI {
         new Vector2(1f,1f),new Vector2(-(22f+mw/2f),-92f), // p44 follows money, gap below
         new Vector2(mw,40f));
       var pimg=phoneBtn.GetComponent<Image>();
-      if(pimg){ Color c=pimg.color; c.a=0.80f; pimg.color=c; }
+      if(pimg){ pimg.color=new Color(.96f,.45f,.08f,.97f); } // p199
       var plbl=phoneBtn.GetComponentInChildren<Text>();
       if(plbl){ plbl.fontSize=19;
         plbl.rectTransform.sizeDelta=new Vector2(mw,40f); } }
@@ -338,7 +342,7 @@ namespace OjolEgypt.UI {
         portrait?new Vector2(70f,-372f):new Vector2(196f,-168f), // p44 clear of minimap + edge
         portrait?new Vector2(88f,44f):new Vector2(72f,40f));
       var timg=toggle.GetComponent<Image>();
-      if(timg){ Color c=timg.color; c.a=0.84f; timg.color=c; } // p47 menu pill opaque, was ghost over minimap/buildings
+      if(timg){ timg.color=new Color(.05f,.09f,.19f,.92f); } // p199 brand navy menu
       var tlbl=toggle.GetComponentInChildren<Text>();
       if(tlbl){ tlbl.text=ArabicShaper.Shape("☰ القائمة");
         tlbl.fontSize=16; tlbl.horizontalOverflow=HorizontalWrapMode.Wrap;
@@ -384,9 +388,9 @@ namespace OjolEgypt.UI {
     Layout();
     reviewPanel=MakePanel(root,"CustomerReview",new Vector2(.5f,.5f),
                           new Vector2(0,96),new Vector2(600,296),
-                          new Color(.07f,.1f,.16f,.93f),safe:false);
+                          new Color(.05f,.09f,.19f,.96f),safe:false);
     var outline=reviewPanel.AddComponent<Outline>();
-    outline.effectColor=new Color(1f,.85f,.25f,.45f);
+    outline.effectColor=new Color(.96f,.45f,.08f,.75f); Bootstrap.AccentStrip(reviewPanel.transform,7f);
     outline.effectDistance=new Vector2(2f,-2f);
     // (no whole-panel close button: reply buttons need the clicks; tap
     //  outside / wait for auto-dismiss, longer now so dialogue is usable)
@@ -404,7 +408,7 @@ namespace OjolEgypt.UI {
     for(int i=0;i<3;i++){ int c=i;
       var b=Bootstrap.Btn(reviewPanel.transform,labels[i],new Vector2(.5f,0),
         new Vector2(-196+i*196,46),new Vector2(184,60),
-        new Color(.16f,.34f,.52f,.95f));
+        new Color(.10f,.16f,.30f,.97f));
       b.gameObject.name="ReviewReply"+i;
       var t=b.GetComponentInChildren<Text>(); if(t) t.fontSize=22;
       b.onClick.AddListener(()=>Reply(c)); replyBtns[i]=b; }
@@ -501,8 +505,8 @@ namespace OjolEgypt.UI {
         bool pickup=JobSystem.IsPickupStage(js0.Active);
         guideArrow.color=pickup?PickupCol:DropCol;
         if(guideBg) guideBg.color=pickup
-          ?new Color(0.16f,0.11f,0.03f,0.85f)   // p50 amber tint = pickup, solid
-          :new Color(0.03f,0.14f,0.06f,0.85f);  // p50 green tint = dropoff, solid
+          ?new Color(0.30f,0.16f,0.04f,0.92f)   // p199 warm navy = pickup
+          :new Color(0.04f,0.20f,0.12f,0.92f);  // p199 deep green-navy = dropoff
         // pulse when close so "you are here" reads without the number
         float sc=rel.magnitude<60f?1f+0.18f*Mathf.Sin(Time.time*6f):1f;
         guideArrow.rectTransform.localScale=new Vector3(sc,sc,1f); } }
@@ -609,7 +613,7 @@ namespace OjolEgypt.UI {
         jobText.color=!a.late&&a.timeLeft<20f?new Color(1f,.5f,.45f)
           :JobSystem.IsPickupStage(a)?PickupCol:DropCol;
       } else { jobText.text=ArabicShaper.Shape("افتح الموبايل واختار طلب ☎");
-               jobText.color=DropCol; }
+               jobText.color=new Color(1f,.96f,.88f); } // p199 cream
     }
   }
  }

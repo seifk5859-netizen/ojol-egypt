@@ -23,15 +23,15 @@ namespace OjolEgypt.UI {
    frame=playerArrow.parent as RectTransform;
    if(frame){
      var img=frame.GetComponent<Image>();
-     if(img) img.color=new Color(.72f,.68f,.56f,.98f); // p82 calmer ground // p63 pale map ground, dark roads on top
+     if(img) img.color=new Color(.93f,.89f,.76f,.98f); // p199 cream map ground
      if(!frame.GetComponent<RectMask2D>())
        frame.gameObject.AddComponent<RectMask2D>(); // clip roads/marker inside
      if(!frame.GetComponent<Outline>()){
        var ol=frame.gameObject.AddComponent<Outline>();
-       ol.effectColor=new Color(1f,.85f,.45f,.55f); // p45 warm border reads on sand walls
-       ol.effectDistance=new Vector2(2f,-2f); }
+       ol.effectColor=new Color(.96f,.45f,.08f,.95f); // p199 brand orange frame
+       ol.effectDistance=new Vector2(3f,-3f); }
      var north=Bootstrap.Txt(frame,"ش",13,new Vector2(.5f,1f),
-                             new Vector2(0f,-10f),new Color(1f,1f,1f,.65f));
+                             new Vector2(0f,-10f),new Color(.05f,.09f,.19f,.85f)); // p199 navy north
      north.rectTransform.sizeDelta=new Vector2(20f,20f);
      north.raycastTarget=false;
      // phase22: the minimap was a blank dark square (phase21-hud) --
@@ -61,12 +61,12 @@ namespace OjolEgypt.UI {
        lrt.anchorMin=lrt.anchorMax=new Vector2(.5f,.5f);
        lrt.pivot=new Vector2(.5f,.5f);
        var limg=line.AddComponent<Image>();
-       limg.color=new Color(.30f,.32f,.36f,0.95f); // p82 softer asphalt // p63 dark asphalt roads on pale ground
+       limg.color=new Color(.16f,.20f,.32f,0.95f); // p199 navy roads
        limg.raycastTarget=false;
        roadLines[i]=lrt; } }
    var arrowText=playerArrow.GetComponent<Text>();
    if(arrowText){ arrowText.fontSize=28; // p51 arrow unmissable
-     arrowText.color=new Color(1f,.72f,.18f,.98f); // p47 amber arrow readable on pale roads
+     arrowText.color=new Color(.96f,.45f,.08f,.98f); // p199 brand orange arrow
      if(!arrowText.GetComponent<Outline>()){
        var ao=arrowText.gameObject.AddComponent<Outline>();
        ao.effectColor=new Color(0f,0f,0f,.9f); ao.effectDistance=new Vector2(2f,-2f); } }

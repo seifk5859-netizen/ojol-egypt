@@ -363,6 +363,27 @@ namespace OjolEgypt.Core {
          ?? Resources.Load<Font>("Fonts/NotoSansArabic-Bold")
          ?? Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
    return uiFont; } }
+  // Phase199 BIG LEAP 5: وصّلها brand system (orange/navy/cream)
+  internal static readonly Color BrandOrange=new Color(.96f,.45f,.08f,1f);
+  internal static readonly Color BrandOrangeSoft=new Color(1f,.62f,.22f,1f);
+  internal static readonly Color BrandNavy=new Color(.05f,.09f,.19f,.92f);
+  internal static readonly Color BrandNavySoft=new Color(.10f,.16f,.30f,.95f);
+  internal static readonly Color BrandCream=new Color(1f,.96f,.88f,1f);
+  internal static readonly Color BrandMuted=new Color(.78f,.84f,.94f,1f);
+  internal static void AccentStrip(Transform parent,float h=5f,Color? col=null){
+   var go=new GameObject("BrandAccent"); go.transform.SetParent(parent,false);
+   var rt=go.AddComponent<RectTransform>();
+   rt.anchorMin=new Vector2(0f,1f); rt.anchorMax=new Vector2(1f,1f);
+   rt.pivot=new Vector2(.5f,1f); rt.anchoredPosition=new Vector2(0f,-2f);
+   rt.sizeDelta=new Vector2(-18f,h);
+   var img=go.AddComponent<Image>(); img.sprite=RoundedSprite;
+   img.type=Image.Type.Sliced; img.color=col??BrandOrange;
+   img.raycastTarget=false; }
+  internal static void PanelOutline(GameObject go,Color? col=null){
+   if(!go||go.GetComponent<Outline>())return;
+   var ol=go.AddComponent<Outline>();
+   ol.effectColor=col??new Color(1f,.62f,.22f,.55f);
+   ol.effectDistance=new Vector2(1.6f,-1.6f); }
   internal static Text Txt(Transform parent,string text,int size,Vector2 anchor,Vector2 pos,Color color){
    var go=new GameObject("Text"); go.transform.SetParent(parent,false);
    var t=go.AddComponent<Text>(); t.text=ArabicShaper.Shape(text); t.fontSize=size; t.color=color;
@@ -370,7 +391,7 @@ namespace OjolEgypt.Core {
    t.alignment=TextAnchor.MiddleCenter; t.horizontalOverflow=HorizontalWrapMode.Overflow;
    t.verticalOverflow=VerticalWrapMode.Overflow; // Arabic font line-height > label rect at font>=28: Truncate hid whole labels
    var rt=go.GetComponent<RectTransform>(); rt.anchorMin=rt.anchorMax=anchor; rt.anchoredPosition=pos; rt.sizeDelta=new Vector2(520,60);
-   var sh=go.AddComponent<Shadow>(); sh.effectColor=new Color(0,0,0,0.7f); sh.effectDistance=new Vector2(2,-2);
+   var sh=go.AddComponent<Shadow>(); sh.effectColor=new Color(.02f,.04f,.09f,0.55f); sh.effectDistance=new Vector2(1.4f,-1.4f);
    return t; }
   // Phase 14: procedural rounded-rect (9-slice) + circle sprites so every
   // panel/button is a soft translucent pill instead of a sharp rectangle.
@@ -404,6 +425,12 @@ namespace OjolEgypt.Core {
    img.sprite=RoundedSprite; img.type=Image.Type.Sliced;
    var rt=go.GetComponent<RectTransform>(); rt.anchorMin=rt.anchorMax=anchor; rt.anchoredPosition=pos; rt.sizeDelta=size;
    var b=go.AddComponent<Button>(); b.targetGraphic=img;
+   var cb=b.colors; cb.normalColor=Color.white;
+   cb.highlightedColor=new Color(1.12f,1.10f,1.05f,1f);
+   cb.pressedColor=new Color(.82f,.80f,.78f,1f);
+   cb.disabledColor=new Color(.55f,.55f,.58f,.65f);
+   cb.fadeDuration=.08f; b.colors=cb;
+   PanelOutline(go,new Color(1f,.96f,.88f,.28f));
    var t=Txt(go.transform,label,30,new Vector2(.5f,.5f),Vector2.zero,Color.white);
    // label rect = button rect (was Txt's 520x60 overflow box, which stole
    // touches/camera-drags far outside the visible button) and never blocks
@@ -421,7 +448,7 @@ namespace OjolEgypt.Core {
    b.gameObject.name="MenuBtn_"+label;
    var blank=b.GetComponentInChildren<Text>();
    if(blank) blank.gameObject.SetActive(false);
-   var ic=Txt(b.transform,icon,22,new Vector2(.5f,.5f),new Vector2(74,0),Color.white);
+   var ic=Txt(b.transform,icon,23,new Vector2(.5f,.5f),new Vector2(74,0),BrandOrangeSoft);
    ic.rectTransform.sizeDelta=new Vector2(36,38); ic.raycastTarget=false;
    var lb=Txt(b.transform,label,21,new Vector2(.5f,.5f),new Vector2(-16,0),Color.white);
    lb.rectTransform.sizeDelta=new Vector2(148,38); lb.raycastTarget=false;
@@ -469,7 +496,7 @@ namespace OjolEgypt.Core {
    tprt.anchorMin=tprt.anchorMax=new Vector2(.5f,.74f); // below surge pill, no overlap tprt.sizeDelta=new Vector2(600,58);
    var tpimg=toastPanel.AddComponent<Image>();
    tpimg.sprite=RoundedSprite; tpimg.type=Image.Type.Sliced;
-   tpimg.color=new Color(.04f,.07f,.12f,.72f); tpimg.raycastTarget=false;
+   tpimg.color=BrandNavy; PanelOutline(toastPanel); tpimg.raycastTarget=false;
    toast.label=Txt(toastPanel.transform,"",27,new Vector2(.5f,.5f),Vector2.zero,Color.white);
    toast.label.rectTransform.sizeDelta=new Vector2(576,50);
    toast.label.horizontalOverflow=HorizontalWrapMode.Wrap;
@@ -488,7 +515,7 @@ namespace OjolEgypt.Core {
    mrt.sizeDelta=new Vector2(138,138);
    var mimg=mapGo.AddComponent<Image>();
    mimg.sprite=RoundedSprite; mimg.type=Image.Type.Sliced;
-   mimg.color=new Color(.08f,.12f,.1f,.62f); mimg.raycastTarget=false;
+   mimg.color=new Color(.93f,.89f,.76f,.98f); mimg.raycastTarget=false;
    var arrow=Txt(mapGo.transform,"▲",26,new Vector2(.5f,.5f),Vector2.zero,Color.white);
    arrow.raycastTarget=false;
    var marker=Txt(mapGo.transform,"●",24,new Vector2(.5f,.5f),Vector2.zero,new Color(1f,.75f,.1f));
@@ -502,8 +529,8 @@ namespace OjolEgypt.Core {
    prt.sizeDelta=new Vector2(560,520); prt.anchoredPosition=Vector2.zero;
    var ppimg=phonePanel.AddComponent<Image>();
    ppimg.sprite=RoundedSprite; ppimg.type=Image.Type.Sliced;
-   ppimg.color=new Color(.07f,.09f,.14f,.95f);
-   Txt(phonePanel.transform,"☎ وصّلها — طلبات قريبة",32,new Vector2(.5f,1),new Vector2(0,-45),Color.white);
+   ppimg.color=BrandNavy; PanelOutline(phonePanel); AccentStrip(phonePanel.transform,7f);
+   Txt(phonePanel.transform,"☎ وصّلها — طلبات قريبة",34,new Vector2(.5f,1),new Vector2(0,-45),Color.white);
    var list=new GameObject("List"); list.transform.SetParent(phonePanel.transform,false);
    var lrt=list.AddComponent<RectTransform>(); lrt.anchorMin=new Vector2(0,0); lrt.anchorMax=new Vector2(1,1);
    lrt.offsetMin=new Vector2(20,70); lrt.offsetMax=new Vector2(-20,-90);
@@ -513,10 +540,10 @@ namespace OjolEgypt.Core {
    offer.AddComponent<RectTransform>().sizeDelta=new Vector2(520,105);
    var ofimg=offer.AddComponent<Image>();
    ofimg.sprite=RoundedSprite; ofimg.type=Image.Type.Sliced;
-   ofimg.color=new Color(.15f,.2f,.3f,1f);
+   ofimg.color=BrandCream;
    Txt(offer.transform,"",24,new Vector2(.5f,.5f),new Vector2(0,18),Color.white);
-   var acc=Btn(offer.transform,"اقبل ✓",new Vector2(.5f,0),new Vector2(-120,28),new Vector2(200,48),new Color(.15f,.65f,.3f));
-   var dec=Btn(offer.transform,"ارفض",new Vector2(.5f,0),new Vector2(120,28),new Vector2(200,48),new Color(.6f,.2f,.2f));
+   var acc=Btn(offer.transform,"اقبل ✓",new Vector2(.5f,0),new Vector2(-120,28),new Vector2(200,48),BrandOrange);
+   var dec=Btn(offer.transform,"ارفض",new Vector2(.5f,0),new Vector2(120,28),new Vector2(200,48),BrandNavySoft);
    offer.SetActive(false);
    var phone=new GameObject("PhoneUI").AddComponent<PhoneUI>();
    phone.panel=phonePanel; phone.listRoot=list.transform; phone.offerPrefab=offer;
@@ -525,11 +552,11 @@ namespace OjolEgypt.Core {
    // so the right edge reads money -> orders -> camera/horn/lights
    var phoneBtn=Btn(root,"☎ طلبات",new Vector2(1,1),
      new Vector2(-122-HUD.SafeInsets().z,-94-HUD.SafeInsets().w),
-     new Vector2(220,52),new Color(.08f,.38f,.75f,.82f)); // ☎ is in the UI font, 📱 was not
+     new Vector2(220,52),new Color(.96f,.45f,.08f,.96f)); // ☎ is in the UI font, 📱 was not
    phoneBtn.gameObject.name="PhoneBtn";
    var phoneLbl=phoneBtn.GetComponentInChildren<Text>(); if(phoneLbl) phoneLbl.fontSize=25;
    phoneBtn.onClick.AddListener(()=>{ phone.Toggle(); if(AudioManager.I) AudioManager.I.Click(); });
-   var closeBtn=Btn(phonePanel.transform,"اقفل ✕",new Vector2(.5f,0),new Vector2(0,35),new Vector2(200,52),new Color(.4f,.4f,.45f));
+   var closeBtn=Btn(phonePanel.transform,"اقفل ✕",new Vector2(.5f,0),new Vector2(0,35),new Vector2(200,52),BrandNavySoft);
    closeBtn.onClick.AddListener(()=>{ phone.Toggle(); if(AudioManager.I) AudioManager.I.Click(); });
    // phase 11 touch layout: big thumb buttons + joystick option,
    // riding/on-foot context groups, camera/horn/lights cluster
@@ -551,15 +578,15 @@ namespace OjolEgypt.Core {
    drt.sizeDelta=new Vector2(220,336);
    var dimg=drawer.AddComponent<Image>();
    dimg.sprite=RoundedSprite; dimg.type=Image.Type.Sliced;
-   dimg.color=new Color(.04f,.07f,.12f,.88f);
+   dimg.color=BrandNavy; PanelOutline(drawer); AccentStrip(drawer.transform,6f);
    var drawerTitle=Txt(drawer.transform,"القائمة",20,new Vector2(.5f,1),
-                       new Vector2(0,-20),new Color(1f,.9f,.55f));
+                       new Vector2(0,-24),BrandOrangeSoft);
    drawerTitle.rectTransform.sizeDelta=new Vector2(196,32);
    drawerTitle.raycastTarget=false;
    var menuBtns=new System.Collections.Generic.List<Button>();
    var menuToggle=Btn(root,"☰ القائمة",new Vector2(0,1),
      new Vector2(154+safe.x,-145-safe.w),new Vector2(80,46),
-     new Color(.10f,.14f,.22f,.58f));
+     new Color(.05f,.09f,.19f,.92f));
    menuToggle.gameObject.name="MenuToggleBtn";
    var mtLbl=menuToggle.GetComponentInChildren<Text>();
    if(mtLbl) mtLbl.fontSize=15;
@@ -567,7 +594,7 @@ namespace OjolEgypt.Core {
      if(drawer.activeSelf) drawer.transform.SetAsLastSibling();
      if(AudioManager.I) AudioManager.I.Click(); });
    drawer.SetActive(false);
-   Color menuCol=new Color(.13f,.18f,.28f,.92f);
+   Color menuCol=BrandNavySoft;
    var pauseBtn=MenuBtn(drawer.transform,"⚙","إعدادات",new Vector2(0,-68),menuCol);
    menuBtns.Add(pauseBtn);
    pauseBtn.onClick.AddListener(()=>{ settings.Toggle(); if(AudioManager.I) AudioManager.I.Click(); });

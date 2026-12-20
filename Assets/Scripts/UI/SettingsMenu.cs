@@ -22,8 +22,8 @@ namespace OjolEgypt.UI {
    panel=new GameObject("SettingsPanel"); panel.transform.SetParent(root,false);
    var rt=panel.AddComponent<RectTransform>(); rt.anchorMin=rt.anchorMax=new Vector2(.5f,.5f);
    rt.sizeDelta=new Vector2(660,640); rt.anchoredPosition=Vector2.zero;
-   panel.AddComponent<Image>().color=new Color(.06f,.09f,.15f,.97f);
-   Bootstrap.Txt(panel.transform,"⚙ الإعدادات",38,new Vector2(.5f,1),new Vector2(0,-52),new Color(1f,.85f,.25f));
+   var pimg=panel.AddComponent<Image>(); pimg.sprite=Bootstrap.RoundedSprite; pimg.type=Image.Type.Sliced; pimg.color=Bootstrap.BrandNavy; Bootstrap.PanelOutline(panel); Bootstrap.AccentStrip(panel.transform,8f); // p199
+   Bootstrap.Txt(panel.transform,"⚙ الإعدادات",40,new Vector2(.5f,1),new Vector2(0,-56),Bootstrap.BrandCream);
    musicLabel=RowLabel(-118); musicSlider=MakeSlider(-158,0f,1f,v=>{ SaveSystem.Data.musicVolume=v; RefreshLabels();
      if(AudioManager.I) AudioManager.I.ApplyVolumes(); });
    sfxLabel=RowLabel(-222); sfxSlider=MakeSlider(-262,0f,1f,v=>{ SaveSystem.Data.sfxVolume=v; RefreshLabels();
@@ -33,12 +33,12 @@ namespace OjolEgypt.UI {
    string[] names={"منخفضة","متوسطة","عالية"};
    for(int i=0;i<3;i++){ int q=i; // RTL: عالية on the right
      qualityBtns[i]=Bootstrap.Btn(panel.transform,names[i],new Vector2(.5f,1),
-       new Vector2((1-i)*205f,-482),new Vector2(190,62),new Color(.25f,.3f,.45f));
+       new Vector2((1-i)*205f,-482),new Vector2(190,62),Bootstrap.BrandNavySoft);
      qualityBtns[i].onClick.AddListener(()=>{ if(AudioManager.I) AudioManager.I.Click(); SetQuality(q); });
    }
-   var resume=Bootstrap.Btn(panel.transform,"استئناف ▶",new Vector2(.5f,1),new Vector2(-160,-568),new Vector2(280,66),new Color(.15f,.65f,.3f));
+   var resume=Bootstrap.Btn(panel.transform,"استئناف ▶",new Vector2(.5f,1),new Vector2(-160,-568),new Vector2(280,66),Bootstrap.BrandOrange);
    resume.onClick.AddListener(()=>{ if(AudioManager.I) AudioManager.I.Click(); Close(); });
-   var replay=Bootstrap.Btn(panel.transform,"إعادة شرح البداية",new Vector2(.5f,1),new Vector2(165,-568),new Vector2(300,66),new Color(.35f,.3f,.55f));
+   var replay=Bootstrap.Btn(panel.transform,"إعادة شرح البداية",new Vector2(.5f,1),new Vector2(165,-568),new Vector2(300,66),Bootstrap.BrandNavySoft);
    replay.onClick.AddListener(()=>{ if(AudioManager.I) AudioManager.I.Click(); Close();
      if(tutorial) tutorial.ShowAgain(); else if(Tutorial.I) Tutorial.I.ShowAgain(); });
    panel.SetActive(false);
@@ -52,21 +52,21 @@ namespace OjolEgypt.UI {
    var bg=new GameObject("Background"); bg.transform.SetParent(go.transform,false);
    var brt=bg.AddComponent<RectTransform>(); brt.anchorMin=Vector2.zero; brt.anchorMax=Vector2.one;
    brt.offsetMin=brt.offsetMax=Vector2.zero;
-   bg.AddComponent<Image>().color=new Color(0,0,0,.55f);
+   var bgimg=bg.AddComponent<Image>(); bgimg.sprite=Bootstrap.RoundedSprite; bgimg.type=Image.Type.Sliced; bgimg.color=new Color(1f,.96f,.88f,.18f); // p199
    var fillArea=new GameObject("Fill Area"); fillArea.transform.SetParent(go.transform,false);
    var fart=fillArea.AddComponent<RectTransform>(); fart.anchorMin=new Vector2(0,.25f); fart.anchorMax=new Vector2(1,.75f);
    fart.offsetMin=new Vector2(5,0); fart.offsetMax=new Vector2(-15,0);
    var fill=new GameObject("Fill"); fill.transform.SetParent(fillArea.transform,false);
    var frt=fill.AddComponent<RectTransform>(); frt.anchorMin=Vector2.zero; frt.anchorMax=new Vector2(0,1);
    frt.offsetMin=Vector2.zero; frt.offsetMax=new Vector2(10,0);
-   fill.AddComponent<Image>().color=new Color(.2f,.7f,.35f);
+   var fimg=fill.AddComponent<Image>(); fimg.sprite=Bootstrap.RoundedSprite; fimg.type=Image.Type.Sliced; fimg.color=Bootstrap.BrandOrange; // p199
    var handleArea=new GameObject("Handle Slide Area"); handleArea.transform.SetParent(go.transform,false);
    var hart=handleArea.AddComponent<RectTransform>(); hart.anchorMin=Vector2.zero; hart.anchorMax=Vector2.one;
    hart.offsetMin=new Vector2(10,0); hart.offsetMax=new Vector2(-10,0);
    var handle=new GameObject("Handle"); handle.transform.SetParent(handleArea.transform,false);
    var hrt=handle.AddComponent<RectTransform>(); hrt.anchorMin=Vector2.zero; hrt.anchorMax=new Vector2(0,1);
    hrt.sizeDelta=new Vector2(26,0); hrt.anchoredPosition=Vector2.zero;
-   var himg=handle.AddComponent<Image>(); himg.color=Color.white;
+   var himg=handle.AddComponent<Image>(); himg.sprite=Bootstrap.CircleSprite; himg.color=Bootstrap.BrandCream; // p199
    var s=go.AddComponent<Slider>(); s.direction=Slider.Direction.RightToLeft;
    s.minValue=min; s.maxValue=max; s.fillRect=frt; s.handleRect=hrt; s.targetGraphic=himg;
    s.onValueChanged.AddListener(v=>onChange(v));
@@ -79,7 +79,7 @@ namespace OjolEgypt.UI {
   }
   void RefreshQuality(){ int q=Mathf.Clamp(SaveSystem.Data.graphicsQuality,0,2);
    for(int i=0;i<3;i++) if(qualityBtns[i]) qualityBtns[i].GetComponent<Image>().color=
-     i==q?new Color(.15f,.65f,.3f):new Color(.25f,.3f,.45f);
+     i==q?Bootstrap.BrandOrange:Bootstrap.BrandNavySoft; // p199 selected = orange
   }
   public void SetQuality(int q){
    q=Mathf.Clamp(q,0,2);

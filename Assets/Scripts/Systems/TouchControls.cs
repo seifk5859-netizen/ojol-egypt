@@ -259,7 +259,7 @@ namespace OjolEgypt.Systems {
     tc.joyRt=jrt;
     var jimg=joyBase.AddComponent<Image>();
     jimg.sprite=Bootstrap.CircleSprite; // round base, not a dark square
-    jimg.color=new Color(.10f,.14f,.22f,.55f); // p51 joystick base readable
+    jimg.color=new Color(.05f,.09f,.19f,.62f); // p199 brand navy joystick
     var jol=joyBase.AddComponent<Outline>(); // rim so the disc reads
     jol.effectColor=new Color(1f,1f,1f,.22f);
     jol.effectDistance=new Vector2(1.5f,-1.5f);
@@ -287,7 +287,7 @@ namespace OjolEgypt.Systems {
     krt.sizeDelta=new Vector2(56,56);
     var kimg=knob.AddComponent<Image>();
     kimg.sprite=Bootstrap.CircleSprite;
-    kimg.color=new Color(.92f,.76f,.25f,.66f);
+    kimg.color=new Color(.96f,.45f,.08f,.85f); // p199 orange knob
     kimg.raycastTarget=false;
     var kol=knob.AddComponent<Outline>();
     kol.effectColor=new Color(0f,0f,0f,.35f);
@@ -310,7 +310,7 @@ namespace OjolEgypt.Systems {
 
     // ---- centre: mount + control-scheme toggle ----------------------------
     var mount=tc.Big(root,"MountBtn","انزل/اركب",20);
-    Tint(mount,new Color(.28f,.22f,.52f,.86f)); // p51
+    Tint(mount,new Color(.05f,.09f,.19f,.92f)); // p199 brand navy mount
     mount.onClick.AddListener(()=>{ pc.ToggleRide();
       if(AudioManager.I) AudioManager.I.Click(); });
     var toggle=tc.Big(root,"JoystickToggleBtn","",19);
@@ -330,13 +330,13 @@ namespace OjolEgypt.Systems {
     var camBtn=tc.Big(root,"CameraBtn","◉",24);
     camBtn.GetComponent<Image>().sprite=Bootstrap.CircleSprite;
     camBtn.GetComponent<Image>().type=Image.Type.Simple;
-    Tint(camBtn,new Color(.08f,.32f,.55f,.90f)); // p51 camera distinct blue, was dark ghost
+    Tint(camBtn,new Color(.05f,.09f,.19f,.92f)); // p199 brand navy camera
     camBtn.onClick.AddListener(()=>{ pc.CycleCamera();
       if(AudioManager.I) AudioManager.I.Click(); });
     var horn=tc.Big(root,"HornBtn","♪",24);
     horn.GetComponent<Image>().sprite=Bootstrap.CircleSprite;
     horn.GetComponent<Image>().type=Image.Type.Simple;
-    Tint(horn,new Color(.72f,.42f,.06f,.90f)); // p51 horn distinct amber
+    Tint(horn,new Color(.96f,.45f,.08f,.95f)); // p199 brand orange horn
     horn.onClick.AddListener(()=>{ if(bike) bike.Honk(); });
     var lights=tc.Big(root,"LightsBtn","☀ نور الموتوسيكل",19);
     tc.lightsGo=lights.gameObject;

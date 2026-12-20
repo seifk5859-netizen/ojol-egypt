@@ -24,7 +24,7 @@ namespace OjolEgypt.UI {
   Text subHeader;
   float panelW=600f, panelH=640f;
   void OnEnable(){ Refresh(); }
-  public void Toggle(){ if(!panel) return; panel.SetActive(!panel.activeSelf);
+  public void Toggle(){ if(!panel) return; panel.SetActive(!panel.activeSelf); if(panel.activeSelf) panel.transform.SetAsLastSibling(); // p199 phone above HUD cards
     if(panel.activeSelf) Refresh(); }
 
   void Layout(){
@@ -54,7 +54,7 @@ namespace OjolEgypt.UI {
     if(!subHeader){
       subHeader=Bootstrap.Txt(panel.transform,
         "مرتبة بالأحسن صافي لكل كم ★",14,new Vector2(.5f,1f),
-        new Vector2(0f,-64f),new Color(.75f,.82f,.92f));
+        new Vector2(0f,-64f),new Color(1f,.72f,.38f)); // p199
       subHeader.raycastTarget=false; }
     subHeader.rectTransform.anchoredPosition=new Vector2(0f,-64f);
     subHeader.rectTransform.sizeDelta=new Vector2(panelW-32f,22f);
@@ -89,7 +89,7 @@ namespace OjolEgypt.UI {
     if(offers.Count==0){
       var empty=Bootstrap.Txt(listRoot,
         busy?"عندك طلب شغال — خلّصه الأول ★":"مفيش طلبات دلوقتي… استنى ثواني ☎",
-        22,new Vector2(.5f,.5f),Vector2.zero,new Color(.85f,.9f,1f));
+        22,new Vector2(.5f,.5f),Vector2.zero,new Color(1f,.96f,.88f));
       empty.rectTransform.sizeDelta=new Vector2(panelW-64f,60f);
       var ele=empty.gameObject.AddComponent<LayoutElement>();
       ele.preferredHeight=60f;
@@ -100,7 +100,7 @@ namespace OjolEgypt.UI {
     float cardH=Mathf.Clamp((listH-(offers.Count-1)*8f)/offers.Count,
                             72f,104f);
     float cardW=panelW-28f;
-    float textW=cardW-138f; // 112px button column + padding
+    float textW=cardW-126f; // p199 wider text // 112px button column + padding
     for(int i=0;i<offers.Count;i++){
       var j=offers[i];
       var go=Instantiate(offerPrefab,listRoot); go.SetActive(true);
@@ -108,9 +108,12 @@ namespace OjolEgypt.UI {
       le.preferredHeight=cardH; le.minHeight=cardH;
       var cardImg=go.GetComponent<Image>();
       if(cardImg) cardImg.color=j.isChain
-        ?new Color(.13f,.26f,.18f,.97f)      // chain: green tint
-        :i==0?new Color(.16f,.22f,.34f,.97f) // best value: brighter
-              :new Color(.13f,.17f,.25f,.95f);
+        ?new Color(.82f,.94f,.84f,.98f)      // p199 chain: pale green card
+        :i==0?new Color(1f,.90f,.76f,.99f)   // p199 best: warm cream-orange
+              :new Color(1f,.96f,.88f,.98f); // p199 cream cards on navy phone
+      Bootstrap.PanelOutline(go,i==0?new Color(.96f,.45f,.08f,.9f)
+                                   :new Color(.05f,.09f,.19f,.35f));
+      if(i==0) Bootstrap.AccentStrip(go.transform,6f);
       int net=JobSystem.EstimatedNet(j);
       float expireIn=(j.isChain?110f:80f)-j.offerAge;
       string best=i==0&&offers.Count>1&&!j.isChain?"  ★ أحسن قيمة":"";
@@ -118,14 +121,16 @@ namespace OjolEgypt.UI {
       string stops=j.StopsTotal>1?$"  •  {j.StopsTotal} محطات":"";
       var txt=go.GetComponentInChildren<Text>();
       if(txt){
+        // p199: short lines, never wrap into a 4th overlapping line
+        System.Func<string,int,string> Tr=(v,n)=>v!=null&&v.Length>n?v.Substring(0,n-1)+"…":v;
         string line1=$"{JobSystem.IconFor(j.type)} {JobSystem.TypeLabel(j.type)} • " +
-                     $"{j.pickupName} ← {j.customerName}{best}";
-        string line2=$"لـ {j.dropoffName}  •  استلام {Dist(j.pickupKm)}  •  " +
+                     $"{Tr(j.pickupName,12)} ← {Tr(j.customerName,10)}{best}";
+        string line2=$"لـ {Tr(j.dropoffName,12)}  •  استلام {Dist(j.pickupKm)}  •  " +
                      $"توصيل {Dist(j.distanceKm)}  •  الكل {Dist(j.pickupKm+j.distanceKm)}{stops}";
-        string line3=$"★ الأجر {j.pay} ج.م  •  صافي بعد البنزين ~{net}  •  " +
+        string line3=$"★ {j.pay} ج.م  •  صافي ~{net}  •  " +
                      $"{JobSystem.OfferNetPerKm(j):0} ج/كم  •  ⏱ {JobSystem.FormatClock(j.timeLimit)}  •  " +
-                     $"انتظار ~{j.waitSeconds:0} ث  •  {NoteLine(j.note)}{expiry}";
-        txt.text="<size=20>"+ArabicShaper.Shape(line1)+"</size>\n"+
+                     $"انتظار ~{j.waitSeconds:0} ث{expiry}";
+        txt.text="<size=18>"+ArabicShaper.Shape(line1)+"</size>\n"+
                  ArabicShaper.Shape(line2)+"\n"+
                  ArabicShaper.Shape(line3);
         var trt=txt.rectTransform;
@@ -133,11 +138,11 @@ namespace OjolEgypt.UI {
         trt.pivot=new Vector2(.5f,.5f);
         trt.anchoredPosition=new Vector2(-(textW/2f+10f),0f);
         trt.sizeDelta=new Vector2(textW,cardH-6f);
-        txt.fontSize=17; txt.alignment=TextAnchor.MiddleRight;
+        txt.fontSize=15; txt.lineSpacing=0.82f; txt.color=new Color(.07f,.11f,.22f); txt.alignment=TextAnchor.MiddleRight; // p199 navy on cream
         txt.horizontalOverflow=HorizontalWrapMode.Wrap;
         txt.verticalOverflow=VerticalWrapMode.Overflow;
         txt.resizeTextForBestFit=true;
-        txt.resizeTextMinSize=12; txt.resizeTextMaxSize=17;
+        txt.resizeTextMinSize=11; txt.resizeTextMaxSize=15;
         txt.raycastTarget=false; }
       var btns=go.GetComponentsInChildren<Button>();
       float bh=Mathf.Clamp((cardH-10f)/2f,34f,44f);
@@ -148,7 +153,10 @@ namespace OjolEgypt.UI {
         brt.anchoredPosition=new Vector2(64f,b==0?bh/2f+3f:-(bh/2f+3f));
         brt.sizeDelta=new Vector2(112f,bh);
         var blbl=btns[b].GetComponentInChildren<Text>();
-        if(blbl){ blbl.fontSize=b==0?19:17;
+        var bimg=btns[b].GetComponent<Image>();
+        if(bimg) bimg.color=b==0?new Color(.96f,.45f,.08f,1f)
+                                 :new Color(.10f,.16f,.30f,1f); // p199
+        if(blbl){ blbl.color=Color.white; blbl.fontSize=b==0?20:17;
           blbl.rectTransform.sizeDelta=new Vector2(112f,bh);
           blbl.resizeTextForBestFit=true;
           blbl.resizeTextMinSize=13;
