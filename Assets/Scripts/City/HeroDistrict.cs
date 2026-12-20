@@ -3024,17 +3024,18 @@ namespace OjolEgypt.City {
        WB(0.34f,0.10f,t,1.35f,0.20f,0.68f,HStoneD);
        WB(0.17f,2.82f,t,0.42f,0.30f,0.05f,HWhite);
       } else if(kind==1){ // barred vent/window with sill + lintel
-       WB(0.07f,2.05f,t,1.15f,1.35f,0.14f,HStone);
-       WB(0.12f,2.05f,t,0.92f,1.12f,0.08f,HGlassL); // p53 barred window not black slab
+       CityGenerator.Phase168Alley++; // p168 barred-window fix: p167 window filled alley left foreground; smaller frame/glass/bars/sill, same colours/geometry
+       WB(0.07f,2.05f,t,1.02f,1.22f,0.12f,HStone);
+       WB(0.12f,2.05f,t,0.82f,1.02f,0.08f,HGlassL); // p53 barred window not black slab
        CityGenerator.Phase122Alley++; CityGenerator.Phase160Alley++; CityGenerator.Phase161Alley++; // p161 curtain fix: p160 barred-window curtain still two cream planks foreground left; narrower/shorter, folds tucked closer, same colours/geometry. Was p160 curtain fix
-       WB(0.17f,2.10f,t-0.36f,0.19f,0.78f,0.03f,HCurtain); // proud of glass front (.16), behind bars
-       foreach(float cf in new[]{-0.42f,-0.36f,-0.30f})
-        WB(0.19f,2.10f,t+cf,0.018f,0.78f,0.02f,HStone);
+       WB(0.17f,2.10f,t-0.32f,0.17f,0.72f,0.03f,HCurtain); // proud of glass front (.16), behind bars
+       foreach(float cf in new[]{-0.38f,-0.32f,-0.26f})
+        WB(0.19f,2.10f,t+cf,0.018f,0.72f,0.02f,HStone);
        for(int b=-1;b<=1;b++)
-        WB(0.17f,2.05f,t+b*0.28f,0.05f,1.12f,0.04f,HMetal);
-       WB(0.17f,2.05f,t,0.92f,0.05f,0.04f,HMetal);
-       WB(0.16f,1.30f,t,1.30f,0.14f,0.32f,HStoneD);
-       WB(0.14f,2.82f,t,1.30f,0.16f,0.28f,HStone);
+        WB(0.17f,2.05f,t+b*0.25f,0.045f,1.02f,0.04f,HMetal);
+       WB(0.17f,2.05f,t,0.82f,0.045f,0.04f,HMetal);
+       WB(0.15f,1.38f,t,1.16f,0.12f,0.28f,HStoneD);
+       WB(0.13f,2.74f,t,1.16f,0.14f,0.24f,HStone);
       } else if(kind==2){ // soil pipe + brackets + meter box + cable drop
        HBeam("AlleyPipe",P(0.16f,0.15f,t),P(0.16f,5.9f,t),0.15f,
              district<=1?HBrickD:HMetal,parent);

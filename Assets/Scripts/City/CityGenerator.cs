@@ -128,6 +128,7 @@ namespace OjolEgypt.City {
  public static int Phase165Alley,Phase165Market,Phase165Corniche;
  public static int Phase166Alley,Phase166Market,Phase166Corniche;
  public static int Phase167Alley,Phase167Market,Phase167Corniche;
+ public static int Phase168Alley,Phase168Market,Phase168Corniche;
   static readonly Dictionary<Color,Material> Mats=new Dictionary<Color,Material>();
   static Material Mat(Color c){ if(!Mats.TryGetValue(c,out var m)){
     m=new Material(Shader.Find("Universal Render Pipeline/Lit")??Shader.Find("Standard")); m.color=c;
@@ -660,6 +661,7 @@ namespace OjolEgypt.City {
   Phase165Alley=0;Phase165Market=0;Phase165Corniche=0;
   Phase166Alley=0;Phase166Market=0;Phase166Corniche=0;
   Phase167Alley=0;Phase167Market=0;Phase167Corniche=0;
+  Phase168Alley=0;Phase168Market=0;Phase168Corniche=0;
    var rng=new System.Random(seed);
    float pitch=blockSize+roadWidth, totalX=blocksX*pitch, totalZ=blocksZ*pitch;
    roadsRoot=new GameObject("Roads").transform; roadsRoot.SetParent(transform,false);
@@ -1171,17 +1173,17 @@ namespace OjolEgypt.City {
       Box("StallEndString",new Vector3(side+hx,1.95f,z-1.82f),new Vector3(0.04f,0.8f,0.04f),HBlack,parent,false);
       for(int hb2=0;hb2<3;hb2++) Sph("StallEndGarlic",new Vector3(side+hx,1.72f-hb2*0.24f,z-1.84f),
           Vector3.one*0.17f,hb2%2==0?Canvas:Goods[(s+hb2)%Goods.Length],parent); }
-     Box("Crate",new Vector3(side-Mathf.Sign(side)*3.1f,0.22f,z+1.2f),
-         new Vector3(0.58f,0.42f,0.66f),new Color(.55f,.4f,.25f),parent,false);
-     Phase162Market++; Phase157Market++; Phase122Market++; // p162 crate fix: p161 0.72m cube + 0.64m stack still tan blocks foreground left; low rectangular produce crates, same colours/geometry. Was p157 crate fix
-     foreach(float cy in new[]{0.10f,0.22f,0.34f})
-      Box("CrateSlat",new Vector3(side-Mathf.Sign(side)*3.40f,cy,z+1.2f),
-          new Vector3(0.04f,0.06f,0.62f),HWoodD,parent,false);
-     foreach(float cz in new[]{-0.26f,0.26f})
-      Box("CrateBatten",new Vector3(side-Mathf.Sign(side)*3.41f,0.22f,z+1.2f+cz),
-          new Vector3(0.04f,0.40f,0.08f),HWoodD,parent,false);
-     if(rng.NextDouble()<0.6) Box("Crate",new Vector3(side-Mathf.Sign(side)*3.1f,0.62f,z+1.2f),
-         new Vector3(0.50f,0.36f,0.58f),new Color(.55f,.4f,.25f),parent,false); // stacked crate, base-crate tone (renderer budget)
+     Box("Crate",new Vector3(side-Mathf.Sign(side)*3.1f,0.20f,z+1.2f),
+         new Vector3(0.52f,0.38f,0.60f),new Color(.55f,.4f,.25f),parent,false);
+     Phase168Market++; Phase162Market++; Phase157Market++; Phase122Market++; // p168 crate fix: p167 crates still tan blocks foreground left; smaller low produce crates, same colours/geometry. Was p162 crate fix
+     foreach(float cy in new[]{0.09f,0.20f,0.31f})
+      Box("CrateSlat",new Vector3(side-Mathf.Sign(side)*3.37f,cy,z+1.2f),
+          new Vector3(0.04f,0.05f,0.56f),HWoodD,parent,false);
+     foreach(float cz in new[]{-0.23f,0.23f})
+      Box("CrateBatten",new Vector3(side-Mathf.Sign(side)*3.38f,0.20f,z+1.2f+cz),
+          new Vector3(0.04f,0.36f,0.07f),HWoodD,parent,false);
+     if(rng.NextDouble()<0.6) Box("Crate",new Vector3(side-Mathf.Sign(side)*3.1f,0.57f,z+1.2f),
+         new Vector3(0.45f,0.32f,0.52f),new Color(.55f,.4f,.25f),parent,false); // stacked crate, base-crate tone (renderer budget)
      // p96 tied sack at real scale (was 0.85m boulder): body, neck, tie band
      Phase164Market++; Phase106Market++; // p164 sack fix: p163 sacks still beige domes foreground; smaller settled burlap, same colours/geometry. Was p106 sacks
      Sph("Sack",new Vector3(side-Mathf.Sign(side)*3.0f,0.24f,z-1.3f),new Vector3(0.70f,0.37f,0.58f),
@@ -1948,24 +1950,24 @@ namespace OjolEgypt.City {
      // broccoli domes in foreground. Wider, flatter, overlapping lawn swells.
      for(int md=0;md<3;md++){ Phase129Corniche++; Phase130Corniche++; // p130 clumps taller+narrower: p129 still flat discs from chase cam
       float mdx=gx-6.2f+seg82*5.1f+md*1.1f, mdz=-13.85f+(md%2==0?-0.20f:0.20f);
-      Phase164Corniche++; Phase136Corniche++; // p164 mound fix: p163 foreground bed still broccoli domes + white dots; smaller mounds/caps/spikes/heads, same colours/geometry. Was p136 taller mounds
-      Sph("GrassMound",new Vector3(mdx-0.22f,0.28f,mdz-0.09f),
-          new Vector3(0.33f,0.36f,0.29f),md%2==0?FieldD:new Color(.29f,.34f,.20f),parent);
-      Sph("GrassMound",new Vector3(mdx+0.18f,0.30f,mdz+0.11f),
-          new Vector3(0.30f,0.40f,0.27f),md%2==0?Field:FieldD,parent);
+      Phase168Corniche++; Phase164Corniche++; Phase136Corniche++; // p168 mound fix: p167 foreground bed mounds still broccoli domes; smaller lower mounds/caps, same colours/geometry. Was p164 mound fix: p163 foreground bed still broccoli domes + white dots; smaller mounds/caps/spikes/heads, same colours/geometry. Was p136 taller mounds
+      Sph("GrassMound",new Vector3(mdx-0.22f,0.26f,mdz-0.09f),
+          new Vector3(0.29f,0.31f,0.26f),md%2==0?FieldD:new Color(.29f,.34f,.20f),parent);
+      Sph("GrassMound",new Vector3(mdx+0.18f,0.27f,mdz+0.11f),
+          new Vector3(0.27f,0.34f,0.24f),md%2==0?Field:FieldD,parent);
       foreach(float spk in new[]{-0.18f,0.02f,0.20f}){
        var spike=Sph("GrassSpike",new Vector3(mdx+spk,0.40f,mdz+(spk>0f?0.07f:-0.05f)),
            new Vector3(0.04f,0.09f,0.04f),FieldD,parent); // p166 shorter: p165 spikes still cactus nubs on foreground mounds
        spike.transform.localRotation=Quaternion.Euler(spk*40f,0f,spk*-55f); }
-      Sph("GrassMound",new Vector3(mdx+0.01f,0.23f,mdz-0.22f),
-          new Vector3(0.30f,0.24f,0.27f),new Color(.29f,.34f,.20f),parent);
+      Sph("GrassMound",new Vector3(mdx+0.01f,0.22f,mdz-0.22f),
+          new Vector3(0.27f,0.21f,0.24f),new Color(.29f,.34f,.20f),parent);
       Sph("GrassMound",new Vector3(gx-5.85f+seg82*5.1f+md*1.1f,0.24f,-13.85f+(md%2==0?0.15f:-0.15f)),
-          new Vector3(0.33f,0.26f,0.28f),md%2==0?Field:FieldD,parent);
+          new Vector3(0.29f,0.22f,0.25f),md%2==0?Field:FieldD,parent);
       Phase133Corniche++; Phase166Corniche++; // p166 cap fix: p165 foreground mound caps still lily-pad discs; smaller lower caps, same colours/geometry. Was p133 leaf caps
-      Sph("GrassMoundCap",new Vector3(mdx-0.09f,0.36f,mdz+0.02f),
-          new Vector3(0.17f,0.12f,0.16f),md%2==0?Field:FieldD,parent);
-      Sph("GrassMoundCap",new Vector3(mdx+0.14f,0.39f,mdz+0.12f),
-          new Vector3(0.15f,0.13f,0.14f),md%2==0?FieldD:Field,parent);
+      Sph("GrassMoundCap",new Vector3(mdx-0.09f,0.33f,mdz+0.02f),
+          new Vector3(0.15f,0.10f,0.14f),md%2==0?Field:FieldD,parent);
+      Sph("GrassMoundCap",new Vector3(mdx+0.14f,0.35f,mdz+0.12f),
+          new Vector3(0.13f,0.11f,0.12f),md%2==0?FieldD:Field,parent);
       Phase157Corniche++; Phase134Corniche++; Phase135Corniche++; // p157 bloom fix: p156 mound flower heads still candy dots foreground; smaller lower Canvas heads (renderer budget), same geometry // p135 clustered low blooms: p134 tall thin stems read as lollipops in foreground bed
       foreach(float flo in new[]{-0.14f,0.10f}){
        Box("FlowerStem",new Vector3(mdx+flo,0.41f,mdz+0.04f),new Vector3(0.025f,0.05f,0.025f),FieldD,parent,false);
