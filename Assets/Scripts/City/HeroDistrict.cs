@@ -2829,13 +2829,13 @@ namespace OjolEgypt.City {
       // p138 wall posters: p137 alley foreground walls still had blank
       // plaster/grey slabs between window and brick patch. Two overlapping
       // faded posters with headline bars, flush, palette colours only.
-      if(winT<0f){ CityGenerator.Phase138Alley++;
-       WB(0.06f,1.95f,tc+1.28f,0.78f,1.05f,0.04f,HCurtain); // p138b bigger/prouder: first pass lost on wall
-       WB(0.09f,2.28f,tc+1.28f,0.58f,0.18f,0.03f,DistrictPaint[district][seg%3]);
+      if(winT<0f){ CityGenerator.Phase156Alley++; CityGenerator.Phase138Alley++; // p156 poster fix: p155 cream poster + scribble lines filled alley foreground; smaller posters, same colours
+       WB(0.06f,1.95f,tc+1.28f,0.60f,0.82f,0.04f,HCurtain);
+       WB(0.09f,2.22f,tc+1.28f,0.44f,0.14f,0.03f,DistrictPaint[district][seg%3]);
        foreach(float pl3 in new[]{0f,1f,2f})
-        WB(0.065f,1.98f-pl3*0.16f,tc+1.28f,0.40f-pl3*0.07f,0.045f,0.02f,HStreak);
-       WB(0.055f,1.62f,tc+1.52f,0.44f,0.55f,0.025f,DistrictPaint[district][(seg+1)%3]);
-       WB(0.075f,1.74f,tc+1.52f,0.30f,0.09f,0.02f,HCurtain); }
+        WB(0.065f,1.94f-pl3*0.14f,tc+1.28f,0.32f-pl3*0.06f,0.04f,0.02f,HStreak);
+       WB(0.055f,1.66f,tc+1.52f,0.36f,0.46f,0.025f,DistrictPaint[district][(seg+1)%3]);
+       WB(0.075f,1.76f,tc+1.52f,0.24f,0.08f,0.02f,HCurtain); }
       // p139 hanging birdcage: p138 alley walls between poster and window
       // were still blank plaster slabs in the foreground. Bracket + domed
       // barred cage + perch + songbird, proud of the wall, palette only.
