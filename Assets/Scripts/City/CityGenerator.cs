@@ -1291,7 +1291,7 @@ namespace OjolEgypt.City {
      Box("WheelTrack",pos+(vertical?new Vector3(sd*3.2f+tw,0.0225f,0f)
                                     :new Vector3(0f,0.0225f,sd*3.2f+tw)),
          vertical?new Vector3(0.55f,0.005f,size.z):new Vector3(size.x,0.005f,0.55f),
-         new Color(.10f,.10f,.11f),roadsRoot,false);
+         new Color(.13f,.13f,.14f),roadsRoot,false); // p25 tracks not black grid at night
     Box("KerbDust",pos+(vertical?new Vector3(sd*6.72f,0.022f,0f)
                                  :new Vector3(0f,0.022f,sd*6.72f)),
         vertical?new Vector3(0.45f,0.004f,size.z):new Vector3(size.x,0.004f,0.45f),
@@ -1308,10 +1308,10 @@ namespace OjolEgypt.City {
     // skip dashes inside intersections (crosswalks live there)
     float along=vertical?p.z:p.x;
     if(Mathf.Abs(along/78f-Mathf.Round(along/78f))*78f<10f) continue;
-    Color dash=i%3==0?new Color(.72f,.68f,.52f):new Color(.9f,.85f,.6f); // worn paint
+    Color dash=i%3==0?new Color(.66f,.62f,.50f):new Color(.82f,.78f,.62f); // p25 worn paint
     // 20A paint skin: underside on the asphalt, top 8mm over it, same
     // 3m/8m rhythm on every street (was a 20mm slab, top 20mm over).
-    Box("Dash",p+Vector3.up*0.024f,vertical?new Vector3(0.35f,0.008f,3f):new Vector3(3f,0.008f,0.35f),dash,roadsRoot,false);
+    Box("Dash",p+Vector3.up*0.024f,vertical?new Vector3(0.22f,0.008f,3f):new Vector3(3f,0.008f,0.22f),dash,roadsRoot,false);
     float h1=Hash(along,vertical?pos.x:pos.z), h2=Hash(along*1.7f,vertical?pos.x+9f:pos.z+9f);
     float lat=(h1-0.5f)*9f; // lateral offset inside the carriageway
     Vector3 q=p+(vertical?new Vector3(lat,0f,(h2-0.5f)*4f):new Vector3((h2-0.5f)*4f,0f,lat));
@@ -1377,7 +1377,7 @@ namespace OjolEgypt.City {
   // Zebra crossings + stop lines on all four arms of every intersection.
   // Combined into the roads root: ~20 boxes each, a handful of draw calls total.
   void Crosswalks(float pitch,float totalX,float totalZ){
-   var white=new Color(.92f,.92f,.88f);
+   var white=new Color(.84f,.84f,.80f); // p25 worn zebra, not fresh slabs
    for(int ix=0;ix<=blocksX;ix++) for(int iz=0;iz<=blocksZ;iz++){
     float cx=-totalX/2+ix*pitch, cz=-totalZ/2+iz*pitch;
     // 20A flush paint (top 0.040, ~10mm over the EW asphalt): six
@@ -1385,15 +1385,15 @@ namespace OjolEgypt.City {
     // (the old alternate read as yellow slabs). Stripes stay elongated
     // along the road they cross, centred on each arm.
     foreach(int s in new[]{-1,1}){
-     for(int i=0;i<6;i++){
-      Color zc=i%2==0?white:HLine;
-      Box("Zebra",new Vector3(cx-5.9f+i*2.36f,0.036f,cz+s*9.6f),new Vector3(1.25f,0.008f,3.0f),zc,roadsRoot,false);
-      Box("Zebra",new Vector3(cx+s*9.6f,0.036f,cz-5.9f+i*2.36f),new Vector3(3.0f,0.008f,1.25f),zc,roadsRoot,false);
+     for(int i=0;i<8;i++){ // p25: 65cm stripes, real zebra rhythm
+      Color zc=i%2==0?white:new Color(.74f,.74f,.70f);
+      Box("Zebra",new Vector3(cx-5.95f+i*1.7f,0.036f,cz+s*9.6f),new Vector3(0.65f,0.008f,2.7f),zc,roadsRoot,false);
+      Box("Zebra",new Vector3(cx+s*9.6f,0.036f,cz-5.95f+i*1.7f),new Vector3(2.7f,0.008f,0.65f),zc,roadsRoot,false);
      }
      // stop lines on the approach lane only (right-hand traffic, lane offset 3.2)
-     Box("StopLine",new Vector3(cx-s*3.2f,0.036f,cz+s*11.6f),new Vector3(5.6f,0.008f,0.5f),
+     Box("StopLine",new Vector3(cx-s*3.2f,0.036f,cz+s*11.6f),new Vector3(5.6f,0.008f,0.35f),
          new Color(.72f,.68f,.52f),roadsRoot,false);
-     Box("StopLine",new Vector3(cx+s*11.6f,0.036f,cz+s*3.2f),new Vector3(0.5f,0.008f,5.6f),
+     Box("StopLine",new Vector3(cx+s*11.6f,0.036f,cz+s*3.2f),new Vector3(0.35f,0.008f,5.6f),
          new Color(.72f,.68f,.52f),roadsRoot,false);
     }
     Cyl("ManholeRing",new Vector3(cx+2.5f,0.033f,cz-2.5f),1.3f,0.004f,new Color(.10f,.10f,.11f),roadsRoot);

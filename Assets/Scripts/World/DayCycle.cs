@@ -48,7 +48,7 @@ namespace OjolEgypt.World {
      Color warm=new Color(1f,0.62f,0.40f), noon=new Color(1f,0.95f,0.87f);
      sun.color=dayF<0.03f?new Color(0.62f,0.72f,0.95f) // moonlight blue
                           :Color.Lerp(warm,noon,Mathf.Clamp01(elev/45f));
-     sun.intensity=(dayF<0.03f?0.42f:Mathf.Lerp(0.45f,0.92f,dayF))*weatherDim;
+     sun.intensity=(dayF<0.03f?0.52f:Mathf.Lerp(0.45f,0.92f,dayF))*weatherDim;
      sun.shadowStrength=Mathf.Lerp(0.25f,0.78f,dayF); // soft moon, defined noon
     }
     float golden=(hour>16f&&hour<20f)?Mathf.Sin((hour-16f)/4f*Mathf.PI)
@@ -61,7 +61,7 @@ namespace OjolEgypt.World {
         new Color(.92f,.60f,.38f),golden*0.65f); // warm golden bounce
     RenderSettings.ambientGroundColor=Color.Lerp(new Color(.16f,.14f,.16f),
         new Color(.40f,.34f,.27f),dayF);
-    RenderSettings.ambientIntensity=Mathf.Lerp(1.25f,0.84f,dayF);
+    RenderSettings.ambientIntensity=Mathf.Lerp(1.38f,0.84f,dayF); // p25 night lift
     Color horizon=Color.Lerp(new Color(.32f,.38f,.55f),new Color(.77f,.76f,.71f),dayF);
     if(hour>16.5f&&hour<19.5f) horizon=Color.Lerp(horizon,new Color(.95f,.62f,.40f),
         Mathf.Sin((hour-16.5f)/3f*Mathf.PI)*0.75f); // apricot, not yellow
@@ -82,7 +82,7 @@ namespace OjolEgypt.World {
     if(sky){
      sky.SetColor("_SkyTint",Color.Lerp(new Color(.28f,.36f,.58f),
          new Color(.57f,.61f,.66f),dayF)); // dusty blue-grey noon zenith
-     sky.SetColor("_GroundColor",Color.Lerp(new Color(.20f,.20f,.26f),new Color(.58f,.56f,.52f),dayF)); // grey-warm: warm ground + blue sky = yellow-green horizon
+     sky.SetColor("_GroundColor",Color.Lerp(new Color(.17f,.19f,.28f),new Color(.58f,.56f,.52f),dayF)); // grey-warm: warm ground + blue sky = yellow-green horizon
      sky.SetFloat("_Exposure",Mathf.Lerp(0.78f,0.80f,dayF)*Mathf.Lerp(0.75f,1f,weatherDim));
      sky.SetFloat("_AtmosphereThickness",Mathf.Lerp(1.0f,1.05f,dayF));
      if(sky.HasProperty("_SunSize")) sky.SetFloat("_SunSize",0.035f);
@@ -103,9 +103,9 @@ namespace OjolEgypt.World {
   void LateUpdate(){
     if(!headlight){ var go=GameObject.Find("Headlight");
      if(go) headlight=go.GetComponent<Light>(); }
-    if(headlight&&headlight.intensity>11f){ // phase23: peds blew white at 18
-     headlight.intensity=11f; headlight.range=27f;
-     headlight.spotAngle=38f; headlight.innerSpotAngle=18f; }
+    if(headlight&&headlight.intensity>13f){ // p25 wider pool, still no blowout
+     headlight.intensity=13f; headlight.range=33f;
+     headlight.spotAngle=46f; headlight.innerSpotAngle=22f; }
   }
   public bool IsNight => Hour<5.5f||Hour>19f;
   public float DemandMultiplier => (Hour>=12&&Hour<=15)||(Hour>=19&&Hour<=23) ? 1.6f : 1f;

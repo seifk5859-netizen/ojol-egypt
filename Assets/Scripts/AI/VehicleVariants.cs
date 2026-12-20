@@ -716,6 +716,29 @@ namespace OjolEgypt.AI {
        new Vector3(sx*bodyHalf*0.55f,ground+0.42f,halfL*0.86f),
        new Vector3(0.05f,0.30f,0.05f)); }
    b24.Flush(root,"P24Trim");
+   // ---- phase 25 vehicle life -------------------------------------------
+   // side repeaters, sill steps, pickup cargo straps over the load,
+   // microbus destination board, tuk-tuk rear mudguard stripe.
+   var b25=new DetailBatch();
+   if(kind!=VehicleKind.TukTuk) foreach(float sx in new[]{-1f,1f}){
+    float fx=sx*(bodyHalf+0.01f);
+    b25.Add(amber,PrimitiveType.Cube,new Vector3(fx,ground+0.92f,halfL*0.42f),
+      new Vector3(0.02f,0.07f,0.16f)); // side repeater
+    b25.Add(clad23,PrimitiveType.Cube,new Vector3(sx*(bodyHalf+0.05f),ground+0.30f,-halfL*0.02f),
+      new Vector3(0.14f,0.06f,halfL*1.05f)); // sill step / running board
+   }
+   if(kind==VehicleKind.Pickup) foreach(float sz in new[]{-0.78f,-0.38f})
+    b25.Add(dark,PrimitiveType.Cube,new Vector3(0f,ground+1.42f,sz*halfL),
+      new Vector3(bodyHalf*1.78f,0.05f,0.09f)); // cargo straps over load
+   if(kind==VehicleKind.Microbus){
+    b25.Add(white,PrimitiveType.Cube,new Vector3(0f,top-0.28f,max.z-0.02f),
+      new Vector3(bodyHalf*1.25f,0.30f,0.04f)); // destination board
+    b25.Add(dark,PrimitiveType.Cube,new Vector3(0f,top-0.28f,max.z+0.005f),
+      new Vector3(bodyHalf*1.05f,0.10f,0.02f)); }
+   if(kind==VehicleKind.TukTuk)
+    b25.Add(amber,PrimitiveType.Cube,new Vector3(0f,ground+0.52f,min.z+0.03f),
+      new Vector3(bodyHalf*1.5f,0.09f,0.03f)); // rear reflector stripe
+   b25.Flush(root,"P25Trim");
   }
   // ---- primitive fallback (phase 20) --------------------------------------
   // Only used if a hero model is missing from Resources, but rebuilt to

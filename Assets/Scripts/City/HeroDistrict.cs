@@ -32,7 +32,8 @@ namespace OjolEgypt.City {
   // Egyptian hero palette (quantized; a handful of extra shared materials).
   static readonly Color HStone=new Color(.80f,.72f,.58f), HStoneD=new Color(.62f,.54f,.43f),
    HBrick=new Color(.68f,.35f,.23f), HBrickD=new Color(.55f,.28f,.19f),
-   HTeal=new Color(.13f,.48f,.44f), HGreen=new Color(.17f,.50f,.30f),
+   HTeal=new Color(.17f,.42f,.40f), HGreen=new Color(.23f,.43f,.30f), // p25 sun-faded, not neon
+   HDump=new Color(.20f,.36f,.27f), HDumpD=new Color(.15f,.27f,.20f),
    HWood=new Color(.45f,.31f,.19f), HWoodD=new Color(.34f,.23f,.14f),
    HMetal=new Color(.30f,.32f,.34f), HMetalL=new Color(.62f,.64f,.66f),
    HGlass=new Color(.13f,.20f,.27f), HGlassL=new Color(.25f,.38f,.45f),
@@ -303,10 +304,19 @@ namespace OjolEgypt.City {
    for(int i=0;i<3;i++) HCyl("TeaGlass",tc+new Vector3(0.88f,0.9f,-0.6f+i*0.6f),0.16f,0.11f,HLit,parent);
   }
   void DumpsterDetails(Transform parent,Vector3 dp){
-   for(int i=0;i<3;i++) Box("DumpsterRib",dp+new Vector3(0f,1.79f,-0.95f+i*0.95f),
-       new Vector3(1.74f,0.08f,0.22f),HGreen,parent,false);
+   // p25: split lid panels + vertical side ribs + rusty base band so the
+   // bin reads as pressed steel, not a bright green toy cube.
+   foreach(float sd in new[]{-1f,1f})
+    Box("DumpsterLidPanel",dp+new Vector3(sd*0.43f,1.78f,0f),
+        new Vector3(0.8f,0.07f,2.94f),HDumpD,parent,false);
+   for(int i=0;i<3;i++) Box("DumpsterRib",dp+new Vector3(0f,1.83f,-0.95f+i*0.95f),
+       new Vector3(1.74f,0.06f,0.18f),HDump,parent,false);
+   Box("DumpsterBase",dp+Vector3.up*0.22f,new Vector3(1.66f,0.34f,2.96f),HGas,parent,false);
    foreach(float sd in new[]{-1f,1f}){
-    Box("DumpsterStripe",dp+new Vector3(sd*0.82f,1.15f,0f),new Vector3(0.05f,0.3f,2.5f),HWhite,parent,false);
+    for(int i=0;i<5;i++) Box("DumpsterSideRib",
+        dp+new Vector3(sd*0.82f,0.95f,-1.2f+i*0.6f),
+        new Vector3(0.05f,1.05f,0.14f),HDumpD,parent,false);
+    Box("DumpsterStripe",dp+new Vector3(sd*0.83f,1.42f,0f),new Vector3(0.05f,0.16f,2.5f),HCurtain,parent,false);
     var wheel=HCyl("DumpsterWheel",dp+new Vector3(0f,0.24f,sd*1.15f),0.48f,0.12f,HBlack,parent);
     wheel.transform.localRotation=Quaternion.Euler(0f,0f,90f); }
   }
@@ -1446,7 +1456,7 @@ namespace OjolEgypt.City {
    GasBottles(parent,new Vector3(30.6f,0f,-14f),Vector3.forward);
    for(int i=0;i<4;i++) Crate(parent,new Vector3(30.4f,0.5f+(i>1?0.95f:0f),-24f+(i%2)*1.15f),
        0.95f,i%2==0?HWood:new Color(.62f,.47f,.30f));
-   Box("Dumpster",new Vector3(-30.2f,0.85f,26f),new Vector3(1.6f,1.5f,2.9f),HGreen,parent,true);
+   Box("Dumpster",new Vector3(-30.2f,0.85f,26f),new Vector3(1.6f,1.5f,2.9f),HDump,parent,true);
    Box("DumpsterLid",new Vector3(-30.2f,1.68f,26f),new Vector3(1.7f,0.14f,3.0f),
        new Color(.16f,.36f,.24f),parent,false);
    DumpsterDetails(parent,new Vector3(-30.2f,0f,26f));
@@ -1653,7 +1663,7 @@ namespace OjolEgypt.City {
    // dumpster + bags on the far corner, bus stop on one edge sometimes
    var dp=P(-30.2f,26f);
    ContactShadow(parent,dp,3.6f);
-   Box("Dumpster",dp+Vector3.up*0.85f,new Vector3(1.6f,1.5f,2.9f),HGreen,parent,true);
+   Box("Dumpster",dp+Vector3.up*0.85f,new Vector3(1.6f,1.5f,2.9f),HDump,parent,true);
    Box("DumpsterLid",dp+Vector3.up*1.68f,new Vector3(1.7f,0.14f,3.0f),
        new Color(.16f,.36f,.24f),parent,false);
    DumpsterDetails(parent,dp);
