@@ -67,6 +67,7 @@ namespace OjolEgypt.City {
  public static int Phase104Market,Phase104Corniche;
  public static int Phase105Plaster,Phase105Ground,Phase105Alley;
  public static int Phase106Market;
+ public static int Phase107Corniche,Phase107Market,Phase107Alley;
   static readonly Dictionary<Color,Material> Mats=new Dictionary<Color,Material>();
   static Material Mat(Color c){ if(!Mats.TryGetValue(c,out var m)){
     m=new Material(Shader.Find("Universal Render Pipeline/Lit")??Shader.Find("Standard")); m.color=c;
@@ -539,6 +540,7 @@ namespace OjolEgypt.City {
   Phase103Road=0;Phase103Walk=0;
   Phase104Market=0;Phase104Corniche=0;
   Phase105Plaster=0;Phase105Ground=0;Phase105Alley=0;Phase106Market=0;
+  Phase107Corniche=0;Phase107Market=0;Phase107Alley=0;
    var rng=new System.Random(seed);
    float pitch=blockSize+roadWidth, totalX=blocksX*pitch, totalZ=blocksZ*pitch;
    roadsRoot=new GameObject("Roads").transform; roadsRoot.SetParent(transform,false);
@@ -949,6 +951,14 @@ namespace OjolEgypt.City {
      Sph("SackFold",new Vector3(side-Mathf.Sign(side)*3.0f+0.10f,0.58f,z-1.38f),new Vector3(0.34f,0.20f,0.30f),
          new Color(.49f,.41f,.30f),parent); // folded-over mouth, off-centre
      Cyl("SackTie",new Vector3(side-Mathf.Sign(side)*3.0f+0.06f,0.54f,z-1.34f),0.30f,0.04f,HWoodD,parent);
+     Phase107Market++; // p107 burlap read: stitched seam + printed patch, was clay pot
+     foreach(float so in new[]{-0.22f,0.22f})
+      Box("SackSeam",new Vector3(side-Mathf.Sign(side)*3.42f,0.32f,z-1.3f+so),
+          new Vector3(0.03f,0.34f,0.035f),HWoodD,parent,false);
+     Box("SackPatch",new Vector3(side-Mathf.Sign(side)*3.43f,0.34f,z-1.3f),
+         new Vector3(0.03f,0.20f,0.30f),Canvas,parent,false);
+     Box("SackPatchStripe",new Vector3(side-Mathf.Sign(side)*3.45f,0.40f,z-1.3f),
+         new Vector3(0.03f,0.06f,0.30f),ShopSign[0],parent,false);
      // p40 stall dressing: counter cloth, shelf tiers with produce rows,
      // corner posts, hanging garlic/onion strings -- stalls read as
      // bare brick boxes in the p39 cart shot
@@ -1045,6 +1055,14 @@ namespace OjolEgypt.City {
       Sph("FrontSackFold",new Vector3(mx2-0.09f,0.63f,z-2.08f),new Vector3(0.32f,0.18f,0.28f),
           new Color(.49f,.41f,.30f),parent);
       Cyl("FrontSackTie",new Vector3(mx2-0.05f,0.59f,z-2.04f),0.28f,0.04f,HWoodD,parent);
+      Phase107Market++;
+      foreach(float so in new[]{-0.20f,0.20f})
+       Box("FrontSackSeam",new Vector3(mx2-Mathf.Sign(side)*0.40f,0.38f,z-2.0f+so),
+           new Vector3(0.03f,0.32f,0.035f),HWoodD,parent,false);
+      Box("FrontSackPatch",new Vector3(mx2-Mathf.Sign(side)*0.41f,0.40f,z-2.0f),
+          new Vector3(0.03f,0.19f,0.28f),Canvas,parent,false);
+      Box("FrontSackPatchStripe",new Vector3(mx2-Mathf.Sign(side)*0.43f,0.46f,z-2.0f),
+          new Vector3(0.03f,0.06f,0.28f),ShopSign[1],parent,false);
       for(int stn=0;stn<3;stn++){
        var stain=Cyl("LaneStain",new Vector3(mx2-Mathf.Sign(side)*(0.9f+stn*0.55f),0.152f,
            z-1.6f+stn*1.5f+((s*31+stn*17)%10-5)*0.06f),0.7f,0.004f, // deterministic, no RNG shift
@@ -1076,7 +1094,15 @@ namespace OjolEgypt.City {
            new Vector3(0.86f,0.46f,0.70f),new Color(.55f,.47f,.35f),parent);
        Sph("LaneSackFold",new Vector3(ex+0.09f,0.68f,z-0.68f),new Vector3(0.34f,0.19f,0.29f),
            new Color(.49f,.41f,.30f),parent);
-       Cyl("LaneSackTie",new Vector3(ex+0.05f,0.64f,z-0.64f),0.29f,0.04f,HWoodD,parent); }
+       Cyl("LaneSackTie",new Vector3(ex+0.05f,0.64f,z-0.64f),0.29f,0.04f,HWoodD,parent);
+       Phase107Market++;
+       foreach(float so in new[]{-0.21f,0.21f})
+        Box("LaneSackSeam",new Vector3(ex-Mathf.Sign(side)*0.42f,0.44f,z-0.6f+so),
+            new Vector3(0.03f,0.34f,0.035f),HWoodD,parent,false);
+       Box("LaneSackPatch",new Vector3(ex-Mathf.Sign(side)*0.43f,0.46f,z-0.6f),
+           new Vector3(0.03f,0.20f,0.30f),Canvas,parent,false);
+       Box("LaneSackPatchStripe",new Vector3(ex-Mathf.Sign(side)*0.45f,0.52f,z-0.6f),
+           new Vector3(0.03f,0.06f,0.30f),ShopSign[0],parent,false); }
       Phase96MarketDetails++;
      }
      if((s==1||s==4||s==7||s==9)&&(side<0)==(s%2==1)){ // Arabic stall sign, 4 per block
@@ -1584,9 +1610,14 @@ namespace OjolEgypt.City {
     for(int sl=0;sl<6;sl++) Box("PergolaSlat",new Vector3(px2-2.75f+sl*1.1f,3.1f,-5.5f),
         new Vector3(0.5f,0.12f,4.2f),Wood,parent,false);
     Phase102Corniche++;
-    for(int sh2=0;sh2<5;sh2++){ var shade=Box("PergolaShade",new Vector3(px2-2.2f+sh2*1.1f,3.22f,-5.5f),
-        new Vector3(0.72f,0.035f,3.9f),sh2%2==0?new Color(.72f,.64f,.50f):new Color(.55f,.50f,.40f),parent,false); // p102 canvas shade: p101 bare slats, benches exposed
-     shade.transform.localRotation=Quaternion.Euler(0f,0f,sh2%2==0?2f:-2f); }
+    for(int sh2=0;sh2<5;sh2++){ Phase107Corniche++; // p107 full canvas: p106 narrow strips invisible, pergola read bare
+     var shade=Box("PergolaShade",new Vector3(px2-2.2f+sh2*1.1f,3.24f-(sh2%2)*0.03f,-5.5f),
+        new Vector3(1.14f,0.04f,4.05f),sh2%2==0?new Color(.72f,.64f,.50f):new Color(.55f,.50f,.40f),parent,false);
+     shade.transform.localRotation=Quaternion.Euler(0f,0f,sh2%2==0?1.5f:-1.5f);
+     // hanging striped valance on the promenade face so the shade reads
+     // from the chase camera, not only from above
+     Box("PergolaValance",new Vector3(px2-2.2f+sh2*1.1f,2.74f,-4.08f),
+         new Vector3(1.14f,0.34f,0.05f),sh2%2==0?new Color(.55f,.50f,.40f):new Color(.72f,.64f,.50f),parent,false); }
     Box("PergolaBeam",new Vector3(px2,2.95f,-7.1f),new Vector3(6f,0.2f,0.24f),WoodD,parent,false);
     Box("PergolaBeam",new Vector3(px2,2.95f,-3.9f),new Vector3(6f,0.2f,0.24f),WoodD,parent,false);
     foreach(float ox in new[]{-2.6f,2.6f}) Box("PergolaSide",new Vector3(px2+ox,2.95f,-5.5f),
@@ -1618,13 +1649,30 @@ namespace OjolEgypt.City {
      if(vc%2==1) Sph("PergolaBloomFront",new Vector3(vx+0.12f,3.28f,-3.80f),
          Vector3.one*0.13f,new Color(.70f,.38f,.44f),parent); }
     // p42 seated couple on the pergola bench: corniche was empty of people
-    foreach(float sx2 in new[]{-0.8f,0.55f}){
-     Sph("BenchSitterHead",new Vector3(px2+sx2,1.52f,-3.88f),Vector3.one*0.36f,
-         new Color(.72f,.52f,.38f),parent);
-     Box("BenchSitterBody",new Vector3(px2+sx2,1.02f,-3.92f),new Vector3(0.48f,0.78f,0.36f),
-         sx2<0?new Color(.25f,.45f,.75f):new Color(.85f,.38f,.42f),parent,false); // p43 sitters readable
-     Box("BenchSitterLegs",new Vector3(px2+sx2,0.52f,-3.58f),new Vector3(0.44f,0.16f,0.66f),
-         new Color(.25f,.25f,.30f),parent,false); }
+    foreach(float sx2 in new[]{-0.8f,0.55f}){ // p107 full seated figures: p106 heads only over bench back
+     Phase107Corniche++;
+     Color shirt=sx2<0?new Color(.25f,.45f,.75f):new Color(.85f,.38f,.42f);
+     Color skin=new Color(.72f,.52f,.38f);
+     Box("BenchSitterBody",new Vector3(px2+sx2,0.95f,-3.95f),new Vector3(0.54f,0.78f,0.38f),
+         shirt,parent,false); // torso rises clear of the bench back (top ~1.14)
+     Sph("BenchSitterShoulders",new Vector3(px2+sx2,1.30f,-3.95f),new Vector3(0.60f,0.26f,0.40f),shirt,parent);
+     Sph("BenchSitterHead",new Vector3(px2+sx2,1.56f,-3.92f),Vector3.one*0.37f,skin,parent);
+     if(sx2<0){ // cap + brim toward the Nile
+      Sph("BenchSitterCap",new Vector3(px2+sx2,1.68f,-3.96f),new Vector3(0.42f,0.22f,0.42f),HBlack,parent);
+      Box("BenchSitterBrim",new Vector3(px2+sx2,1.64f,-3.68f),new Vector3(0.34f,0.05f,0.26f),HBlack,parent,false);
+     } else { // hijab drape over head and shoulders
+      Sph("BenchSitterHijab",new Vector3(px2+sx2,1.60f,-3.98f),new Vector3(0.46f,0.50f,0.46f),Canvas,parent);
+      Cyl("BenchSitterDrape",new Vector3(px2+sx2,1.28f,-3.98f),0.62f,0.34f,Canvas,parent); }
+     foreach(float ax in new[]{-0.34f,0.34f}) // arms down to lap
+      Beam("BenchSitterArm",new Vector3(px2+sx2+ax,1.22f,-3.92f),
+           new Vector3(px2+sx2+ax*0.55f,0.76f,-3.42f),0.15f,shirt,parent);
+     foreach(float lx2 in new[]{-0.15f,0.15f}){
+      Box("BenchSitterThigh",new Vector3(px2+sx2+lx2,0.66f,-3.58f),new Vector3(0.20f,0.18f,0.72f),
+          new Color(.25f,.25f,.30f),parent,false);
+      Box("BenchSitterShin",new Vector3(px2+sx2+lx2,0.32f,-3.28f),new Vector3(0.18f,0.56f,0.18f),
+          new Color(.25f,.25f,.30f),parent,false);
+      Box("BenchSitterShoe",new Vector3(px2+sx2+lx2,0.07f,-3.20f),new Vector3(0.20f,0.11f,0.36f),
+          HBlack,parent,false); } }
     foreach(float ox in new[]{-1.6f,1.6f})
      Sph("PergolaLantern",new Vector3(px2+ox,2.55f,-5.5f),Vector3.one*0.34f,LitGlass,parent); }
    // p45 foreground planters along promenade edge: near ground was
@@ -1678,13 +1726,13 @@ namespace OjolEgypt.City {
         new Color(.46f,.42f,.36f),parent,false); // p38 contact pad grounds bench
     for(int sl=0;sl<3;sl++) Box("BenchSeat",new Vector3(bx,0.55f,-3.85f+sl*0.27f),
         new Vector3(3f,0.09f,0.22f),sl%2==0?Wood:WoodD,parent,false);
-    for(int sl=0;sl<3;sl++){ var bk=Box("BenchBack",new Vector3(bx,0.85f+sl*0.27f,-4.18f-sl*0.05f),
-        new Vector3(3f,0.2f,0.08f),sl%2==0?WoodD:Wood,parent,false);
+    for(int sl=0;sl<3;sl++){ var bk=Box("BenchBack",new Vector3(bx,0.72f+sl*0.19f,-4.18f-sl*0.04f), // p107 real back height
+        new Vector3(3f,0.16f,0.08f),sl%2==0?WoodD:Wood,parent,false);
      bk.transform.localRotation=Quaternion.Euler(-14f,0f,0f); }
     foreach(float ox in new[]{-1.35f,1.35f}){
      Box("BenchLeg",new Vector3(bx+ox,0.28f,-3.6f),new Vector3(0.14f,0.55f,0.75f),RailGreen,parent,false);
-     Box("BenchArm",new Vector3(bx+ox,0.82f,-3.65f),new Vector3(0.12f,0.09f,0.85f),RailGreen,parent,false);
-     Box("BenchBackPost",new Vector3(bx+ox,0.85f,-4.2f),new Vector3(0.12f,1.1f,0.12f),RailGreen,parent,false); } }
+     Box("BenchArm",new Vector3(bx+ox,0.78f,-3.65f),new Vector3(0.12f,0.09f,0.85f),RailGreen,parent,false);
+     Box("BenchBackPost",new Vector3(bx+ox,0.62f,-4.2f),new Vector3(0.12f,1.05f,0.12f),RailGreen,parent,false); } }
    foreach(float lx in new[]{-32f,0f,32f}){ // double-arm corniche lamps (p34 denser)
     Cyl("LampBase",new Vector3(lx,0.35f,-6f),0.75f,0.35f,StoneD,parent);
     Cyl("LampCollar",new Vector3(lx,1.15f,-6f),0.42f,0.16f,RailGreen,parent);

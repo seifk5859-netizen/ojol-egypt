@@ -2739,20 +2739,24 @@ namespace OjolEgypt.City {
       } else { // small painted shop/house sign board, flush
        WB(0.08f,2.62f,tc+2.3f,0.60f,0.36f,0.08f,DistrictPaint[district][seg%3]); // p101 smaller board
        WB(0.13f,2.62f,tc+2.3f,0.46f,0.23f,0.03f,HCurtain);
-       // p101 broken hand-lettering: p100 three parallel bars still read
-       // as a barcode in the foreground. Short offset strokes, ascenders
-       // and letter dots (Arabic-like rhythm), faded palette colours.
-       Phase100Alley++; Phase101Alley++;
+       // p107 painted pictogram: p101 fake lettering strokes still read
+       // as abstract barcode in the foreground. A tea-glass / scissors /
+       // loaf motif reads as a real hand-painted shop sign at any size.
+       Phase100Alley++; Phase101Alley++; Phase107Alley++;
        float bx=tc+2.3f; int v101=(seg*7+district)%3;
-       WB(0.155f,2.66f,bx-0.13f,0.13f,0.026f,0.02f,HBrickD);
-       WB(0.155f,2.645f,bx+0.03f,0.10f,0.026f,0.02f,HStreak);
-       WB(0.155f,2.67f,bx+0.15f,0.07f,0.026f,0.02f,HBrickD);
-       WB(0.155f,2.71f,bx-0.16f,0.026f,0.11f,0.02f,HStreak); // ascender
-       WB(0.155f,2.70f,bx+0.08f,0.026f,0.09f,0.02f,HBrickD);
-       WB(0.155f,2.735f,bx-0.02f,0.032f,0.032f,0.02f,HBrickD); // dot above
-       WB(0.155f,2.575f,bx-0.08f,0.16f,0.024f,0.02f,HStreak);
-       WB(0.155f,2.56f,bx+0.11f,0.09f,0.024f,0.02f,HBrickD);
-       if(v101!=1) WB(0.155f,2.515f,bx+0.02f,0.032f,0.032f,0.02f,HStreak); // dot below
+       if(v101==0){ // tea glass on saucer
+        WB(0.155f,2.66f,bx,0.13f,0.17f,0.02f,HBrickD);
+        WB(0.16f,2.71f,bx,0.09f,0.07f,0.02f,HLit);
+        WB(0.155f,2.545f,bx,0.24f,0.03f,0.02f,HStreak);
+       } else if(v101==1){ // crossed scissors blades + finger rings
+        WB(0.155f,2.64f,bx-0.05f,0.035f,0.20f,0.02f,HStreak);
+        WB(0.155f,2.64f,bx+0.05f,0.035f,0.20f,0.02f,HBrickD);
+        WB(0.155f,2.52f,bx-0.09f,0.07f,0.07f,0.02f,HStreak);
+        WB(0.155f,2.52f,bx+0.09f,0.07f,0.07f,0.02f,HBrickD);
+       } else { // baladi loaf with score marks
+        WB(0.155f,2.63f,bx,0.30f,0.13f,0.02f,HLit);
+        foreach(float sc in new[]{-0.09f,0f,0.09f})
+         WB(0.16f,2.63f,bx+sc,0.03f,0.09f,0.02f,HBrickD); }
        WB(0.09f,1.55f,tc+2.3f,0.08f,1.6f,0.07f,HBrickD); // drain stub
       }
       if(seg%2==1){ // p100 second small upper shutter window: p99 upper
