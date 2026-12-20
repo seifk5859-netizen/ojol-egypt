@@ -107,6 +107,7 @@ namespace OjolEgypt.City {
  public static int Phase144Alley,Phase144Market,Phase144Corniche;
  public static int Phase145Alley,Phase145Market,Phase145Corniche;
  public static int Phase146Alley,Phase146Market,Phase146Corniche;
+ public static int Phase147Alley,Phase147Market,Phase147Corniche;
   static readonly Dictionary<Color,Material> Mats=new Dictionary<Color,Material>();
   static Material Mat(Color c){ if(!Mats.TryGetValue(c,out var m)){
     m=new Material(Shader.Find("Universal Render Pipeline/Lit")??Shader.Find("Standard")); m.color=c;
@@ -618,6 +619,7 @@ namespace OjolEgypt.City {
   Phase144Alley=0;Phase144Market=0;Phase144Corniche=0;
   Phase145Alley=0;Phase145Market=0;Phase145Corniche=0;
   Phase146Alley=0;Phase146Market=0;Phase146Corniche=0;
+  Phase147Alley=0;Phase147Market=0;Phase147Corniche=0;
    var rng=new System.Random(seed);
    float pitch=blockSize+roadWidth, totalX=blocksX*pitch, totalZ=blocksZ*pitch;
    roadsRoot=new GameObject("Roads").transform; roadsRoot.SetParent(transform,false);
@@ -963,25 +965,25 @@ namespace OjolEgypt.City {
    // p135 market pigeons: p134 cart foreground lane was empty tile
    // between runner and stalls. Pecking flock hugging runner edges
    // (ride line stays clear), palette metal/teal already in chunk.
-   for(int pg=0;pg<14;pg++){ Phase135Market++; Phase136Market++; Phase137Market++; // p137 grounded pigeons+legs: p136 flock floated, read as ducks
+   for(int pg=0;pg<14;pg++){ Phase135Market++; Phase136Market++; Phase137Market++; Phase147Market++; // p147 pigeon fix: p146 flock read as dark ducks in foreground; smaller body, pale wings/head, pecking pose, same colours
     float pgx=(pg%2==0?-1f:1f)*(1.75f+(pg%3)*0.35f), pgz=-27f+pg*4.1f+(pg%3)*0.6f;
     float hd=(pg%2==0?1f:-1f); // facing along lane, alternating
-    Sph("PigeonBody",new Vector3(pgx,0.29f,pgz),new Vector3(0.27f,0.24f,0.42f),HMetalL,parent);
+    Sph("PigeonBody",new Vector3(pgx,0.28f,pgz),new Vector3(0.24f,0.21f,0.36f),HMetalL,parent);
     foreach(float lg in new[]{-0.06f,0.06f}){ // thin legs+feet grounding the bird
      Box("PigeonLeg",new Vector3(pgx+lg,0.185f,pgz+hd*0.04f),new Vector3(0.025f,0.07f,0.025f),new Color(.47f,.35f,.27f),parent,false);
      Box("PigeonFoot",new Vector3(pgx+lg,0.155f,pgz+hd*0.07f),new Vector3(0.05f,0.012f,0.09f),new Color(.47f,.35f,.27f),parent,false); }
     foreach(float wg in new[]{-1f,1f}){
-     var wing=Sph("PigeonWing",new Vector3(pgx+wg*0.12f,0.33f,pgz-hd*0.03f),
-         new Vector3(0.10f,0.07f,0.32f),HMetal,parent);
+     var wing=Sph("PigeonWing",new Vector3(pgx+wg*0.11f,0.32f,pgz-hd*0.03f),
+         new Vector3(0.09f,0.06f,0.28f),HMetalL,parent);
      wing.transform.localRotation=Quaternion.Euler(0f,wg*10f,0f); }
-    Sph("PigeonNeck",new Vector3(pgx,0.39f,pgz+hd*0.19f),Vector3.one*0.14f,HTeal,parent);
-    Sph("PigeonHead",new Vector3(pgx,0.47f,pgz+hd*0.26f),Vector3.one*0.11f,HMetal,parent);
-    var tail=Box("PigeonTail",new Vector3(pgx,0.29f,pgz-hd*0.26f),
-        new Vector3(0.18f,0.03f,0.26f),HWoodD,parent,false);
+    Sph("PigeonNeck",new Vector3(pgx,0.36f,pgz+hd*0.17f),Vector3.one*0.11f,Goods[2],parent); // p147b neck on market green already in chunk (HTeal cost a Combined per market chunk, renderer budget)
+    Sph("PigeonHead",new Vector3(pgx,0.41f,pgz+hd*0.24f),Vector3.one*0.10f,HMetal,parent);
+    var tail=Box("PigeonTail",new Vector3(pgx,0.28f,pgz-hd*0.23f),
+        new Vector3(0.15f,0.025f,0.22f),HMetal,parent,false);
     tail.transform.localRotation=Quaternion.Euler(hd*18f,0f,0f);
     foreach(float gr in new[]{-0.16f,0.02f,0.18f}) // scattered grain they peck at
      Sph("PigeonGrain",new Vector3(pgx+gr*0.6f,0.175f,pgz+hd*(0.34f+Mathf.Abs(gr))),
-         new Vector3(0.07f,0.025f,0.07f),new Color(.47f,.35f,.27f),parent); }
+         new Vector3(0.05f,0.02f,0.05f),new Color(.47f,.35f,.27f),parent); }
    for(int d2=0;d2<14;d2++){ float dz=-28f+d2*4.3f+(float)rng.NextDouble()*2f;
     float dx=(d2%2==0?-1f:1f)*(3.8f+(float)rng.NextDouble()*1.8f); // p46 hug stall rows
     Cyl("LaneDust",new Vector3(dx,0.148f,dz),0.75f+(float)rng.NextDouble()*0.55f,0.004f,
@@ -1922,11 +1924,11 @@ namespace OjolEgypt.City {
       Phase134Corniche++; Phase135Corniche++; // p135 clustered low blooms: p134 tall thin stems read as lollipops in foreground bed
       foreach(float flo in new[]{-0.14f,0.10f}){
        Box("FlowerStem",new Vector3(mdx+flo,0.50f,mdz+0.04f),new Vector3(0.03f,0.10f,0.03f),FieldD,parent,false);
-       Sph("FlowerHead",new Vector3(mdx+flo,0.60f,mdz+0.04f),Vector3.one*0.11f,
+       Sph("FlowerHead",new Vector3(mdx+flo,0.57f,mdz+0.04f),Vector3.one*0.085f,
            flo<0?new Color(.85f,.35f,.30f):new Color(.95f,.80f,.25f),parent);
-       Sph("FlowerHead",new Vector3(mdx+flo+0.09f,0.54f,mdz+0.10f),Vector3.one*0.09f,
+       Sph("FlowerHead",new Vector3(mdx+flo+0.09f,0.52f,mdz+0.10f),Vector3.one*0.07f,
            flo<0?new Color(.95f,.80f,.25f):new Color(.85f,.35f,.30f),parent);
-       Sph("FlowerHead",new Vector3(mdx+flo-0.08f,0.53f,mdz-0.03f),Vector3.one*0.08f,
+       Sph("FlowerHead",new Vector3(mdx+flo-0.08f,0.51f,mdz-0.03f),Vector3.one*0.06f,
            flo<0?new Color(.85f,.35f,.30f):new Color(.95f,.80f,.25f),parent); } } }
     for(int seg82=0;seg82<3;seg82++) for(int ms=0;ms<4;ms++){
      var stripe=Box("GrassStripe",new Vector3(gx-6.35f+seg82*5.1f+ms*0.85f,0.208f,-13.85f+(ms%2==0?-0.18f:0.18f)),
@@ -1969,13 +1971,13 @@ namespace OjolEgypt.City {
      Sph("GrassShrub",new Vector3(shx+(sh%2==0?0.34f:-0.36f),0.33f,-14.10f),new Vector3(0.24f,0.13f,0.22f),Field,parent); }
     // p126 clipped hedge row on the bed front edge: p125 foreground bed
     // read as flat green slab with grey stones from the chase camera
-    for(int hg=0;hg<18;hg++){ Phase126Corniche++; Phase127Corniche++; Phase145Corniche++; Phase146Corniche++; // p146 hedge fix: p145 single spheres still read as lily-pad discs; each clump now 3 small offset leaf balls varied height, same Field/FieldD
+    for(int hg=0;hg<18;hg++){ Phase126Corniche++; Phase127Corniche++; Phase145Corniche++; Phase146Corniche++; Phase147Corniche++; // p147 hedge fix: p146 leaf balls still broccoli in foreground; elongated lower overlapping ellipsoids + smaller blooms, same Field/FieldD. Was p146: p145 single spheres still read as lily-pad discs; each clump now 3 small offset leaf balls varied height, same Field/FieldD
      float hgx=gx-6.8f+hg*0.80f;
      for(int hb=0;hb<3;hb++){ float hx=hgx+(hb%3-1)*0.24f+(hb>2?0.12f:0f);
-      float hz=hb>2?-13.48f:-13.24f; float hy=0.34f+((hg+hb)%3)*0.045f;
+      float hz=hb>2?-13.48f:-13.24f; float hy=0.31f+((hg+hb)%3)*0.035f;
       Sph("BedHedge",new Vector3(hx,hy,hz),
-          new Vector3(0.34f,0.30f+((hg+hb)%2)*0.07f,0.30f),(hg+hb)%2==0?FieldD:Field,parent); }
-     if(hg%3==0) Sph("BedHedgeBloom",new Vector3(hgx,0.56f,-13.16f),Vector3.one*0.05f,
+          new Vector3(0.44f,0.23f+((hg+hb)%2)*0.05f,0.34f),(hg+hb)%2==0?FieldD:Field,parent); }
+     if(hg%3==0) Sph("BedHedgeBloom",new Vector3(hgx,0.50f,-13.16f),Vector3.one*0.04f,
          hg%6==0?new Color(.80f,.34f,.38f):new Color(.85f,.62f,.25f),parent); }
     for(int fl=0;fl<10;fl++){ float flx=gx-6.4f+fl*1.42f, flz=-13.85f+(fl%3-1)*0.42f; // p95 denser flower clusters, smaller heads (p94 toy lollipops)
      Box("FlowerStem",new Vector3(flx,0.27f,flz),new Vector3(0.03f,0.10f,0.03f),FieldD,parent,false);

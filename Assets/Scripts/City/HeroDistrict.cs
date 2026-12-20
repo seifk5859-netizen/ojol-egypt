@@ -2906,21 +2906,21 @@ namespace OjolEgypt.City {
        WS(0.86f,3.72f,sbT+0.02f,new Vector3(0.27f,0.24f,0.27f),HLeaf); } // herb bundle (p144 HLeaf already in chunk via doorstep pot; HTeal cost renderers)
       // p135 doorstep potted plant: p134 alley foreground wall base was
       // bare plaster. Terracotta pot + rim + leaf clumps, flush to wall.
-      CityGenerator.Phase135Alley++; CityGenerator.Phase136Alley++; // p136 round leaves: p135 pot foliage read as green cubes
+      CityGenerator.Phase135Alley++; CityGenerator.Phase136Alley++; CityGenerator.Phase147Alley++; // p147 pot fix: p146 doorstep foliage big green balls on mastaba/foreground; smaller offset clumps, same colours
       WB(0.24f,0.27f,tc+2.38f,0.44f,0.54f,0.44f,HBrick);
       WB(0.24f,0.57f,tc+2.38f,0.52f,0.09f,0.52f,HBrickD);
-      WS(0.24f,0.84f,tc+2.38f,new Vector3(0.48f,0.44f,0.48f),HLeaf);
-      WS(0.30f,1.04f,tc+2.25f,new Vector3(0.32f,0.30f,0.32f),HLeafL);
-      WS(0.28f,1.00f,tc+2.55f,new Vector3(0.28f,0.27f,0.28f),HLeaf);
-      WS(0.34f,0.78f,tc+2.38f,new Vector3(0.30f,0.26f,0.30f),HLeafL);
+      WS(0.24f,0.80f,tc+2.38f,new Vector3(0.40f,0.34f,0.40f),HLeaf);
+      WS(0.30f,0.97f,tc+2.25f,new Vector3(0.26f,0.24f,0.26f),HLeafL);
+      WS(0.28f,0.94f,tc+2.55f,new Vector3(0.23f,0.22f,0.23f),HLeaf);
+      WS(0.34f,0.74f,tc+2.38f,new Vector3(0.24f,0.20f,0.24f),HLeafL);
       float upT=tc+((seg+(armZ?1:0))%2==0?-1.15f:1.25f);
       WB(0.09f,4.78f,upT,1.02f,1.22f,0.18f,HStone);
       WB(0.15f,4.78f,upT,0.76f,0.96f,0.10f,seg%8==1?HLit:HGlassL);
       WB(0.20f,4.78f,upT,0.05f,0.96f,0.05f,HWoodD);
       if(seg%2==0){ // planter with three leaf blocks under the upper window
-       WB(0.17f,4.08f,upT,0.95f,0.22f,0.34f,HBrick); // p118 planter depth .48->.34
+       WB(0.14f,4.08f,upT,0.95f,0.18f,0.26f,HBrick); // p147 slimmer: p146 planter underside floating brown slab at top of alley shot
        foreach(float lf in new[]{-0.32f,0f,0.32f})
-        WS(0.20f,4.32f,upT+lf,new Vector3(0.30f,0.28f,0.30f),lf==0f?HLeafL:HLeaf);
+        WS(0.17f,4.29f,upT+lf,new Vector3(0.26f,0.24f,0.26f),lf==0f?HLeafL:HLeaf);
       } else { // small AC box + grille + drip streak, alternating rhythm
        WB(0.28f,3.92f,upT,0.92f,0.62f,0.56f,HWhite);
        WB(0.58f,3.92f,upT,0.72f,0.42f,0.05f,HMetalL);
