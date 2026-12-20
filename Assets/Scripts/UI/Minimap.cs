@@ -22,7 +22,7 @@ namespace OjolEgypt.UI {
    frame=playerArrow.parent as RectTransform;
    if(frame){
      var img=frame.GetComponent<Image>();
-     if(img) img.color=new Color(.20f,.24f,.20f,.95f); // p49 lifted map ground, p48 near-black square
+     if(img) img.color=new Color(.13f,.17f,.14f,.97f); // p51 darker ground so pale roads/arrow pop
      if(!frame.GetComponent<RectMask2D>())
        frame.gameObject.AddComponent<RectMask2D>(); // clip roads/marker inside
      if(!frame.GetComponent<Outline>()){
@@ -44,11 +44,11 @@ namespace OjolEgypt.UI {
        lrt.anchorMin=lrt.anchorMax=new Vector2(.5f,.5f);
        lrt.pivot=new Vector2(.5f,.5f);
        var limg=line.AddComponent<Image>();
-       limg.color=new Color(.92f,.86f,.68f,i%5==2?0.82f:0.60f); // p50 roads calmer, p49 pale grid swamped map
+       limg.color=new Color(.88f,.80f,.58f,i%5==2?0.88f:0.62f); // p51 contrast on darker ground
        limg.raycastTarget=false;
        roadLines[i]=lrt; } }
    var arrowText=playerArrow.GetComponent<Text>();
-   if(arrowText){ arrowText.fontSize=22;
+   if(arrowText){ arrowText.fontSize=25; // p51 arrow unmissable
      arrowText.color=new Color(1f,.72f,.18f,.98f); // p47 amber arrow readable on pale roads
      if(!arrowText.GetComponent<Outline>()){
        var ao=arrowText.gameObject.AddComponent<Outline>();

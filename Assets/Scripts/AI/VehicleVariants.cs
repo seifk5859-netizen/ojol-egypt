@@ -1392,6 +1392,23 @@ namespace OjolEgypt.AI {
     b50.Add(trim27,PrimitiveType.Cube,new Vector3(0f,ground+0.50f,min.z-0.014f),
       new Vector3(bodyHalf*1.05f,0.05f,0.025f)); // rear bumper step pad
     b50.Flush(root,"P50Trim"); }
+   if(!root.Find("P51Trim")){
+    // p51: lower door scuff strips, front plate recess frame, rear
+    // reflector pair, mirror indicator dots -- close-up grounding
+    var b51=new DetailBatch();
+    var red51=DetailMat(new Color(.72f,.10f,.10f),0.5f);
+    var amb51=DetailMat(new Color(.90f,.52f,.10f),0.5f);
+    foreach(float sx in new[]{ -1f,1f }){
+     b51.Add(trim27,PrimitiveType.Cube,new Vector3(sx*(bodyHalf+0.008f),ground+0.38f,0f),
+       new Vector3(0.02f,0.07f,halfL*1.25f)); // door scuff strip
+     b51.Add(red51,PrimitiveType.Cube,new Vector3(sx*bodyHalf*0.78f,ground+0.48f,min.z-0.016f),
+       new Vector3(0.18f,0.06f,0.02f)); // rear reflector
+     if(kind!=VehicleKind.TukTuk)
+      b51.Add(amb51,PrimitiveType.Cube,new Vector3(sx*(bodyHalf+0.10f),ground+(big27?1.48f:1.08f),halfL*0.42f),
+        new Vector3(0.03f,0.045f,0.10f)); } // mirror indicator
+    b51.Add(trim27,PrimitiveType.Cube,new Vector3(0f,ground+0.42f,max.z+0.010f),
+      new Vector3(bodyHalf*0.72f,0.20f,0.018f)); // front plate recess
+    b51.Flush(root,"P51Trim"); }
    }
   }
   // ---- primitive fallback (phase 20) --------------------------------------

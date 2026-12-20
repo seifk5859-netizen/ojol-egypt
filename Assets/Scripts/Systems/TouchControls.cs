@@ -98,7 +98,7 @@ namespace OjolEgypt.Systems {
       txt.resizeTextForBestFit=true; // long Arabic labels shrink, never spill
       txt.resizeTextMinSize=12; txt.resizeTextMaxSize=font; }
     return b; }
-  static readonly Color Slate=new Color(.10f,.14f,.22f,.40f);
+  static readonly Color Slate=new Color(.10f,.14f,.22f,.78f); // p51 secondary buttons readable over bright road
   static void Hold(Button b,System.Action<bool> set){
     var hb=b.gameObject.AddComponent<HoldButton>(); hb.onHeld=set; }
   static void Tint(Button b,Color c){
@@ -224,10 +224,10 @@ namespace OjolEgypt.Systems {
 
     // ---- right thumb: riding ---------------------------------------------
     var gas=tc.Big(tc.ridingGroup.transform,"GasBtn","بنزين ▲",27);
-    Tint(gas,new Color(.10f,.55f,.22f,.52f)); // phase23 see-through pedals
+    Tint(gas,new Color(.08f,.52f,.20f,.84f)); // p51 solid pedal, p50 washed over asphalt
     Hold(gas,h=>tc.gasHeld=h); // axis ramped in Update, no step
     var brake=tc.Big(tc.ridingGroup.transform,"BrakeBtn","فرامل",26);
-    Tint(brake,new Color(.65f,.14f,.14f,.55f));
+    Tint(brake,new Color(.62f,.12f,.12f,.84f)); // p51
     Hold(brake,h=>Brake=h);
     var rev=tc.Big(tc.ridingGroup.transform,"ReverseBtn","رجوع ▼",18);
     Hold(rev,h=>tc.revHeld=h);
@@ -259,7 +259,7 @@ namespace OjolEgypt.Systems {
     tc.joyRt=jrt;
     var jimg=joyBase.AddComponent<Image>();
     jimg.sprite=Bootstrap.CircleSprite; // round base, not a dark square
-    jimg.color=new Color(.10f,.14f,.22f,.34f);
+    jimg.color=new Color(.10f,.14f,.22f,.55f); // p51 joystick base readable
     var jol=joyBase.AddComponent<Outline>(); // rim so the disc reads
     jol.effectColor=new Color(1f,1f,1f,.22f);
     jol.effectDistance=new Vector2(1.5f,-1.5f);
@@ -310,7 +310,7 @@ namespace OjolEgypt.Systems {
 
     // ---- centre: mount + control-scheme toggle ----------------------------
     var mount=tc.Big(root,"MountBtn","انزل/اركب",20);
-    Tint(mount,new Color(.30f,.24f,.55f,.62f));
+    Tint(mount,new Color(.28f,.22f,.52f,.86f)); // p51
     mount.onClick.AddListener(()=>{ pc.ToggleRide();
       if(AudioManager.I) AudioManager.I.Click(); });
     var toggle=tc.Big(root,"JoystickToggleBtn","",19);
@@ -330,13 +330,13 @@ namespace OjolEgypt.Systems {
     var camBtn=tc.Big(root,"CameraBtn","◉",24);
     camBtn.GetComponent<Image>().sprite=Bootstrap.CircleSprite;
     camBtn.GetComponent<Image>().type=Image.Type.Simple;
-    Tint(camBtn,new Color(.10f,.14f,.22f,.58f));
+    Tint(camBtn,new Color(.08f,.32f,.55f,.90f)); // p51 camera distinct blue, was dark ghost
     camBtn.onClick.AddListener(()=>{ pc.CycleCamera();
       if(AudioManager.I) AudioManager.I.Click(); });
     var horn=tc.Big(root,"HornBtn","♪",24);
     horn.GetComponent<Image>().sprite=Bootstrap.CircleSprite;
     horn.GetComponent<Image>().type=Image.Type.Simple;
-    Tint(horn,new Color(.10f,.14f,.22f,.58f));
+    Tint(horn,new Color(.72f,.42f,.06f,.90f)); // p51 horn distinct amber
     horn.onClick.AddListener(()=>{ if(bike) bike.Honk(); });
     var lights=tc.Big(root,"LightsBtn","☀ نور الموتوسيكل",19);
     tc.lightsGo=lights.gameObject;

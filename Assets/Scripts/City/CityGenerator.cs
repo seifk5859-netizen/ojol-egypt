@@ -1250,7 +1250,7 @@ namespace OjolEgypt.City {
        new Vector3(1.1f+(float)rng.NextDouble()*1.4f,0.015f,0.8f+(float)rng.NextDouble()),
        wp%2==0?new Color(.40f,.36f,.29f):new Color(.32f,.29f,.23f),parent,false);
    for(int lf=0;lf<26;lf++){ var leaf=Box("FallenLeaf",new Vector3(-37f+(float)rng.NextDouble()*74f,
-       0.215f,-14.5f+(float)rng.NextDouble()*12f),new Vector3(0.22f,0.015f,0.15f),
+       0.215f,-14.5f+(float)rng.NextDouble()*12f),new Vector3(0.16f,0.015f,0.11f), // p51 leaves smaller, p50 read as paper scraps
        lf%3==0?new Color(.55f,.42f,.20f):lf%3==1?new Color(.35f,.45f,.22f):new Color(.62f,.50f,.28f),parent,false);
     leaf.transform.localRotation=Quaternion.Euler(0f,(float)rng.NextDouble()*180f,0f); }
    for(int g=0;g<4;g++){ float gx=-29.25f+g*19.5f; // grass + flower beds
