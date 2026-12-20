@@ -175,6 +175,7 @@ namespace OjolEgypt.City {
     scale=new Vector3(scale.x*1.02f*(0.82f+(float)rng.NextDouble()*0.36f),
                       scale.y*1.02f*(0.85f+(float)rng.NextDouble()*0.30f),
                       scale.z*1.02f*(0.82f+(float)rng.NextDouble()*0.36f));
+    off=new Vector3(off.x*0.80f,off.y*0.92f,off.z*0.80f); scale*=0.84f; // p97 crown ~6m wide over 2m planter read as broccoli discs
     var b=HPrim("Canopy",HCanopyMesh,top+off,scale,col,parent);
     b.transform.localRotation=Quaternion.Euler((float)rng.NextDouble()*40f,
         (float)rng.NextDouble()*360f,(float)rng.NextDouble()*40f); }
@@ -1737,8 +1738,8 @@ namespace OjolEgypt.City {
       float h1=Hash27(seed27+sideIdx*17f+tyre,i*3.1f);
       float h2=Hash27(seed27+sideIdx*29f,i*5.7f+tyre);
       Box("TyreTrack",RP(tyre+(h1-0.5f)*0.16f,-22f+i*11f+(h2-0.5f)*1.2f,0.036f),
-          RS(0.34f+h2*0.08f,7.8f+h1*1.6f,0.006f),
-          (i+sideIdx)%3==0?new Color(.232f,.228f,.218f):new Color(.246f,.242f,.232f),parent,false); // p73 polish a shade under asphalt (was dark tramline over CityGenerator tracks)
+          RS(0.26f+h2*0.06f,4.4f+h1*1.4f,0.006f),
+          (i+sideIdx)%3==0?new Color(.288f,.284f,.272f):new Color(.300f,.296f,.284f),parent,false); // p97 shorter/lighter: p96 foreground dark planks
      }
     int wearN=district==3?1:2; // new blocks: half the patching/cracking
     for(int k=0;k<wearN;k++){
@@ -1748,9 +1749,9 @@ namespace OjolEgypt.City {
      float pw=1.3f+h2*1.4f, pl=1.8f+h3*2.0f;
      float prad=34.9f+h3*3.4f, pt=(h1-0.5f)*44f;
      Box("RoadPatchSeam",RP(prad,pt,0.0355f),RS(pw+0.24f,pl+0.24f,0.005f),
-         new Color(.202f,.198f,.192f),parent,false); // p73 tar seam softened
+         new Color(.266f,.262f,.254f),parent,false); // p97 seam up
      Box("RoadPatch",RP(prad,pt,0.038f),RS(pw,pl,0.006f),
-         h2<0.5f?new Color(.244f,.244f,.252f):new Color(.216f,.212f,.208f),parent,false);
+         h2<0.5f?new Color(.292f,.292f,.298f):new Color(.272f,.268f,.262f),parent,false); // p97 patch up
      var crack=Box("RoadCrack",RP(37.6f+h1*1.1f,(h3-0.5f)*46f,0.039f),
          RS(0.09f,1.9f+h2*1.1f,0.004f),new Color(.16f,.155f,.15f),parent,false);
      crack.transform.localRotation=Quaternion.Euler(0f,(h2-0.5f)*50f,0f);
@@ -1829,9 +1830,9 @@ namespace OjolEgypt.City {
        new Vector3(0.7f,0.004f,0.13f),HBlack,parent,false);
    if(hero||district!=3){ // smaller, darker, tar-seamed (was a pale 5.5x4 slab)
     Box("PatchSeam",new Vector3(40f,0.034f,-6f),new Vector3(4.0f,0.006f,3.0f),
-        new Color(.198f,.194f,.190f),parent,false); // p73 was near-black slab
+        new Color(.262f,.258f,.252f),parent,false); // p97 seam up
     Box("Patch",new Vector3(40f,0.037f,-6f),new Vector3(3.8f,0.008f,2.8f),
-        new Color(.226f,.224f,.228f),parent,false); }
+        new Color(.284f,.282f,.284f),parent,false); } // p97 patch up
    if(hero) HCyl("OilStain",new Vector3(36.5f,0.034f,8f),1.9f,0.004f,new Color(.172f,.168f,.160f),parent); // p73 smaller/softer
    // second gutter drain (north street) + kerbside manhole with dark ring
    Box("Drain",new Vector3(-18f,0.036f,33.9f),new Vector3(1.8f,0.008f,0.9f),HMetal,parent,false);

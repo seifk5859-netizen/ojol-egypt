@@ -2039,12 +2039,12 @@ namespace OjolEgypt.City {
       if(Mathf.Abs(along/78f-Mathf.Round(along/78f))*78f<13f) continue; // junction mouth
       float h1=SegHash(along,sd*3.2f+tw+(vertical?pos.x:pos.z));
       float h2=SegHash(along*1.7f,tw*9f+(vertical?pos.x:pos.z));
-      float lat=sd*3.2f+tw+(h1-0.5f)*0.18f, segLen=8.5f+h2*2.5f;
+      float lat=sd*3.2f+tw+(h1-0.5f)*0.22f, segLen=4.2f+h2*2.0f; // p97 shorter: p96 tracks read as dark planks in foreground
       Box("WheelTrack",pos+(vertical?new Vector3(lat,0.0225f,along+(h2-0.5f)*1.5f)
                                      :new Vector3(along+(h2-0.5f)*1.5f,0.0225f,lat)),
-          vertical?new Vector3(0.30f,0.005f,segLen):new Vector3(segLen,0.005f,0.30f),
-          (i+(tw>0?1:0))%2==0?new Color(.238f,.234f,.228f)
-                              :new Color(.248f,.244f,.238f),roadsRoot,false); // p95 tracks neutral, was blue
+          vertical?new Vector3(0.24f,0.005f,segLen):new Vector3(segLen,0.005f,0.24f),
+          (i+(tw>0?1:0))%2==0?new Color(.292f,.288f,.280f)
+                              :new Color(.302f,.298f,.290f),roadsRoot,false); // p97 up toward rendered asphalt: vertex skins render darker than textured road
      }
     for(int i=0;i<Mathf.FloorToInt(roadLen/16f);i++){
      float along=-roadLen/2f+i*16f+8f;
@@ -2067,7 +2067,7 @@ namespace OjolEgypt.City {
      float along=-roadLen/2f+i*13f+6.5f+(sd>0?6.5f:0f);
      if(Mathf.Abs(along/78f-Mathf.Round(along/78f))*78f<14f) continue;
      float h1=SegHash(along*0.7f,sd*11f+(vertical?pos.x:pos.z));
-     Color tone=h1<0.5f?new Color(.208f,.200f,.190f):new Color(.200f,.202f,.200f); // p95 cool field neutralised: night slab read blue
+     Color tone=h1<0.5f?new Color(.262f,.254f,.242f):new Color(.254f,.256f,.252f); // p97 fields up: p96 lane-sized dark rectangles
      float tlen=9.5f+h1*2.5f;
      Box("RoadTone",pos+(vertical?new Vector3(sd*3.15f,0.021f,along)
                                   :new Vector3(along,0.021f,sd*3.15f)),
@@ -2112,10 +2112,10 @@ namespace OjolEgypt.City {
      // under the asphalt top, patch only 2mm proud and z-fighting).
      Box("RoadPatchSeam",q+Vector3.up*0.024f,
          vertical?new Vector3(pw2+0.10f,0.006f,pl2+0.10f):new Vector3(pl2+0.10f,0.006f,pw2+0.10f),
-         new Color(.228f,.236f,.252f),roadsRoot,false); // p93 patch seam softened, p92 dark rectangles
+         new Color(.272f,.278f,.290f),roadsRoot,false); // p97 seam up toward asphalt
      Box("RoadPatch",q+Vector3.up*0.026f,
          vertical?new Vector3(pw2,0.008f,pl2):new Vector3(pl2,0.008f,pw2),
-         h2<0.5f?new Color(.240f,.247f,.261f):new Color(.229f,.236f,.250f),roadsRoot,false); // p93 patches closer to asphalt
+         h2<0.5f?new Color(.288f,.294f,.304f):new Color(.276f,.282f,.292f),roadsRoot,false); // p97 patches up
     } else if(h1<0.62f){ // tar snake: two thin angled segments, not a plank
      for(int cs=0;cs<2;cs++){
       var cq=q+(vertical?new Vector3((cs-0.5f)*0.5f,0f,(cs-0.5f)*1.9f)
@@ -2155,13 +2155,13 @@ namespace OjolEgypt.City {
      Box("Walk",new Vector3(pos.x+hw,0.06f,along),new Vector3(3f,0.12f,blockSize),HPave,roadsRoot,false);
      foreach(float sd in new[]{-1f,1f})
       Box("Shoulder",new Vector3(pos.x+sd*5.85f,pos.y+0.0215f,along),
-          new Vector3(2.3f,0.003f,blockSize),new Color(.242f,.247f,.262f),roadsRoot,false); // p73 shoulder a shade under asphalt, edge line gone
+          new Vector3(2.3f,0.003f,blockSize),new Color(.284f,.288f,.298f),roadsRoot,false); // p97 shoulder up
     } else {
      Box("Walk",new Vector3(along,0.06f,pos.z-hw),new Vector3(blockSize,0.12f,3f),HPave,roadsRoot,false);
      Box("Walk",new Vector3(along,0.06f,pos.z+hw),new Vector3(blockSize,0.12f,3f),HPave,roadsRoot,false);
      foreach(float sd in new[]{-1f,1f})
       Box("Shoulder",new Vector3(along,pos.y+0.0215f,pos.z+sd*5.85f),
-          new Vector3(blockSize,0.003f,2.3f),new Color(.242f,.247f,.262f),roadsRoot,false); // p73 shoulder a shade under asphalt, edge line gone
+          new Vector3(blockSize,0.003f,2.3f),new Color(.284f,.288f,.298f),roadsRoot,false); // p97 shoulder up
     } }
   }
   // Zebra crossings + stop lines on all four arms of every intersection.
@@ -2284,7 +2284,7 @@ namespace OjolEgypt.City {
     // closeup/night shots. Polished tyre rubber is DARKER than asphalt:
     // two dark tones, one hashed track per dash, irregular angle/radius/
     // length/width, some dashes missing entirely per quadrant.
-    var scuffA=new Color(.142f,.145f,.154f); var scuffB=new Color(.158f,.161f,.170f); // p93 scuffs lifted: p92 junction dashes read black planks
+    var scuffA=new Color(.238f,.240f,.248f); var scuffB=new Color(.252f,.254f,.262f); // p97 scuffs up: vertex skins render far darker than textured asphalt
     for(int q=0;q<4;q++) for(int dsh=0;dsh<3;dsh++){
      uint hh=(uint)(ix*73856093)^(uint)(iz*19349663)^(uint)(q*83492791)^(uint)(dsh*297121507);
      hh^=hh>>13; hh*=0x5bd1e995u; hh^=hh>>15;
@@ -2301,7 +2301,7 @@ namespace OjolEgypt.City {
     // patched segments with gaps, hairline seams, small dark valves.
     bool trenchNS=((ix+iz)%2==0);
     float tOff=((ix*3+iz)%3-1)*1.35f;
-    var trenchC=new Color(.196f,.199f,.209f); var seamC=new Color(.172f,.175f,.185f); // p93 trench/seam lifted toward asphalt
+    var trenchC=new Color(.278f,.280f,.288f); var seamC=new Color(.248f,.250f,.258f); // p97 trench/seam up: p96 closeup dark planks
     foreach(float segC in new[]{-4.35f,0f,4.35f}){
      float segL=segC==0f?3.1f:3.3f; // p89 bigger gaps
      Box("UtilityTrench",new Vector3(cx+(trenchNS?tOff:segC),0.035f,cz+(trenchNS?segC:tOff)),
@@ -2313,8 +2313,8 @@ namespace OjolEgypt.City {
           seamC,roadsRoot,false); }
     for(int v=0;v<3;v++){ float vo=-4.4f+v*4.4f; // square valve covers on the trench
      Box("ValveCover",new Vector3(cx+(trenchNS?tOff:vo),0.038f,cz+(trenchNS?vo:tOff)),
-         new Vector3(0.36f,0.008f,0.36f),new Color(.214f,.218f,.228f),roadsRoot,false); } // p93 valve close to trench
-    var oil=new Color(.152f,.155f,.163f); // p93 oil lifted, was black discs
+         new Vector3(0.36f,0.008f,0.36f),new Color(.288f,.290f,.298f),roadsRoot,false); } // p97 valve up
+    var oil=new Color(.232f,.234f,.240f); // p97 oil up
     // idle oil stains just inside each stop line, flattened discs
     foreach(int s in new[]{-1,1}){
      Cyl("OilStain",new Vector3(cx-s*3.2f,0.034f,cz+s*10.4f),1.15f,0.004f,oil,roadsRoot);

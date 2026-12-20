@@ -108,7 +108,7 @@ namespace OjolEgypt.World {
         new Color(.74f,.54f,.40f),golden*0.6f), // p92 warm ground bounce at golden
         new Color(.15f,.13f,.12f),nightW); // p95 ground bounce warm-neutral
     RenderSettings.ambientIntensity=Mathf.Lerp(1.22f,0.95f,dayF)
-        *Mathf.Lerp(1f,0.98f,nightW)*(1f+golden*0.42f); // p96 night ambient up again: p95 markings barely read
+        *Mathf.Lerp(1f,0.98f,nightW)*(1f+golden*0.68f); // p97 golden ambient up: p96 golden road still near-black in building shadow
     Color horizon=Color.Lerp(new Color(.32f,.38f,.55f),new Color(.88f,.79f,.62f),dayF); // p32 warm sand haze
     if(hour>16.5f&&hour<19.5f) horizon=Color.Lerp(horizon,new Color(.95f,.62f,.40f),
         Mathf.Sin((hour-16.5f)/3f*Mathf.PI)*0.75f); // apricot, not yellow
