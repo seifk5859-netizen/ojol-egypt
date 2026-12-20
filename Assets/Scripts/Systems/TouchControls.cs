@@ -18,6 +18,13 @@ namespace OjolEgypt.Systems {
  // size changes (rotation). Safe-area inset throughout; analog
  // joystick OR steer buttons (persisted), riding <-> on-foot groups,
  // HoldButton + multi-touch unchanged.
+ // Phase 19C (phase18-avenue-hud.png: pedals were two huge slabs,
+ // joystick a big empty disc, utility labels clipped/spilling): pedals
+ // 150x118 -> 128x96, secondary 74x44 -> 68x40, joystick 132 -> 116
+ // (knob 52), centre row 44 -> 40 tall, utility row is now three
+ // full-word 52x44 buttons (كاميرا/كلاكس/نور, no clipped two-line
+ // icon+label) right-aligned under the phone column. Joystick axes
+ // get separate curves (steer finer than throttle).
  // Phase 17: bottom-centre row is a symmetric segmented pair with a
  // real 16px gap and clear air under the HUD camera pill (they touched
  // in phase16-hud.png); gas/reverse/steer buttons now ramp their axes
@@ -102,53 +109,55 @@ namespace OjolEgypt.Systems {
     Vector2 br=new Vector2(1,0), bl=new Vector2(0,0),
             bc=new Vector2(.5f,0), tr=new Vector2(1,1);
     if(!port){
-      // right thumb: gas/brake 150x118, secondary row 4x74x44 above
-      Place("GasBtn",br,new Vector2(-85,71),new Vector2(150,118));
-      Place("BrakeBtn",br,new Vector2(-243,71),new Vector2(150,118));
-      Place("JumpBtn",br,new Vector2(-85,71),new Vector2(150,118));
-      Place("RunBtn",br,new Vector2(-243,71),new Vector2(150,118));
+      // right thumb: gas/brake 128x96, secondary row 4x68x40 above
+      // (pedals 8..104, secondary 108..148, HUD speed pill 153..187)
+      Place("GasBtn",br,new Vector2(-72,56),new Vector2(128,96));
+      Place("BrakeBtn",br,new Vector2(-208,56),new Vector2(128,96));
+      Place("JumpBtn",br,new Vector2(-72,56),new Vector2(128,96));
+      Place("RunBtn",br,new Vector2(-208,56),new Vector2(128,96));
       string[] sec={"ReverseBtn","StoppieBtn","WheelieBtn","HandbrakeBtn"};
       for(int i=0;i<4;i++)
-        Place(sec[i],br,new Vector2(-47-i*82,160),new Vector2(74,44));
-      Place("InteractBtn",br,new Vector2(-170,160),new Vector2(320,44));
+        Place(sec[i],br,new Vector2(-42-i*74,128),new Vector2(68,40));
+      Place("InteractBtn",br,new Vector2(-146,128),new Vector2(272,40));
       // left thumb
       if(joyRt){ joyRt.anchorMin=joyRt.anchorMax=bl;
-        joyRt.anchoredPosition=SafePos(bl,new Vector2(82,82));
-        joyRt.sizeDelta=new Vector2(132,132); }
-      if(joy) joy.radius=44f;
-      Place("SteerLeftBtn",bl,new Vector2(62,72),new Vector2(92,92));
-      Place("SteerRightBtn",bl,new Vector2(166,72),new Vector2(92,92));
-      // centre segmented row, clear of joystick (ends x212) and
-      // brake (starts x962 at ref width)
-      Place("JoystickToggleBtn",bc,new Vector2(-56,34),new Vector2(96,44));
-      Place("MountBtn",bc,new Vector2(74,34),new Vector2(132,44)); // 16px gap, top56
-      // utility row under the phone button, aligned to its column
-      Place("CameraBtn",tr,new Vector2(-38,-137),new Vector2(56,50));
-      Place("HornBtn",tr,new Vector2(-102,-137),new Vector2(56,50));
-      Place("LightsBtn",tr,new Vector2(-166,-137),new Vector2(56,50));
+        joyRt.anchoredPosition=SafePos(bl,new Vector2(72,72));
+        joyRt.sizeDelta=new Vector2(116,116); }
+      if(joy) joy.radius=38f;
+      Place("SteerLeftBtn",bl,new Vector2(56,64),new Vector2(84,84));
+      Place("SteerRightBtn",bl,new Vector2(150,64),new Vector2(84,84));
+      // centre segmented row, clear of joystick (ends x130) and
+      // brake (starts x1008 at ref width)
+      Place("JoystickToggleBtn",bc,new Vector2(-52,30),new Vector2(88,40));
+      Place("MountBtn",bc,new Vector2(68,30),new Vector2(124,40)); // 12px gap, top50
+      // utility row under the phone button, right-aligned to its column
+      Place("CameraBtn",tr,new Vector2(-36,-124),new Vector2(52,44));
+      Place("HornBtn",tr,new Vector2(-94,-124),new Vector2(52,44));
+      Place("LightsBtn",tr,new Vector2(-152,-124),new Vector2(52,44));
     } else {
       // portrait: narrower pedals, secondary row matches their span,
       // mount row moves above the joystick, utility row sits right
       // under the guidance pill (HUD portrait stack)
-      Place("GasBtn",br,new Vector2(-67,67),new Vector2(118,110));
-      Place("BrakeBtn",br,new Vector2(-193,67),new Vector2(118,110));
-      Place("JumpBtn",br,new Vector2(-67,67),new Vector2(118,110));
-      Place("RunBtn",br,new Vector2(-193,67),new Vector2(118,110));
+      // pedals 14..106, secondary 110..150, HUD speed pill 155..189
+      Place("GasBtn",br,new Vector2(-60,60),new Vector2(104,92));
+      Place("BrakeBtn",br,new Vector2(-172,60),new Vector2(104,92));
+      Place("JumpBtn",br,new Vector2(-60,60),new Vector2(104,92));
+      Place("RunBtn",br,new Vector2(-172,60),new Vector2(104,92));
       string[] sec={"ReverseBtn","StoppieBtn","WheelieBtn","HandbrakeBtn"};
       for(int i=0;i<4;i++)
-        Place(sec[i],br,new Vector2(-36.5f-i*65,152),new Vector2(57,44));
-      Place("InteractBtn",br,new Vector2(-134,152),new Vector2(252,44));
+        Place(sec[i],br,new Vector2(-33.5f-i*61,130),new Vector2(55,40));
+      Place("InteractBtn",br,new Vector2(-125,130),new Vector2(234,40));
       if(joyRt){ joyRt.anchorMin=joyRt.anchorMax=bl;
-        joyRt.anchoredPosition=SafePos(bl,new Vector2(74,80));
-        joyRt.sizeDelta=new Vector2(124,124); }
-      if(joy) joy.radius=42f;
-      Place("SteerLeftBtn",bl,new Vector2(56,72),new Vector2(88,88));
-      Place("SteerRightBtn",bl,new Vector2(152,72),new Vector2(88,88));
+        joyRt.anchoredPosition=SafePos(bl,new Vector2(68,76));
+        joyRt.sizeDelta=new Vector2(112,112); }
+      if(joy) joy.radius=37f;
+      Place("SteerLeftBtn",bl,new Vector2(54,68),new Vector2(84,84));
+      Place("SteerRightBtn",bl,new Vector2(146,68),new Vector2(84,84));
       Place("JoystickToggleBtn",bl,new Vector2(54,206),new Vector2(92,48));
       Place("MountBtn",bl,new Vector2(178,206),new Vector2(140,48)); // 8px gap
-      Place("CameraBtn",tr,new Vector2(-36,-285),new Vector2(56,50));
-      Place("HornBtn",tr,new Vector2(-100,-285),new Vector2(56,50));
-      Place("LightsBtn",tr,new Vector2(-164,-285),new Vector2(56,50));
+      Place("CameraBtn",tr,new Vector2(-36,-270),new Vector2(52,44));
+      Place("HornBtn",tr,new Vector2(-94,-270),new Vector2(52,44));
+      Place("LightsBtn",tr,new Vector2(-152,-270),new Vector2(52,44));
     }
   }
 
@@ -162,26 +171,26 @@ namespace OjolEgypt.Systems {
     tc.steerGroup=Group(root,"TouchSteerButtons");
 
     // ---- right thumb: riding ---------------------------------------------
-    var gas=tc.Big(tc.ridingGroup.transform,"GasBtn","بنزين ▲",28);
-    Tint(gas,new Color(.10f,.55f,.22f,.55f));
+    var gas=tc.Big(tc.ridingGroup.transform,"GasBtn","بنزين ▲",25);
+    Tint(gas,new Color(.10f,.55f,.22f,.50f));
     Hold(gas,h=>tc.gasHeld=h); // axis ramped in Update, no step
-    var brake=tc.Big(tc.ridingGroup.transform,"BrakeBtn","فرامل",26);
-    Tint(brake,new Color(.65f,.14f,.14f,.60f));
+    var brake=tc.Big(tc.ridingGroup.transform,"BrakeBtn","فرامل",24);
+    Tint(brake,new Color(.65f,.14f,.14f,.54f));
     Hold(brake,h=>Brake=h);
-    var rev=tc.Big(tc.ridingGroup.transform,"ReverseBtn","رجوع ▼",17);
+    var rev=tc.Big(tc.ridingGroup.transform,"ReverseBtn","رجوع ▼",16);
     Hold(rev,h=>tc.revHeld=h);
-    var stoppie=tc.Big(tc.ridingGroup.transform,"StoppieBtn","ستوبي",17);
+    var stoppie=tc.Big(tc.ridingGroup.transform,"StoppieBtn","ستوبي",16);
     Hold(stoppie,h=>Stoppie=h);
-    var wheelie=tc.Big(tc.ridingGroup.transform,"WheelieBtn","حصان",17);
+    var wheelie=tc.Big(tc.ridingGroup.transform,"WheelieBtn","حصان",16);
     Hold(wheelie,h=>Wheelie=h);
-    var hand=tc.Big(tc.ridingGroup.transform,"HandbrakeBtn","فرامل يد",17);
+    var hand=tc.Big(tc.ridingGroup.transform,"HandbrakeBtn","فرامل يد",16);
     Hold(hand,h=>Handbrake=h);
 
     // ---- right thumb: on foot (same spots, muscle memory) -----------------
-    var jump=tc.Big(tc.footGroup.transform,"JumpBtn","نط",28);
+    var jump=tc.Big(tc.footGroup.transform,"JumpBtn","نط",25);
     Tint(jump,new Color(.12f,.42f,.62f,.60f));
     jump.onClick.AddListener(()=>pc.Jump());
-    var run=tc.Big(tc.footGroup.transform,"RunBtn","اجري",25);
+    var run=tc.Big(tc.footGroup.transform,"RunBtn","اجري",23);
     Tint(run,new Color(.12f,.50f,.38f,.60f));
     Hold(run,h=>Run=h);
     var interact=tc.Big(tc.footGroup.transform,"InteractBtn","تفاعل",21);
@@ -193,23 +202,23 @@ namespace OjolEgypt.Systems {
     joyBase.transform.SetParent(tc.joystickGroup.transform,false);
     var jrt=joyBase.AddComponent<RectTransform>();
     jrt.anchorMin=jrt.anchorMax=new Vector2(0,0);
-    jrt.anchoredPosition=SafePos(new Vector2(0,0),new Vector2(82,82));
-    jrt.sizeDelta=new Vector2(132,132);
+    jrt.anchoredPosition=SafePos(new Vector2(0,0),new Vector2(72,72));
+    jrt.sizeDelta=new Vector2(116,116);
     tc.joyRt=jrt;
     var jimg=joyBase.AddComponent<Image>();
     jimg.sprite=Bootstrap.CircleSprite; // round base, not a dark square
-    jimg.color=new Color(.10f,.14f,.22f,.34f);
+    jimg.color=new Color(.10f,.14f,.22f,.30f);
     var knob=new GameObject("JoystickKnob");
     knob.transform.SetParent(joyBase.transform,false);
     var krt=knob.AddComponent<RectTransform>();
     krt.anchorMin=krt.anchorMax=new Vector2(.5f,.5f);
-    krt.sizeDelta=new Vector2(60,60);
+    krt.sizeDelta=new Vector2(52,52);
     var kimg=knob.AddComponent<Image>();
     kimg.sprite=Bootstrap.CircleSprite;
-    kimg.color=new Color(.92f,.76f,.25f,.68f);
+    kimg.color=new Color(.92f,.76f,.25f,.62f);
     kimg.raycastTarget=false;
     tc.joy=joyBase.AddComponent<VirtualJoystick>();
-    tc.joy.knob=krt; tc.joy.radius=44f;
+    tc.joy.knob=krt; tc.joy.radius=38f;
 
     var left=tc.Big(tc.steerGroup.transform,"SteerLeftBtn","◀",32);
     left.GetComponent<Image>().sprite=Bootstrap.CircleSprite;
@@ -221,11 +230,11 @@ namespace OjolEgypt.Systems {
     Hold(right,h=>tc.rightHeld=h);
 
     // ---- centre: mount + control-scheme toggle ----------------------------
-    var mount=tc.Big(root,"MountBtn","انزل/اركب",22);
+    var mount=tc.Big(root,"MountBtn","انزل/اركب",20);
     Tint(mount,new Color(.30f,.24f,.55f,.62f));
     mount.onClick.AddListener(()=>{ pc.ToggleRide();
       if(AudioManager.I) AudioManager.I.Click(); });
-    var toggle=tc.Big(root,"JoystickToggleBtn","",20);
+    var toggle=tc.Big(root,"JoystickToggleBtn","",18);
     tc.toggleLabel=toggle.GetComponentInChildren<Text>();
     toggle.onClick.AddListener(()=>{ UseJoystick=!UseJoystick;
       Steer=0f; if(!pc.Riding) Throttle=0f; JoystickActive=false;
@@ -233,12 +242,12 @@ namespace OjolEgypt.Systems {
       if(AudioManager.I) AudioManager.I.Click(); });
 
     // ---- utility row: camera / horn / lights (icon over label) ------------
-    var camBtn=tc.Big(root,"CameraBtn","◉\nكاميرا",15);
+    var camBtn=tc.Big(root,"CameraBtn","كاميرا",16);
     camBtn.onClick.AddListener(()=>{ pc.CycleCamera();
       if(AudioManager.I) AudioManager.I.Click(); });
-    var horn=tc.Big(root,"HornBtn","♪\nكلاكس",15);
+    var horn=tc.Big(root,"HornBtn","كلاكس",16);
     horn.onClick.AddListener(()=>{ if(bike) bike.Honk(); });
-    var lights=tc.Big(root,"LightsBtn","☀\nنور",15);
+    var lights=tc.Big(root,"LightsBtn","نور",16);
     lights.onClick.AddListener(()=>{ if(bike) bike.ToggleLights();
       if(AudioManager.I) AudioManager.I.Click(); });
 
@@ -320,7 +329,11 @@ namespace OjolEgypt.Systems {
     float mag=m<0.09f?0f:Mathf.Pow((m-0.09f)/0.91f,1.1f);
     Value=m>0.0001f?v/m*mag:Vector2.zero;
     if(knob) knob.anchoredPosition=v*radius; // knob tracks finger raw
-    TouchControls.Steer=Value.x; TouchControls.Throttle=Value.y;
+    // phase19C per-axis feel: steer gets a finer centre (small tilts =
+    // small corrections, full tilt still full lock), throttle stays
+    // near-linear so the bike answers the thumb
+    TouchControls.Steer=Mathf.Sign(Value.x)*Mathf.Pow(Mathf.Abs(Value.x),1.25f);
+    TouchControls.Throttle=Mathf.Sign(Value.y)*Mathf.Pow(Mathf.Abs(Value.y),1.05f);
     TouchControls.JoystickActive=m>=0.09f;
   }
   public void SetValue(Vector2 v)=>Apply(v*radius); // tests / accessibility

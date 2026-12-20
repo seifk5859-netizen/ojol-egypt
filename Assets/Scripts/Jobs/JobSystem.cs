@@ -451,7 +451,7 @@ namespace OjolEgypt.Jobs {
     if(j.stops==null||j.stops.Count==0){ j.stops=new List<Vector3>{j.dropoff};
       j.stopNames=new List<string>{j.dropoffName}; }
     prevSpeed=SpeedMs; OnStageChanged?.Invoke(j);
-    Say($"✅ قبلت الطلب: استلم من {j.pickupName}");
+    Say($"✅ قبلت الطلب: استلم من {j.pickupName} • الأجر {j.pay} ج.م (صافي ~{EstimatedNet(j)}) • التوصيل لـ {j.dropoffName}");
     Say($"💬 {j.customerName}: {AcceptLine(j.type)}"); }
   public void Decline(Job j){ Offers.Remove(j); declinesSinceAccept++; // no penalty, ever
     if(PendingChain==j){ PendingChain=null; ChainCount=0; } }
@@ -696,8 +696,8 @@ namespace OjolEgypt.Jobs {
   public static string TargetName(Job j)=>j==null?""
     :IsPickupStage(j)?j.pickupName:j.dropoffName;
   public static string DistanceText(float distM)=>
-    distM<1000f?$"{(distM<100f?distM:Mathf.Round(distM/5f)*5f):0} م"
-               :$"{distM/1000f:0.00} كم"; // 5m steps far out: no flicker
+    distM<1000f?$"{(distM<30f?distM:Mathf.Round(distM/5f)*5f):0} م"
+               :$"{distM/1000f:0.00} كم"; // 5m steps past 30m: no flicker
   // ETA assumes roads, not crow-flight (x1.25), and a 22 km/h city
   // cruise while stopped/slow so it is useful before moving and never
   // absurdly optimistic at speed.
@@ -705,7 +705,8 @@ namespace OjolEgypt.Jobs {
     float useKmh=speedKmh<8f?22f:Mathf.Clamp(speedKmh,8f,60f);
     return distM*1.25f/(useKmh/3.6f); }
   public static string EtaText(float distM,float speedKmh){
-    int sec=Mathf.RoundToInt(EtaSeconds(distM,speedKmh));
+    // 5s steps: a per-second ETA reads as flicker, not information
+    int sec=Mathf.RoundToInt(EtaSeconds(distM,speedKmh)/5f)*5;
     return sec<60?$"~{sec} ث":$"~{sec/60}:{sec%60:00} د"; }
   public static string GuidanceText(Job j,float distM,float speedKmh,
                                     float waitLeft){

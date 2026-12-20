@@ -44,7 +44,7 @@ namespace OjolEgypt.AI {
   public float laneOffset=3.2f; public float blockPitch=78f; // blockSize+roadWidth
   // Bootstrap seeds the spawn avenues so the first view already has
   // traffic in both directions (phase 18); Start keeps the heading.
-  public void SeedHeading(int dx,int dz){ dirX=dx; dirZ=dz;
+  public void SeedHeading(int dx,int dz){ dirX=dx; dirZ=dz; headingValid=false;
     transform.rotation=Quaternion.LookRotation(new Vector3(dx,0,dz)); }
   public float Speed=>speed; // m/s, for audio/camera consumers
   float speed; int dirX=1, dirZ=0; System.Random rng;
@@ -53,6 +53,7 @@ namespace OjolEgypt.AI {
   readonly List<Transform> frontWheels=new List<Transform>();
   float wheelRadius=0.42f, baseY, prevSpeed, accelSm, pitchSm, rollSm;
   float bobPhase, prevYaw, yawRateSm, steerVis, wobblePhase; bool yawValid;
+ Vector3 headingSm; bool headingValid; // phase 19 turn smoothing
   float followGap=7f; bool blockedCache; int framePhase;
   // phase 17: lane life, service stops, yielding, honk manners
   float laneBias, laneBiasSm, laneBiasTimer, wanderPhase, accelState;
@@ -109,6 +110,7 @@ namespace OjolEgypt.AI {
      float s=0.98f+(float)rng.NextDouble()*0.05f;
      transform.localScale*=s; }
    baseY=transform.position.y;
+   VehicleVariants.AddCloseUpDetail(gameObject,kind); // phase 19 merged overlay
    CollectWheels(); CollectLampsAndTints();
    started=true; recycleTimer=1f+(float)rng.NextDouble()*3f;
    MaybeRecycle(force:true); } // start near the player, not across the city
@@ -161,7 +163,7 @@ namespace OjolEgypt.AI {
      speed=cruiseSpeed*0.85f; prevSpeed=speed; blockedFor=0f;
      accelState=0f; svcState=0; svcK=0f; yieldDist=-1f; greenHornTimer=-1f;
      blockedCache=false; plannedCell=long.MinValue; plannedSide=0;
-     lastTurnCell=long.MinValue; yawValid=false; pendingDt=0f;
+     lastTurnCell=long.MinValue; yawValid=false; pendingDt=0f; headingValid=false;
      return true;
    }
    return false; }
@@ -196,13 +198,16 @@ namespace OjolEgypt.AI {
   // tint-only parts share pooled clones so 48 vehicles don't mint materials.
   void CollectLampsAndTints(){
    var lampClones=new Dictionary<int,Material>();
-   Color plateTint=kind==VehicleKind.Taxi?new Color(1f,0.72f,0.45f)      // orange taxi plate
-     :kind==VehicleKind.Police?new Color(0.75f,0.82f,1f)
-     :rng.NextDouble()<0.55?Color.white:new Color(0.82f,0.88f,1f);        // blue-strip private plate
-   Color hubTint=rng.NextDouble()<0.4?new Color(0.35f,0.35f,0.38f)        // steelies
-     :rng.NextDouble()<0.5?Color.white:new Color(0.75f,0.72f,0.68f);
-   Color glassTint=new Color(0.85f+(float)rng.NextDouble()*0.3f,
-                             0.9f+(float)rng.NextDouble()*0.2f,1.05f);
+   // phase 19: tints multiply the textured plate/hub/glass, so keep them
+   // near-white -- the old orange taxi tint washed the plate digits out
+   // to a blank slab at close range.
+   Color plateTint=kind==VehicleKind.Taxi?new Color(1f,0.94f,0.88f)
+     :kind==VehicleKind.Police?new Color(0.92f,0.96f,1f)
+     :rng.NextDouble()<0.55?Color.white:new Color(0.96f,0.98f,1f);
+   Color hubTint=rng.NextDouble()<0.4?new Color(0.55f,0.55f,0.58f)        // steelies
+     :rng.NextDouble()<0.5?Color.white:new Color(0.88f,0.85f,0.80f);
+   Color glassTint=new Color(0.92f+(float)rng.NextDouble()*0.08f,
+                             0.95f+(float)rng.NextDouble()*0.05f,1f);
    foreach(var r in GetComponentsInChildren<Renderer>(true)){
     string n=r.name.ToLowerInvariant();
     int lampKind=n.Contains("headlight")||n.Contains("headlamp")?0
@@ -430,9 +435,14 @@ namespace OjolEgypt.AI {
     p.y=baseY+Mathf.Sin(bobPhase)*bobAmp
         +Mathf.Sin(bobPhase*2.7f+1.3f)*bobAmp*0.4f+idleShake;
     transform.position=p;
+    // phase 19: nose swings through the turn on a damped heading vector
+    // instead of snapping to the new lane direction at the cell boundary
+    if(!headingValid){ headingSm=fwd; headingValid=true; }
+    headingSm=Vector3.Slerp(headingSm,fwd,1f-Mathf.Exp(-2.6f*dt)).normalized;
+    if(headingSm.sqrMagnitude<0.5f) headingSm=fwd;
     transform.rotation=Quaternion.Slerp(transform.rotation,
-      Quaternion.LookRotation(fwd)*Quaternion.Euler(pitchSm,0f,rollSm),
-      1f-Mathf.Exp(-3.2f*dt));
+      Quaternion.LookRotation(headingSm)*Quaternion.Euler(pitchSm,0f,rollSm),
+      1f-Mathf.Exp(-4.5f*dt));
     // wheels roll at road speed about the axle (vehicle right); front
     // wheels also carry a steer yaw proportional to turn rate, applied as
     // the per-frame delta so it composes with the accumulated spin

@@ -9,7 +9,7 @@ namespace OjolEgypt.UI {
  // Bootstrap still creates it at the old size/place; Start() relayouts.
  public class Minimap : MonoBehaviour {
   public Transform player; public RectTransform playerArrow, jobMarker;
-  public float worldRadius=190f, mapPixels=96f;
+  public float worldRadius=190f, mapPixels=84f;
   Text markerText;
   RectTransform frame;
   Vector2 lastCanvas=Vector2.zero;
@@ -42,15 +42,15 @@ namespace OjolEgypt.UI {
    if(!force&&(s-lastCanvas).sqrMagnitude<4f) return;
    lastCanvas=s;
    bool port=s.x<920f;
-   mapPixels=port?88f:96f;
+   mapPixels=84f; // phase19C: smaller, matches the shrunk status card
    Vector4 safe=HUD.SafeInsets();
    frame.anchorMin=frame.anchorMax=new Vector2(0f,1f);
    frame.pivot=new Vector2(.5f,.5f);
-   // landscape: x10..106, top130..226 (8px under status, beside menu)
-   // portrait:  x8..96,   top210..298 (under objective, beside guide)
+   // landscape: x10..94, top118..202 (8px under status, menu beside it)
+   // portrait:  x8..92,  top210..294 (under objective, beside guide)
    frame.anchoredPosition=port
-     ?new Vector2(52f+safe.x,-254f-safe.w)
-     :new Vector2(58f+safe.x,-178f-safe.w);
+     ?new Vector2(50f+safe.x,-252f-safe.w)
+     :new Vector2(52f+safe.x,-160f-safe.w);
    frame.sizeDelta=new Vector2(mapPixels,mapPixels);
   }
   void Update(){

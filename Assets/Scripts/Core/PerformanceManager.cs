@@ -5,6 +5,12 @@ namespace OjolEgypt.Core {
  // render resolution, LOD, cull distance, AA) as the CEILING, plus dynamic
  // resolution/quality scaling under it when fps sags. Target 60fps mid
  // Android, never below 30. Built-in RP, so QualitySettings apply directly.
+ // Phase 19C: adaptation is two-tier with hysteresis (2 bad windows to
+ // step down, 3 good to step up, EMA fps, loading hitches ignored) so
+ // it cannot oscillate; every tier/preset change also drives the
+ // ChunkCuller + camera layer-cull distances (previously only Bootstrap
+ // linked them once, so changing quality in Settings never moved the
+ // culler, and the reduced tier never shrank draw distance).
  public class PerformanceManager : MonoBehaviour {
   public static PerformanceManager I { get; private set; }
   public Transform player; public float cullDistance=220f, shadowDistance=70f;
@@ -12,6 +18,8 @@ namespace OjolEgypt.Core {
   public float ResScale { get; private set; } = 0.85f; // preset resolution scale
   float baseLodBias=0.85f;
   float fpsTimer; int frames; float avgFps=60f;
+  float warmup=3f; int lowWindows, highWindows; // phase19C hysteresis
+  Systems.ChunkCuller culler;
   void Awake(){
     I=this;
     QualitySettings.vSyncCount=0; Application.targetFrameRate=60;
@@ -25,7 +33,7 @@ namespace OjolEgypt.Core {
   void OnDestroy(){ if(I==this) I=null; }
   // Applies a preset immediately and remembers it in the save data (caller saves).
   public void ApplyQuality(GraphicsQuality q){
-    Current=q; SaveSystem.Data.graphicsQuality=(int)q; tier=-1; // re-adapt under new ceiling
+    Current=q; SaveSystem.Data.graphicsQuality=(int)q; // re-adapt under new ceiling
     switch(q){
      case GraphicsQuality.Low: // weakest phones / battery saver
       ResScale=0.65f; cullDistance=150f; shadowDistance=0f; baseLodBias=0.6f;
@@ -47,31 +55,48 @@ namespace OjolEgypt.Core {
       QualitySettings.pixelLightCount=1; break;
     }
     if(Application.isBatchMode) QualitySettings.shadows=ShadowQuality.Disable; // headless tests stay fast
-    QualitySettings.shadowDistance=shadowDistance;
-    QualitySettings.lodBias=baseLodBias;
-    ScalableBufferManager.ResizeBuffers(ResScale,ResScale);
+    lowWindows=highWindows=0;
+    ApplyTier(0); // full preset; adaptation steps down from here
+  }
+  // One place that pushes a tier (0 full / 1 reduced / 2 minimal) to
+  // buffers, shadows, LOD, camera culling AND the chunk culler, so
+  // they can never disagree. Only called on tier CHANGE (ResizeBuffers
+  // reallocates render targets = hitch if done per second).
+  void ApplyTier(int t){
+    tier=t;
+    float res=t==0?ResScale:t==1?Mathf.Max(0.5f,ResScale*0.8f)
+                                 :Mathf.Max(0.45f,ResScale*0.65f);
+    float cull=cullDistance*(t==0?1f:t==1?0.85f:0.72f);
+    ScalableBufferManager.ResizeBuffers(res,res);
+    QualitySettings.shadowDistance=shadowDistance*(t==0?1f:t==1?0.65f:0.4f);
+    QualitySettings.lodBias=baseLodBias*(t==0?1f:t==1?0.75f:0.55f);
     var cam=Camera.main;
-    if(cam){ cam.allowDynamicResolution=true; cam.farClipPlane=cullDistance+60f;
-      cam.layerCullDistances=new float[32];
-      for(int i=0;i<32;i++) cam.layerCullDistances[i]=cullDistance; }
+    if(cam){ cam.allowDynamicResolution=true; cam.farClipPlane=cull+35f;
+      var lcd=new float[32];
+      for(int i=0;i<32;i++) lcd[i]=cull;
+      cam.layerCullDistances=lcd; }
+    if(!culler) culler=FindFirstObjectByType<Systems.ChunkCuller>();
+    if(culler){ culler.chunkDist=cull;
+      culler.actorDist=Mathf.Min(150f,cull-35f); }
   }
   void Update(){
-    frames++; fpsTimer+=Time.unscaledDeltaTime;
-    if(fpsTimer>=1f){ avgFps=frames/fpsTimer; frames=0; fpsTimer=0f; Adapt(); }
+    float dt=Time.unscaledDeltaTime;
+    if(warmup>0f){ warmup-=dt; return; } // scene load hitch != slow phone
+    if(dt>0.25f) return; // pause / focus loss frame, not a perf signal
+    frames++; fpsTimer+=dt;
+    if(fpsTimer>=1f){
+      float inst=frames/fpsTimer; frames=0; fpsTimer=0f;
+      avgFps=avgFps*0.5f+inst*0.5f; // EMA: one bad second cannot flip tier
+      Adapt(); }
   }
-  int tier=-1; // -1 unknown, 0 full, 1 reduced; only touch buffers/quality on tier CHANGE
-  void Adapt(){ // (ResizeBuffers every second reallocates render targets = hitch)
-    if(avgFps<38f&&tier!=1){ tier=1; // step down under the preset ceiling
-      float s=Mathf.Max(0.5f,ResScale*0.8f);
-      ScalableBufferManager.ResizeBuffers(s,s);
-      QualitySettings.shadowDistance=shadowDistance*0.65f;
-      QualitySettings.lodBias=baseLodBias*0.75f;
-      if(Camera.main) Camera.main.farClipPlane=cullDistance*0.85f+40f;
-    } else if(avgFps>55f&&tier!=0){ tier=0; // back up to the chosen preset, never above
-      ScalableBufferManager.ResizeBuffers(ResScale,ResScale);
-      QualitySettings.shadowDistance=shadowDistance; QualitySettings.lodBias=baseLodBias;
-      if(Camera.main) Camera.main.farClipPlane=cullDistance+60f;
-    }
+  int tier; // 0 full, 1 reduced, 2 minimal (under the preset ceiling)
+  public int Tier=>tier;
+  void Adapt(){
+    if(avgFps<38f){ lowWindows++; highWindows=0;
+      if(lowWindows>=2&&tier<2){ lowWindows=0; ApplyTier(tier+1); } }
+    else if(avgFps>55f){ highWindows++; lowWindows=0;
+      if(highWindows>=3&&tier>0){ highWindows=0; ApplyTier(tier-1); } }
+    else { lowWindows=highWindows=0; } // dead band: hold current tier
   }
   public float AvgFps=>avgFps;
  }

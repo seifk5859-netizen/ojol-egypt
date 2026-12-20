@@ -11,6 +11,10 @@ namespace OjolEgypt.Player {
  // direct, H horn, L lights, right-drag / touch-drag orbit, scroll /
  // pinch / +/- zoom. Phase 14: pinch zoom + resolution-scaled drag
  // sensitivity so orbit speed feels the same on every phone.
+ // Phase 19C: orbit drag uses a 2-frame average instead of a low-pass
+ // that kept applying phantom rotation after the finger stopped;
+ // gamepad stick gets a fine-centre curve; touch axes no longer ADD
+ // to keyboard axes (saturated at 1) -- the stronger input wins.
  // Phase 17 responsiveness: keyboard axes attack/release a touch
  // faster; gamepad left stick uses a radial deadzone (per-axis warped
  // diagonals and ate small steering corrections) with rescaling, right
@@ -30,7 +34,7 @@ namespace OjolEgypt.Player {
 
   float kbSteer, kbThrottle;          // exp-damped digital axes (phase 15B)
   float leanSm; Vector2 footMoveSm;   // smoothed lean / on-foot velocity
-  Vector2 orbitSm;                    // low-passed drag delta (phase 16)
+  Vector2 orbitPrev;                  // previous drag delta (phase19C 2-frame avg)
   float vy, coyote, jumpBuffer;
   int orbitTouchId=-1; Vector2 orbitLast;
   float pinchDist=-1f; // two-finger zoom baseline, -1 = not pinching
@@ -115,6 +119,9 @@ namespace OjolEgypt.Player {
         return m<=dz?Vector2.zero
           :s/m*Mathf.Clamp01((m-dz)/(1f-dz)); }
       Vector2 stick=Radial(pad.leftStick.ReadValue(),0.14f);
+      // fine centre: small stick = small correction, full = full lock
+      stick=new Vector2(Mathf.Sign(stick.x)*Mathf.Pow(Mathf.Abs(stick.x),1.2f),
+                        Mathf.Sign(stick.y)*Mathf.Pow(Mathf.Abs(stick.y),1.1f));
       if(stick.x!=0f) h=stick.x;
       if(!Riding&&stick.y!=0f) v=stick.y;
       float trig=pad.rightTrigger.ReadValue()-pad.leftTrigger.ReadValue();
@@ -137,11 +144,10 @@ namespace OjolEgypt.Player {
       if(Rig&&rs!=Vector2.zero)
         Rig.AddOrbit(rs.x*140f*dt,-rs.y*90f*dt);
     }
-    // touch axes: joystick is already analog, buttons ramp via the bike
-    if(TouchControls.JoystickActive||TouchControls.Steer!=0f)
-      h=Mathf.Clamp(h+TouchControls.Steer,-1f,1f);
-    if(TouchControls.JoystickActive||TouchControls.Throttle!=0f)
-      v=Mathf.Clamp(v+TouchControls.Throttle,-1f,1f);
+    // touch axes: joystick is already analog; strongest input wins
+    // (adding saturated both axes whenever two sources overlapped)
+    if(Mathf.Abs(TouchControls.Steer)>Mathf.Abs(h)) h=TouchControls.Steer;
+    if(Mathf.Abs(TouchControls.Throttle)>Mathf.Abs(v)) v=TouchControls.Throttle;
     brake|=TouchControls.Brake; handbrake|=TouchControls.Handbrake;
     wheelie|=TouchControls.Wheelie; stoppie|=TouchControls.Stoppie;
     run|=TouchControls.Run;
@@ -192,13 +198,12 @@ namespace OjolEgypt.Player {
       float sens=0.25f*SaveSystem.Data.sensitivity*
                  1280f/Mathf.Max(320f,Screen.width);
       if(mouse!=null&&mouse.rightButton.isPressed){
-        // low-pass the raw delta: mouse/touch reports arrive in
-        // uneven steps that read as orbit jitter at close chase.
-        // dt-based so the feel is identical at any refresh rate.
-        orbitSm=Vector2.Lerp(orbitSm,mouse.delta.ReadValue(),
-                             1f-Mathf.Exp(-18f*dt));
-        Rig.AddOrbit(orbitSm.x*sens,-orbitSm.y*sens);
-      } else if(orbitTouchId<0) orbitSm=Vector2.zero; // not mid touch-drag
+        // 2-frame average smooths uneven delta reports without the
+        // old low-pass tail that rotated on after the mouse stopped
+        Vector2 d=mouse.delta.ReadValue();
+        Vector2 avg=(d+orbitPrev)*0.5f; orbitPrev=d;
+        Rig.AddOrbit(avg.x*sens,-avg.y*sens);
+      } else if(orbitTouchId<0) orbitPrev=Vector2.zero; // not mid touch-drag
       if(mouse!=null){
         float scroll=mouse.scroll.ReadValue().y;
         if(scroll!=0f) Rig.Zoom(Mathf.Sign(scroll));
@@ -250,9 +255,8 @@ namespace OjolEgypt.Player {
       if(t.press.isPressed&&t.touchId.ReadValue()==orbitTouchId){
         Vector2 pos=t.position.ReadValue();
         Vector2 d=pos-orbitLast; orbitLast=pos;
-        float k=1f-Mathf.Exp(-18f*Mathf.Min(Time.deltaTime,0.05f));
-        orbitSm=Vector2.Lerp(orbitSm,d,k); // same dt-based jitter low-pass
-        Rig.AddOrbit(orbitSm.x*sens*0.9f,-orbitSm.y*sens*0.9f);
+        Vector2 avg=(d+orbitPrev)*0.5f; orbitPrev=d; // 2-frame average
+        Rig.AddOrbit(avg.x*sens*0.9f,-avg.y*sens*0.9f);
       } else if(!t.press.isPressed&&t.touchId.ReadValue()==orbitTouchId){
         orbitTouchId=-1;
       }

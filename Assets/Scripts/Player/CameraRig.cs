@@ -20,6 +20,11 @@ namespace OjolEgypt.Player {
  // behind the bike; it eases back after a couple of seconds so the
  // player never fights the camera. PhotoMode still wins by running
  // after us (PlayerController skips the rig while its panel is open).
+ // Phase 19C: collision pull-in eased proportionally (was a near-snap
+ // at 26 frac/s), push-out a touch quicker, plus an overlap guard so
+ // the near plane never sits inside a wall after a hard pull-in; FOV
+ // kick trimmed (+7.5 chase), chase a hair farther with more shoulder
+ // so the box clears the road centre, zoom steps finer.
  // Phase 17: mode blends are timed per transition (chase<->chase quick,
  // hood/FP slower, top slowest) with the FOV gliding at blend speed
  // instead of lagging behind; cinematic entry no longer snaps pitch
@@ -56,6 +61,7 @@ namespace OjolEgypt.Player {
   // phase 12: 0.35s pose blend on mode switch (no hard cut between views)
   Vector3 blendOffset; Quaternion blendRot; float blendT=1f; // offset from pivot, so the blend tracks a moving bike
   readonly RaycastHit[] hits = new RaycastHit[16];
+  readonly Collider[] overlap = new Collider[8]; // phase19C near-plane guard
 
   // per-mode framing: distance, default pitch, base FOV, follow stiffness
   static void Frame(CameraMode m, out float dist, out float defPitch,
@@ -65,7 +71,7 @@ namespace OjolEgypt.Player {
       // with bike+rider; far is the old near; cinematic closer too.
       // phase 18: a touch farther/higher + stronger shoulder offset so
       // the delivery box stops filling the centre and hiding the road
-      case CameraMode.ChaseNear: dist=4.15f; defPitch=13f; baseFov=57f; stiff=20f; break;
+      case CameraMode.ChaseNear: dist=4.3f; defPitch=12.5f; baseFov=57f; stiff=20f; break;
       case CameraMode.Hood:      dist=0f;    defPitch=9f;  baseFov=64f; stiff=40f; break;
       case CameraMode.FirstPerson: dist=0f;  defPitch=7f;  baseFov=68f; stiff=40f; break;
       case CameraMode.Cinematic: dist=7.2f;  defPitch=13f; baseFov=48f; stiff=8f;  break;
@@ -118,7 +124,7 @@ namespace OjolEgypt.Player {
     }
   }
   public void Zoom(float steps) => // scroll/pinch, orbit modes (not hood/FP);
-    distScaleT = Mathf.Clamp(distScaleT - steps * 0.12f, 0.6f, 1.4f); // damped in Tick
+    distScaleT = Mathf.Clamp(distScaleT - steps * 0.10f, 0.55f, 1.45f); // damped in Tick
   public void AddShake(float amount) =>
     shake = Mathf.Min(0.6f, shake + amount);
   public void Snap() { frac = 1f; blendT = 1f; manualTimer = 0f;
@@ -224,7 +230,7 @@ namespace OjolEgypt.Player {
       // the delivery box doesn't hide the road ahead
       bool chase = Mode == CameraMode.ChaseNear || Mode == CameraMode.ChaseFar;
       shoulderSm = Damp(shoulderSm,
-        chase && manualTimer <= 0f ? 0.38f * (1f - alleySm) : 0f, 3.5f, dt);
+        chase && manualTimer <= 0f ? 0.42f * (1f - alleySm) : 0f, 3.5f, dt);
       Vector3 offset = Quaternion.Euler(usePitch, yaw, 0f) *
                        new Vector3(shoulderSm, 0f,
                                    Mode == CameraMode.Top ? -d * 1.05f : -d);
@@ -270,7 +276,7 @@ namespace OjolEgypt.Player {
     // curved kick: mid-speed already reads, top end still capped;
     // alley squeeze widens a touch more (orbit modes only)
     float kick = Mathf.Pow(Mathf.Clamp01(fwdKmhSm / 115f), 0.7f) *
-                 (fp ? 8f : 9f) + (fp ? 0f : alleySm * 4f);
+                 (fp ? 7f : 7.5f) + (fp ? 0f : alleySm * 3f);
     float fovTarget = Mathf.Min(baseFov + kick, fp ? 77f : 72f);
     // critically-damped glide: widens with a rush, narrows slowly (no
     // pumping when the rider lifts off for a corner), never overshoots;
@@ -325,9 +331,31 @@ namespace OjolEgypt.Player {
     // (1.1m forced the camera into the opposite alley wall)
     targetFrac = Mathf.Max(targetFrac,
                            Mathf.Clamp(0.9f / Mathf.Max(dist, 0.01f), 0.08f, 0.5f));
-    float rate = targetFrac < frac ? Mathf.Max(26f, (frac - targetFrac) * 50f) : 2.6f;
+    // phase19C: pull-in proportional to how deep the wall cuts (a graze
+    // eases, a head-on wall still beats the clip), push-out steady
+    float rate = targetFrac < frac
+      ? Mathf.Clamp((frac - targetFrac) * 34f, 7f, 30f) : 3.2f;
     frac = Mathf.MoveTowards(frac, targetFrac, rate * dt);
-    return pivot + delta * frac;
+    Vector3 pos = pivot + delta * frac;
+    // overlap guard: sphere-cast can leave the near plane inside a
+    // side wall the boom never crossed; step back toward the pivot
+    // until clear (bounded, same ignore rules as the cast)
+    for (int step = 0; step < 3; step++) {
+      int m = Physics.OverlapSphereNonAlloc(pos, 0.16f, overlap,
+                                            ~0, QueryTriggerInteraction.Ignore);
+      bool inside = false;
+      for (int i = 0; i < m; i++) {
+        var t = overlap[i].transform;
+        if (target && (t == target || t.IsChildOf(target))) continue;
+        if (bike && (t == bike.transform || t.IsChildOf(bike.transform))) continue;
+        if (t.GetComponentInParent<TrafficAI>() ||
+            t.GetComponentInParent<PedestrianAI>()) continue;
+        if (overlap[i].bounds.max.y < pivot.y - 0.8f) continue; // street
+        inside = true; break; }
+      if (!inside) break;
+      pos = Vector3.MoveTowards(pos, pivot, 0.22f);
+    }
+    return pos;
   }
  }
 }

@@ -1,20 +1,35 @@
+using System.Collections.Generic;
 using UnityEngine; using UnityEngine.UI;
 namespace OjolEgypt.UI {
  // Phase 15C: panel/label are relaid out by HUD (bottom-centre, clear of
- // the surge/guidance pills). Here: reading time scales with message
- // length and long messages shrink instead of overflowing the panel.
+ // the surge/guidance pills). Reading time scales with message length and
+ // long messages shrink instead of overflowing the panel.
+ // Phase 19C: messages QUEUE instead of overwriting each other -- job
+ // accept fired "accepted" + the customer's line in the same frame and
+ // the first was never seen. Queue is capped; a queued message gets a
+ // shorter slot so a burst cannot backlog for half a minute.
  public class Toast : MonoBehaviour {
   public static Toast I; public Text label; float hideAt;
+  readonly Queue<string> pending=new Queue<string>();
   void Awake(){ I=this; }
   public void Show(string msg){
-    if(!label) return;
+    if(!label||string.IsNullOrEmpty(msg)) return;
+    if(label.gameObject.activeSelf){
+      if(pending.Count>=3) pending.Dequeue(); // drop oldest, keep newest
+      pending.Enqueue(msg); return; }
+    Display(msg); }
+  void Display(string msg){
     label.text=ArabicShaper.Shape(msg);
     label.fontSize=msg.Length<=34?22:msg.Length<=55?19:16;
     label.resizeTextForBestFit=true;
     label.resizeTextMinSize=12; label.resizeTextMaxSize=label.fontSize;
     label.gameObject.SetActive(true);
-    hideAt=Time.time+Mathf.Clamp(2.2f+msg.Length*0.045f,2.5f,5f); }
-  void Update(){ if(label&&label.gameObject.activeSelf&&Time.time>hideAt)
-    label.gameObject.SetActive(false); }
+    float slot=Mathf.Clamp(2.2f+msg.Length*0.045f,2.5f,5f);
+    if(pending.Count>0) slot=Mathf.Min(slot,2.8f); // keep the queue moving
+    hideAt=Time.time+slot; }
+  void Update(){
+    if(!label||!label.gameObject.activeSelf||Time.time<=hideAt) return;
+    if(pending.Count>0) Display(pending.Dequeue());
+    else label.gameObject.SetActive(false); }
  }
 }

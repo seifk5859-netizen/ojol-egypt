@@ -7,7 +7,7 @@ namespace OjolEgypt.Jobs {
  // Colour matches the HUD arrow + minimap marker: amber = go pick up,
  // green = go deliver. Works with the HUD guidance pill for bearing.
  public class JobMarker : MonoBehaviour {
-  GameObject root; Transform chevron, ring;
+  GameObject root; Transform chevron, ring, beam;
   Material beamMat, solidMat;
   static readonly Color PickupCol=new Color(1f,0.72f,0.12f);
   static readonly Color DropCol=new Color(0.35f,1f,0.45f);
@@ -38,10 +38,10 @@ namespace OjolEgypt.Jobs {
   void Start(){
    root=new GameObject("JobMarker");
    beamMat=MakeMat(0.30f); solidMat=MakeMat(0.85f);
-   Part(root.transform,"JobBeam",PrimitiveType.Cylinder,
-        new Vector3(0f,9f,0f),new Vector3(1.3f,9f,1.3f),beamMat);
+   beam=Part(root.transform,"JobBeam",PrimitiveType.Cylinder,
+        new Vector3(0f,9f,0f),new Vector3(0.9f,9f,0.9f),beamMat).transform;
    ring=Part(root.transform,"JobRing",PrimitiveType.Cylinder,
-             new Vector3(0f,0.06f,0f),new Vector3(7f,0.06f,7f),beamMat).transform;
+             new Vector3(0f,0.06f,0f),new Vector3(8f,0.06f,8f),beamMat).transform;
    // chevron: flattened cube on its corner reads as a floating diamond
    var ch=Part(root.transform,"JobChevron",PrimitiveType.Cube,
                new Vector3(0f,3.4f,0f),new Vector3(0.85f,0.85f,0.85f),solidMat);
@@ -55,12 +55,22 @@ namespace OjolEgypt.Jobs {
    Vector3 t=JobSystem.TargetOf(j);
    root.transform.position=new Vector3(t.x,0f,t.z);
    Color c=JobSystem.IsPickupStage(j)?PickupCol:DropCol;
-   beamMat.color=new Color(c.r,c.g,c.b,0.30f);
+   // phase19C: beam fades/shortens as you arrive (it filled the view at
+   // the door) and stays tall+visible from across the district; the
+   // ring now matches the 4m arrive radius exactly (8m across)
+   var pl=JobSystem.I.player;
+   float dist=pl?Vector3.Distance(
+     new Vector3(pl.position.x,0f,pl.position.z),t):120f;
+   float near=Mathf.Clamp01(dist/90f); // 0 at the marker, 1 far away
+   beamMat.color=new Color(c.r,c.g,c.b,Mathf.Lerp(0.10f,0.32f,near));
    solidMat.color=new Color(c.r,c.g,c.b,0.85f);
+   if(beam){ float h=Mathf.Lerp(3.5f,9f,near);
+     beam.localScale=new Vector3(0.9f,h,0.9f);
+     beam.localPosition=new Vector3(0f,h,0f); }
    if(chevron){
      chevron.localPosition=new Vector3(0f,3.4f+Mathf.Sin(Time.time*3f)*0.35f,0f);
      chevron.localRotation=Quaternion.Euler(45f,45f+Time.time*90f,0f); }
-   if(ring){ float s=7f+Mathf.Sin(Time.time*4f)*0.7f; // breathe at arrive radius
+   if(ring){ float s=8f+Mathf.Sin(Time.time*4f)*0.5f; // breathe at arrive radius
      ring.localScale=new Vector3(s,0.06f,s); }
   }
  }

@@ -42,6 +42,7 @@ namespace OjolEgypt.Player {
   float steerSm, kmhSm, accelSm, prevKmh, headYawSm, helmetYawSm, buzzPhase, stridePhase;
   float bounce, bounceVel, prevBikeY, prevBikeVy, mountSide=1f, idleTime, moveBlendSm;
   float headPitchSm, helmetPitchSm;              // head/helmet pitch lag (yaw already lagged)
+ float brakeSm;                                  // phase 19 brake-push smoothing
   float phoneBlend, airBlend, prevAirBlend, landSquash; // on-foot phone raise / jump / landing
   float prevFootYaw, footYawRateSm; bool footYawValid, prevBikeYValid;
   // phase 14 secondary motion: throttle wrist, gear-shift foot, head check
@@ -133,6 +134,16 @@ namespace OjolEgypt.Player {
      new Vector3(0,.10f,-.185f),new Vector3(.14f,.045f,.03f),darkMat);
    AttachDetail(helmet,"NeckRoll",PrimitiveType.Cylinder,
      new Vector3(0,-.16f,-.02f),new Vector3(.27f,.035f,.27f),darkMat);
+   // phase 19: lower shell edge trim defines the helmet/head boundary
+   // (the white shell read as one ball), rear spoiler lip + side dots
+   AttachDetail(helmet,"ShellEdge",PrimitiveType.Cylinder,
+     new Vector3(0,-.115f,-.01f),new Vector3(.315f,.028f,.315f),vestMat);
+   AttachDetail(helmet,"SpoilerLip",PrimitiveType.Cube,
+     new Vector3(0,.055f,-.205f),new Vector3(.20f,.025f,.07f),darkMat,
+     new Vector3(-16f,0f,0f));
+   foreach(int sd in new[]{-1,1})
+     AttachDetail(helmet,"SideReflector",PrimitiveType.Sphere,
+       new Vector3(sd*.165f,-.06f,-.06f),Vector3.one*.04f,reflMat);
    var torso=BiggestPart(Role.Torso);
    if(torso==null) foreach(var part in parts) if(part.isRoot) torso=part;
    float zOff=torso!=null&&torso.role==Role.Torso?0.17f:0.22f;
@@ -156,6 +167,12 @@ namespace OjolEgypt.Player {
      AttachDetail(glove,"FingerRidge",PrimitiveType.Capsule,
        new Vector3(0,-.03f,.085f),new Vector3(.045f,.045f,.045f),darkMat,
        new Vector3(0,0,90f));
+     // phase 19: three curled fingers wrapping the grip (bar axis = x),
+     // so the hand reads as holding on, not hovering as a black blob
+     for(int fi=0;fi<3;fi++)
+       AttachDetail(glove,"Finger",PrimitiveType.Capsule,
+         new Vector3((fi-1)*.038f,-.055f,.045f),
+         new Vector3(.032f,.032f,.032f),darkMat,new Vector3(0,0,90f));
      AttachDetail(BiggestPart(Role.UpperArm,side),"SleeveStripe",
        PrimitiveType.Cube,new Vector3(0,-.10f,0),
        new Vector3(.17f,.05f,.17f),reflMat);
@@ -502,7 +519,8 @@ namespace OjolEgypt.Player {
    float glance=Mathf.Pow(Mathf.Max(0f,Mathf.Sin(t*0.21f)),8f)*14f*idle; // phone glance
    // head pitch is smoothed too (was applied raw, so accel steps snapped
    // the head); helmet pitch lags a little further behind
-   headPitchSm=Smooth(headPitchSm,-pitch*0.6f+glance,6f,dt);
+   headPitchSm=Smooth(headPitchSm,-pitch*0.6f+glance
+     +Mathf.Clamp(bounceVel*2.2f,-2.5f,2.5f),6f,dt); // phase19 bump nod
    helmetPitchSm=Smooth(helmetPitchSm,-pitch*0.6f+glance,3.2f,dt);
    float vib=Mathf.Sin(buzzPhase)*(0.6f+2.2f*k)
             +Mathf.Sin(buzzPhase*1.7f)*0.5f*k;
@@ -518,6 +536,7 @@ namespace OjolEgypt.Player {
    if(steerAbs>0.45f&&prevSteerAbs<=0.45f&&k>0.15f) headCheck=1f;
    prevSteerAbs=steerAbs; headCheck*=Mathf.Exp(-2.6f*dt);
    float throttleIn=bike?bike.ThrottleInput:0f;
+   brakeSm=Smooth(brakeSm,bike&&bike.BrakeInput?1f:0f,7f,dt);
    // idle stretch: after a long standstill, hands come off the bars briefly
    float stretch=0f;
    if(idleTime>9f){ float cyc=(idleTime-9f)%16f;
@@ -539,15 +558,22 @@ namespace OjolEgypt.Player {
    // hierarchy is flat (all parts siblings under the root). Limb extras
    // compose explicitly when the parent part is NOT an ancestor, so a flat
    // hierarchy still keeps gloves on forearms and shoes on shins.
-   Quaternion UpperArmExtra(int side)=>Delta(pitch*0.2f+steerSm*side*7f*k+vib*0.6f
-                                             -95f*stretch,0f,
-                                             side*(breath*1.5f*idle+2f*k+26f*stretch));
-   Quaternion ForearmExtra(int side)=>Delta(-4f*k-steerSm*side*5f*k+vib,0f,side*2f*k);
-   Quaternion ThighExtra(int side)=>Delta(vib*0.4f,0f,-side*3f*k)
-     *(transitioning&&side!=(int)mountSide?Delta(-28f*swing,0f,-side*30f*swing)
-                                          :Quaternion.identity);
-   Quaternion ShinExtra(int side)=>Delta(2f*k,0f,-side*2f*k)
-     *(transitioning&&side!=(int)mountSide?Delta(35f*swing,0f,0f):Quaternion.identity);
+   // phase 19: limb extras precomputed once per side (the old local
+   // functions allocated a closure + recomputed per part every frame);
+   // brake push through the arms, knees grip harder with speed/lean.
+   var uaExtra=new Quaternion[2]; var faExtra=new Quaternion[2];
+   var thExtra=new Quaternion[2]; var shExtra=new Quaternion[2];
+   for(int si=0;si<2;si++){ int side=si==0?-1:1;
+     uaExtra[si]=Delta(pitch*0.2f+steerSm*side*7f*k+vib*0.6f
+                       -95f*stretch+brakeSm*4f,0f,
+                       side*(breath*1.5f*idle+2f*k+26f*stretch));
+     faExtra[si]=Delta(-4f*k-steerSm*side*5f*k+vib-brakeSm*5f,0f,side*2f*k);
+     thExtra[si]=Delta(vib*0.4f,-side*(1.5f+3.5f*k),-side*3f*k)
+       *(transitioning&&side!=(int)mountSide?Delta(-28f*swing,0f,-side*30f*swing)
+                                            :Quaternion.identity);
+     shExtra[si]=Delta(2f*k,0f,-side*2f*k)
+       *(transitioning&&side!=(int)mountSide?Delta(35f*swing,0f,0f):Quaternion.identity);
+   }
    foreach(var p in parts){
      if(p.isRoot&&p.t.gameObject.activeSelf!=(MountPhase>0.35f))
        p.t.gameObject.SetActive(MountPhase>0.35f);
@@ -567,21 +593,21 @@ namespace OjolEgypt.Player {
        Role.Helmet=>under(Role.Head)
          ?Delta(helmetPitchSm-headPitchSm,(helmetYawSm-headYawSm)*0.5f,0f)
          :Delta(helmetPitchSm,helmetYawSm*0.85f,-roll*0.5f),
-       Role.UpperArm=>UpperArmExtra(p.side),
-       Role.Forearm=>under(Role.UpperArm)?ForearmExtra(p.side)
-                                         :ForearmExtra(p.side)*UpperArmExtra(p.side),
+       Role.UpperArm=>uaExtra[p.side>0?1:0],
+       Role.Forearm=>under(Role.UpperArm)?faExtra[p.side>0?1:0]
+                                         :faExtra[p.side>0?1:0]*uaExtra[p.side>0?1:0],
        // right wrist rolls with the throttle, left hand squeezes on brake
        Role.Glove=>Delta(vib*0.8f+(p.side>0?throttleIn*16f
                          :(bike&&bike.BrakeInput?-9f:0f)),0f,0f)
          *(under(Role.Forearm)||under(Role.UpperArm)?Quaternion.identity
-           :ForearmExtra(p.side)*UpperArmExtra(p.side)),
-       Role.Thigh=>ThighExtra(p.side),
-       Role.Shin=>under(Role.Thigh)?ShinExtra(p.side)
-                                   :ShinExtra(p.side)*ThighExtra(p.side),
+           :faExtra[p.side>0?1:0]*uaExtra[p.side>0?1:0]),
+       Role.Thigh=>thExtra[p.side>0?1:0],
+       Role.Shin=>under(Role.Thigh)?shExtra[p.side>0?1:0]
+                                   :shExtra[p.side>0?1:0]*thExtra[p.side>0?1:0],
        // right foot taps at idle, left foot flicks for gear shifts
        Role.Shoe=>Delta(p.side>0?footTap:-gearFlick*17f,0f,0f)
          *(under(Role.Shin)||under(Role.Thigh)?Quaternion.identity
-           :ShinExtra(p.side)*ThighExtra(p.side)),
+           :shExtra[p.side>0?1:0]*thExtra[p.side>0?1:0]),
        _=>Quaternion.identity };
      if(p.isRoot&&p.role!=Role.Root) extra=extra*rootDelta; // e.g. primitive helmet root
      p.totalDelta=ancestor!=null?extra*ancestor.totalDelta:extra;
@@ -628,6 +654,7 @@ namespace OjolEgypt.Player {
    float bobShape=Mathf.Sin(stridePhase); bobShape*=bobShape;
    Vector3 offset=new Vector3(Mathf.Sin(t*0.45f)*0.03f*(1f-moveBlend),
      bobShape*(0.035f+0.05f*runBlend)*moveBlend
+     +Mathf.Sin(stridePhase*2f)*0.008f*moveBlend // phase19 head/torso bob
      +breath*0.008f*(1f-moveBlend)-landSquash*0.06f,0f);
    float bodyPitch=(3f+7f*runBlend)*moveBlend+breath*0.8f*(1f-moveBlend)
                   +airBlend*6f+landSquash*8f;
@@ -689,7 +716,7 @@ namespace OjolEgypt.Player {
    float ph=stridePhase+(side>0?0f:Mathf.PI);
    float thighPitch=-Mathf.Sin(ph)*amp;
    float kneeBend=Mathf.Max(0f,-Mathf.Cos(ph))*(35f+30f*runBlend)*moveBlend+4f*moveBlend;
-   float armPitch=Mathf.Sin(ph)*amp*0.75f+breath*2f*(1f-moveBlend);
+   float armPitch=Mathf.Sin(ph-0.38f)*amp*0.75f+breath*2f*(1f-moveBlend); // phase19 arm lag
    float elbowBend=-(10f+38f*runBlend)*moveBlend-8f
                    -Mathf.Max(0f,Mathf.Sin(ph))*15f*moveBlend;
    if(transitioning){ // crossing leg swings over, hands reach for the bars

@@ -121,8 +121,8 @@ namespace OjolEgypt.UI {
         string line1=$"{JobSystem.IconFor(j.type)} {JobSystem.TypeLabel(j.type)} • " +
                      $"{j.pickupName} ← {j.customerName}{best}";
         string line2=$"لـ {j.dropoffName}  •  استلام {Dist(j.pickupKm)}  •  " +
-                     $"توصيل {Dist(j.distanceKm)}{stops}";
-        string line3=$"الأجر {j.pay} ج.م  •  صافي ~{net}  •  " +
+                     $"توصيل {Dist(j.distanceKm)}  •  الكل {Dist(j.pickupKm+j.distanceKm)}{stops}";
+        string line3=$"★ الأجر {j.pay} ج.م  •  صافي بعد البنزين ~{net}  •  " +
                      $"{JobSystem.OfferNetPerKm(j):0} ج/كم  •  ⏱ {JobSystem.FormatClock(j.timeLimit)}  •  " +
                      $"انتظار ~{j.waitSeconds:0} ث  •  {NoteLine(j.note)}{expiry}";
         txt.text="<size=20>"+ArabicShaper.Shape(line1)+"</size>\n"+

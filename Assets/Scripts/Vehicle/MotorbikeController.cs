@@ -54,8 +54,10 @@ namespace OjolEgypt.Vehicle {
   readonly List<Transform> builtRoots=new List<Transform>();
   static Camera camCache;
   Transform spokeF, spokeR;             // procedural spoke crosses, spin-synced
-  static readonly Dictionary<Color,Material> DetailMats=
-    new Dictionary<Color,Material>();
+  static readonly Dictionary<string,Material> DetailMats=
+    new Dictionary<string,Material>(); // phase19: key includes smoothness
+  readonly List<Transform> mirrorParts=new List<Transform>();
+  readonly List<Vector3> mirrorBasePos=new List<Vector3>();
   Quaternion handlebarBase; bool handlebarWired;
   // pooled exhaust puffs (phase 14): fixed ring of billboard quads, no
   // per-puff allocation; shared soft-disc sprite material + MPB alpha
@@ -243,13 +245,15 @@ namespace OjolEgypt.Vehicle {
   // and spoke crosses that spin with each wheel. Coordinates are visual
   // space (ground y=-0.6, headlight y=0.5/z=0.9, tail z=-1.0).
   static Material DetailMat(Color c,float smooth=0.35f){
-    if(!DetailMats.TryGetValue(c,out var m)){
+    string key=c.r.ToString("F2")+","+c.g.ToString("F2")+","+c.b.ToString("F2")
+      +"|"+smooth.ToString("F2");
+    if(!DetailMats.TryGetValue(key,out var m)){
       m=new Material(Shader.Find("Universal Render Pipeline/Lit")
                      ??Shader.Find("Standard"));
       m.color=c;
       if(m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness",smooth);
       if(m.HasProperty("_Metallic")) m.SetFloat("_Metallic",smooth*0.6f);
-      DetailMats[c]=m; } return m; }
+      DetailMats[key]=m; } return m; }
   Transform Detail(Transform parent,string name,PrimitiveType type,
                    Vector3 pos,Vector3 scale,Color color,
                    Vector3 euler=default,float smooth=0.35f){
@@ -271,10 +275,10 @@ namespace OjolEgypt.Vehicle {
       // sharp-cube read; flat panels/stripes stay cubes.
       Detail(v,"MirrorStalk",PrimitiveType.Cylinder,new Vector3(sx*.36f,.82f,.52f),
              new Vector3(.035f,.15f,.035f),dark,new Vector3(0,0,-sx*18f));
-      Detail(v,"MirrorHousing",PrimitiveType.Sphere,new Vector3(sx*.45f,.98f,.50f),
-             new Vector3(.21f,.14f,.055f),dark);
-      Detail(v,"MirrorGlass",PrimitiveType.Sphere,new Vector3(sx*.45f,.98f,.472f),
-             new Vector3(.175f,.105f,.02f),new Color(.65f,.78f,.88f),default,0.9f);
+      mirrorParts.Add(Detail(v,"MirrorHousing",PrimitiveType.Sphere,new Vector3(sx*.45f,.98f,.50f),
+             new Vector3(.21f,.14f,.055f),dark));
+      mirrorParts.Add(Detail(v,"MirrorGlass",PrimitiveType.Sphere,new Vector3(sx*.45f,.98f,.472f),
+             new Vector3(.175f,.105f,.02f),new Color(.65f,.78f,.88f),default,0.9f));
       Detail(v,"Grip",PrimitiveType.Capsule,new Vector3(sx*.37f,.70f,.48f),
              new Vector3(.075f,.055f,.075f),dark,new Vector3(0,0,90f));
       Detail(v,"BarEnd",PrimitiveType.Sphere,new Vector3(sx*.465f,.70f,.48f),
@@ -314,6 +318,92 @@ namespace OjolEgypt.Vehicle {
            new Vector3(.035f,.275f,.035f),dark,new Vector3(0,0,28f));
     spokeF=BuildSpokes(v,frontWheel,new Vector3(0,-.25f,.85f));
     spokeR=BuildSpokes(v,rearWheel,new Vector3(0,-.25f,-.85f));
+    foreach(var mp in mirrorParts) mirrorBasePos.Add(mp.localPosition);
+    BuildPhase19Detail(v,chrome,dark,orange);
+  }
+  // Phase 19 bike close-up: drilled brake rotors (spin with the spoke
+  // pivots) + calipers, levers/switch pods/crossbar pad, instrument
+  // cluster, tank cap + knee grips and seat seams placed from the real
+  // part bounds, rear hugger arc, chain guard, passenger pegs, centre
+  // stand, grip rings and a plate light. Shared DetailMats throughout.
+  bool PartBounds(Transform v,string keyword,out Vector3 centre,out Vector3 size){
+    centre=Vector3.zero; size=Vector3.zero; bool found=false;
+    foreach(var t in v.GetComponentsInChildren<Transform>(true)){
+      if(!t.name.ToLowerInvariant().Contains(keyword)) continue;
+      var r=t.GetComponentInChildren<Renderer>(); if(!r) continue;
+      Vector3 c=v.InverseTransformPoint(r.bounds.center);
+      if(!found||r.bounds.size.y>size.y){ centre=c; size=r.bounds.size; found=true; } }
+    return found; }
+  void BuildPhase19Detail(Transform v,Color chrome,Color dark,Color orange){
+    var red=new Color(.72f,.12f,.12f);
+    foreach(var pivot in new[]{spokeF,spokeR}){
+      if(!pivot) continue;
+      foreach(float fx in new[]{-0.045f,0.045f}){
+        Detail(pivot,"BrakeRotor",PrimitiveType.Cylinder,new Vector3(fx,0,0),
+               new Vector3(.30f,.012f,.30f),chrome,new Vector3(0,0,90f),0.7f);
+        for(int i=0;i<6;i++){ float a=i*Mathf.PI/3f;
+          Detail(pivot,"RotorHole",PrimitiveType.Cube,
+                 new Vector3(fx*1.25f,Mathf.Cos(a)*.105f,Mathf.Sin(a)*.105f),
+                 new Vector3(.014f,.035f,.035f),dark); } } }
+    // calipers: static, at each rotor's rear-upper edge
+    Detail(v,"CaliperF",PrimitiveType.Cube,new Vector3(.07f,-.13f,.72f),
+           new Vector3(.06f,.13f,.09f),red);
+    Detail(v,"CaliperR",PrimitiveType.Cube,new Vector3(.07f,-.13f,-.98f),
+           new Vector3(.06f,.13f,.09f),red);
+    foreach(float sx in new[]{-1f,1f}){
+      // lever blade + perch + switch pod + grip rings
+      Detail(v,"Lever",PrimitiveType.Cube,new Vector3(sx*.40f,.665f,.60f),
+             new Vector3(.20f,.016f,.035f),chrome,new Vector3(0f,sx*-14f,0f),0.7f);
+      Detail(v,"SwitchPod",PrimitiveType.Cube,new Vector3(sx*.27f,.715f,.50f),
+             new Vector3(.09f,.07f,.09f),dark);
+      Detail(v,"SwitchDot",PrimitiveType.Cube,new Vector3(sx*.27f,.755f,.50f),
+             new Vector3(.035f,.012f,.035f),red);
+      for(int i=0;i<3;i++)
+        Detail(v,"GripRing",PrimitiveType.Cylinder,
+               new Vector3(sx*(.335f+i*.045f),.70f,.48f),
+               new Vector3(.082f,.010f,.082f),new Color(.22f,.22f,.25f),
+               new Vector3(0,0,90f));
+      // passenger peg + centre-stand leg
+      Detail(v,"PassengerPeg",PrimitiveType.Capsule,new Vector3(sx*.30f,-.18f,-.55f),
+             new Vector3(.045f,.07f,.045f),dark,new Vector3(0,0,90f));
+      Detail(v,"CentreStand",PrimitiveType.Cylinder,new Vector3(sx*.16f,-.50f,-.30f),
+             new Vector3(.03f,.16f,.03f),dark,new Vector3(18f,0f,sx*10f));
+      // knee grip pads on the tank flanks
+      Detail(v,"KneeGrip",PrimitiveType.Sphere,new Vector3(sx*.20f,.22f,.05f),
+             new Vector3(.04f,.17f,.30f),dark);
+    }
+    // crossbar pad + instrument cluster with lit screen
+    Detail(v,"BarPad",PrimitiveType.Capsule,new Vector3(0,.72f,.50f),
+           new Vector3(.09f,.11f,.09f),orange,new Vector3(0,0,90f));
+    Detail(v,"ClusterPod",PrimitiveType.Cube,new Vector3(0,.80f,.62f),
+           new Vector3(.24f,.13f,.05f),dark,new Vector3(-24f,0f,0f));
+    Detail(v,"ClusterScreen",PrimitiveType.Cube,new Vector3(0,.815f,.595f),
+           new Vector3(.19f,.085f,.012f),new Color(.45f,.75f,.90f),
+           new Vector3(-24f,0f,0f),0.85f);
+    // tank cap + seat seams from real bounds (no guessed heights)
+    if(PartBounds(v,"tank",out var tc,out var ts))
+      Detail(v,"TankCap",PrimitiveType.Cylinder,
+             new Vector3(tc.x,tc.y+ts.y*0.5f,tc.z+ts.z*0.12f),
+             new Vector3(.11f,.018f,.11f),chrome,default,0.75f);
+    if(PartBounds(v,"seat",out var sc,out var ss))
+      for(int i=0;i<3;i++)
+        Detail(v,"SeatSeam",PrimitiveType.Cube,
+               new Vector3(sc.x,sc.y+ss.y*0.5f,sc.z-ss.z*0.28f+i*ss.z*0.28f),
+               new Vector3(ss.x*0.92f,.012f,.022f),new Color(.30f,.30f,.33f));
+    // rear hugger: arc of slim segments over the rear tyre
+    for(int i=0;i<5;i++){ float a=Mathf.Lerp(-55f,55f,i/4f)*Mathf.Deg2Rad;
+      Detail(v,"RearHugger",PrimitiveType.Cube,
+             new Vector3(0,-.25f+Mathf.Cos(a)*.375f,-.85f-Mathf.Sin(a)*.375f),
+             new Vector3(.17f,.025f,.20f),dark,new Vector3(Mathf.Rad2Deg*a,0f,0f)); }
+    Detail(v,"ChainGuard",PrimitiveType.Cube,new Vector3(-.15f,-.24f,-.52f),
+           new Vector3(.025f,.09f,.62f),dark);
+    Detail(v,"PlateLight",PrimitiveType.Cube,new Vector3(0,.30f,-1.02f),
+           new Vector3(.12f,.035f,.03f),new Color(.95f,.93f,.80f),default,0.7f);
+    // exhaust header spring coils
+    for(int i=0;i<3;i++)
+      Detail(v,"ExhaustSpring",PrimitiveType.Cylinder,
+             new Vector3(.18f,-.38f,-.02f-i*.07f),
+             new Vector3(.085f,.012f,.085f),chrome,new Vector3(90f,0f,0f),0.7f);
   }
   // Three crossed slim bars per wheel face = six spokes, parented to a
   // pivot at the axle (read from the wired wheel, so FBX and greybox
@@ -536,6 +626,13 @@ namespace OjolEgypt.Vehicle {
     if(rearWheel) rearWheel.Rotate(axle,spinR,Space.World);
     if(spokeF) spokeF.Rotate(spinF,0f,0f,Space.Self);
     if(spokeR) spokeR.Rotate(spinR,0f,0f,Space.Self);
+    // phase 19: mirrors buzz with engine/speed (tiny, exp-following the
+    // same idle shake so they never detach from their stalks visually)
+    float mirrorBuzz=groundedVis?(Mathf.Sin(Time.time*47f)*0.0035f
+      *(0.35f+Mathf.Max(0f,throttleVis))+Mathf.Sin(Time.time*31f)*0.002f*speedK):0f;
+    for(int i=0;i<mirrorParts.Count&&i<mirrorBasePos.Count;i++)
+      if(mirrorParts[i]) mirrorParts[i].localPosition=
+        mirrorBasePos[i]+Vector3.up*mirrorBuzz;
     if(handlebar){ // bar angle tapers with speed (counter-steer range);
       // applied as a yaw delta in visual axes over the model's base pose
       barSm=DampF(barSm,(steerVis*30f+leanVis*6f)
