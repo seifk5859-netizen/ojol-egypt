@@ -1,0 +1,405 @@
+using System.Collections.Generic; using UnityEngine;
+using OjolEgypt.Core; using OjolEgypt.Economy; using OjolEgypt.Player; using OjolEgypt.UI;
+namespace OjolEgypt.Systems {
+ // Phase 8B: three more walk-in rooms in the Interiors primitive style --
+ // ahwa (قهوة), pharmacy (صيدلية), workshop (ورشة) -- continuing the far-east
+ // interior strip (home x=900, koshary x=970, these at 1040/1110/1180).
+ // Build is via Start(); just set the player field (same wiring as Interiors).
+ // Outside doors sit in front of the Bootstrap Shop_Ahwa / Shop_Pharmacy models
+ // (x=30/46, z=18) and beside the ورشة عم حسن kiosk (-30,24; side door so it
+ // never overlaps the existing bike-upgrade point at its marker). Doors use
+ // InteractPoint (E / dwell, on-foot only) and teleport like Interiors.
+ // Services: tea/coffee restore stamina cheaply, medicine restores more, and
+ // workshop repair is half price -- so the repair Place is marked walkIn
+ // (auto-trigger off) once the city exists, making the discount the real price
+ // of walking in instead of a second charge after the marker already billed.
+ // Static meshes combine per room by material; fans are the only movers and
+ // Update allocates nothing (the place scan stops once it succeeds).
+ public class ExtraInteriors : MonoBehaviour {
+  public PlayerController player;
+  public const int Rooms=3;
+  public int RoomCount=>Rooms;
+  public const int TeaCost=10, CoffeeCost=15, MedicineCost=30;
+  public const float RepairDiscount=0.5f; // half of EconomySystem.RepairCost
+  public static readonly Vector3 AhwaAt=new Vector3(1040f,0,0);
+  public static readonly Vector3 PharmacyAt=new Vector3(1110f,0,0);
+  public static readonly Vector3 WorkshopAt=new Vector3(1180f,0,0);
+
+  static readonly Dictionary<Color,Material> Mats=new Dictionary<Color,Material>();
+  static Material Mat(Color c){ if(!Mats.TryGetValue(c,out var m)){
+   m=new Material(Shader.Find("Universal Render Pipeline/Lit")??Shader.Find("Standard"));
+   m.color=c; Mats[c]=m; } return m; }
+  readonly List<Transform> fans=new List<Transform>();
+  bool marked, built; float markTimer;
+
+  void Update(){
+   foreach(var f in fans) if(f) f.Rotate(0f,260f*Time.deltaTime,0f);
+   if(marked) return; markTimer-=Time.deltaTime; if(markTimer>0f) return; markTimer=0.5f;
+   var places=FindObjectsByType<Place>(FindObjectsSortMode.None); if(places.Length==0) return;
+   foreach(var p in places) if(p.service=="repair") p.walkIn=true; // repair lives indoors now
+   marked=true;
+  }
+  void Start(){
+   if(built) return; built=true;
+   CombineStatic(Room("AhwaInterior",AhwaAt,new Color(.93f,.86f,.70f),
+     new Color(.60f,.48f,.36f),new Color(.20f,.45f,.35f)));
+   CombineStatic(FurnishAhwa(AhwaAt));
+   CombineStatic(Room("PharmacyInterior",PharmacyAt,new Color(.94f,.96f,.95f),
+     new Color(.78f,.82f,.80f),new Color(.15f,.60f,.35f)));
+   CombineStatic(FurnishPharmacy(PharmacyAt));
+   CombineStatic(Room("WorkshopInterior",WorkshopAt,new Color(.82f,.80f,.74f),
+     new Color(.45f,.44f,.42f),new Color(.35f,.38f,.45f)));
+   CombineStatic(FurnishWorkshop(WorkshopAt));
+   Door(new Vector3(30f,0,12.5f),AhwaAt+new Vector3(0,0.2f,-1.2f),"ادخل القهوة ☕",0f);
+   Door(AhwaAt+new Vector3(0,0,-4.6f),new Vector3(30f,0.2f,8.5f),"اخرج للشارع 🚪",0f);
+   Door(new Vector3(46f,0,12.5f),PharmacyAt+new Vector3(0,0.2f,-1.2f),"ادخل الصيدلية 💊",0f);
+   Door(PharmacyAt+new Vector3(0,0,-4.6f),new Vector3(46f,0.2f,8.5f),"اخرج للشارع 🚪",0f);
+   Door(new Vector3(-26.6f,0,24f),WorkshopAt+new Vector3(0,0.2f,-1.2f),"ادخل الورشة 🔧",90f);
+   Door(WorkshopAt+new Vector3(0,0,-4.6f),new Vector3(-22.8f,0.2f,24f),"اخرج للشارع 🚪",0f);
+   Point(AhwaAt+new Vector3(0,0,3.2f),"اطلب شاي بالنعناع (١٠ ج.م) 🍵",Tea);
+   Point(AhwaAt+new Vector3(-3.6f,0,-0.5f),"اقعد اشرب قهوة (١٥ ج.م) ☕",Coffee);
+   Point(PharmacyAt+new Vector3(0,0,3.2f),"اشتري دوا ومنشط (٣٠ ج.م) 💊",Medicine);
+   Point(WorkshopAt+new Vector3(-2.6f,0,2.8f),"صلّح الموتوسيكل بنص التمن 🔧",Repair);
+   Point(WorkshopAt+new Vector3(3.8f,0,-1.6f),"طوّر الموتوسيكل عند عم حسن 🔧",UpgradeBike);
+  }
+
+  // ---- services -------------------------------------------------------------
+  void Tea()=>Drink(TeaCost,35f,"شاي بالنعناع على القهوة 🍵 طاقتك رجعت");
+  void Coffee()=>Drink(CoffeeCost,50f,"قهوة مظبوطة ☕ فوقت على طول");
+  void Drink(int cost,float stamina,string okMsg){
+   var d=SaveSystem.Data;
+   if(d.stamina>97f){ Toast2("طاقتك كاملة أصلاً، اقعد استمتع بالجو ☕"); return; }
+   if(EconomySystem.Spend(cost)){ d.stamina=Mathf.Min(100f,d.stamina+stamina);
+    SaveSystem.Save(); Toast2(okMsg+$" -{cost} ج.م"); Cash(); }
+   else { Toast2($"معكش {cost} ج.م 😅"); Decline(); }
+  }
+  void Medicine(){
+   var d=SaveSystem.Data;
+   if(d.stamina>97f){ Toast2("انت زي الفل، مش محتاج دوا 💪"); return; }
+   if(EconomySystem.Spend(MedicineCost)){ d.stamina=Mathf.Min(100f,d.stamina+65f);
+    SaveSystem.Save(); Toast2($"خدت الدوا والفيتامينات 💊 نشاطك رجع -{MedicineCost} ج.م"); Cash(); }
+   else { Toast2($"معكش {MedicineCost} ج.م للدوا 😅"); Decline(); }
+  }
+  void Repair(){
+   var d=SaveSystem.Data;
+   int full=EconomySystem.RepairCost(100f-d.bikeHealth);
+   int cost=EconomySystem.RoundCash(full*RepairDiscount);
+   if(d.bikeHealth>97f){ Toast2("الموتوسيكل سليم يا كابتن، مش محتاج تصليح 🔧"); return; }
+   if(cost==0||EconomySystem.Spend(cost)){ d.bikeHealth=100f; SaveSystem.Save();
+    Toast2(cost==0?"خدش بسيط، عم حسن صلّحه ببلاش 🔧"
+                  :$"الموتوسيكل اتصلح عند عم حسن 🔧 -{cost} ج.م (نص التمن)"); Cash(); }
+   else { Toast2($"التصليح هنا بـ{cost} ج.م بس، كمّل طلب وارجع 💪"); Decline(); }
+  }
+  void UpgradeBike(){ var d=SaveSystem.Data; int cost=EconomySystem.BikeUpgradeCost(d.bikeTier);
+   if(cost<0){ Toast2("موتوسيكلك في أعلى مستوى 🏍️👑"); return; }
+   if(EconomySystem.TryUpgradeBike()){
+     Toast2($"موتوسيكل جديد! مستوى {d.bikeTier+1} 🏍️ -{cost} ج.م"); Cash(); }
+   else { Toast2($"التطوير بـ{cost} ج.م، كمّل شوية طلبات وارجع 💪"); Decline(); } }
+  static void Toast2(string msg){ if(Toast.I) Toast.I.Show(msg); }
+  static void Cash(){ if(AudioManager.I) AudioManager.I.Cash(); }
+  static void Decline(){ if(AudioManager.I) AudioManager.I.Decline(); }
+
+  // ---- doors / points ---------------------------------------------------------
+  void Teleport(Vector3 to){
+   if(!player) return; var cc=player.cc; bool was=cc&&cc.enabled;
+   if(cc) cc.enabled=false; player.transform.position=to; if(cc) cc.enabled=was;
+   if(AudioManager.I) AudioManager.I.Click();
+  }
+  void Door(Vector3 at,Vector3 to,string prompt,float rotY){
+   var frame=new GameObject("Door"); frame.transform.SetParent(transform,false);
+   frame.transform.position=at; frame.transform.rotation=Quaternion.Euler(0f,rotY,0f);
+   Box(frame,"Post",new Vector3(-1f,1.3f,0),new Vector3(0.25f,2.6f,0.25f),new Color(.4f,.28f,.18f),false);
+   Box(frame,"Post",new Vector3(1f,1.3f,0),new Vector3(0.25f,2.6f,0.25f),new Color(.4f,.28f,.18f),false);
+   Box(frame,"Lintel",new Vector3(0,2.65f,0),new Vector3(2.3f,0.3f,0.3f),new Color(.4f,.28f,.18f),false);
+   var ring=GameObject.CreatePrimitive(PrimitiveType.Cylinder); ring.name="DoorRing";
+   ring.transform.SetParent(frame.transform,false); ring.transform.localPosition=new Vector3(0,0.06f,0);
+   ring.transform.localScale=new Vector3(2.6f,0.1f,2.6f); Destroy(ring.GetComponent<Collider>());
+   ring.GetComponent<Renderer>().sharedMaterial=Mat(new Color(1f,.8f,.15f));
+   Point(at,prompt,()=>Teleport(to));
+  }
+  void Point(Vector3 at,string prompt,System.Action use){
+   var go=new GameObject("Interact"); go.transform.SetParent(transform,false); go.transform.position=at;
+   var ip=go.AddComponent<InteractPoint>(); ip.prompt=prompt; ip.onUse=use; ip.player=player;
+  }
+
+  // ---- room shell (Interiors.Room, same dimensions/colliders) -----------------
+  GameObject Room(string name,Vector3 at,Color wall,Color floor,Color band){
+   var r=new GameObject(name); r.transform.SetParent(transform,false); r.transform.position=at;
+   Box(r,"Floor",new Vector3(0,-0.1f,0),new Vector3(12f,0.2f,10f),floor,true);
+   for(int i=0;i<5;i++) Box(r,"FloorStrip",new Vector3(-4.8f+i*2.4f,0.012f,0),new Vector3(0.14f,0.025f,10f),
+       new Color(floor.r*0.75f,floor.g*0.75f,floor.b*0.75f),false);
+   Box(r,"Ceiling",new Vector3(0,3.32f,0),new Vector3(12.4f,0.24f,10.4f),new Color(.96f,.93f,.86f),true);
+   Box(r,"RoofSlab",new Vector3(0,3.56f,0),new Vector3(12.9f,0.24f,10.9f),new Color(.62f,.42f,.32f),false);
+   Box(r,"Parapet",new Vector3(0,3.95f,-5.25f),new Vector3(12.9f,0.55f,0.3f),wall,false);
+   Box(r,"Parapet",new Vector3(0,3.95f,5.25f),new Vector3(12.9f,0.55f,0.3f),wall,false);
+   Box(r,"Parapet",new Vector3(-6.3f,3.95f,0),new Vector3(0.3f,0.55f,10.9f),wall,false);
+   Box(r,"Parapet",new Vector3(6.3f,3.95f,0),new Vector3(0.3f,0.55f,10.9f),wall,false);
+   Cyl(r,"RoofTank",new Vector3(4.2f,4.55f,3.2f),2.1f,1.7f,new Color(.16f,.16f,.19f));
+   Box(r,"RoofDish",new Vector3(-4.4f,4.15f,-3.4f),new Vector3(1.4f,0.14f,1.4f),new Color(.85f,.85f,.87f),false);
+   foreach(float bx in new[]{-4f,0f,4f})
+    Box(r,"Beam",new Vector3(bx,3.08f,0),new Vector3(0.32f,0.24f,10f),new Color(.5f,.36f,.22f),false);
+   Box(r,"WallBand",new Vector3(0,0.55f,4.82f),new Vector3(12f,1.1f,0.08f),band,false);
+   Box(r,"WallBand",new Vector3(-5.82f,0.55f,0),new Vector3(0.08f,1.1f,10f),band,false);
+   Box(r,"WallBand",new Vector3(5.82f,0.55f,0),new Vector3(0.08f,1.1f,10f),band,false);
+   Box(r,"Cornice",new Vector3(0,3.02f,4.82f),new Vector3(12f,0.18f,0.1f),Color.white,false);
+   Box(r,"Skirting",new Vector3(0,0.09f,4.83f),new Vector3(12f,0.18f,0.07f),new Color(.4f,.3f,.2f),false);
+   Box(r,"WallBack",new Vector3(0,1.6f,5f),new Vector3(12f,3.2f,0.3f),wall,true);
+   Box(r,"WallL",new Vector3(-6f,1.6f,0),new Vector3(0.3f,3.2f,10f),wall,true);
+   Box(r,"WallR",new Vector3(6f,1.6f,0),new Vector3(0.3f,3.2f,10f),wall,true);
+   Box(r,"WallFL",new Vector3(-3.6f,1.6f,-5f),new Vector3(4.8f,3.2f,0.3f),wall,true);
+   Box(r,"WallFR",new Vector3(3.6f,1.6f,-5f),new Vector3(4.8f,3.2f,0.3f),wall,true);
+   Box(r,"WallTop",new Vector3(0,2.9f,-5f),new Vector3(2.4f,0.6f,0.3f),wall,true);
+   foreach(float wx in new[]{-3f,3f}){
+    Box(r,"WinFrame",new Vector3(wx,1.9f,4.8f),new Vector3(2.45f,1.55f,0.1f),new Color(.45f,.32f,.20f),false);
+    Box(r,"Window",new Vector3(wx,1.9f,4.76f),new Vector3(2.2f,1.3f,0.12f),new Color(.75f,.88f,1f),false);
+    Box(r,"WinBar",new Vector3(wx,1.9f,4.7f),new Vector3(0.09f,1.3f,0.06f),new Color(.45f,.32f,.20f),false);
+    Box(r,"Curtain",new Vector3(wx-1.05f,1.95f,4.62f),new Vector3(0.5f,1.7f,0.1f),new Color(.72f,.30f,.32f),false);
+    Box(r,"Curtain",new Vector3(wx+1.05f,1.95f,4.62f),new Vector3(0.5f,1.7f,0.1f),new Color(.72f,.30f,.32f),false);
+    Box(r,"Sill",new Vector3(wx,1.08f,4.68f),new Vector3(2.6f,0.12f,0.3f),Color.white,false);
+   }
+   var leaf=Box(r,"DoorLeaf",new Vector3(-1.75f,1.25f,-4.55f),new Vector3(1.15f,2.5f,0.09f),new Color(.42f,.30f,.18f),false);
+   leaf.transform.localRotation=Quaternion.Euler(0f,38f,0f);
+   var clock=Cyl(r,"Clock",new Vector3(0,2.55f,4.78f),0.85f,0.09f,Color.white);
+   clock.transform.localRotation=Quaternion.Euler(90f,0f,0f);
+   Box(r,"WallAC",new Vector3(0,2.72f,-4.7f),new Vector3(1.9f,0.62f,0.4f),new Color(.88f,.88f,.86f),false);
+   CeilingFan(at);
+   var lamp=new GameObject("RoomLight"); lamp.transform.SetParent(r.transform,false);
+   lamp.transform.localPosition=new Vector3(0,2.9f,0);
+   var li=lamp.AddComponent<Light>(); li.type=LightType.Point; li.range=15f; li.intensity=1.1f;
+   li.color=new Color(1f,.88f,.7f); li.shadows=LightShadows.None;
+   return r;
+  }
+  void CeilingFan(Vector3 at){
+   var root=new GameObject("CeilingFan"); root.transform.SetParent(transform,false);
+   root.transform.position=at+new Vector3(0,3.2f,0);
+   Cyl(root,"FanRod",new Vector3(0,-0.18f,0),0.09f,0.36f,new Color(.35f,.35f,.37f));
+   var rotor=new GameObject("FanRotor"); rotor.transform.SetParent(root.transform,false);
+   rotor.transform.localPosition=new Vector3(0,-0.4f,0);
+   Cyl(rotor,"FanHub",Vector3.zero,0.42f,0.22f,new Color(.75f,.72f,.68f));
+   for(int b=0;b<3;b++){ float a=b*120f*Mathf.Deg2Rad;
+    var blade=Box(rotor,"FanBlade",new Vector3(Mathf.Cos(a)*0.95f,0,Mathf.Sin(a)*0.95f),
+        new Vector3(1.55f,0.05f,0.42f),new Color(.82f,.78f,.72f),false);
+    blade.transform.localRotation=Quaternion.Euler(0f,-a*Mathf.Rad2Deg,7f); }
+   fans.Add(rotor.transform);
+  }
+
+  // ---- furnishing -------------------------------------------------------------
+  GameObject FurnishAhwa(Vector3 at){
+   var r=new GameObject("AhwaFurniture"); r.transform.SetParent(transform,false); r.transform.position=at;
+   Box(r,"Counter",new Vector3(0,0.55f,4.1f),new Vector3(7f,1.1f,1.1f),new Color(.45f,.30f,.18f),true);
+   Box(r,"CounterTop",new Vector3(0,1.16f,4.1f),new Vector3(7.3f,0.12f,1.35f),new Color(.85f,.82f,.78f),false);
+   Box(r,"BackShelf",new Vector3(0,2.15f,4.75f),new Vector3(6.4f,0.09f,0.45f),new Color(.5f,.36f,.22f),false);
+   var jarC=new[]{new Color(.85f,.6f,.2f),new Color(.7f,.25f,.15f),new Color(.4f,.65f,.3f),new Color(.9f,.8f,.5f)};
+   for(int j=0;j<8;j++) Cyl(r,"Jar",new Vector3(-2.8f+j*0.8f,2.45f,4.75f),0.42f,0.52f,jarC[j%jarC.Length]);
+   // برّاد الشاي على البوتاجاز + كوبايات شاي
+   Box(r,"Stove",new Vector3(2.2f,1.32f,4.1f),new Vector3(1.1f,0.22f,0.9f),new Color(.25f,.25f,.28f),false);
+   Cyl(r,"Kettle",new Vector3(2.2f,1.68f,4.1f),0.62f,0.52f,new Color(.75f,.77f,.8f));
+   Sph(r,"KettleLid",new Vector3(2.2f,1.98f,4.1f),Vector3.one*0.34f,new Color(.6f,.62f,.65f));
+   var spout=Cyl(r,"KettleSpout",new Vector3(1.82f,1.78f,4.1f),0.14f,0.55f,new Color(.75f,.77f,.8f));
+   spout.transform.localRotation=Quaternion.Euler(0f,0f,55f);
+   for(int g=0;g<4;g++) Cyl(r,"TeaGlass",new Vector3(-1.6f+g*0.55f,1.36f,3.85f),0.2f,0.28f,
+       new Color(.85f,.45f,.12f)); // شاي تقيل
+   Cyl(r,"SugarBowl",new Vector3(-0.2f,1.32f,4.3f),0.42f,0.22f,Color.white);
+   Box(r,"MenuBoard",new Vector3(-4.6f,2.1f,4.8f),new Vector3(2.2f,1.2f,0.1f),new Color(.15f,.25f,.2f),false);
+   // ترابيزات رخام وكراسي قهوة + شيشة + دومينو
+   float[] tx={-3.6f,0f,3.6f};
+   for(int i=0;i<3;i++){
+    Cyl(r,"AhwaTable",new Vector3(tx[i],0.72f,-0.5f),1.25f,0.09f,new Color(.88f,.86f,.82f));
+    Cyl(r,"TableLeg",new Vector3(tx[i],0.36f,-0.5f),0.16f,0.72f,new Color(.3f,.3f,.32f));
+    foreach(float s in new[]{-1f,1f}){
+     Box(r,"ChairSeat",new Vector3(tx[i]+s*1.05f,0.46f,-0.5f),new Vector3(0.55f,0.09f,0.55f),
+         new Color(.55f,.38f,.22f),false);
+     Box(r,"ChairBack",new Vector3(tx[i]+s*1.32f,0.85f,-0.5f),new Vector3(0.09f,0.85f,0.55f),
+         new Color(.55f,.38f,.22f),false);
+     Box(r,"ChairLegs",new Vector3(tx[i]+s*1.05f,0.22f,-0.5f),new Vector3(0.45f,0.44f,0.45f),
+         new Color(.42f,.30f,.18f),false);
+    }
+    Cyl(r,"TeaOnTable",new Vector3(tx[i]+0.3f,0.9f,-0.3f),0.2f,0.28f,new Color(.85f,.45f,.12f));
+   }
+   for(int dmn=0;dmn<5;dmn++) Box(r,"Domino",new Vector3(-0.35f+dmn*0.18f,0.8f,-0.75f),
+       new Vector3(0.14f,0.04f,0.28f),Color.white,false);
+   // شيشة جنب الترابيزة اللي في النص
+   Cyl(r,"ShishaBase",new Vector3(1.15f,0.32f,-0.5f),0.42f,0.64f,new Color(.2f,.45f,.75f));
+   Cyl(r,"ShishaStem",new Vector3(1.15f,0.95f,-0.5f),0.09f,0.75f,new Color(.7f,.72f,.75f));
+   Cyl(r,"ShishaTray",new Vector3(1.15f,1.18f,-0.5f),0.5f,0.05f,new Color(.6f,.62f,.65f));
+   Sph(r,"ShishaHead",new Vector3(1.15f,1.42f,-0.5f),Vector3.one*0.3f,new Color(.65f,.35f,.22f));
+   var hose=Cyl(r,"ShishaHose",new Vector3(0.82f,0.75f,-0.5f),0.07f,0.95f,new Color(.7f,.2f,.2f));
+   hose.transform.localRotation=Quaternion.Euler(0f,0f,38f);
+   Box(r,"Bench",new Vector3(-5.35f,0.45f,-1.5f),new Vector3(0.9f,0.9f,4.4f),new Color(.25f,.45f,.35f),true);
+   Box(r,"TV",new Vector3(5.78f,2.15f,0.5f),new Vector3(0.14f,1.25f,2.3f),new Color(.08f,.1f,.14f),false);
+   Box(r,"TVGlow",new Vector3(5.7f,2.15f,0.5f),new Vector3(0.06f,1.1f,2.1f),new Color(.3f,.6f,.35f),false); // ماتش شغال
+   Box(r,"Poster",new Vector3(-5.8f,2f,2.2f),new Vector3(0.07f,1.5f,1.1f),new Color(.85f,.55f,.15f),false);
+   for(int s=0;s<7;s++) Sph(r,"StringLight",new Vector3(-4.5f+s*1.5f,2.78f-Mathf.Sin(s/6f*Mathf.PI)*0.22f,-3.4f),
+       Vector3.one*0.2f,new Color(1f,.82f,.45f));
+   Cyl(r,"PlantPot",new Vector3(5.2f,0.35f,-4.2f),0.7f,0.7f,new Color(.65f,.35f,.22f));
+   Sph(r,"Plant",new Vector3(5.2f,1.25f,-4.2f),new Vector3(1.1f,1.3f,1.1f),new Color(.28f,.55f,.28f));
+   SignText(r,"قهوة الحارة",new Vector3(0,2.68f,4.72f),0f,0.55f,new Color(.55f,.3f,.15f));
+   SignText(r,"شاي وقهوة وشيشة",new Vector3(-4.6f,2.1f,4.68f),0f,0.34f,Color.white);
+   return r;
+  }
+  GameObject FurnishPharmacy(Vector3 at){
+   var r=new GameObject("PharmacyFurniture"); r.transform.SetParent(transform,false); r.transform.position=at;
+   var boxC=new[]{new Color(.85f,.3f,.25f),new Color(.25f,.5f,.85f),new Color(.3f,.7f,.35f),
+                  new Color(.95f,.75f,.3f),Color.white,new Color(.6f,.4f,.8f)};
+   // أرفف أدوية على الحيطة اللي ورا
+   for(int unit=0;unit<3;unit++){ float ux=-3.9f+unit*3.9f;
+    Box(r,"ShelfUnit",new Vector3(ux,1.45f,4.55f),new Vector3(3.4f,2.9f,0.55f),
+        new Color(.92f,.93f,.92f),true);
+    for(int shelf=0;shelf<4;shelf++){ float sy=0.45f+shelf*0.68f;
+     Box(r,"ShelfBoard",new Vector3(ux,sy,4.22f),new Vector3(3.2f,0.07f,0.5f),
+         new Color(.75f,.78f,.76f),false);
+     for(int b=0;b<7;b++) Box(r,"MedicineBox",
+       new Vector3(ux-1.35f+b*0.45f,sy+0.24f,4.22f),new Vector3(0.34f,0.42f,0.3f),
+       boxC[(unit*7+shelf*3+b)%boxC.Length],false);
+    }
+   }
+   Box(r,"Counter",new Vector3(0,0.55f,2.9f),new Vector3(6.4f,1.1f,1f),Color.white,true);
+   Box(r,"CounterStripe",new Vector3(0,0.95f,2.38f),new Vector3(6.4f,0.3f,0.06f),
+       new Color(.15f,.6f,.35f),false);
+   Box(r,"CounterGlass",new Vector3(-1.8f,1.55f,2.9f),new Vector3(2.6f,0.85f,0.08f),
+       new Color(.7f,.85f,.9f),false);
+   for(int b=0;b<4;b++) Box(r,"CounterBox",new Vector3(0.6f+b*0.55f,1.32f,2.9f),
+       new Vector3(0.4f,0.45f,0.35f),boxC[b%boxC.Length],false);
+   Cyl(r,"Sanitizer",new Vector3(2.7f,1.35f,2.9f),0.22f,0.5f,new Color(.6f,.85f,.9f));
+   // صليب الصيدلية الأخضر
+   Box(r,"CrossV",new Vector3(5.8f,2.3f,1.2f),new Vector3(0.1f,1.5f,0.5f),new Color(.12f,.65f,.3f),false);
+   Box(r,"CrossH",new Vector3(5.8f,2.3f,1.2f),new Vector3(0.1f,0.5f,1.5f),new Color(.12f,.65f,.3f),false);
+   Box(r,"Fridge",new Vector3(-5.15f,1f,3.4f),new Vector3(1.3f,2f,1.1f),new Color(.85f,.9f,.92f),true);
+   Box(r,"FridgeGlass",new Vector3(-5.15f,1.25f,2.82f),new Vector3(1f,1.3f,0.06f),
+       new Color(.65f,.82f,.88f),false);
+   // ميزان + كراسي انتظار + كراتين
+   Box(r,"Scale",new Vector3(4.9f,0.12f,-3.6f),new Vector3(0.75f,0.24f,0.75f),new Color(.8f,.82f,.85f),false);
+   Cyl(r,"ScalePost",new Vector3(4.9f,0.85f,-3.85f),0.1f,1.25f,new Color(.6f,.62f,.65f));
+   var dial=Cyl(r,"ScaleDial",new Vector3(4.9f,1.6f,-3.85f),0.55f,0.12f,Color.white);
+   dial.transform.localRotation=Quaternion.Euler(90f,0f,0f);
+   for(int c=0;c<4;c++){
+    Box(r,"WaitSeat",new Vector3(-4.2f+c*1.15f,0.46f,-4.35f),new Vector3(0.95f,0.1f,0.6f),
+        new Color(.25f,.55f,.75f),false);
+    Box(r,"WaitBack",new Vector3(-4.2f+c*1.15f,0.9f,-4.62f),new Vector3(0.95f,0.8f,0.1f),
+        new Color(.25f,.55f,.75f),false);
+    Box(r,"WaitLegs",new Vector3(-4.2f+c*1.15f,0.22f,-4.35f),new Vector3(0.85f,0.44f,0.5f),
+        new Color(.5f,.52f,.55f),false);
+   }
+   Box(r,"Crate",new Vector3(5.1f,0.45f,3.1f),Vector3.one*0.9f,new Color(.75f,.62f,.42f),true);
+   Box(r,"Crate",new Vector3(5.1f,1.32f,3.1f),Vector3.one*0.8f,new Color(.8f,.68f,.48f),false);
+   Box(r,"Poster",new Vector3(-5.8f,2f,-1f),new Vector3(0.07f,1.5f,1.1f),new Color(.3f,.65f,.8f),false);
+   Cyl(r,"PlantPot",new Vector3(-5.2f,0.35f,-4.2f),0.7f,0.7f,new Color(.3f,.6f,.4f));
+   Sph(r,"Plant",new Vector3(-5.2f,1.2f,-4.2f),new Vector3(1f,1.2f,1f),new Color(.28f,.55f,.28f));
+   SignText(r,"صيدلية الشفا",new Vector3(0,2.95f,4.6f),0f,0.5f,new Color(.12f,.55f,.3f));
+   return r;
+  }
+  GameObject FurnishWorkshop(Vector3 at){
+   var r=new GameObject("WorkshopFurniture"); r.transform.SetParent(transform,false); r.transform.position=at;
+   // رافعة وعليها موتوسيكل بيتصلح
+   Box(r,"Lift",new Vector3(-2.6f,0.28f,0.6f),new Vector3(1.5f,0.55f,3.6f),new Color(.75f,.3f,.15f),true);
+   Box(r,"LiftTop",new Vector3(-2.6f,0.6f,0.6f),new Vector3(1.7f,0.1f,3.9f),new Color(.4f,.42f,.45f),false);
+   Box(r,"BikeBody",new Vector3(-2.6f,1.15f,0.6f),new Vector3(0.42f,0.5f,1.7f),new Color(.15f,.35f,.8f),false);
+   Box(r,"BikeSeat",new Vector3(-2.6f,1.48f,0.25f),new Vector3(0.4f,0.16f,0.8f),Color.black,false);
+   Box(r,"BikeBox",new Vector3(-2.6f,1.72f,-0.35f),new Vector3(0.55f,0.55f,0.55f),new Color(.1f,.6f,.25f),false);
+   foreach(float wz in new[]{1.45f,-0.25f}){
+    var wheel=Cyl(r,"BikeWheel",new Vector3(-2.6f,0.95f,wz),0.64f,0.14f,Color.black);
+    wheel.transform.localRotation=Quaternion.Euler(0f,0f,90f);
+    var hub=Cyl(r,"BikeHub",new Vector3(-2.6f,0.95f,wz),0.24f,0.17f,new Color(.7f,.72f,.75f));
+    hub.transform.localRotation=Quaternion.Euler(0f,0f,90f);
+   }
+   var bars=Cyl(r,"Handlebar",new Vector3(-2.6f,1.72f,1.35f),0.07f,0.85f,new Color(.6f,.62f,.65f));
+   bars.transform.localRotation=Quaternion.Euler(0f,0f,90f);
+   Cyl(r,"OilStain",new Vector3(-1.2f,0.02f,1.6f),1.15f,0.04f,new Color(.12f,.12f,.14f));
+   // بنك شغل + لوحة عدة
+   Box(r,"Workbench",new Vector3(1.6f,0.5f,4.25f),new Vector3(6.2f,1f,1.15f),new Color(.45f,.34f,.22f),true);
+   Box(r,"BenchTop",new Vector3(1.6f,1.06f,4.25f),new Vector3(6.5f,0.12f,1.35f),new Color(.6f,.62f,.65f),false);
+   Box(r,"Pegboard",new Vector3(1.6f,2.15f,4.8f),new Vector3(5.6f,1.5f,0.1f),new Color(.7f,.55f,.35f),false);
+   var toolC=new[]{new Color(.8f,.25f,.2f),new Color(.6f,.62f,.65f),new Color(.25f,.45f,.8f),
+                   new Color(.9f,.7f,.2f)};
+   for(int t=0;t<9;t++) Box(r,"Tool",new Vector3(-0.7f+t*0.58f,2.15f,4.68f),
+       new Vector3(0.13f,0.75f,0.07f),toolC[t%toolC.Length],false);
+   Box(r,"Vise",new Vector3(-0.9f,1.3f,4.2f),new Vector3(0.55f,0.4f,0.5f),new Color(.25f,.4f,.65f),false);
+   Box(r,"Toolbox",new Vector3(3.2f,1.32f,4.25f),new Vector3(1.1f,0.42f,0.55f),new Color(.8f,.18f,.15f),false);
+   Cyl(r,"OilCan",new Vector3(4.3f,1.38f,4.25f),0.3f,0.52f,new Color(.9f,.6f,.15f));
+   // كاوتش احتياطي + براميل زيت + كمبروسر
+   for(int t=0;t<3;t++){
+    Cyl(r,"SpareTyre",new Vector3(-5.1f,0.24f+t*0.46f,3.9f),1.05f,0.42f,new Color(.13f,.13f,.15f));
+    Cyl(r,"TyreHub",new Vector3(-5.1f,0.24f+t*0.46f,3.9f),0.45f,0.45f,new Color(.65f,.67f,.7f));
+   }
+   foreach(float bz in new[]{2.2f,0.9f})
+    Cyl(r,"OilBarrel",new Vector3(5.25f,0.58f,bz),0.85f,1.16f,new Color(.25f,.4f,.65f));
+   var tank=Cyl(r,"Compressor",new Vector3(4.9f,0.55f,-3.6f),0.85f,1.9f,new Color(.75f,.3f,.15f));
+   tank.transform.localRotation=Quaternion.Euler(0f,0f,90f);
+   Box(r,"CompressorMotor",new Vector3(4.9f,1.12f,-3.6f),new Vector3(0.7f,0.45f,0.6f),
+       new Color(.3f,.32f,.35f),false);
+   // أرفف قطع غيار
+   Box(r,"PartsShelf",new Vector3(-5.55f,1.4f,-1.8f),new Vector3(0.7f,2.8f,3.6f),
+       new Color(.4f,.42f,.46f),true);
+   var partC=new[]{new Color(.85f,.6f,.2f),new Color(.7f,.25f,.15f),new Color(.4f,.65f,.3f),
+                   new Color(.9f,.8f,.5f),new Color(.35f,.5f,.8f)};
+   for(int shelf=0;shelf<4;shelf++) for(int b=0;b<4;b++)
+    Box(r,"PartBox",new Vector3(-5.12f,0.55f+shelf*0.68f,-3.1f+b*0.85f),
+        new Vector3(0.28f,0.5f,0.65f),partC[(shelf*4+b)%partC.Length],false);
+   Box(r,"SpareBox",new Vector3(1.8f,0.42f,-3.9f),Vector3.one*0.85f,new Color(.1f,.6f,.25f),true);
+   Box(r,"Poster",new Vector3(5.8f,2f,-0.6f),new Vector3(0.07f,1.5f,1.1f),new Color(.8f,.3f,.2f),false);
+   foreach(float lx in new[]{-2.6f,1.6f}){
+    Cyl(r,"LampCord",new Vector3(lx,2.9f,0.6f),0.05f,0.6f,new Color(.2f,.2f,.2f));
+    Cyl(r,"LampShade",new Vector3(lx,2.52f,0.6f),0.8f,0.4f,new Color(.35f,.38f,.42f));
+    Sph(r,"Bulb",new Vector3(lx,2.34f,0.6f),Vector3.one*0.28f,new Color(1f,.88f,.6f));
+   }
+   SignText(r,"ورشة عم حسن",new Vector3(0,2.72f,4.72f),0f,0.55f,new Color(.65f,.25f,.15f));
+   SignText(r,"تصليح بنص التمن",new Vector3(0,2.6f,-4.72f),180f,0.45f,new Color(.3f,.35f,.5f));
+   return r;
+  }
+  static Font signFont; static bool signFontTried;
+  static void SignText(GameObject parent,string text,Vector3 pos,float rotY,float height,Color color){
+   if(!signFontTried){ signFontTried=true;
+    signFont=Resources.Load<Font>("Fonts/OjolArabicUI-Bold")??Resources.Load<Font>("Fonts/NotoSansArabic-Bold"); }
+   if(!signFont) return;
+   var go=new GameObject("SignText"); go.transform.SetParent(parent.transform,false);
+   go.transform.localPosition=pos; go.transform.localRotation=Quaternion.Euler(0f,rotY,0f);
+   var tm=go.AddComponent<TextMesh>(); tm.font=signFont; tm.text=ArabicShaper.Shape(text);
+   tm.fontSize=64; tm.characterSize=height*10f/64f; tm.anchor=TextAnchor.MiddleCenter;
+   tm.alignment=TextAlignment.Center; tm.color=color;
+   var rend=go.GetComponent<Renderer>(); rend.sharedMaterial=signFont.material;
+   rend.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
+  }
+  // Same combine as Interiors: static meshes merged by material, collider
+  // carriers keep colliders with renderers disabled, signs/lights stay live.
+  static void CombineStatic(GameObject root){
+   var groups=new Dictionary<Material,List<CombineInstance>>();
+   var sources=new List<MeshFilter>();
+   foreach(var mf in root.GetComponentsInChildren<MeshFilter>()){
+    var rend=mf.GetComponent<Renderer>(); if(!rend||!mf.sharedMesh||!rend.enabled) continue;
+    if(!groups.TryGetValue(rend.sharedMaterial,out var list)) groups[rend.sharedMaterial]=list=new List<CombineInstance>();
+    list.Add(new CombineInstance{mesh=mf.sharedMesh,
+      transform=root.transform.worldToLocalMatrix*mf.transform.localToWorldMatrix});
+    sources.Add(mf);
+   }
+   foreach(var kv in groups){
+    var go=new GameObject("Combined"); go.transform.SetParent(root.transform,false);
+    var mesh=new Mesh(); mesh.indexFormat=UnityEngine.Rendering.IndexFormat.UInt32;
+    mesh.CombineMeshes(kv.Value.ToArray(),true,true);
+    go.AddComponent<MeshFilter>().sharedMesh=mesh;
+    var rend=go.AddComponent<MeshRenderer>(); rend.sharedMaterial=kv.Key;
+    rend.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
+   }
+   foreach(var mf in sources){
+    if(mf.GetComponent<Collider>()) mf.GetComponent<Renderer>().enabled=false;
+    else Destroy(mf.gameObject);
+   }
+  }
+  static GameObject Cyl(GameObject parent,string name,Vector3 pos,float diameter,float height,Color c){
+   var go=GameObject.CreatePrimitive(PrimitiveType.Cylinder); go.name=name;
+   go.transform.SetParent(parent.transform,false); go.transform.localPosition=pos;
+   go.transform.localScale=new Vector3(diameter,height,diameter);
+   Destroy(go.GetComponent<Collider>()); go.GetComponent<Renderer>().sharedMaterial=Mat(c); return go; }
+  static GameObject Sph(GameObject parent,string name,Vector3 pos,Vector3 scale,Color c){
+   var go=GameObject.CreatePrimitive(PrimitiveType.Sphere); go.name=name;
+   go.transform.SetParent(parent.transform,false); go.transform.localPosition=pos;
+   go.transform.localScale=scale;
+   Destroy(go.GetComponent<Collider>()); go.GetComponent<Renderer>().sharedMaterial=Mat(c); return go; }
+  static GameObject Box(GameObject parent,string name,Vector3 pos,Vector3 size,Color color,bool collide){
+   var go=GameObject.CreatePrimitive(PrimitiveType.Cube); go.name=name;
+   go.transform.SetParent(parent.transform,false); go.transform.localPosition=pos; go.transform.localScale=size;
+   go.GetComponent<Renderer>().sharedMaterial=Mat(color);
+   if(!collide){ go.GetComponent<Renderer>().shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
+    Destroy(go.GetComponent<Collider>()); }
+   return go; }
+ }
+}

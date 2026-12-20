@@ -1,5 +1,5 @@
 name: Build Android APK
-on: { workflow_dispatch: {}, push: { branches: [main] } }
+on: { workflow_dispatch: {} } # manual only until UNITY_* secrets are set by owner in repo settings
 jobs:
   build:
     runs-on: ubuntu-latest

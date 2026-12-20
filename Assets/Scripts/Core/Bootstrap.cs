@@ -86,6 +86,7 @@ namespace OjolEgypt.Core {
     var ach=new GameObject("Achievements").AddComponent<Achievements>(); ach.bike=bike;
     jobs.OnCompleted+=j=>ach.Check();
     var interiors=new GameObject("Interiors").AddComponent<Interiors>(); interiors.player=pc;
+    var extra=new GameObject("ExtraInteriors").AddComponent<ExtraInteriors>(); extra.player=pc;
     var riderAnim=visual.AddComponent<RiderAnimator>(); riderAnim.bike=bike; riderAnim.player=pc; riderAnim.footBody=footBody;
     if(riderModel!=null) riderAnim.Init(riderModel.transform); else riderAnim.Init(primRider.transform,primHelmet.transform);
     visual.AddComponent<PassengerView>();
@@ -198,6 +199,19 @@ namespace OjolEgypt.Core {
    var pauseBtn=Btn(root,"⚙ إعدادات",new Vector2(0,1),new Vector2(105,-205),new Vector2(190,62),new Color(.25f,.3f,.45f,.9f));
    pauseBtn.onClick.AddListener(()=>{ settings.Toggle(); if(AudioManager.I) AudioManager.I.Click(); });
    settings.Build(root);
+   // Phase8: story/NPC dialogue, profile/achievements/leaderboard, paint/outfit, photo mode
+   var story=new GameObject("StoryDialogue").AddComponent<StoryDialogue>(); story.Build(root,player);
+   var profile=new GameObject("ProfilePanel").AddComponent<ProfilePanel>(); profile.Build(root);
+   var cust=new GameObject("Customization").AddComponent<Customization>();
+   var visualT=GameObject.Find("Visual")?.transform;
+   cust.Build(root,visualT,visualT?visualT.Find("Rider"):null,GameObject.Find("FootBody")?.transform);
+   var photo=new GameObject("PhotoMode").AddComponent<PhotoMode>(); photo.Build(root,pc,Camera.main);
+   var profileBtn=Btn(root,"👤 بروفايل",new Vector2(0,1),new Vector2(105,-275),new Vector2(190,62),new Color(.45f,.3f,.6f,.9f));
+   profileBtn.onClick.AddListener(()=>{ profile.Toggle(); if(AudioManager.I) AudioManager.I.Click(); });
+   var custBtn=Btn(root,"🎨 تخصيص",new Vector2(0,1),new Vector2(105,-345),new Vector2(190,62),new Color(.7f,.35f,.15f,.9f));
+   custBtn.onClick.AddListener(()=>{ cust.Toggle(); if(AudioManager.I) AudioManager.I.Click(); });
+   var photoBtn=Btn(root,"📸 تصوير",new Vector2(0,1),new Vector2(105,-415),new Vector2(190,62),new Color(.2f,.5f,.55f,.9f));
+   photoBtn.onClick.AddListener(()=>{ photo.Toggle(); if(AudioManager.I) AudioManager.I.Click(); });
    var tutorial=new GameObject("Tutorial").AddComponent<Tutorial>();
    tutorial.Build(root); settings.tutorial=tutorial;
   }
