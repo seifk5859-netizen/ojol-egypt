@@ -140,6 +140,7 @@ namespace OjolEgypt.City {
  public static int Phase177Alley,Phase177Market,Phase177Corniche;
  public static int Phase178Alley,Phase178Market,Phase178Corniche;
  public static int Phase179Alley,Phase179Market,Phase179Corniche;
+ public static int Phase180Alley,Phase180Market,Phase180Corniche;
   static readonly Dictionary<Color,Material> Mats=new Dictionary<Color,Material>();
   static Material Mat(Color c){ if(!Mats.TryGetValue(c,out var m)){
     m=new Material(Shader.Find("Universal Render Pipeline/Lit")??Shader.Find("Standard")); m.color=c;
@@ -684,6 +685,7 @@ namespace OjolEgypt.City {
   Phase177Alley=0;Phase177Market=0;Phase177Corniche=0;
   Phase178Alley=0;Phase178Market=0;Phase178Corniche=0;
   Phase179Alley=0;Phase179Market=0;Phase179Corniche=0;
+  Phase180Alley=0;Phase180Market=0;Phase180Corniche=0;
    var rng=new System.Random(seed);
    float pitch=blockSize+roadWidth, totalX=blocksX*pitch, totalZ=blocksZ*pitch;
    roadsRoot=new GameObject("Roads").transform; roadsRoot.SetParent(transform,false);
@@ -1325,37 +1327,38 @@ namespace OjolEgypt.City {
      // corner posts, hanging garlic/onion strings -- stalls read as
      // bare brick boxes in the p39 cart shot
      float fx=side-Mathf.Sign(side)*2.28f;
-     Box("StallCloth",new Vector3(fx,1.55f,z),new Vector3(0.07f,1.15f,3.3f),
+     Phase180Market++; // p180 stall-front fix: p179 cloth/shelves broad heavy slab over lane; narrower cloth/folds/shelves/produce/rims, same colours/geometry
+     Box("StallCloth",new Vector3(fx,1.50f,z),new Vector3(0.07f,1.00f,3.0f),
          Cloth[(s+(side>0?3:0))%Cloth.Length],parent,false);
      Box("StallClothTrim",new Vector3(fx-Mathf.Sign(side)*0.02f,2.08f,z),
-         new Vector3(0.09f,0.14f,3.3f),Canvas,parent,false);
+         new Vector3(0.09f,0.12f,3.0f),Canvas,parent,false);
      Phase128Market++; // p128 cloth folds: p127 stall front flat coloured slab
      for(int cf2=0;cf2<7;cf2++)
-      Box("StallClothFold",new Vector3(fx-Mathf.Sign(side)*0.045f,1.52f,z-1.44f+cf2*0.48f),
-          new Vector3(0.03f,1.08f,0.13f),cf2%2==0?Canvas:HWoodD,parent,false);
+      Box("StallClothFold",new Vector3(fx-Mathf.Sign(side)*0.045f,1.48f,z-1.32f+cf2*0.44f),
+          new Vector3(0.03f,0.94f,0.12f),cf2%2==0?Canvas:HWoodD,parent,false);
      foreach(float pz in new[]{-1.65f,1.65f})
       Box("StallPost",new Vector3(fx,1.35f,z+pz),new Vector3(0.14f,2.7f,0.14f),
           new Color(.4f,.3f,.2f),parent,false);
      Phase176Market++; // p176 stall-produce fix: p175 shelf mounds big domes over stall front; smaller lower mounds, same colours/geometry
      for(int tier=0;tier<2;tier++){
       float ty=0.85f+tier*0.62f;
-      Box("StallShelf",new Vector3(fx-Mathf.Sign(side)*0.28f,ty,z),
-          new Vector3(0.55f,0.07f,3.1f),new Color(.55f,.4f,.25f),parent,false);
+      Box("StallShelf",new Vector3(fx-Mathf.Sign(side)*0.25f,ty,z),
+          new Vector3(0.48f,0.06f,2.9f),new Color(.55f,.4f,.25f),parent,false);
       for(int g2=0;g2<6;g2++)
-       Sph("StallProduce",new Vector3(fx-Mathf.Sign(side)*0.28f,ty+0.14f,z-1.3f+g2*0.52f),
-           new Vector3(0.38f,0.29f,0.38f),Goods[(g2+tier+s)%Goods.Length],parent); } // p42 full produce mounds, p41 dots
+       Sph("StallProduce",new Vector3(fx-Mathf.Sign(side)*0.25f,ty+0.12f,z-1.20f+g2*0.48f),
+           new Vector3(0.34f,0.26f,0.34f),Goods[(g2+tier+s)%Goods.Length],parent); } // p42 full produce mounds, p41 dots
      // p53 shelf crate rims + hanging scale + price tags: produce sat as
      // loose eggs on bare planks in the p52 cart shot
      foreach(float ty2 in new[]{0.85f,1.47f}){
-      Box("StallRim",new Vector3(fx-Mathf.Sign(side)*0.56f,ty2+0.10f,z),
-          new Vector3(0.06f,0.20f,3.1f),new Color(.48f,.34f,.20f),parent,false);
-      foreach(float rz in new[]{-1.52f,1.52f})
-       Box("StallRim",new Vector3(fx-Mathf.Sign(side)*0.28f,ty2+0.10f,z+rz),
-           new Vector3(0.55f,0.20f,0.06f),new Color(.48f,.34f,.20f),parent,false); }
+      Box("StallRim",new Vector3(fx-Mathf.Sign(side)*0.49f,ty2+0.09f,z),
+          new Vector3(0.05f,0.18f,2.9f),new Color(.48f,.34f,.20f),parent,false);
+      foreach(float rz in new[]{-1.42f,1.42f})
+       Box("StallRim",new Vector3(fx-Mathf.Sign(side)*0.25f,ty2+0.09f,z+rz),
+           new Vector3(0.48f,0.18f,0.05f),new Color(.48f,.34f,.20f),parent,false); }
      Phase134Market++; // p134 crate dividers: p133 shelf produce sat in one long trough
      foreach(float ty3 in new[]{0.85f,1.47f}) for(int dv=0;dv<5;dv++)
-      Box("StallDivider",new Vector3(fx-Mathf.Sign(side)*0.56f,ty3+0.12f,z-1.24f+dv*0.62f),
-          new Vector3(0.07f,0.24f,0.07f),HWoodD,parent,false);
+      Box("StallDivider",new Vector3(fx-Mathf.Sign(side)*0.49f,ty3+0.11f,z-1.16f+dv*0.58f),
+          new Vector3(0.06f,0.22f,0.06f),HWoodD,parent,false);
      Box("ScalePost",new Vector3(fx-Mathf.Sign(side)*0.35f,2.05f,z+1.35f),
          new Vector3(0.05f,0.85f,0.05f),HMetal,parent,false);
      Box("ScaleBeam",new Vector3(fx-Mathf.Sign(side)*0.35f,2.46f,z+1.35f),
@@ -2056,7 +2059,7 @@ namespace OjolEgypt.City {
      Box("FlowerStem",new Vector3(flx,0.27f,flz),new Vector3(0.03f,0.10f,0.03f),FieldD,parent,false);
      for(int fp=0;fp<4;fp++) Sph("Flower",new Vector3(flx+(fp%2-0.5f)*0.11f,0.335f+(fp==1?0.02f:0f),flz+(fp/2-0.5f)*0.09f),
         Vector3.one*0.016f,Canvas,parent); } } // p161 tinier flower heads, was p160, was p156 flowers on Canvas (renderer budget)
-   foreach(float px2 in new[]{-19.5f,19.5f}){ Phase172Corniche++; // p172 pergola-beam fix: p171 beams/slats thick timber frame; slimmer slats/beams/sides, same colours/geometry. Shade pergola over benches
+   foreach(float px2 in new[]{-19.5f,19.5f}){ Phase180Corniche++; Phase172Corniche++; // p180 pergola-shade fix: p179 shade/valance/slats heavy checker canopy; narrower shade/slats, shorter valance, same colours/geometry // p172 pergola-beam fix: p171 beams/slats thick timber frame; slimmer slats/beams/sides, same colours/geometry. Shade pergola over benches
     foreach(float ox in new[]{-2.6f,2.6f}) foreach(float oz in new[]{-1.6f,1.6f}){
      Phase158Corniche++; Phase167Corniche++; // p167 pergola fix: p166 posts still thick brown pillars foreground; slimmer post/base/collar/brace, same colours/geometry. Was p158 pergola fix: p157 posts read as thick brown pillars; slimmer post/base/collar/brace, same colours/geometry
      Box("PergolaPost",new Vector3(px2+ox,1.5f,-5.5f+oz),new Vector3(0.14f,3f,0.14f),WoodD,parent,false);
@@ -2066,20 +2069,20 @@ namespace OjolEgypt.City {
      Beam("PergolaBrace",new Vector3(px2+ox,2.18f,-5.5f+oz),
          new Vector3(px2+ox+(ox<0?0.62f:-0.62f),2.88f,-5.5f+oz),0.07f,WoodD,parent); }
     for(int sl=0;sl<6;sl++) Box("PergolaSlat",new Vector3(px2-2.75f+sl*1.1f,3.08f,-5.5f),
-        new Vector3(0.42f,0.09f,3.9f),Wood,parent,false);
+        new Vector3(0.36f,0.08f,3.7f),Wood,parent,false);
     Phase102Corniche++;
     for(int sh2=0;sh2<5;sh2++){ Phase107Corniche++; // p107 full canvas: p106 narrow strips invisible, pergola read bare
      var shade=Box("PergolaShade",new Vector3(px2-2.2f+sh2*1.1f,3.24f-(sh2%2)*0.03f,-5.5f),
-        new Vector3(1.14f,0.04f,4.05f),StoneD,parent,false); // p167 shade on StoneD already in chunk (renderer budget: r1 4700). Was p162 one shade tone
+        new Vector3(1.08f,0.035f,3.8f),StoneD,parent,false); // p167 shade on StoneD already in chunk (renderer budget: r1 4700). Was p162 one shade tone
      shade.transform.localRotation=Quaternion.Euler(0f,0f,sh2%2==0?1.5f:-1.5f);
      // p119: valance was at z=-4.08, the Nile face -- hidden from the
      // chase camera, pergola read bare in p118. Hang it on the promenade
      // face (z=-7.22, camera side of the front beam) instead.
      Phase155Corniche++; Phase119Corniche++; Phase120Corniche++; Phase121Corniche++; Phase150Corniche++; Phase153Corniche++; // p153 valance fix: p152 checker strip still sign-like; shorter raised drop, same colours // p150 valance fix: p149 checker valance read as sign board; shorter drop, same colours. Was p121 valance contrast: p120 tan-on-tan read as plain slab
-     Box("PergolaValance",new Vector3(px2-2.2f+sh2*1.1f,2.79f,-7.22f),
-         new Vector3(1.14f,0.19f,0.05f),sh2%2==0?RailGreen:Canvas,parent,false); // p155 shorter raised valance, less checker sign
-     Box("PergolaValanceStripe",new Vector3(px2-2.2f+sh2*1.1f,2.705f,-7.26f),
-         new Vector3(1.14f,0.05f,0.03f),sh2%2==0?Canvas:RailGreen,parent,false); }
+     Box("PergolaValance",new Vector3(px2-2.2f+sh2*1.1f,2.82f,-7.22f),
+         new Vector3(1.08f,0.15f,0.05f),sh2%2==0?RailGreen:Canvas,parent,false); // p155 shorter raised valance, less checker sign
+     Box("PergolaValanceStripe",new Vector3(px2-2.2f+sh2*1.1f,2.745f,-7.26f),
+         new Vector3(1.08f,0.04f,0.03f),sh2%2==0?Canvas:RailGreen,parent,false); }
     Box("PergolaBeam",new Vector3(px2,2.95f,-7.1f),new Vector3(5.8f,0.16f,0.20f),WoodD,parent,false);
     Box("PergolaBeam",new Vector3(px2,2.95f,-3.9f),new Vector3(5.8f,0.16f,0.20f),WoodD,parent,false);
     foreach(float ox in new[]{-2.6f,2.6f}) Box("PergolaSide",new Vector3(px2+ox,2.95f,-5.5f),

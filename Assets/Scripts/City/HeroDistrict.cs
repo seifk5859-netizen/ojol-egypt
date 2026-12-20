@@ -3127,25 +3127,25 @@ namespace OjolEgypt.City {
     HSph("AlleySack",P(0.52f,0.34f,0.92f),new Vector3(0.63f,0.54f,0.63f),new Color(.68f,.60f,.47f),parent);
     HSph("AlleySack",P(0.50f,0.31f,-0.88f),new Vector3(0.58f,0.51f,0.58f),new Color(.68f,.60f,.47f) /* p177 sack tone unified (renderer budget) */,parent);
    } else if(r<0.82){ // stoop: platform, step, pot, chair, wall lamp
-    CityGenerator.Phase165Alley++; // p165 stoop fix: p164 mastaba platform+mat huge beige/yellow slab filling alley foreground; shallower platform/mat/step tucked to wall, same colours/geometry
+    CityGenerator.Phase180Alley++; CityGenerator.Phase165Alley++; // p180 stoop fix: p179 platform/mat/chair still broad yellow slab foreground left; shallower platform/mat/step/chair tucked to wall, same colours/geometry. Was p165 stoop fix: p164 mastaba platform+mat huge beige/yellow slab filling alley foreground; shallower platform/mat/step tucked to wall, same colours/geometry
     Hit(0.48f,0.85f,2.35f,1.7f,0.80f);
-    AB(0.42f,0.24f,0f,2.3f,0.32f,0.84f,HStone);
-    AB(0.92f,0.12f,0.5f,1.2f,0.16f,0.40f,HPaveD);
+    AB(0.36f,0.21f,0f,2.05f,0.28f,0.72f,HStone);
+    AB(0.80f,0.10f,0.45f,1.05f,0.14f,0.34f,HPaveD);
     // p125 woven mat on the stoop: p124 platform was a plain beige slab
     // filling the alley foreground; striped حصيرة + step nosing instead
     for(int ms=0;ms<6;ms++){ CityGenerator.Phase125Alley++;
-     AB(0.42f,0.425f,-0.95f+ms*0.38f,0.34f,0.05f,0.76f,
+     AB(0.36f,0.375f,-0.85f+ms*0.34f,0.30f,0.045f,0.64f,
         ms%2==0?Cloth[(clothOff+ms)%Cloth.Length]:HBrick); } // p125b terracotta weave, not white slabs
-    AB(0.92f,0.205f,0.5f,1.2f,0.03f,0.40f,HStoneD);                  // step nosing
+    AB(0.80f,0.175f,0.45f,1.05f,0.03f,0.34f,HStoneD);                  // step nosing
     PottedPlant(parent,rng,P(0.46f,0.45f,-0.75f),A,HBrick,0.6f); // phase27: was 0.8
     CityGenerator.Phase155Alley++; // p155 stoop chair fix: p154 yellow cushion/chair filled alley foreground; smaller chair tucked to wall, same colours
-    AB(0.47f,0.78f,0.55f,0.52f,0.09f,0.52f,HWood);                    // chair seat
-    AB(0.47f,0.855f,0.55f,0.46f,0.055f,0.46f,Cloth[(clothOff+2)%Cloth.Length]); // seat cushion
+    AB(0.42f,0.72f,0.50f,0.46f,0.08f,0.46f,HWood);                    // chair seat
+    AB(0.42f,0.79f,0.50f,0.40f,0.05f,0.40f,Cloth[(clothOff+2)%Cloth.Length]); // seat cushion
     // p125 slatted chair back: p124 solid wood slab
     foreach(float cp in new[]{-0.21f,0.21f})
-     AB(0.23f,1.18f,0.55f+cp,0.07f,0.76f,0.08f,HWoodD);              // back posts
-    for(int cs=0;cs<3;cs++) AB(0.23f,0.96f+cs*0.23f,0.55f,0.52f,0.13f,0.06f,HWood);
-    AB(0.68f,0.54f,0.55f,0.42f,0.38f,0.08f,HWoodD);                    // chair legs slab
+     AB(0.20f,1.08f,0.50f+cp,0.06f,0.68f,0.07f,HWoodD);              // back posts
+    for(int cs=0;cs<3;cs++) AB(0.20f,0.89f+cs*0.21f,0.50f,0.46f,0.11f,0.05f,HWood);
+    AB(0.60f,0.50f,0.50f,0.38f,0.34f,0.07f,HWoodD);                    // chair legs slab
     // p126 stoop lamp bracket: p125 single diagonal stick + square cage
     // read as a black sign on a pole; wall plate + level arm + brace + drop
     CityGenerator.Phase175Alley++; CityGenerator.Phase126Alley++; // p175 stoop-lamp fix: p174 bracket/globe prominent foreground left; shorter arm, slimmer plate, smaller globe/cage, same colours/geometry
