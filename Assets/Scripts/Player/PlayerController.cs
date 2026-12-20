@@ -1,4 +1,4 @@
-using UnityEngine; using UnityEngine.InputSystem; using OjolEgypt.Vehicle;
+using UnityEngine; using UnityEngine.InputSystem; using OjolEgypt.Systems; using OjolEgypt.Vehicle;
 namespace OjolEgypt.Player {
  // On-foot + mount/dismount bike, third-person camera rig, keyboard + touch-ready input abstraction.
  public class PlayerController : MonoBehaviour {
@@ -19,6 +19,7 @@ namespace OjolEgypt.Player {
       run=kb.leftShiftKey.isPressed||kb.rightShiftKey.isPressed;
       if(kb.fKey.wasPressedThisFrame) ToggleRide();
     }
+    h+=TouchControls.Steer; v+=TouchControls.Throttle; brake|=TouchControls.Brake;
     if(Riding&&bike){ bike.SetInput(v,h,brake); transform.position=bike.transform.position; transform.rotation=bike.transform.rotation; }
     else if(cc){
       Vector3 move=(Quaternion.Euler(0,camYaw,0)*new Vector3(h,0,v));

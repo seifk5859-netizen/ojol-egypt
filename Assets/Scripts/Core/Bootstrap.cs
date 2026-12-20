@@ -1,10 +1,10 @@
-using UnityEngine; using OjolEgypt.City; using OjolEgypt.Jobs; using OjolEgypt.Player; using OjolEgypt.Vehicle; using OjolEgypt.AI; using OjolEgypt.World;
+using UnityEngine; using UnityEngine.UI; using UnityEngine.EventSystems; using OjolEgypt.City; using OjolEgypt.Systems; using OjolEgypt.UI; using OjolEgypt.Jobs; using OjolEgypt.Player; using OjolEgypt.Vehicle; using OjolEgypt.AI; using OjolEgypt.World;
 namespace OjolEgypt.Core {
  // Builds a playable greybox scene at runtime: city, player+bike (primitives until
  // Blender models land), traffic, pedestrians, sun. Lets us test systems before art.
  public class Bootstrap : MonoBehaviour {
   void Awake(){
-    var city=new GameObject("City"); city.AddComponent<CityGenerator>();
+    var city=new GameObject("City"); var cityGen=city.AddComponent<CityGenerator>();
     var sunGo=new GameObject("Sun"); var sun=sunGo.AddComponent<Light>(); sun.type=LightType.Directional; sun.shadows=LightShadows.Soft;
     var dc=new GameObject("DayCycle").AddComponent<DayCycle>(); dc.sun=sun;
     // bike greybox
@@ -30,12 +30,12 @@ namespace OjolEgypt.Core {
     var rig=new GameObject("CameraRig"); pc.cameraRig=rig.transform;
     var camGo=new GameObject("Main Camera"); camGo.tag="MainCamera"; camGo.transform.SetParent(rig.transform,false);
     camGo.transform.localPosition=new Vector3(0,1.2f,-7.5f); camGo.transform.localRotation=Quaternion.Euler(12f,0,0);
-    var cam=camGo.AddComponent<Camera>(); cam.farClipPlane=600f; camGo.AddComponent<AudioListener>();
+    var cam=camGo.AddComponent<Camera>(); cam.farClipPlane=600f; cam.clearFlags=CameraClearFlags.SolidColor; cam.backgroundColor=new Color(.55f,.75f,.92f); camGo.AddComponent<AudioListener>();
     new GameObject("PerformanceManager").AddComponent<PerformanceManager>(); // after camera: its Awake reads Camera.main
     // jobs
     var jobs=new GameObject("JobSystem").AddComponent<JobSystem>(); jobs.player=bikeGo.transform;
     // traffic + pedestrians greybox
-    for(int i=0;i<26;i++){
+    for(int i=0;i<(Application.isBatchMode?10:44);i++){
       var v=new GameObject("Traffic"+i); float lane=(i%8-4)*78f;
       v.transform.position=i%2==0?new Vector3(lane+3.2f,0.7f,Random.Range(-300f,300f)):new Vector3(Random.Range(-300f,300f),0.7f,lane-3.2f);
       bool micro=i%5==0, tuk=i%7==0;
@@ -46,7 +46,7 @@ namespace OjolEgypt.Core {
       v.AddComponent<BoxCollider>().size=new Vector3(1.9f,1.8f,4.4f);
       var ai=v.AddComponent<TrafficAI>(); ai.kind=micro?VehicleKind.Microbus:tuk?VehicleKind.TukTuk:VehicleKind.Car;
     }
-    for(int i=0;i<40;i++){
+    for(int i=0;i<(Application.isBatchMode?16:80);i++){
       var p=new GameObject("Ped"+i); p.transform.position=new Vector3(Random.Range(-300f,300f),0.9f,Random.Range(-300f,300f));
       Part(p,"Body",PrimitiveType.Capsule,Vector3.zero,new Vector3(0.5f,0.85f,0.5f),new Color(Random.value,Random.value,Random.value));
       Part(p,"Head",PrimitiveType.Sphere,new Vector3(0,1.05f,0),Vector3.one*0.38f,new Color(.85f,.65f,.5f));
@@ -56,7 +56,116 @@ namespace OjolEgypt.Core {
     string[] shops={"Shop_Koshary","Shop_Ahwa","Shop_Pharmacy"};
     for(int i=0;i<shops.Length;i++){ var sh=new GameObject(shops[i]); sh.transform.position=new Vector3(14f+i*16f,0,18f); sh.transform.rotation=Quaternion.identity; LoadModel(shops[i],sh.transform,Vector3.zero,Quaternion.Euler(-90f,0,0)); }
     new GameObject("GameManager").AddComponent<GameManager>();
+    cityGen.player=bikeGo.transform;
+    var audio=new GameObject("Audio").AddComponent<AudioManager>(); audio.bike=bike;
+    new GameObject("Quests").AddComponent<QuestSystem>();
+    new GameObject("JobMarker").AddComponent<JobMarker>();
+    jobs.OnCompleted+=j=>{ if(AudioManager.I) AudioManager.I.Cash(); if(Toast.I) Toast.I.Show($"خلصت الطلب! +{j.pay} ج.م 🎉"); };
+    jobs.OnStageChanged+=j=>{ if(j.stage==JobStage.ToDropoff&&AudioManager.I) AudioManager.I.Pickup(); };
+    var culler=new GameObject("Culler").AddComponent<ChunkCuller>(); culler.player=bikeGo.transform;
+    culler.chunks=cityGen.chunks;
+    foreach(var t in FindObjectsByType<TrafficAI>(FindObjectsSortMode.None)) culler.actors.Add(t.gameObject);
+    foreach(var t in FindObjectsByType<PedestrianAI>(FindObjectsSortMode.None)) culler.actors.Add(t.gameObject);
+    BuildUI(bike,jobs,bikeGo.transform,pc);
   }
+
+  static Text Txt(Transform parent,string text,int size,Vector2 anchor,Vector2 pos,Color color){
+   var go=new GameObject("Text"); go.transform.SetParent(parent,false);
+   var t=go.AddComponent<Text>(); t.text=text; t.fontSize=size; t.color=color;
+   t.font=Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+   t.alignment=TextAnchor.MiddleCenter; t.horizontalOverflow=HorizontalWrapMode.Overflow;
+   var rt=go.GetComponent<RectTransform>(); rt.anchorMin=rt.anchorMax=anchor; rt.anchoredPosition=pos; rt.sizeDelta=new Vector2(520,60);
+   var sh=go.AddComponent<Shadow>(); sh.effectColor=new Color(0,0,0,0.7f); sh.effectDistance=new Vector2(2,-2);
+   return t; }
+  static Button Btn(Transform parent,string label,Vector2 anchor,Vector2 pos,Vector2 size,Color color){
+   var go=new GameObject("Btn_"+label); go.transform.SetParent(parent,false);
+   var img=go.AddComponent<Image>(); img.color=color;
+   var rt=go.GetComponent<RectTransform>(); rt.anchorMin=rt.anchorMax=anchor; rt.anchoredPosition=pos; rt.sizeDelta=size;
+   var b=go.AddComponent<Button>(); b.targetGraphic=img;
+   Txt(go.transform,label,30,new Vector2(.5f,.5f),Vector2.zero,Color.white);
+   return b; }
+  static Slider Bar(Transform parent,Vector2 anchor,Vector2 pos,Color fill){
+   var go=new GameObject("Bar"); go.transform.SetParent(parent,false);
+   var rt=go.AddComponent<RectTransform>(); rt.anchorMin=rt.anchorMax=anchor; rt.anchoredPosition=pos; rt.sizeDelta=new Vector2(220,18);
+   var bg=go.AddComponent<Image>(); bg.color=new Color(0,0,0,0.45f);
+   var fillGo=new GameObject("Fill"); fillGo.transform.SetParent(go.transform,false);
+   var fi=fillGo.AddComponent<Image>(); fi.color=fill;
+   var frt=fillGo.GetComponent<RectTransform>(); frt.anchorMin=Vector2.zero; frt.anchorMax=Vector2.one; frt.offsetMin=frt.offsetMax=Vector2.zero;
+   var s=go.AddComponent<Slider>(); s.minValue=0; s.maxValue=1; s.value=1; s.fillRect=frt; s.interactable=false;
+   return s; }
+  void BuildUI(MotorbikeController bike,JobSystem jobs,Transform player,PlayerController pc){
+   if(!FindObjectOfType<EventSystem>()){ var es=new GameObject("EventSystem");
+     es.AddComponent<EventSystem>(); es.AddComponent<StandaloneInputModule>(); }
+   var canvasGo=new GameObject("Canvas"); var canvas=canvasGo.AddComponent<Canvas>();
+   canvas.renderMode=RenderMode.ScreenSpaceOverlay; canvasGo.AddComponent<CanvasScaler>().uiScaleMode=CanvasScaler.ScaleMode.ScaleWithScreenSize;
+   canvasGo.GetComponent<CanvasScaler>().referenceResolution=new Vector2(1280,720);
+   canvasGo.AddComponent<GraphicRaycaster>();
+   var root=canvasGo.transform;
+   var hud=new GameObject("HUD").AddComponent<HUD>(); hud.bike=bike; hud.jobs=jobs;
+   hud.moneyText=Txt(root,"",34,new Vector2(1,1),new Vector2(-180,-40),new Color(1f,.85f,.2f));
+   hud.ratingText=Txt(root,"",26,new Vector2(1,1),new Vector2(-180,-85),Color.white);
+   hud.clockText=Txt(root,"",26,new Vector2(0,1),new Vector2(180,-40),Color.white);
+   hud.speedText=Txt(root,"",40,new Vector2(1,0),new Vector2(-150,190),Color.white);
+   hud.jobText=Txt(root,"",28,new Vector2(.5f,1),new Vector2(0,-45),new Color(.6f,1f,.7f));
+   hud.fuelBar=Bar(root,new Vector2(0,1),new Vector2(150,-90),new Color(.95f,.55f,.1f));
+   hud.staminaBar=Bar(root,new Vector2(0,1),new Vector2(150,-118),new Color(.3f,.85f,.4f));
+   hud.bikeBar=Bar(root,new Vector2(0,1),new Vector2(150,-146),new Color(.4f,.6f,1f));
+   var questText=Txt(root,"",24,new Vector2(.5f,1),new Vector2(0,-95),new Color(1f,.9f,.6f));
+   var toast=new GameObject("Toast").AddComponent<Toast>();
+   toast.label=Txt(root,"",32,new Vector2(.5f,.72f),Vector2.zero,Color.white); toast.label.gameObject.SetActive(false);
+   // minimap frame + markers
+   var mapGo=new GameObject("Minimap"); mapGo.transform.SetParent(root,false);
+   var mrt=mapGo.AddComponent<RectTransform>();
+   mrt.anchorMin=mrt.anchorMax=new Vector2(0,0); mrt.anchoredPosition=new Vector2(150,150); mrt.sizeDelta=new Vector2(220,220);
+   var mimg=mapGo.AddComponent<Image>(); mimg.color=new Color(.08f,.12f,.1f,.75f);
+   var arrow=Txt(mapGo.transform,"▲",30,new Vector2(.5f,.5f),Vector2.zero,Color.white).rectTransform;
+   var marker=Txt(mapGo.transform,"●",30,new Vector2(.5f,.5f),Vector2.zero,new Color(1f,.75f,.1f)).rectTransform;
+   var minimap=new GameObject("MinimapLogic").AddComponent<Minimap>();
+   minimap.player=player; minimap.playerArrow=arrow; minimap.jobMarker=marker;
+   // phone panel
+   var phonePanel=new GameObject("PhonePanel"); phonePanel.transform.SetParent(root,false);
+   var prt=phonePanel.AddComponent<RectTransform>(); prt.anchorMin=prt.anchorMax=new Vector2(.5f,.5f);
+   prt.sizeDelta=new Vector2(560,520); prt.anchoredPosition=Vector2.zero;
+   phonePanel.AddComponent<Image>().color=new Color(.07f,.09f,.14f,.95f);
+   Txt(phonePanel.transform,"📱 وصّلها — طلبات قريبة",32,new Vector2(.5f,1),new Vector2(0,-45),Color.white);
+   var list=new GameObject("List"); list.transform.SetParent(phonePanel.transform,false);
+   var lrt=list.AddComponent<RectTransform>(); lrt.anchorMin=new Vector2(0,0); lrt.anchorMax=new Vector2(1,1);
+   lrt.offsetMin=new Vector2(20,70); lrt.offsetMax=new Vector2(-20,-90);
+   var vlg=list.AddComponent<VerticalLayoutGroup>(); vlg.spacing=12; vlg.childForceExpandHeight=false;
+   // offer prefab template (hidden)
+   var offer=new GameObject("Offer"); offer.transform.SetParent(phonePanel.transform,false);
+   offer.AddComponent<RectTransform>().sizeDelta=new Vector2(520,105);
+   offer.AddComponent<Image>().color=new Color(.15f,.2f,.3f,1f);
+   Txt(offer.transform,"",24,new Vector2(.5f,.5f),new Vector2(0,18),Color.white);
+   var acc=Btn(offer.transform,"اقبل ✓",new Vector2(.5f,0),new Vector2(-120,28),new Vector2(200,48),new Color(.15f,.65f,.3f));
+   var dec=Btn(offer.transform,"ارفض",new Vector2(.5f,0),new Vector2(120,28),new Vector2(200,48),new Color(.6f,.2f,.2f));
+   offer.SetActive(false);
+   var phone=new GameObject("PhoneUI").AddComponent<PhoneUI>();
+   phone.panel=phonePanel; phone.listRoot=list.transform; phone.offerPrefab=offer;
+   phonePanel.SetActive(false);
+   var phoneBtn=Btn(root,"📱 طلبات",new Vector2(1,0),new Vector2(-130,80),new Vector2(210,70),new Color(.1f,.45f,.85f));
+   phoneBtn.onClick.AddListener(()=>{ phone.Toggle(); if(AudioManager.I) AudioManager.I.Click(); });
+   var closeBtn=Btn(phonePanel.transform,"اقفل ✕",new Vector2(.5f,0),new Vector2(0,35),new Vector2(200,52),new Color(.4f,.4f,.45f));
+   closeBtn.onClick.AddListener(()=>phone.Toggle());
+   // touch driving controls
+   var gas=Btn(root,"بنزين ▲",new Vector2(1,0),new Vector2(-110,300),new Vector2(170,110),new Color(.15f,.6f,.25f,.85f));
+   var rev=Btn(root,"رجوع ▼",new Vector2(1,0),new Vector2(-110,430),new Vector2(170,90),new Color(.5f,.35f,.15f,.85f));
+   var left=Btn(root,"◀",new Vector2(0,0),new Vector2(90,330),new Vector2(130,110),new Color(.2f,.25f,.4f,.85f));
+   var right=Btn(root,"▶",new Vector2(0,0),new Vector2(250,330),new Vector2(130,110),new Color(.2f,.25f,.4f,.85f));
+   var brake=Btn(root,"فرامل",new Vector2(0,0),new Vector2(170,460),new Vector2(200,80),new Color(.7f,.15f,.15f,.85f));
+   var horn=Btn(root,"📣",new Vector2(1,1),new Vector2(-70,-150),new Vector2(90,70),new Color(.9f,.7f,.1f,.9f));
+   var mount=Btn(root,"انزل/اركب",new Vector2(0,0),new Vector2(170,560),new Vector2(200,70),new Color(.35f,.3f,.55f,.85f));
+   TouchControls.Bind(gas,()=>TouchControls.Throttle=1f,()=>{if(TouchControls.Throttle>0)TouchControls.Throttle=0f;});
+   TouchControls.Bind(rev,()=>TouchControls.Throttle=-1f,()=>{if(TouchControls.Throttle<0)TouchControls.Throttle=0f;});
+   TouchControls.Bind(left,()=>TouchControls.Steer=-1f,()=>{if(TouchControls.Steer<0)TouchControls.Steer=0f;});
+   TouchControls.Bind(right,()=>TouchControls.Steer=1f,()=>{if(TouchControls.Steer>0)TouchControls.Steer=0f;});
+   TouchControls.Bind(brake,()=>TouchControls.Brake=true,()=>TouchControls.Brake=false);
+   horn.onClick.AddListener(()=>{ if(AudioManager.I) AudioManager.I.Horn(); });
+   mount.onClick.AddListener(()=>pc.ToggleRide());
+   // quest text refresher
+   var qr=new GameObject("QuestRefresher").AddComponent<QuestTextRefresher>(); qr.label=questText;
+  }
+
   static GameObject LoadModel(string name,Transform parent,Vector3 pos,Quaternion rot){
     if(string.IsNullOrEmpty(name)) return null;
     var prefab=Resources.Load<GameObject>("Models/"+name); if(prefab==null){ Debug.LogWarning("Model missing: "+name); return null; }

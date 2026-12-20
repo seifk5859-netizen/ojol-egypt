@@ -6,7 +6,7 @@ namespace OjolEgypt.Core {
   public Transform player; public float cullDistance=220f, shadowDistance=70f;
   float fpsTimer; int frames; float avgFps=60f;
   void Awake(){
-    QualitySettings.vSyncCount=0; Application.targetFrameRate=60;
+    QualitySettings.vSyncCount=0; if(Application.isBatchMode){ QualitySettings.shadows=ShadowQuality.Disable; cullDistance=170f; } Application.targetFrameRate=60;
     QualitySettings.shadowDistance=shadowDistance;
     QualitySettings.shadowCascades=2; QualitySettings.anisotropicFiltering=AnisotropicFiltering.Enable;
     var cam=Camera.main; if(cam){ cam.farClipPlane=cullDistance+60f; cam.layerCullDistances=new float[32];
