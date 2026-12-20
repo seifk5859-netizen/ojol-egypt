@@ -16,13 +16,14 @@ namespace OjolEgypt.UI {
   Text markerText;
   RectTransform frame;
   RectTransform[] roadLines; // phase22 street grid under the markers
+  RectTransform[] blockFills; // p55 city blocks between the roads
   Vector2 lastCanvas=Vector2.zero;
   void Start(){
    if(!playerArrow) return;
    frame=playerArrow.parent as RectTransform;
    if(frame){
      var img=frame.GetComponent<Image>();
-     if(img) img.color=new Color(.13f,.17f,.14f,.97f); // p51 darker ground so pale roads/arrow pop
+     if(img) img.color=new Color(.30f,.33f,.24f,.97f); // p55 warm olive ground (p54 hud: near-black square)
      if(!frame.GetComponent<RectMask2D>())
        frame.gameObject.AddComponent<RectMask2D>(); // clip roads/marker inside
      if(!frame.GetComponent<Outline>()){
@@ -36,6 +37,22 @@ namespace OjolEgypt.UI {
      // phase22: the minimap was a blank dark square (phase21-hud) --
      // draw the 78m street grid scrolling under the player so blocks,
      // junctions and the job marker read against real streets
+     // p55: muted sand/olive/terracotta block fills scrolling with the
+     // grid, under the roads -- the map reads as a city plan, not a
+     // dark square with two pale lines (phase54-hud)
+     blockFills=new RectTransform[25];
+     var blockCols=new[]{new Color(.52f,.46f,.32f,.9f),new Color(.42f,.47f,.30f,.9f),
+       new Color(.56f,.40f,.30f,.9f),new Color(.48f,.42f,.36f,.9f)};
+     for(int i=0;i<blockFills.Length;i++){
+       var blk=new GameObject("MapBlock");
+       blk.transform.SetParent(frame,false);
+       var brt=blk.AddComponent<RectTransform>();
+       brt.anchorMin=brt.anchorMax=new Vector2(.5f,.5f);
+       brt.pivot=new Vector2(.5f,.5f);
+       var bimg=blk.AddComponent<Image>();
+       bimg.color=blockCols[(i*7+i/5)%blockCols.Length];
+       bimg.raycastTarget=false;
+       blockFills[i]=brt; }
      roadLines=new RectTransform[10];
      for(int i=0;i<roadLines.Length;i++){
        var line=new GameObject("MapRoad");
@@ -101,7 +118,18 @@ namespace OjolEgypt.UI {
                v.gameObject.SetActive(Mathf.Abs(ox)<mapPixels/2f); }
         if(h){ h.anchoredPosition=new Vector2(0f,oz);
                h.sizeDelta=new Vector2(mapPixels,6.5f); // p50
-               h.gameObject.SetActive(Mathf.Abs(oz)<mapPixels/2f); } } }
+               h.gameObject.SetActive(Mathf.Abs(oz)<mapPixels/2f); } }
+      if(blockFills!=null){ // p55 blocks centred between grid lines
+        float brx=Mathf.Repeat(-player.position.x,78f); if(brx>39f)brx-=78f;
+        float brz=Mathf.Repeat(-player.position.z,78f); if(brz>39f)brz-=78f;
+        for(int i=0;i<blockFills.Length;i++){
+          var b=blockFills[i]; if(!b) continue;
+          float bx=brx*pxPerM+((i%5)-2)*step+step/2f;
+          float bz=brz*pxPerM+((i/5)-2)*step+step/2f;
+          b.anchoredPosition=new Vector2(bx,bz);
+          b.sizeDelta=new Vector2(step-9f,step-9f);
+          b.gameObject.SetActive(Mathf.Abs(bx)<mapPixels/2f+step/2f&&
+                                 Mathf.Abs(bz)<mapPixels/2f+step/2f); } } }
     var job=JobSystem.I?.Active;
     if(jobMarker){
       jobMarker.gameObject.SetActive(job!=null);

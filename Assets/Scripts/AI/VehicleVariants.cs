@@ -1452,6 +1452,25 @@ namespace OjolEgypt.AI {
     b54.Add(trim27,PrimitiveType.Cube,new Vector3(0f,ground+(big27?1.05f:0.86f),min.z-0.014f),
       new Vector3(bodyHalf*0.85f,0.045f,0.02f)); // rear badge strip
     b54.Flush(root,"P54Trim"); }
+   if(!root.Find("P55Trim")){
+    // p55: white number plates front/rear, chrome grille slats,
+    // black B-pillar strips (phase54-closeup: blank nose/tail and
+    // one unbroken glass band read toy-like)
+    var b55=new DetailBatch();
+    var plate55=DetailMat(new Color(.94f,.94f,.90f),0.3f);
+    var chrome55=DetailMat(new Color(.80f,.82f,.84f),0.3f);
+    b55.Add(plate55,PrimitiveType.Cube,new Vector3(0f,ground+0.44f,max.z+0.02f),
+      new Vector3(0.46f,0.12f,0.02f)); // front plate
+    b55.Add(plate55,PrimitiveType.Cube,new Vector3(0f,ground+0.68f,min.z-0.02f),
+      new Vector3(0.46f,0.12f,0.02f)); // rear plate
+    if(kind!=VehicleKind.TukTuk){
+     for(int g=0;g<3;g++)
+      b55.Add(chrome55,PrimitiveType.Cube,new Vector3(0f,ground+0.60f+g*0.09f,max.z+0.014f),
+        new Vector3(bodyHalf*0.95f,0.035f,0.02f)); // grille slats
+     foreach(float sx in new[]{ -1f,1f })
+      b55.Add(trim27,PrimitiveType.Cube,new Vector3(sx*(bodyHalf+0.006f),ground+(big27?1.56f:1.19f),-halfL*0.02f),
+        new Vector3(0.018f,big27?0.52f:0.42f,0.07f)); } // B-pillar
+    b55.Flush(root,"P55Trim"); }
    }
   }
   // ---- primitive fallback (phase 20) --------------------------------------

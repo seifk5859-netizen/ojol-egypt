@@ -1158,6 +1158,16 @@ namespace OjolEgypt.City {
        new Vector3(2.2f+(float)rng.NextDouble()*1.8f,0.025f,0.28f),new Color(.72f,.84f,.82f),parent,false);
    for(int s=0;s<7;s++) Box("Reflection",new Vector3(-30f+s*10f+(float)(rng.NextDouble()-.5)*3f,0.075f,84f),
        new Vector3(0.7f,0.025f,9f),new Color(.55f,.68f,.62f),parent,false);
+   // p55 sun-glitter lane: short bright dashes along a diagonal band
+   // (phase54-corniche water was one flat sheet despite the streaks)
+   for(int s=0;s<34;s++){ float gz=6f+s*2.5f+(float)(rng.NextDouble()-.5)*2f;
+    Box("Glitter",new Vector3(-24f+gz*0.42f+(float)(rng.NextDouble()-.5)*7f,0.09f,gz),
+       new Vector3(0.7f+(float)rng.NextDouble()*1.5f,0.025f,0.14f),
+       new Color(.86f,.93f,.88f),parent,false); }
+   // p55 segmented pale stone course along the embankment lip, so the
+   // water edge reads built, not a colour boundary
+   for(int s=0;s<13;s++) Box("EmbankCourse",new Vector3(-36f+s*6f,0.44f,0.35f),
+       new Vector3(5.7f,0.14f,0.9f),s%2==0?Stone:StoneD,parent,false);
    // p34 far bank village: striped field plots, a dirt track, a palm
    // grove and a row of varied houses with windows/roofs (was one flat
    // green strip + 2 palms + a single pale box = cardboard horizon)
@@ -1175,6 +1185,12 @@ namespace OjolEgypt.City {
         h%2==0?WoodD:DomeTeal,parent,false);
     for(int w=0;w<3;w++) Box("FarWindow",new Vector3(hx-hw/3f+w*hw/3f,1.6f+hh*0.35f,97.4f),
         new Vector3(1.0f,1.3f,0.15f),DarkGlass,parent,false);
+    // p55 upper window row + shutters: one window row read as a
+    // cardboard strip on the far bank (phase54-corniche)
+    for(int w=0;w<3;w++){ Box("FarWindowUp",new Vector3(hx-hw/3f+w*hw/3f,0.7f+hh*0.78f,97.4f),
+        new Vector3(0.9f,1.1f,0.15f),DarkGlass,parent,false);
+     Box("FarShutter",new Vector3(hx-hw/3f+w*hw/3f-0.75f,0.7f+hh*0.78f,97.42f),
+        new Vector3(0.4f,1.1f,0.12f),h%2==0?DomeTeal:WoodD,parent,false); }
     Box("FarDoor",new Vector3(hx,1.7f,97.4f),new Vector3(1.1f,2.0f,0.15f),WoodD,parent,false);
     Box("FarAwning",new Vector3(hx,2.85f,97.1f),new Vector3(2.2f,0.12f,0.9f),h%2==0?DomeTeal:Gold,parent,false);
     Cyl("FarTank",new Vector3(hx+hw*0.28f,1.35f+hh,101f),1.1f,0.55f,StoneD,parent); }

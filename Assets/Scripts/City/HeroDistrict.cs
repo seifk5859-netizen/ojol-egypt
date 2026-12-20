@@ -705,7 +705,14 @@ namespace OjolEgypt.City {
     FBox(parent,c,n,mu-0.12f,vy,0.29f,0.40f,0.045f,0.02f,HBlack);   // vents
    FBox(parent,c,n,mu+0.26f,1.62f,0.30f,0.06f,0.22f,0.04f,Gold);    // handle
    FBox(parent,c,n,mu,1.08f,0.29f,0.68f,0.07f,0.02f,Gold);          // warning stripe
-   if(hero) FBox(parent,c,n,mu,2.85f,0.12f,0.08f,1.25f,0.08f,HMetalL); // conduit
+   FBox(parent,c,n,mu,2.85f,0.12f,0.08f,1.25f,0.08f,HMetalL); // conduit (p55: all districts)
+   // p55 cable run + junction box + house number plate + doorbell:
+   // phase54-alley cabinet still floated on a bare wall
+   FBox(parent,c,n,mu+doorSide*0.45f,2.62f,0.10f,0.85f,0.07f,0.07f,HBlack);
+   FBox(parent,c,n,mu+doorSide*0.92f,2.42f,0.13f,0.30f,0.42f,0.16f,HMetalL);
+   FBox(parent,c,n,doorU+doorSide*1.08f,2.25f,0.10f,0.36f,0.26f,0.05f,HWhite);
+   FBox(parent,c,n,doorU+doorSide*1.08f,2.25f,0.13f,0.24f,0.07f,0.02f,HBlack);
+   FBox(parent,c,n,doorU+doorSide*1.08f,1.55f,0.12f,0.10f,0.16f,0.06f,Gold);
    // barred ground-floor windows (kitchen/bathroom size)
    foreach(float gu in new[]{-len/4f,len/4f}){
     FBox(parent,c,n,gu,1.85f,0.06f,1.5f,1.35f,0.14f,s.trim);
