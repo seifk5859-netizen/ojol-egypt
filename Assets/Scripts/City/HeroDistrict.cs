@@ -3037,12 +3037,13 @@ namespace OjolEgypt.City {
        WB(0.15f,1.38f,t,1.16f,0.12f,0.28f,HStoneD);
        WB(0.13f,2.74f,t,1.16f,0.14f,0.24f,HStone);
       } else if(kind==2){ // soil pipe + brackets + meter box + cable drop
-       HBeam("AlleyPipe",P(0.16f,0.15f,t),P(0.16f,5.9f,t),0.15f,
+       CityGenerator.Phase169Alley++; // p169 soil-pipe fix: p168 pipes thick dark posts filling alley foreground; slimmer/flush pipe+brackets+meter, same colours/geometry
+       HBeam("AlleyPipe",P(0.11f,0.15f,t),P(0.11f,5.9f,t),0.10f,
              district<=1?HBrickD:HMetal,parent);
        foreach(float py in new[]{1.1f,2.9f,4.7f})
-        WB(0.10f,py,t,0.30f,0.09f,0.20f,HMetal);
-       WB(0.14f,1.55f,t+0.75f,0.55f,0.75f,0.16f,HMetalL);
-       WB(0.23f,1.68f,t+0.75f,0.38f,0.30f,0.03f,HGlassL);
+        WB(0.07f,py,t,0.22f,0.07f,0.14f,HMetal);
+       WB(0.11f,1.55f,t+0.75f,0.48f,0.66f,0.13f,HMetalL);
+       WB(0.19f,1.68f,t+0.75f,0.32f,0.26f,0.03f,HGlassL);
        HBeam("AlleyDrop",P(0.10f,4.35f,t+0.75f),P(0.10f,1.95f,t+0.75f),
              0.045f,HBlack,parent);
       } else { // notice/poster board: frame + layered paper notices

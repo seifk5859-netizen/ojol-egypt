@@ -129,6 +129,7 @@ namespace OjolEgypt.City {
  public static int Phase166Alley,Phase166Market,Phase166Corniche;
  public static int Phase167Alley,Phase167Market,Phase167Corniche;
  public static int Phase168Alley,Phase168Market,Phase168Corniche;
+ public static int Phase169Alley,Phase169Market,Phase169Corniche;
   static readonly Dictionary<Color,Material> Mats=new Dictionary<Color,Material>();
   static Material Mat(Color c){ if(!Mats.TryGetValue(c,out var m)){
     m=new Material(Shader.Find("Universal Render Pipeline/Lit")??Shader.Find("Standard")); m.color=c;
@@ -662,6 +663,7 @@ namespace OjolEgypt.City {
   Phase166Alley=0;Phase166Market=0;Phase166Corniche=0;
   Phase167Alley=0;Phase167Market=0;Phase167Corniche=0;
   Phase168Alley=0;Phase168Market=0;Phase168Corniche=0;
+  Phase169Alley=0;Phase169Market=0;Phase169Corniche=0;
    var rng=new System.Random(seed);
    float pitch=blockSize+roadWidth, totalX=blocksX*pitch, totalZ=blocksZ*pitch;
    roadsRoot=new GameObject("Roads").transform; roadsRoot.SetParent(transform,false);
@@ -1203,13 +1205,13 @@ namespace OjolEgypt.City {
      // paving between mats and runner. Wood deck on two big spoked wheels,
      // handles toward the lane, crates+produce load, inner edge |x|~3.7
      // so the riding channel stays clear. Palette colours only.
-     if(s%3==0){ Phase139Market++;
+     if(s%3==0){ Phase169Market++; Phase139Market++; // p169 handcart fix: p168 cart deck/crates tan blocks foreground left; smaller deck/rails/crates/produce, same colours/geometry
       float hcx=side-Mathf.Sign(side)*4.90f, hcz=z+2.35f; // p139b prouder: first pass cropped at frame edge
-      var deck=Box("HandcartDeck",new Vector3(hcx,0.92f,hcz),new Vector3(1.55f,0.10f,1.05f),
+      var deck=Box("HandcartDeck",new Vector3(hcx,0.88f,hcz),new Vector3(1.38f,0.09f,0.94f),
           HWood,parent,false);
       deck.transform.localRotation=Quaternion.Euler(0f,0f,Mathf.Sign(side)*4f);
       foreach(float dz2 in new[]{-0.48f,0.48f})
-       Box("HandcartRail",new Vector3(hcx,1.08f,hcz+dz2),new Vector3(1.55f,0.22f,0.07f),HWoodD,parent,false);
+       Box("HandcartRail",new Vector3(hcx,1.02f,hcz+dz2*0.90f),new Vector3(1.38f,0.18f,0.06f),HWoodD,parent,false);
       foreach(float wz in new[]{-0.60f,0.60f}){
        var hub=new Vector3(hcx+Mathf.Sign(side)*0.25f,0.60f,hcz+wz);
        Cyl("HandcartHub",hub,0.16f,0.07f,HBlack,parent).transform.localRotation=Quaternion.Euler(90f,0f,0f);
@@ -1223,13 +1225,13 @@ namespace OjolEgypt.City {
            new Vector3(hcx-Mathf.Sign(side)*1.45f,0.62f,hcz+hz2),0.07f,HWoodD,parent);
        Beam("HandcartLeg",new Vector3(hcx-Mathf.Sign(side)*0.62f,0.88f,hcz+hz2),
            new Vector3(hcx-Mathf.Sign(side)*0.72f,0.16f,hcz+hz2),0.07f,HWoodD,parent); }
-      Box("HandcartCrate",new Vector3(hcx+Mathf.Sign(side)*0.32f,1.24f,hcz-0.22f),
-          new Vector3(0.78f,0.52f,0.62f),new Color(.55f,.4f,.25f),parent,false);
-      Box("HandcartCrate",new Vector3(hcx-Mathf.Sign(side)*0.42f,1.18f,hcz+0.24f),
-          new Vector3(0.62f,0.42f,0.54f),new Color(.62f,.47f,.30f),parent,false);
+      Box("HandcartCrate",new Vector3(hcx+Mathf.Sign(side)*0.28f,1.16f,hcz-0.20f),
+          new Vector3(0.66f,0.44f,0.54f),new Color(.55f,.4f,.25f),parent,false);
+      Box("HandcartCrate",new Vector3(hcx-Mathf.Sign(side)*0.38f,1.12f,hcz+0.22f),
+          new Vector3(0.54f,0.36f,0.48f),new Color(.62f,.47f,.30f),parent,false);
       for(int hp=0;hp<5;hp++) Sph("HandcartProduce",
-          new Vector3(hcx+Mathf.Sign(side)*0.32f+(hp%3-1)*0.20f,1.58f,hcz-0.22f+(hp/3-0.5f)*0.24f),
-          Vector3.one*0.26f,Goods[(s+hp)%Goods.Length],parent); }
+          new Vector3(hcx+Mathf.Sign(side)*0.28f+(hp%3-1)*0.17f,1.45f,hcz-0.20f+(hp/3-0.5f)*0.21f),
+          Vector3.one*0.22f,Goods[(s+hp)%Goods.Length],parent); }
      // p140 striped ground mats on lane edges: p139 cart foreground was
      // wide bare paving between runner and stalls. Flat woven strips with
      // fringe, existing palette colours only (renderer budget), no collide.
@@ -1977,20 +1979,20 @@ namespace OjolEgypt.City {
            Canvas,parent);
        Sph("FlowerHead",new Vector3(mdx+flo-0.07f,0.42f,mdz-0.03f),Vector3.one*0.028f,
            Canvas,parent); } } }
-    for(int seg82=0;seg82<3;seg82++) for(int ms=0;ms<4;ms++){
+    for(int seg82=0;seg82<3;seg82++) for(int ms=0;ms<4;ms++){ Phase169Corniche++; // p169 bed-surface fix: p168 foreground stripes/dry patches read as flat mats; smaller stripes/patches/stones, same colours/geometry
      var stripe=Box("GrassStripe",new Vector3(gx-6.35f+seg82*5.1f+ms*0.85f,0.208f,-13.85f+(ms%2==0?-0.18f:0.18f)),
-        new Vector3(0.40f,0.010f,0.55f),ms%2==0?FieldD:new Color(.29f,.34f,.20f),parent,false); // p130 smaller/lower: p129 flat mats on bed top
+        new Vector3(0.32f,0.010f,0.44f),ms%2==0?FieldD:new Color(.29f,.34f,.20f),parent,false); // p130 smaller/lower: p129 flat mats on bed top
      stripe.transform.localRotation=Quaternion.Euler(0f,(ms%2==0?-4f:5f),0f); }
     for(int dp=0;dp<4;dp++){ float dpx=gx-5.4f+dp*3.4f+(float)(rng.NextDouble()-.5)*0.7f;
      var dry=Cyl("GrassDryPatch",new Vector3(dpx,0.212f,-13.85f+(float)(rng.NextDouble()-.5)*0.95f),
         0.7f,0.012f,new Color(.30f,.22f,.15f),parent); // planter-soil tone, already in chunk
-     dry.transform.localScale=new Vector3(0.42f+(float)rng.NextDouble()*0.34f,0.012f,0.26f+(float)rng.NextDouble()*0.2f); // p99 smaller // p95b ellipse, box read as brown mats
+     dry.transform.localScale=new Vector3(0.34f+(float)rng.NextDouble()*0.26f,0.012f,0.21f+(float)rng.NextDouble()*0.16f); // p99 smaller // p95b ellipse, box read as brown mats
      dry.transform.localRotation=Quaternion.Euler(0f,(float)rng.NextDouble()*50f-25f,0f); }
     for(int seg82=0;seg82<3;seg82++) foreach(float ez2 in new[]{-13.02f,-14.68f})
      for(int kb=0;kb<4;kb++) Box("GrassEdge",new Vector3(gx-6.42f+seg82*5.1f+kb*0.88f,0.17f,ez2),
         new Vector3(0.78f,0.12f,0.14f),new Color(.498f,.462f,.410f),parent,false); // p156 unified kerb tone (renderer budget)
-    for(int st2=0;st2<3;st2++) Cyl("SteppingStone",new Vector3(gx-4f+st2*4f,0.24f,-13.85f),
-        0.44f,0.04f,new Color(.498f,.462f,.410f),parent); // p156 stepping stone on kerb tone (renderer budget)
+    for(int st2=0;st2<3;st2++) Cyl("SteppingStone",new Vector3(gx-4f+st2*4f,0.23f,-13.85f),
+        0.36f,0.035f,new Color(.498f,.462f,.410f),parent); // p156 stepping stone on kerb tone (renderer budget)
     // p78 grass tufts: crossed thin clumps so the foreground bed stops
     // reading as a flat green carpet in the corniche shot
     for(int tf=0;tf<58;tf++){ float tfx=gx-6.9f+tf*0.245f+(float)(rng.NextDouble()-.5)*0.4f;
