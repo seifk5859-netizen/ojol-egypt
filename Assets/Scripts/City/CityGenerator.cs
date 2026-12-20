@@ -781,7 +781,7 @@ namespace OjolEgypt.City {
    // with no shadow line and read pasted on (phase 16 grounding)
    foreach(float sd in new[]{-1f,1f})
     Box("StallShadow",new Vector3(sd*9f,0.03f,0f),new Vector3(5.6f,0.06f,62f),
-        new Color(.10f,.10f,.11f),parent,false);
+        new Color(.34f,.29f,.23f),parent,false); // p46 warm contact, was black-navy slab
    for(int i=0;i<8;i++) Box("LaneBand",new Vector3(0,0.144f,-28f+i*8f),
        new Vector3(13.5f,0.008f,0.55f),HPave,parent,false); // p40 muted band, was orange stripes
    Box("LaneDrain",new Vector3(0,0.144f,0),new Vector3(0.5f,0.008f,62f),HMetal,parent,false);
@@ -794,9 +794,9 @@ namespace OjolEgypt.City {
    for(int rs=0;rs<20;rs++) Box("LaneRunner",new Vector3(0,0.145f,-29.5f+rs*3.1f),
        new Vector3(4.6f,0.005f,3.0f),rs%2==0?HPave:new Color(.58f,.51f,.42f),parent,false); // p40 segmented runner
    for(int d2=0;d2<14;d2++){ float dz=-28f+d2*4.3f+(float)rng.NextDouble()*2f;
-    float dx=(float)(rng.NextDouble()-.5)*9f;
-    Cyl("LaneDust",new Vector3(dx,0.148f,dz),1.6f+(float)rng.NextDouble()*1.6f,0.004f,
-        d2%2==0?new Color(.52f,.46f,.38f):new Color(.62f,.55f,.45f),parent); }
+    float dx=(d2%2==0?-1f:1f)*(3.8f+(float)rng.NextDouble()*1.8f); // p46 hug stall rows
+    Cyl("LaneDust",new Vector3(dx,0.148f,dz),0.75f+(float)rng.NextDouble()*0.55f,0.004f,
+        d2%2==0?new Color(.50f,.44f,.36f):new Color(.54f,.47f,.39f),parent); } // p46 small close-tone, was 3.2m beige polygons
    // rows of stalls with coloured canopies/umbrellas + goods along a pedestrian lane
    for(int s=0;s<10;s++){ float z=-blockSize/2+4f+s*6.2f;
     foreach(float side in new[]{-9f,9f}){
@@ -1675,8 +1675,8 @@ namespace OjolEgypt.City {
     foreach(float tw in new[]{-0.75f,0.75f})
      Box("WheelTrack",pos+(vertical?new Vector3(sd*3.2f+tw,0.0225f,0f)
                                     :new Vector3(0f,0.0225f,sd*3.2f+tw)),
-         vertical?new Vector3(0.30f,0.005f,size.z):new Vector3(size.x,0.005f,0.30f),
-         new Color(.366f,.349f,.318f),roadsRoot,false); // p42 polish almost asphalt, grid gone: long straight edges read as grid
+         vertical?new Vector3(0.22f,0.005f,size.z):new Vector3(size.x,0.005f,0.22f),
+         new Color(.362f,.345f,.314f),roadsRoot,false); // p46 narrower track, grid gone
     Box("KerbDust",pos+(vertical?new Vector3(sd*6.72f,0.022f,0f)
                                  :new Vector3(0f,0.022f,sd*6.72f)),
         vertical?new Vector3(0.36f,0.004f,size.z):new Vector3(size.x,0.004f,0.36f),
@@ -1715,8 +1715,8 @@ namespace OjolEgypt.City {
       var cq=q+(vertical?new Vector3((cs-0.5f)*0.5f,0f,(cs-0.5f)*1.9f)
                         :new Vector3((cs-0.5f)*1.9f,0f,(cs-0.5f)*0.5f));
       var crack=Box("Crack",cq+Vector3.up*0.025f,
-          vertical?new Vector3(0.08f,0.008f,2.1f):new Vector3(2.1f,0.008f,0.08f),
-          new Color(.10f,.10f,.11f),roadsRoot,false);
+          vertical?new Vector3(0.05f,0.008f,2.1f):new Vector3(2.1f,0.008f,0.05f),
+          new Color(.23f,.22f,.20f),roadsRoot,false); // p46 crack not black slash
       crack.transform.localRotation=Quaternion.Euler(0f,(h2-0.5f)*44f+(cs==0?-13f:13f),0f); } }
     // 20A manhole flush: HCyl height is a half-height, so 0.04 meant an
     // 80mm disc standing 45mm proud of the road (blob in the shots).

@@ -1948,12 +1948,12 @@ namespace OjolEgypt.City {
     for(int i=0;i<6;i++){ float t=-24f+i*9.6f; // cross bands, flush
      Box("AlleyBand",armZ?new Vector3(0f,top+0.005f,t):new Vector3(t,top+0.005f,0f),
          armZ?new Vector3(gap,0.01f,0.55f):new Vector3(0.55f,0.01f,gap),
-         district<=1?HBrick:HStoneD,parent,false); }
+         district<=1?new Color(.56f,.45f,.36f):HStoneD,parent,false); } // p46 muted band, was orange runner
     for(int i=0;i<3;i++){ // worn dark patches, flush skins
      float t=-18f+i*17f+(float)rng.NextDouble()*4f;
      float off=(rng.NextDouble()<0.5?-1f:1f)*gap*0.26f;
      HCyl("AlleyPatch",armZ?new Vector3(off,top+0.004f,t):new Vector3(t,top+0.004f,off),
-          1.5f,0.004f,new Color(.10f,.10f,.11f),parent); }
+          1.1f,0.004f,new Color(.36f,.32f,.27f),parent); } // p46 damp patch close to floor
     // p40 worn centre runner + damp puddles: alley floor read as one
     // flat pale slab in p39 shot
     for(int rs=0;rs<18;rs++){ float rt=-27.2f+rs*3.2f;

@@ -309,7 +309,7 @@ namespace OjolEgypt.Vehicle {
   }
   public void SetLights(bool on){
     LightsOn=on;
-    if(headlight) headlight.intensity=on?4.6f:0f; headlight.range=44f; headlight.spotAngle=64f; headlight.innerSpotAngle=10f; // p43 soft wide pool, p42 oval still blew out
+    if(headlight) headlight.intensity=on?3.1f:0f; headlight.range=40f; headlight.spotAngle=58f; headlight.innerSpotAngle=30f; // p46 soft pool, was hard triangle // p43 soft wide pool, p42 oval still blew out
     if(lensMat){ lensMat.color=on?new Color(1f,0.95f,0.7f)
                                  :new Color(0.85f,0.85f,0.75f);
       if(lensMat.HasProperty("_EmissionColor")){
