@@ -1409,6 +1409,22 @@ namespace OjolEgypt.AI {
     b51.Add(trim27,PrimitiveType.Cube,new Vector3(0f,ground+0.42f,max.z+0.010f),
       new Vector3(bodyHalf*0.72f,0.20f,0.018f)); // front plate recess
     b51.Flush(root,"P51Trim"); }
+   if(!root.Find("P52Trim")){
+    // p52: chrome window sills, door edge guards, exhaust tip, tow eye
+    var b52=new DetailBatch();
+    var chrome52=DetailMat(new Color(.78f,.80f,.82f),0.35f);
+    var steel52=DetailMat(new Color(.42f,.44f,.46f),0.45f);
+    foreach(float sx in new[]{ -1f,1f }){
+     if(kind!=VehicleKind.TukTuk)
+      b52.Add(chrome52,PrimitiveType.Cube,new Vector3(sx*(bodyHalf+0.006f),ground+(big27?1.34f:0.98f),-halfL*0.05f),
+        new Vector3(0.018f,0.035f,halfL*1.05f)); // window sill chrome
+     b52.Add(trim27,PrimitiveType.Cube,new Vector3(sx*(bodyHalf+0.010f),ground+0.72f,-halfL*0.28f),
+       new Vector3(0.02f,0.52f,0.035f)); } // door edge guard
+    b52.Add(steel52,PrimitiveType.Cylinder,new Vector3(bodyHalf*0.62f,ground+0.22f,min.z-0.05f),
+      new Vector3(0.09f,0.10f,0.09f),new Vector3(90f,0f,0f)); // exhaust tip
+    b52.Add(steel52,PrimitiveType.Cube,new Vector3(-bodyHalf*0.55f,ground+0.30f,max.z+0.03f),
+      new Vector3(0.05f,0.05f,0.08f)); // tow eye
+    b52.Flush(root,"P52Trim"); }
    }
   }
   // ---- primitive fallback (phase 20) --------------------------------------

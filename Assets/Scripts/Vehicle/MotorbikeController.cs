@@ -276,8 +276,8 @@ namespace OjolEgypt.Vehicle {
     go.transform.localPosition=new Vector3(0f,0.50f,0.90f); // on the FBX lamp, not above it
     go.transform.localRotation=Quaternion.Euler(7f,0f,0f); // slight dip
     headlight=go.AddComponent<Light>();
-    headlight.type=LightType.Spot; headlight.range=46f;
-    headlight.spotAngle=44f; headlight.intensity=0f;
+    headlight.type=LightType.Spot; headlight.range=40f; // p52 shorter throw
+    headlight.spotAngle=54f; headlight.innerSpotAngle=26f; // p52 feathered cone, p51 hard-edged triangle headlight.intensity=0f;
     headlight.color=new Color(1f,0.92f,0.75f);
     headlight.shadows=LightShadows.None; // perf: sun owns shadows
     builtRoots.Add(go.transform);

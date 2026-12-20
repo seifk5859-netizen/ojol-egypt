@@ -792,7 +792,7 @@ namespace OjolEgypt.City {
    foreach(float lx in new[]{-3.4f,3.4f}) Box("LaneJoint",new Vector3(lx,0.146f,0),
        new Vector3(0.09f,0.006f,62f),HPaveD,parent,false);
    for(int rs=0;rs<20;rs++) Box("LaneRunner",new Vector3(0,0.145f,-29.5f+rs*3.1f),
-       new Vector3(4.6f,0.005f,3.0f),rs%2==0?new Color(.555f,.485f,.395f):new Color(.52f,.45f,.37f),parent,false); // p49 runner warmer/darker, p48 lane washed pale
+       new Vector3(4.6f,0.005f,3.0f),rs%2==0?new Color(.50f,.43f,.345f):new Color(.47f,.40f,.325f),parent,false); // p52 runner deeper warm, p51 cart shot lane washed pale
    for(int d2=0;d2<14;d2++){ float dz=-28f+d2*4.3f+(float)rng.NextDouble()*2f;
     float dx=(d2%2==0?-1f:1f)*(3.8f+(float)rng.NextDouble()*1.8f); // p46 hug stall rows
     Cyl("LaneDust",new Vector3(dx,0.148f,dz),0.75f+(float)rng.NextDouble()*0.55f,0.004f,
