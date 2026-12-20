@@ -90,6 +90,7 @@ namespace OjolEgypt.City {
  public static int Phase127Alley,Phase127Market,Phase127Corniche;
  public static int Phase128Alley,Phase128Market,Phase128Corniche;
  public static int Phase129Alley,Phase129Market,Phase129Corniche;
+ public static int Phase130Alley,Phase130Market,Phase130Corniche;
   static readonly Dictionary<Color,Material> Mats=new Dictionary<Color,Material>();
   static Material Mat(Color c){ if(!Mats.TryGetValue(c,out var m)){
     m=new Material(Shader.Find("Universal Render Pipeline/Lit")??Shader.Find("Standard")); m.color=c;
@@ -584,6 +585,7 @@ namespace OjolEgypt.City {
   Phase127Alley=0;Phase127Market=0;Phase127Corniche=0;
   Phase128Alley=0;Phase128Market=0;Phase128Corniche=0;
   Phase129Alley=0;Phase129Market=0;Phase129Corniche=0;
+  Phase130Alley=0;Phase130Market=0;Phase130Corniche=0;
    var rng=new System.Random(seed);
    float pitch=blockSize+roadWidth, totalX=blocksX*pitch, totalZ=blocksZ*pitch;
    roadsRoot=new GameObject("Roads").transform; roadsRoot.SetParent(transform,false);
@@ -900,6 +902,15 @@ namespace OjolEgypt.City {
    for(int rs=0;rs<40;rs++) Box("LaneRunner",new Vector3(0,0.1505f,-30.2f+rs*1.55f),
        new Vector3(1.9f,0.005f,1.38f),rs%2==0?new Color(.438f,.410f,.360f):new Color(.430f,.402f,.352f),parent,false,
        GroundMat(false,rs%2)); // p104 grained: flat runner read as grey mats on textured slabs
+   // p130 runner edges: p129 cart foreground was one bare slab field, the
+   // centre runner tone-matched the slabs and vanished. Segmented edge
+   // stones in the existing diamond terracotta / HPaveD tones draw two
+   // worn leading lines down the lane (no new colours, no new renderer).
+   for(int rs=0;rs<40;rs++){ Phase130Market++;
+    foreach(float ex in new[]{-1.08f,1.08f})
+     Box("LaneRunnerEdge",new Vector3(ex,0.153f,-30.2f+rs*1.55f),
+         new Vector3(0.16f,0.008f,1.50f), // p130b near-continuous: alternating gappy read as scattered planks
+         rs%4==3?HPaveD:new Color(.47f,.35f,.27f),parent,false); }
    for(int d2=0;d2<14;d2++){ float dz=-28f+d2*4.3f+(float)rng.NextDouble()*2f;
     float dx=(d2%2==0?-1f:1f)*(3.8f+(float)rng.NextDouble()*1.8f); // p46 hug stall rows
     Cyl("LaneDust",new Vector3(dx,0.148f,dz),0.75f+(float)rng.NextDouble()*0.55f,0.004f,
@@ -1684,19 +1695,19 @@ namespace OjolEgypt.City {
       Box("BedSoilEdge",new Vector3(gx-5.1f+seg82*5.1f+ex3,0.20f,-13.85f),new Vector3(0.13f,0.04f,1.55f),new Color(.32f,.24f,.17f),parent,false);
      Phase109Corniche++; Phase110Corniche++; // p110 bed: p109 tall narrow mounds =
      // broccoli domes in foreground. Wider, flatter, overlapping lawn swells.
-     for(int md=0;md<3;md++){ Phase129Corniche++; // p129 bed clumps: p128 wide flat mounds read as lily-pad discs in foreground
+     for(int md=0;md<3;md++){ Phase129Corniche++; Phase130Corniche++; // p130 clumps taller+narrower: p129 still flat discs from chase cam
       float mdx=gx-6.2f+seg82*5.1f+md*1.1f, mdz=-13.85f+(md%2==0?-0.20f:0.20f);
-      Sph("GrassMound",new Vector3(mdx-0.28f,0.24f,mdz-0.12f),
-          new Vector3(0.58f,0.26f,0.48f),md%2==0?FieldD:new Color(.29f,.34f,.20f),parent);
-      Sph("GrassMound",new Vector3(mdx+0.24f,0.27f,mdz+0.14f),
-          new Vector3(0.52f,0.30f,0.44f),md%2==0?Field:FieldD,parent);
-      Sph("GrassMound",new Vector3(mdx+0.02f,0.22f,mdz-0.28f),
-          new Vector3(0.46f,0.20f,0.38f),new Color(.29f,.34f,.20f),parent);
-      Sph("GrassMound",new Vector3(gx-5.85f+seg82*5.1f+md*1.1f,0.23f,-13.85f+(md%2==0?0.16f:-0.16f)),
-          new Vector3(0.52f,0.22f,0.42f),md%2==0?Field:FieldD,parent); } }
+      Sph("GrassMound",new Vector3(mdx-0.24f,0.27f,mdz-0.10f),
+          new Vector3(0.44f,0.36f,0.38f),md%2==0?FieldD:new Color(.29f,.34f,.20f),parent);
+      Sph("GrassMound",new Vector3(mdx+0.20f,0.31f,mdz+0.12f),
+          new Vector3(0.40f,0.42f,0.36f),md%2==0?Field:FieldD,parent);
+      Sph("GrassMound",new Vector3(mdx+0.01f,0.25f,mdz-0.24f),
+          new Vector3(0.36f,0.30f,0.32f),new Color(.29f,.34f,.20f),parent);
+      Sph("GrassMound",new Vector3(gx-5.85f+seg82*5.1f+md*1.1f,0.26f,-13.85f+(md%2==0?0.16f:-0.16f)),
+          new Vector3(0.40f,0.32f,0.34f),md%2==0?Field:FieldD,parent); } }
     for(int seg82=0;seg82<3;seg82++) for(int ms=0;ms<4;ms++){
-     var stripe=Box("GrassStripe",new Vector3(gx-6.35f+seg82*5.1f+ms*0.85f,0.215f,-13.85f+(ms%2==0?-0.18f:0.18f)),
-        new Vector3(0.62f,0.015f,0.92f),ms%2==0?FieldD:new Color(.29f,.34f,.20f),parent,false); // p95b bed-tone patch, Field read as pale mats
+     var stripe=Box("GrassStripe",new Vector3(gx-6.35f+seg82*5.1f+ms*0.85f,0.208f,-13.85f+(ms%2==0?-0.18f:0.18f)),
+        new Vector3(0.40f,0.010f,0.55f),ms%2==0?FieldD:new Color(.29f,.34f,.20f),parent,false); // p130 smaller/lower: p129 flat mats on bed top
      stripe.transform.localRotation=Quaternion.Euler(0f,(ms%2==0?-4f:5f),0f); }
     for(int dp=0;dp<4;dp++){ float dpx=gx-5.4f+dp*3.4f+(float)(rng.NextDouble()-.5)*0.7f;
      var dry=Cyl("GrassDryPatch",new Vector3(dpx,0.212f,-13.85f+(float)(rng.NextDouble()-.5)*0.95f),
