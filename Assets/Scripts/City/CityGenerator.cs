@@ -154,6 +154,7 @@ namespace OjolEgypt.City {
  public static int Phase191Alley,Phase191Market,Phase191Corniche;
  public static int Phase192Alley,Phase192Market,Phase192Corniche;
  public static int Phase193Alley,Phase193Market,Phase193Corniche;
+ public static int Phase201Landmarks; // p201 landmark hero pass counter
   static readonly Dictionary<Color,Material> Mats=new Dictionary<Color,Material>();
   static Material Mat(Color c){ if(!Mats.TryGetValue(c,out var m)){
     m=new Material(Shader.Find("Universal Render Pipeline/Lit")??Shader.Find("Standard")); m.color=c;
@@ -720,6 +721,7 @@ namespace OjolEgypt.City {
   Phase191Alley=0;Phase191Market=0;Phase191Corniche=0;
   Phase192Alley=0;Phase192Market=0;Phase192Corniche=0;
   Phase193Alley=0;Phase193Market=0;Phase193Corniche=0;
+  Phase201Landmarks=0;
    var rng=new System.Random(seed);
    float pitch=blockSize+roadWidth, totalX=blocksX*pitch, totalZ=blocksZ*pitch;
    roadsRoot=new GameObject("Roads").transform; roadsRoot.SetParent(transform,false);
@@ -1614,14 +1616,30 @@ namespace OjolEgypt.City {
    }
    // entrance arch where the market street meets the city (both ends)
    if(bz==0||bz==blocksZ-1){ float gz=bz==0?-30f:30f; int outDir=bz==0?-1:1;
+    // p201 hero market gate: ablaq pylons, stepped caps + mini domes,
+    // double beam, gold-trimmed deep-teal sign (cream text was invisible
+    // on the old white board), hanging lantern row. No lane clutter.
+    Phase201Landmarks+=34;
     foreach(float px in new[]{-7.5f,7.5f}){
-     Box("ArchPost",new Vector3(px,3.4f,gz),new Vector3(1.1f,6.8f,1.1f),new Color(.88f,.80f,.66f),parent,true);
-     Box("ArchCap",new Vector3(px,7.05f,gz),new Vector3(1.6f,0.5f,1.6f),DomeTeal,parent,false);
-     Sph("Lantern",new Vector3(px,5.9f,gz+outDir*0.8f),Vector3.one*0.5f,new Color(.98f,.78f,.42f),parent); }
-    Box("ArchBeam",new Vector3(0,6.9f,gz),new Vector3(17f,1.5f,0.9f),DomeTeal,parent,false);
-    Box("ArchSign",new Vector3(0,6.9f,gz+outDir*0.5f),new Vector3(9f,1.25f,0.14f),Color.white,parent,false);
-    SignText(parent,"سوق الحارة",new Vector3(0,6.9f,gz+outDir*0.62f),outDir<0?0f:180f,0.85f,8.6f);
-    SignText(parent,"سوق الحارة",new Vector3(0,6.9f,gz-outDir*0.62f),outDir<0?180f:0f,0.85f,8.6f); // 20A inner face too
+     Box("ArchPost",new Vector3(px,3.4f,gz),new Vector3(1.5f,6.8f,1.5f),Stone,parent,true);
+     Box("ArchPostBase",new Vector3(px,0.55f,gz),new Vector3(2.1f,1.1f,2.1f),StoneD,parent,false);
+     foreach(float by in new[]{2.1f,4.1f,5.9f})
+      Box("ArchAblaq",new Vector3(px,by,gz),new Vector3(1.62f,0.62f,1.62f),StoneD,parent,false);
+     Box("ArchCap",new Vector3(px,7.05f,gz),new Vector3(2.1f,0.5f,2.1f),DomeTeal,parent,false);
+     Box("ArchCap2",new Vector3(px,7.5f,gz),new Vector3(1.6f,0.42f,1.6f),Stone,parent,false);
+     SphHi("ArchDome",new Vector3(px,8.35f,gz),new Vector3(1.7f,1.35f,1.7f),DomeTeal,parent);
+     Sph("ArchFinial",new Vector3(px,9.35f,gz),Vector3.one*0.42f,Gold,parent);
+     Sph("Lantern",new Vector3(px,5.9f,gz+outDir*0.95f),Vector3.one*0.62f,LitGlass,parent); }
+    Box("ArchBeam",new Vector3(0,6.9f,gz),new Vector3(17.4f,1.7f,1.05f),DomeTeal,parent,false);
+    Box("ArchBeamTrim",new Vector3(0,7.82f,gz),new Vector3(17.6f,0.18f,1.15f),Gold,parent,false);
+    Box("ArchBeamTrim",new Vector3(0,5.98f,gz),new Vector3(17.6f,0.18f,1.15f),Gold,parent,false);
+    Box("ArchSign",new Vector3(0,6.9f,gz+outDir*0.58f),new Vector3(10.5f,1.45f,0.14f),new Color(.10f,.20f,.34f),parent,false);
+    Box("ArchSign",new Vector3(0,6.9f,gz-outDir*0.58f),new Vector3(10.5f,1.45f,0.14f),new Color(.10f,.20f,.34f),parent,false);
+    foreach(float lx in new[]{-5.4f,-2.7f,0f,2.7f,5.4f}){
+     Beam("ArchLanternCord",new Vector3(lx,5.95f,gz),new Vector3(lx,5.45f,gz),0.045f,WoodD,parent);
+     Sph("ArchLantern",new Vector3(lx,5.22f,gz),Vector3.one*0.5f,LitGlass,parent); }
+    SignText(parent,"سوق الحارة",new Vector3(0,6.9f,gz+outDir*0.72f),outDir<0?0f:180f,1.0f,9.8f);
+    SignText(parent,"سوق الحارة",new Vector3(0,6.9f,gz-outDir*0.72f),outDir<0?180f:0f,1.0f,9.8f); // 20A inner face too
     for(int f=0;f<7;f++) for(int fs=0;fs<2;fs++){ // p94 faded split pennants
      var flag=Box("Flag",new Vector3(-6f+f*2f-0.17f+fs*0.34f,5.92f-fs*0.08f,gz+(fs%2)*0.04f),
         new Vector3(0.32f,0.72f-fs*0.14f,0.05f),
@@ -1654,8 +1672,8 @@ namespace OjolEgypt.City {
 
   // ---- landmarks (Phase 7A) ---------------------------------------------------
   // Shared landmark palette (quantized like the rest: a handful of materials).
-  static readonly Color Stone=new Color(.88f,.80f,.66f), StoneD=new Color(.78f,.70f,.60f),
-   DomeTeal=new Color(.15f,.45f,.38f), Gold=new Color(.95f,.75f,.25f),
+  static readonly Color Stone=new Color(.90f,.81f,.65f), StoneD=new Color(.66f,.56f,.43f),
+   DomeTeal=new Color(.06f,.36f,.32f), Gold=new Color(1f,.72f,.18f), // p201 landmark contrast: ivory stone, deep teal, bright gold
    WaterC=new Color(.01f,.16f,.20f), WaterL=new Color(.38f,.58f,.55f), // p198 deeper teal Nile + bright current
    Paving=new Color(.465f,.445f,.405f), RailGreen=new Color(.20f,.35f,.32f), // p196 corniche stone down
    Field=new Color(.36f,.42f,.27f), FieldD=new Color(.26f,.34f,.22f), // p80 dry field greens, p79 saturated blobs
@@ -1672,6 +1690,17 @@ namespace OjolEgypt.City {
        new Color(.72f,.66f,.56f),parent,false);
    for(int i=0;i<7;i++) Box("CourtBand",new Vector3(-27f+i*9f,0.13f,0),
        new Vector3(0.5f,0.03f,blockSize-4f),StoneD,parent,false);
+   // p201 hero courtyard: teal/stone processional path gate->portal with
+   // diamond inlays + medallion (was one pale empty slab in p200 shot)
+   Phase201Landmarks+=24;
+   Box("CourtPath",new Vector3(0,0.145f,-19f),new Vector3(8.2f,0.04f,26f),DomeTeal,parent,false);
+   Box("CourtPathIn",new Vector3(0,0.16f,-19f),new Vector3(6.4f,0.04f,25f),StoneD,parent,false);
+   for(int i=0;i<6;i++){ var dia=Box("CourtDiamond",new Vector3(0,0.19f,-29f+i*4.2f),
+       new Vector3(1.15f,0.04f,1.15f),i%2==0?DomeTeal:Gold,parent,false);
+    dia.transform.localRotation=Quaternion.Euler(0f,45f,0f); }
+   CylHi("CourtMedallion",new Vector3(0,0.17f,-19f),5.2f,0.035f,DomeTeal,parent);
+   CylHi("CourtMedallionIn",new Vector3(0,0.20f,-19f),3.6f,0.035f,Gold,parent);
+   CylHi("CourtMedallionCore",new Vector3(0,0.23f,-19f),2.0f,0.035f,DomeTeal,parent);
    // perimeter wall with stepped merlons; south side leaves an 8m gate gap
    void Wall(Vector3 pos,Vector3 size){ Box("CourtWall",pos,size,Stone,parent,true);
     Box("WallCoping",pos+Vector3.up*(size.y/2f+0.12f),new Vector3(size.x+0.3f,0.24f,size.z+0.3f),StoneD,parent,false); }
@@ -1689,7 +1718,10 @@ namespace OjolEgypt.City {
     SphHi("GateDome",new Vector3(px,6.7f,-e+0.4f),new Vector3(1.9f,1.5f,1.9f),DomeTeal,parent);
     Sph("Lantern",new Vector3(px*0.72f,4.6f,-e-0.5f),Vector3.one*0.55f,LitGlass,parent); }
    Box("GateLintel",new Vector3(0,5.9f,-e+0.4f),new Vector3(11f,1.3f,1.3f),DomeTeal,parent,false);
-   Box("GateSign",new Vector3(0,5.9f,-e-0.32f),new Vector3(7.5f,1.05f,0.14f),Color.white,parent,false);
+   Box("GateSign",new Vector3(0,5.9f,-e-0.32f),new Vector3(8.2f,1.2f,0.14f),DomeTeal,parent,false); // p201 cream text on deep teal (was white-on-white, invisible)
+   Box("GateSignTrim",new Vector3(0,6.56f,-e-0.34f),new Vector3(8.4f,0.12f,0.16f),Gold,parent,false);
+   Box("GateSignTrim",new Vector3(0,5.24f,-e-0.34f),new Vector3(8.4f,0.12f,0.16f),Gold,parent,false);
+   Phase201Landmarks+=3;
    SignText(parent,"مسجد النور",new Vector3(0,5.9f,-e-0.45f),0f,0.72f,7f);
    // prayer hall
    float hz=9f, hh=11f;
@@ -1697,6 +1729,16 @@ namespace OjolEgypt.City {
    Box("HallPlinth",new Vector3(0,0.5f,hz),new Vector3(36.6f,1f,24.6f),StoneD,parent,false);
    Box("HallCornice",new Vector3(0,hh+0.25f,hz),new Vector3(37.2f,0.5f,25.2f),StoneD,parent,false);
    Box("HallRoof",new Vector3(0,hh+0.55f,hz),new Vector3(35f,0.18f,23f),new Color(.48f,.44f,.40f),parent,false);
+   // p201 ablaq striped stone bands round the hall + teal tile frieze
+   Phase201Landmarks+=18;
+   foreach(float by in new[]{2.2f,8.6f}){
+    Box("AblaqBand",new Vector3(0,by,hz-12.08f),new Vector3(36.2f,0.85f,0.18f),StoneD,parent,false);
+    Box("AblaqBand",new Vector3(0,by,hz+12.08f),new Vector3(36.2f,0.85f,0.18f),StoneD,parent,false);
+    Box("AblaqBand",new Vector3(-18.08f,by,hz),new Vector3(0.18f,0.85f,24.2f),StoneD,parent,false);
+    Box("AblaqBand",new Vector3(18.08f,by,hz),new Vector3(0.18f,0.85f,24.2f),StoneD,parent,false); }
+   Box("TileFrieze",new Vector3(0,10.15f,hz-12.1f),new Vector3(36.3f,0.7f,0.2f),DomeTeal,parent,false);
+   for(int i=0;i<12;i++) Box("FriezeDiamond",new Vector3(-16.5f+i*3f,10.15f,hz-12.24f),
+       new Vector3(0.55f,0.55f,0.08f),Gold,parent,false).transform.localRotation=Quaternion.Euler(0f,0f,45f);
    for(int i=0;i<9;i++){ float t=-16f+i*4f;
     Box("Merlon",new Vector3(t,hh+1.05f,hz-11.6f),new Vector3(1.2f,0.9f,0.7f),Stone,parent,false);
     Box("Merlon",new Vector3(t,hh+1.05f,hz+11.6f),new Vector3(1.2f,0.9f,0.7f),Stone,parent,false); }
@@ -1704,7 +1746,7 @@ namespace OjolEgypt.City {
    void ArchWin(Vector3 pos,bool side){
     var frame=side?new Vector3(0.18f,5.2f,2.1f):new Vector3(2.1f,5.2f,0.18f);
     Box("WinFrame",pos,frame,StoneD,parent,false);
-    Phase113Glass++; Color glass=rng.NextDouble()<0.35?LitGlass:DarkGlass;
+    Phase113Glass++; Color glass=rng.NextDouble()<0.55?LitGlass:DarkGlass; // p201 warmer mosque windows day/golden/night
     Box("ArchWindow",pos+(side?new Vector3(Mathf.Sign(pos.x)*0.08f,0,0):new Vector3(0,0,-0.08f)),
         side?new Vector3(0.18f,4.6f,1.6f):new Vector3(1.6f,4.6f,0.18f),glass,parent,false);
     Sph("WinArch",pos+Vector3.up*2.6f,side?new Vector3(0.3f,1.6f,1.6f):new Vector3(1.6f,1.6f,0.3f),glass,parent); }
@@ -1729,9 +1771,21 @@ namespace OjolEgypt.City {
     dw.transform.localRotation=Quaternion.Euler(0f,90f-a*Mathf.Rad2Deg,0f); }
    CylHi("DrumRing",new Vector3(0,hh+3.6f,hz),18f,0.28f,StoneD,parent);
    SphHi("Dome",new Vector3(0,hh+4.6f,hz),new Vector3(17.5f,11f,17.5f),DomeTeal,parent);
+   // p201 dome ribs: gold meridian ribs so the dome reads modelled,
+   // not one flat green hemisphere (p200 mosque shot)
+   Phase201Landmarks+=16;
+   for(int i=0;i<12;i++){ float a=i/12f*Mathf.PI*2f;
+    Beam("DomeRib",new Vector3(Mathf.Cos(a)*8.55f,hh+3.9f,hz+Mathf.Sin(a)*8.55f),
+        new Vector3(Mathf.Cos(a)*2.2f,hh+9.3f,hz+Mathf.Sin(a)*2.2f),0.34f,Gold,parent); }
+   CylHi("DomeBaseRing",new Vector3(0,hh+3.75f,hz),18.2f,0.22f,Gold,parent);
    Cyl("Finial",new Vector3(0,hh+10.6f,hz),0.22f,1.1f,Gold,parent);
    Sph("FinialBall",new Vector3(0,hh+11.0f,hz),Vector3.one*0.85f,Gold,parent);
    Sph("FinialBall",new Vector3(0,hh+11.9f,hz),Vector3.one*0.55f,Gold,parent);
+   // p201 gold crescent over the dome: arc of small gold beads
+   Phase201Landmarks+=9;
+   for(int i=0;i<9;i++){ float a=Mathf.Lerp(-2.25f,2.25f,i/8f);
+    Sph("Crescent",new Vector3(Mathf.Sin(a)*1.05f,hh+13.15f-Mathf.Cos(a)*1.05f,hz),
+        Vector3.one*0.42f,Gold,parent); }
    // corner turrets with mini domes
    foreach(float tx in new[]{-16.5f,16.5f}) foreach(float tz in new[]{hz-10.5f,hz+10.5f}){
     CylHi("Turret",new Vector3(tx,hh+1.6f,tz),3.2f,1.6f,Stone,parent);
@@ -1740,11 +1794,21 @@ namespace OjolEgypt.City {
    // minaret (مئذنة): square base, two balconies, stacked conical cap
    float mx=24.5f, mz=19f;
    Box("MinaretBase",new Vector3(mx,7f,mz),new Vector3(5.2f,14f,5.2f),Stone,parent,true);
+   Phase201Landmarks+=12; // p201 minaret ablaq stripes
+   foreach(float by in new[]{3.4f,7.4f,11.4f}){
+    Box("MinaretAblaq",new Vector3(mx,by,mz-2.66f),new Vector3(5.35f,1.05f,0.14f),StoneD,parent,false);
+    Box("MinaretAblaq",new Vector3(mx,by,mz+2.66f),new Vector3(5.35f,1.05f,0.14f),StoneD,parent,false);
+    Box("MinaretAblaq",new Vector3(mx-2.66f,by,mz),new Vector3(0.14f,1.05f,5.35f),StoneD,parent,false);
+    Box("MinaretAblaq",new Vector3(mx+2.66f,by,mz),new Vector3(0.14f,1.05f,5.35f),StoneD,parent,false); }
    Box("MinaretPlinth",new Vector3(mx,0.6f,mz),new Vector3(6f,1.2f,6f),StoneD,parent,false);
    for(int i=0;i<3;i++) Box("MinaretWin",new Vector3(mx,4f+i*4f,mz-2.68f),
        new Vector3(0.9f,1.9f,0.16f),i==1?LitGlass:DarkGlass,parent,false);
    Box("MinaretDoor",new Vector3(mx,1.5f,mz-2.68f),new Vector3(1.6f,3f,0.18f),WoodD,parent,false);
    void Balcony(float y,float r){
+    Phase201Landmarks+=3; // p201 muqarnas corbel tiers under each balcony
+    CylHi("Muqarnas",new Vector3(mx,y-0.55f,mz),r*1.55f,0.28f,StoneD,parent);
+    CylHi("Muqarnas",new Vector3(mx,y-0.95f,mz),r*1.25f,0.28f,DomeTeal,parent);
+    CylHi("Muqarnas",new Vector3(mx,y-1.35f,mz),r*0.95f,0.28f,StoneD,parent);
     CylHi("Balcony",new Vector3(mx,y,mz),r*2f,0.3f,StoneD,parent);
     CylHi("BalconyRail",new Vector3(mx,y+1.15f,mz),r*2f,0.09f,RailGreen,parent);
     for(int i=0;i<10;i++){ float a=i/10f*Mathf.PI*2f;
@@ -2510,6 +2574,11 @@ namespace OjolEgypt.City {
      par.transform.localRotation=Quaternion.Euler(0f,0f,slope);
      var cope=Box("ParapetTop",new Vector3(x,y+1.55f,pz),new Vector3(9.6f,0.18f,0.7f),DomeTeal,parent,false);
      cope.transform.localRotation=Quaternion.Euler(0f,0f,slope);
+     Phase201Landmarks+=2; // p201 parapet posts + gold edge line read at distance
+     var post=Box("ParapetPost",new Vector3(x,y+1.15f,pz),new Vector3(0.55f,1.5f,0.72f),StoneD,parent,false);
+     post.transform.localRotation=Quaternion.Euler(0f,0f,slope);
+     var edge=Box("DeckEdge",new Vector3(x,y+0.42f,pz*0.92f),new Vector3(9.6f,0.09f,0.28f),Gold,parent,false);
+     edge.transform.localRotation=Quaternion.Euler(0f,0f,slope);
      // arch rib under the deck edge
      Beam("ArchRib",new Vector3(x-4.5f,DeckY(x-4.5f)-0.7f,pz),new Vector3(x+4.5f,DeckY(x+4.5f)-0.7f,pz),
          0.55f,StoneD,parent);
@@ -2519,14 +2588,42 @@ namespace OjolEgypt.City {
     var ramp=Box("BridgeRamp",new Vector3(rs*43.5f,0.28f,0),new Vector3(8f,0.4f,10.6f),
         new Color(.16f,.16f,.17f),parent,true);
     ramp.transform.localRotation=Quaternion.Euler(0f,0f,rs*4.5f); }
-   foreach(float px in new[]{-8f,8f}) // piers standing in the canal
+   foreach(float px in new[]{-8f,8f}){ // piers standing in the canal
     Box("Pier",new Vector3(px,0.6f,0),new Vector3(2.6f,3.6f,10.5f),Stone,parent,true);
+    Phase201Landmarks+=4; // p201 pier ablaq band + cutwater noses
+    Box("PierBand",new Vector3(px,1.9f,0),new Vector3(2.85f,0.55f,10.7f),DomeTeal,parent,false);
+    foreach(float pz in new[]{-5.9f,5.9f}){
+     var nose=Box("Cutwater",new Vector3(px,0.7f,pz),new Vector3(1.7f,2.6f,1.7f),StoneD,parent,false);
+     nose.transform.localRotation=Quaternion.Euler(0f,45f,0f); } }
+   // p201 arch face rings on both elevations + twin gate pylons each end:
+   // the bridge was a thin pale slab from the towpath (p200 bridge shot)
+   Phase201Landmarks+=40;
+   foreach(float pz in new[]{-6.15f,6.15f})
+    for(int s2=0;s2<13;s2++){ float ax=-30f+s2*5f;
+     Beam("ArchRing",new Vector3(ax,DeckY(ax)-0.85f,pz),
+         new Vector3(ax+5f,DeckY(ax+5f)-0.85f,pz),0.85f,DomeTeal,parent);
+     Beam("ArchRingGold",new Vector3(ax,DeckY(ax)-1.45f,pz),
+         new Vector3(ax+5f,DeckY(ax+5f)-1.45f,pz),0.32f,Gold,parent); }
+   foreach(float gx in new[]{-40f,40f}) foreach(float gz2 in new[]{-6.4f,6.4f}){
+    Box("BridgeGate",new Vector3(gx,3.1f,gz2),new Vector3(1.7f,6.2f,1.7f),Stone,parent,true);
+    Box("BridgeGateBase",new Vector3(gx,0.6f,gz2),new Vector3(2.3f,1.2f,2.3f),StoneD,parent,false);
+    foreach(float by in new[]{2.2f,4.4f})
+     Box("BridgeGateAblaq",new Vector3(gx,by,gz2),new Vector3(1.84f,0.6f,1.84f),StoneD,parent,false);
+    Box("BridgeGateCap",new Vector3(gx,6.45f,gz2),new Vector3(2.25f,0.5f,2.25f),DomeTeal,parent,false);
+    SphHi("BridgeGateDome",new Vector3(gx,7.35f,gz2),new Vector3(1.8f,1.4f,1.8f),DomeTeal,parent);
+    Sph("BridgeGateBall",new Vector3(gx,8.4f,gz2),Vector3.one*0.44f,Gold,parent);
+    Sph("BridgeGateLamp",new Vector3(gx,5.35f,gz2*0.86f),Vector3.one*0.58f,LitGlass,parent); }
    foreach(float lx in new[]{-27f,0f,27f}) foreach(float lz in new[]{-5.75f,5.75f}){
     Box("BridgeLamp",new Vector3(lx,DeckY(lx)+3.4f,lz),new Vector3(0.22f,4.2f,0.22f),RailGreen,parent,false);
     Sph("LampGlobe",new Vector3(lx,DeckY(lx)+5.75f,lz),Vector3.one*0.6f,LitGlass,parent); }
    // name board on the south parapet, read from the towpath
-   Box("BridgeSign",new Vector3(0,DeckY(0)+0.95f,-6.05f),new Vector3(9f,1.0f,0.14f),Color.white,parent,false);
-   SignText(parent,"كوبري الترعة",new Vector3(0,DeckY(0)+0.95f,-6.2f),0f,0.68f,8.6f);
+   Box("BridgeSign",new Vector3(0,DeckY(0)+0.95f,-6.05f),new Vector3(10.5f,1.25f,0.14f),new Color(.10f,.20f,.34f),parent,false); // p201 cream on navy
+   Box("BridgeSign",new Vector3(0,DeckY(0)+0.95f,6.05f),new Vector3(10.5f,1.25f,0.14f),new Color(.10f,.20f,.34f),parent,false);
+   Box("BridgeSignTrim",new Vector3(0,DeckY(0)+1.64f,-6.06f),new Vector3(10.7f,0.12f,0.16f),Gold,parent,false);
+   Box("BridgeSignTrim",new Vector3(0,DeckY(0)+1.64f,6.06f),new Vector3(10.7f,0.12f,0.16f),Gold,parent,false);
+   Phase201Landmarks+=4;
+   SignText(parent,"كوبري الترعة",new Vector3(0,DeckY(0)+0.95f,-6.2f),0f,0.85f,9.8f);
+   SignText(parent,"كوبري الترعة",new Vector3(0,DeckY(0)+0.95f,6.2f),180f,0.85f,9.8f);
    // east landing: road stub into the fields + palms + crates
    Box("LandingRoad",new Vector3(52f,0.22f,0),new Vector3(26f,0.44f,10.6f),new Color(.16f,.16f,.17f),parent,true);
    for(int ld=0;ld<4;ld++) Box("LandingDash",new Vector3(43f+ld*6f,0.445f,0),
@@ -2735,6 +2832,60 @@ namespace OjolEgypt.City {
     Box("SignPanel",new Vector3(0,4.02f,-1.17f),new Vector3(5.3f,0.52f,0.05f),d.c,t,false);
     Box("SignGlow",new Vector3(0,3.47f,-1.12f),new Vector3(6.0f,0.09f,0.07f),HLit,t,false);
     SignText(t,d.name,new Vector3(0,4.02f,-1.22f),0f,0.54f,5.0f);
+    // p201 service identity: tall totem sign readable down the street,
+    // coloured fascia band, warm under-sign light strip, and one hero
+    // prop per service (pumps/tyres/menu/rack) instead of generic crates.
+    Phase201Landmarks+=14;
+    Beam("TotemPole",new Vector3(-3.35f,0f,-2.05f),new Vector3(-3.35f,6.4f,-2.05f),0.18f,HMetal,t);
+    Box("TotemSign",new Vector3(-3.35f,5.65f,-2.05f),new Vector3(1.5f,1.85f,0.16f),d.c,t,false);
+    Box("TotemInset",new Vector3(-3.35f,5.65f,-2.15f),new Vector3(1.15f,1.5f,0.06f),HWhite,t,false);
+    Box("TotemMark",new Vector3(-3.35f,5.95f,-2.20f),new Vector3(0.75f,0.75f,0.05f),d.c,t,false)
+      .transform.localRotation=Quaternion.Euler(0f,0f,45f);
+    Box("TotemBar",new Vector3(-3.35f,5.12f,-2.20f),new Vector3(0.85f,0.18f,0.05f),Gold,t,false);
+    Sph("TotemLamp",new Vector3(-3.35f,6.78f,-2.05f),Vector3.one*0.4f,HLit,t);
+    Box("FasciaBand",new Vector3(0,3.28f,-0.92f),new Vector3(5.75f,0.34f,0.10f),d.c,t,false);
+    Box("FasciaGlow",new Vector3(0,3.06f,-0.95f),new Vector3(5.75f,0.08f,0.06f),HLit,t,false);
+    if(d.svc=="fuel"){ // twin pumps with screens, hoses, price totem bars
+     foreach(float px in new[]{-2.15f,-0.75f}){
+      Box("Pump",new Vector3(px,0.95f,-1.72f),new Vector3(0.72f,1.5f,0.5f),HWhite,t,false);
+      Box("PumpTop",new Vector3(px,1.78f,-1.72f),new Vector3(0.82f,0.18f,0.58f),d.c,t,false);
+      Box("PumpScreen",new Vector3(px,1.32f,-1.99f),new Vector3(0.48f,0.42f,0.05f),HLit,t,false);
+      Box("PumpPanel",new Vector3(px,0.72f,-1.99f),new Vector3(0.48f,0.55f,0.05f),d.c,t,false);
+      Beam("PumpHose",new Vector3(px+0.38f,1.45f,-1.72f),new Vector3(px+0.52f,0.55f,-1.72f),0.07f,HBlack,t); }
+     Box("PumpIsland",new Vector3(-1.45f,0.10f,-1.72f),new Vector3(2.5f,0.2f,1.0f),HStoneD,t,false);
+    } else if(d.svc=="repair"){ // tyre stack + tool board
+     for(int i=0;i<3;i++){ Cyl("Tyre",new Vector3(-2.35f,0.28f+i*0.42f,-1.55f),0.95f,0.20f,HBlack,t);
+      Cyl("TyreHub",new Vector3(-2.35f,0.28f+i*0.42f,-1.55f),0.42f,0.21f,HMetal,t); }
+     Box("ToolBoard",new Vector3(-0.9f,1.55f,-1.02f),new Vector3(1.5f,1.7f,0.08f),HWoodD,t,false);
+     foreach(float tx in new[]{-1.35f,-0.9f,-0.45f})
+      Box("Tool",new Vector3(tx,1.55f,-1.10f),new Vector3(0.14f,0.95f,0.05f),HMetal,t,false);
+    } else if(d.svc=="food"){ // menu board + serving pot
+     Box("MenuBoard",new Vector3(-2.45f,1.15f,-1.75f),new Vector3(0.95f,1.7f,0.09f),HWoodD,t,false);
+     Box("MenuPaper",new Vector3(-2.45f,1.25f,-1.82f),new Vector3(0.72f,1.35f,0.04f),HWhite,t,false);
+     foreach(float my in new[]{1.65f,1.3f,0.95f})
+      Box("MenuLine",new Vector3(-2.45f,my,-1.86f),new Vector3(0.52f,0.09f,0.03f),d.c,t,false);
+     Cyl("ServingPot",new Vector3(-0.9f,1.22f,-1.25f),0.85f,0.28f,HMetal,t);
+     Sph("PotLid",new Vector3(-0.9f,1.55f,-1.25f),new Vector3(0.8f,0.35f,0.8f),HMetal,t);
+    } else if(d.svc=="customize"){ // clothes rack with coloured garments
+     Beam("RackBar",new Vector3(-2.6f,2.05f,-1.65f),new Vector3(-0.7f,2.05f,-1.65f),0.07f,HMetal,t);
+     foreach(float rx in new[]{-2.6f,-0.7f})
+      Beam("RackLeg",new Vector3(rx,0.05f,-1.65f),new Vector3(rx,2.05f,-1.65f),0.07f,HMetal,t);
+     for(int i=0;i<5;i++)
+      Box("Garment",new Vector3(-2.38f+i*0.42f,1.45f,-1.65f),new Vector3(0.34f,1.05f,0.07f),
+          Goods[i%Goods.Length],t,false);
+    } else if(d.svc=="house"){ // key sign + house silhouette board
+     Box("HouseBoard",new Vector3(-2.3f,1.5f,-1.7f),new Vector3(1.15f,1.5f,0.09f),HWhite,t,false);
+     Box("HouseBody",new Vector3(-2.3f,1.25f,-1.78f),new Vector3(0.72f,0.62f,0.04f),d.c,t,false);
+     Box("HouseRoof",new Vector3(-2.3f,1.72f,-1.78f),new Vector3(0.85f,0.3f,0.04f),HWoodD,t,false)
+       .transform.localRotation=Quaternion.Euler(0f,0f,45f);
+     Sph("KeyRing",new Vector3(-1.15f,1.75f,-1.72f),Vector3.one*0.34f,Gold,t);
+     Beam("KeyShaft",new Vector3(-1.15f,1.6f,-1.72f),new Vector3(-1.15f,0.95f,-1.72f),0.09f,Gold,t);
+    } else { // rest: doorstep planters + welcome mat
+     foreach(float px in new[]{-2.35f,1.15f}){
+      Cyl("DoorPot",new Vector3(px,0.32f,-1.7f),0.62f,0.30f,HWoodD,t);
+      Sph("DoorPlant",new Vector3(px,0.85f,-1.7f),new Vector3(0.85f,0.7f,0.85f),FieldD,t); }
+     Box("WelcomeMat",new Vector3(-0.45f,0.06f,-1.85f),new Vector3(1.9f,0.05f,0.85f),d.c,t,false);
+    }
     // striped sloped awning: valance scallops, front bar, poles, rods, lanterns
     for(int s=0;s<7;s++){
      float x=-2.46f+s*0.82f;
