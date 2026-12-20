@@ -2,15 +2,18 @@ using System; using UnityEngine;
 using OjolEgypt.AI; using OjolEgypt.Vehicle;
 namespace OjolEgypt.Player {
  public enum CameraMode { ChaseNear, ChaseFar, Hood, Cinematic, Top, FirstPerson }
- // Phase 11 camera: 5 modes (chase near/far, hood/first-person, cinematic
- // auto-orbit, top-down), critically-damped follow (exp smoothing, no
- // overshoot), speed-widened FOV, look-ahead into velocity, and the sphere-
- // cast collision pull-in the old fixed chase cam had, generalised to every
- // orbit mode. Manual drag (mouse right / touch on empty screen, fed by
- // PlayerController via AddOrbit) temporarily overrides the auto-centre
- // behind the bike; it eases back after a couple of seconds so the player
- // never fights the camera. PhotoMode still wins by running after us
- // (PlayerController skips the rig while the photo panel is open).
+ // Phase 14 camera (6 modes: chase near/far, hood, first-person,
+ // cinematic auto-orbit, top-down): critically-damped follow (exp
+ // smoothing, no overshoot), drag targets damped separately so touch/
+ // mouse orbit has no jitter, speed-widened FOV (widens fast, narrows
+ // slowly, capped), look-ahead into velocity plus a lean-into-corner
+ // offset, slight distance pull-back at speed, and sphere-cast collision
+ // pull-in (fast in, eased out, never collapses into the rider's head)
+ // on every orbit mode. Manual drag (fed by PlayerController via
+ // AddOrbit, incl. pinch zoom) temporarily overrides the auto-centre
+ // behind the bike; it eases back after a couple of seconds so the
+ // player never fights the camera. PhotoMode still wins by running
+ // after us (PlayerController skips the rig while its panel is open).
  public class CameraRig : MonoBehaviour {
   public static CameraRig Current { get; private set; }
   public Transform target;              // player root (follows bike / on foot)
@@ -21,15 +24,16 @@ namespace OjolEgypt.Player {
   public float Fov => cam ? cam.fieldOfView : 0f;
   public float Yaw => yaw;
   public string ModeLabel => Mode switch {
-    CameraMode.ChaseNear => "كاميرا قريبة 🎥",
-    CameraMode.ChaseFar  => "كاميرا بعيدة 🎥",
-    CameraMode.Hood      => "على المقبض 🏍️",
-    CameraMode.FirstPerson => "منظور السواق 🪖",
-    CameraMode.Cinematic => "كاميرا سينمائية 🎬",
-    _                    => "من فوق 🗺️" };
+    CameraMode.ChaseNear => "◉ كاميرا قريبة",
+    CameraMode.ChaseFar  => "◉ كاميرا بعيدة",
+    CameraMode.Hood      => "🏍 على المقبض",
+    CameraMode.FirstPerson => "🪖 منظور السواق",
+    CameraMode.Cinematic => "🎬 كاميرا سينمائية",
+    _                    => "🗺 من فوق" };
 
   Camera cam; Transform camT;
   float yaw, pitch = 17f, manualTimer, shake, distScale = 1f;
+  float yawT, pitchT = 17f; // drag targets, damped into yaw/pitch (no jitter)
   float hoodYaw, hoodPitch;             // look-around offsets, decay to centre
   Vector3 pivotSm; bool pivotInit;
   // phase 12: 0.35s pose blend on mode switch (no hard cut between views)
@@ -56,7 +60,7 @@ namespace OjolEgypt.Player {
     if (!cam) return false;
     camT = cam.transform; cam.nearClipPlane = 0.08f;
     if (target) { pivotSm = target.position; pivotInit = true;
-      yaw = target.eulerAngles.y; }
+      yaw = yawT = target.eulerAngles.y; }
     return true;
   }
   public void SetMode(CameraMode m) {
@@ -65,7 +69,8 @@ namespace OjolEgypt.Player {
       blendRot = camT.rotation; blendT = 0f; }
     Mode = m; hoodYaw = hoodPitch = 0f; // keep frac: ease out, never clip
     Frame(m, out _, out float dp, out _, out _);
-    if (m != CameraMode.Cinematic) pitch = dp; // cinematic keeps its sway
+    if (m != CameraMode.Cinematic) pitchT = dp; // eased in Tick, no snap
+    manualTimer = 0f; // let auto-centre carry the transition
     OnModeChanged?.Invoke(m);
   }
   public void Cycle() => SetMode((CameraMode)(((int)Mode + 1) % 6));
@@ -80,9 +85,9 @@ namespace OjolEgypt.Player {
       hoodYaw = Mathf.Clamp(hoodYaw + dYaw, -65f, 65f);
       hoodPitch = Mathf.Clamp(hoodPitch + dPitch, -28f, 32f);
     } else {
-      yaw += dYaw;
-      pitch = Mathf.Clamp(pitch + dPitch, Mode == CameraMode.Top ? 45f : -8f,
-                          Mode == CameraMode.Top ? 85f : 58f);
+      yawT += dYaw;
+      pitchT = Mathf.Clamp(pitchT + dPitch, Mode == CameraMode.Top ? 45f : -8f,
+                           Mode == CameraMode.Top ? 85f : 58f);
     }
   }
   public void Zoom(float steps) => // scroll wheel, orbit modes (not hood/FP)
@@ -91,7 +96,7 @@ namespace OjolEgypt.Player {
     shake = Mathf.Min(0.6f, shake + amount);
   public void Snap() { frac = 1f; blendT = 1f; manualTimer = 0f;
     if (target) { pivotSm = target.position;
-      pivotInit = true; yaw = target.eulerAngles.y; } }
+      pivotInit = true; yaw = yawT = target.eulerAngles.y; } }
 
   static float Damp(float cur, float target, float rate, float dt) =>
     Mathf.Lerp(cur, target, 1f - Mathf.Exp(-rate * dt));
@@ -110,9 +115,15 @@ namespace OjolEgypt.Player {
     if (!riding && Mode != CameraMode.Top) dist *= 0.72f; // tighter on foot
 
     // ---- heading follow ---------------------------------------------------
-    if (Mode == CameraMode.Cinematic) {
+    if (manualTimer > 0f && !(riding && (Mode == CameraMode.Hood
+        || Mode == CameraMode.FirstPerson))) { // on foot hood/FP orbit too
+      // damped drag: raw touch/mouse deltas never reach the camera raw
+      yaw = DampAngle(yaw, yawT, 16f, dt);
+      pitch = Damp(pitch, pitchT, 16f, dt);
+    } else if (Mode == CameraMode.Cinematic) {
       if (manualTimer <= 0f) { yaw += dt * 7f;            // slow auto-orbit
         pitch = 15f + Mathf.Sin(Time.time * 0.16f) * 7f; } // gentle sway
+      yawT = yaw; pitchT = pitch;
       dist *= 1f + Mathf.Sin(Time.time * 0.09f) * 0.16f;
     } else if (manualTimer <= 0f && !(riding && (Mode == CameraMode.Hood
                || Mode == CameraMode.FirstPerson))) {
@@ -125,7 +136,10 @@ namespace OjolEgypt.Player {
                           : 0.9f;
       if (riding || (player && player.FootSpeed > 0.6f))
         yaw = DampAngle(yaw, heading, rate, dt);
-      pitch = Damp(pitch, defPitch, 2.2f, dt);
+      // faster when far (mode switch to Top), gentle for small corrections
+      pitch = Damp(pitch, defPitch,
+                   Mathf.Abs(pitch - defPitch) > 25f ? 5f : 2.2f, dt);
+      yawT = yaw; pitchT = pitch; // next drag starts from here, no jump
     }
     hoodYaw = Damp(hoodYaw, 0f, manualTimer > 0f ? 0.4f : 3.5f, dt);
     hoodPitch = Damp(hoodPitch, 0f, manualTimer > 0f ? 0.4f : 3.5f, dt);
@@ -153,8 +167,11 @@ namespace OjolEgypt.Player {
         Quaternion.Euler(defPitch + hoodPitch, hoodYaw, roll);
       lookTarget = camT.position + camT.forward * 10f;
     } else {
-      // hood/FP on foot: dist is 0 in the frame table, use a close chase
-      float d = (dist > 0f ? dist : 4.6f) * distScale;
+      // hood/FP on foot: dist is 0 in the frame table, use a close chase;
+      // chase modes pull back slightly at speed so traffic reads earlier
+      float d = (dist > 0f ? dist : 4.6f) * distScale *
+        (riding && Mode != CameraMode.Top
+          ? 1f + Mathf.Clamp01(speedKmh / 120f) * 0.12f : 1f);
       float usePitch = Mode == CameraMode.Top ? pitch
         : dist > 0f ? pitch : 14f;
       // Top uses pitch too (drag used to do nothing there); at the 72-degree
@@ -171,19 +188,27 @@ namespace OjolEgypt.Player {
       Vector3 ahead = Vector3.ClampMagnitude(
         new Vector3(vel.x, 0f, vel.z) * 0.32f, 3.2f) *
         (manualTimer > 0f ? 0.3f : 1f);
+      // lean into the corner: look toward the inside of the turn
+      Vector3 corner = riding && bike && Mode != CameraMode.Top
+        ? bike.transform.right *
+          Mathf.Clamp(-bike.LeanDegrees / 32f, -1f, 1f) * 1.1f
+        : Vector3.zero;
       lookTarget = pivotSm + Vector3.up * 0.25f +
                    (Mode == CameraMode.Top
                      ? Quaternion.Euler(0f, yaw, 0f) * Vector3.forward * 5f
-                     : ahead);
+                     : ahead + corner);
       camT.LookAt(lookTarget);
     }
 
     // ---- speed FOV + impact shake ----------------------------------------
     float fwdKmh = riding && bike ? Mathf.Max(0f, bike.ForwardSpeedKmh) : 0f;
-    float fovTarget = baseFov + Mathf.Clamp01(fwdKmh / 115f) *
-                      (Mode == CameraMode.Hood || Mode == CameraMode.FirstPerson
-                         ? 11f : 14f);
-    cam.fieldOfView = Damp(cam.fieldOfView, fovTarget, 3.2f, dt);
+    bool fp = Mode == CameraMode.Hood || Mode == CameraMode.FirstPerson;
+    float fovTarget = Mathf.Min(baseFov + Mathf.Clamp01(fwdKmh / 115f) *
+                      (fp ? 11f : 14f), fp ? 82f : 78f);
+    // widen quickly for the speed rush, narrow slowly (no FOV pumping
+    // every time the rider lifts off for a corner)
+    cam.fieldOfView = Damp(cam.fieldOfView, fovTarget,
+                           fovTarget > cam.fieldOfView ? 4.2f : 1.8f, dt);
     if (blendT < 1f) { // ease from the previous pose into the new mode
       blendT = Mathf.Min(1f, blendT + dt / 0.35f);
       float e = blendT * blendT * (3f - 2f * blendT);
@@ -209,7 +234,7 @@ namespace OjolEgypt.Player {
     float dist = delta.magnitude;
     float targetFrac = 1f;
     if (dist > 0.01f) {
-      int n = Physics.SphereCastNonAlloc(pivot, 0.35f, delta / dist, hits,
+      int n = Physics.SphereCastNonAlloc(pivot, 0.30f, delta / dist, hits,
                                          dist, ~0, QueryTriggerInteraction.Ignore);
       for (int i = 0; i < n; i++) {
         var t = hits[i].transform;
@@ -225,8 +250,10 @@ namespace OjolEgypt.Player {
                                Mathf.Clamp01(hits[i].distance / dist));
       }
     }
-    targetFrac = Mathf.Max(targetFrac, 0.10f); // never collapse into the head
-    float rate = targetFrac < frac ? Mathf.Max(22f, (frac - targetFrac) * 45f) : 3.5f;
+    // never closer than ~1.1m to the pivot, whatever the boom length
+    targetFrac = Mathf.Max(targetFrac,
+                           Mathf.Clamp(1.1f / Mathf.Max(dist, 0.01f), 0.08f, 0.5f));
+    float rate = targetFrac < frac ? Mathf.Max(26f, (frac - targetFrac) * 50f) : 2.6f;
     frac = Mathf.MoveTowards(frac, targetFrac, rate * dt);
     return pivot + delta * frac;
   }

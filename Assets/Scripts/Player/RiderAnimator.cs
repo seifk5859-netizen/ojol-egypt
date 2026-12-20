@@ -25,7 +25,8 @@ namespace OjolEgypt.Player {
 
   enum Role { Root, Pelvis, Torso, Neck, Head, Helmet, UpperArm, Forearm, Glove, Thigh, Shin, Shoe }
   class Part { public Transform t; public Role role; public int side; public bool isRoot;
-    public Vector3 basePos, baseScale; public Quaternion baseWorldRot, totalDelta; }
+    public Vector3 basePos, baseScale; public Quaternion baseWorldRot, totalDelta;
+    public Part ancestor; } // cached at Init: no parent-chain walk per frame
   readonly List<Part> parts=new List<Part>();
   readonly Dictionary<Transform,Part> byTransform=new Dictionary<Transform,Part>();
   // on-foot procedural limbs
@@ -38,6 +39,10 @@ namespace OjolEgypt.Player {
   float headPitchSm, helmetPitchSm;              // head/helmet pitch lag (yaw already lagged)
   float phoneBlend, airBlend, prevAirBlend, landSquash; // on-foot phone raise / jump / landing
   float prevFootYaw, footYawRateSm; bool footYawValid, prevBikeYValid;
+  // phase 14 secondary motion: throttle wrist, gear-shift foot, head check
+  // on steer onset, idle stretch, fluttering scarf, on-foot shoulder bag
+  float gearFlick, prevGearBand, headCheck, prevSteerAbs;
+  Transform scarf, scarfTail, bagPivot;
   static Material shirtMat, pantsMat, skinMat, shoeMat;
   static Material hairMat, darkMat, vestMat, trimMat, soleMat;
 
@@ -49,9 +54,13 @@ namespace OjolEgypt.Player {
      var role=Classify(c.name,false);
      if(role!=Role.Root) AddPart(c,role,false); // Root here means "unclassified, skip"
     } }
+   foreach(var part in parts) // resolve nearest animated ancestor once
+     for(var a=part.t.parent;a!=null;a=a.parent)
+       if(byTransform.TryGetValue(a,out var anc)){ part.ancestor=anc; break; }
+   BuildScarf();
    BuildFootLimbs();
   }
-  void Start(){ if(parts.Count==0) BuildFootLimbs(); } // inspector-wired fallback
+  void Start(){ if(parts.Count==0){ BuildScarf(); BuildFootLimbs(); } } // inspector-wired fallback
   static Role Classify(string name,bool isRoot){
    string n=name.ToLowerInvariant();
    if(n.Contains("forearm")) return Role.Forearm;
@@ -110,6 +119,24 @@ namespace OjolEgypt.Player {
    Limb(footBody.transform,"Buckle",new Vector3(0,.92f,.21f),PrimitiveType.Cube,
         Vector3.zero,new Vector3(.11f,.06f,.02f),trimMat);
    footHead=footBody.transform.Find("Head"); footCap=footBody.transform.Find("Cap");
+   // proportions: Bootstrap's head (0.40) read bobble-headed against a 0.52
+   // torso; shrink head/cap toward real ratios (face parts are placed in
+   // world units divided by parent scale, so they follow automatically)
+   if(footHead){ footHead.localScale=Vector3.one*0.34f;
+     footHead.localPosition=new Vector3(0,1.74f,0); }
+   if(footCap){ footCap.localScale=new Vector3(0.38f,0.11f,0.38f);
+     footCap.localPosition=new Vector3(0,1.90f,0); }
+   // shoulder bag: diagonal strap + satchel at the left hip, sways with lag
+   var strap=Limb2(footBody.transform,"BagStrap",new Vector3(0.02f,1.22f,0.20f),
+     PrimitiveType.Cube,new Vector3(0.07f,0.62f,0.02f),darkMat);
+   strap.localRotation=Quaternion.Euler(0,0,38f);
+   bagPivot=Pivot(footBody.transform,"BagPivot",new Vector3(-0.30f,1.02f,0.02f));
+   Limb(bagPivot,"Satchel",Vector3.zero,PrimitiveType.Cube,
+     new Vector3(0,-0.16f,0),new Vector3(0.30f,0.34f,0.13f),vestMat);
+   Limb(bagPivot,"SatchelFlap",Vector3.zero,PrimitiveType.Cube,
+     new Vector3(0,-0.05f,0.075f),new Vector3(0.30f,0.16f,0.02f),darkMat);
+   Limb(bagPivot,"SatchelBuckle",Vector3.zero,PrimitiveType.Cube,
+     new Vector3(0,-0.13f,0.09f),new Vector3(0.09f,0.06f,0.02f),trimMat);
    if(footHead) footHeadRot=footHead.localRotation;
    if(footCap) footCapRot=footCap.localRotation;
    BuildFace();
@@ -133,28 +160,28 @@ namespace OjolEgypt.Player {
   // by the parent scale to land at the intended world size.
   void BuildFace(){
    if(footHead){
-    ChildPart(footHead,"Jaw",PrimitiveType.Sphere,new Vector3(0,-.13f,.04f),
+    ChildPart(footHead,"Jaw",PrimitiveType.Sphere,new Vector3(0,-.11f,.03f),
               new Vector3(.28f,.24f,.28f),skinMat);
-    ChildPart(footHead,"Beard",PrimitiveType.Sphere,new Vector3(0,-.16f,.09f),
+    ChildPart(footHead,"Beard",PrimitiveType.Sphere,new Vector3(0,-.14f,.075f),
               new Vector3(.27f,.20f,.20f),hairMat);
-    ChildPart(footHead,"Nose",PrimitiveType.Sphere,new Vector3(0,-.02f,.20f),
+    ChildPart(footHead,"Nose",PrimitiveType.Sphere,new Vector3(0,-.02f,.17f),
               new Vector3(.07f,.10f,.08f),skinMat);
-    ChildPart(footHead,"Mouth",PrimitiveType.Cube,new Vector3(0,-.11f,.185f),
+    ChildPart(footHead,"Mouth",PrimitiveType.Cube,new Vector3(0,-.095f,.155f),
               new Vector3(.09f,.022f,.03f),darkMat);
     ChildPart(footHead,"HairBack",PrimitiveType.Sphere,new Vector3(0,.05f,-.06f),
               new Vector3(.41f,.34f,.38f),hairMat);
     foreach(float side in new[]{-1f,1f}){
-     ChildPart(footHead,"Ear",PrimitiveType.Sphere,new Vector3(side*.20f,0,0),
+     ChildPart(footHead,"Ear",PrimitiveType.Sphere,new Vector3(side*.17f,0,0),
                new Vector3(.07f,.11f,.09f),skinMat);
-     ChildPart(footHead,"Eye",PrimitiveType.Sphere,new Vector3(side*.075f,.045f,.185f),
+     ChildPart(footHead,"Eye",PrimitiveType.Sphere,new Vector3(side*.065f,.04f,.155f),
                Vector3.one*.045f,darkMat);
      var brow=ChildPart(footHead,"Brow",PrimitiveType.Cube,
-               new Vector3(side*.075f,.105f,.19f),new Vector3(.09f,.025f,.03f),hairMat);
+               new Vector3(side*.065f,.09f,.16f),new Vector3(.09f,.025f,.03f),hairMat);
      brow.localRotation=Quaternion.Euler(0,0,side*-7f);
     }
    }
    if(footCap){ // brim + front panel + button on Bootstrap's cap cylinder
-    var brim=ChildPart(footCap,"CapBrim",PrimitiveType.Cube,new Vector3(0,-.045f,.30f),
+    var brim=ChildPart(footCap,"CapBrim",PrimitiveType.Cube,new Vector3(0,-.045f,.26f),
               new Vector3(.34f,.035f,.26f),vestMat);
     brim.localRotation=Quaternion.Euler(8f,0,0);
     ChildPart(footCap,"CapPanel",PrimitiveType.Sphere,new Vector3(0,.02f,.10f),
@@ -175,7 +202,7 @@ namespace OjolEgypt.Player {
    return go.transform; }
   Transform Arm(int side){
    var shoulder=Pivot(footBody.transform,side<0?"ShoulderL":"ShoulderR",
-     new Vector3(side*.34f,1.40f,0));
+     new Vector3(side*.32f,1.40f,0));
    Limb(shoulder,"ShoulderPad",Vector3.zero,PrimitiveType.Sphere,
      Vector3.zero,Vector3.one*.21f,shirtMat);
    Limb(shoulder,"UpperArm",Vector3.zero,PrimitiveType.Capsule,
@@ -216,6 +243,12 @@ namespace OjolEgypt.Player {
   static Transform Pivot(Transform parent,string name,Vector3 pos){
    var go=new GameObject(name); go.transform.SetParent(parent,false);
    go.transform.localPosition=pos; return go.transform; }
+  static Transform Limb2(Transform parent,string name,Vector3 pos,PrimitiveType type,
+                   Vector3 scale,Material mat){
+   var go=GameObject.CreatePrimitive(type); go.name=name;
+   go.transform.SetParent(parent,false); go.transform.localPosition=pos;
+   go.transform.localScale=scale; Destroy(go.GetComponent<Collider>());
+   go.GetComponent<Renderer>().sharedMaterial=mat; return go.transform; }
   static void Limb(Transform parent,string name,Vector3 pivotPos,PrimitiveType type,
                    Vector3 offset,Vector3 scale,Material mat){
    var holder=pivotPos==Vector3.zero?parent:Pivot(parent,name+"Pivot",pivotPos);
@@ -225,6 +258,21 @@ namespace OjolEgypt.Player {
    go.GetComponent<Renderer>().sharedMaterial=mat; }
   static Material Mat(Color c){ var m=new Material(
     Shader.Find("Universal Render Pipeline/Lit")??Shader.Find("Standard")); m.color=c; return m; }
+
+  // Delivery scarf behind the neck (child of the bike visual = this
+  // transform): two segments fluttering with speed, a cheap wind read.
+  void BuildScarf(){
+   if(scarf) return;
+   if(!vestMat){ vestMat=Mat(new Color(.95f,.52f,.10f)); trimMat=Mat(new Color(.88f,.90f,.92f)); }
+   scarf=Pivot(transform,"Scarf",new Vector3(0,1.34f,-0.30f));
+   Limb(scarf,"ScarfWrap",Vector3.zero,PrimitiveType.Cylinder,
+     new Vector3(0,0.02f,0.06f),new Vector3(0.30f,0.09f,0.30f),vestMat);
+   scarfTail=Pivot(scarf,"ScarfTail",new Vector3(0.05f,0f,-0.08f));
+   Limb(scarfTail,"ScarfCloth",Vector3.zero,PrimitiveType.Cube,
+     new Vector3(0,-0.10f,-0.13f),new Vector3(0.16f,0.05f,0.34f),vestMat);
+   Limb(scarfTail,"ScarfStripe",Vector3.zero,PrimitiveType.Cube,
+     new Vector3(0,-0.10f,-0.27f),new Vector3(0.165f,0.055f,0.05f),trimMat);
+  }
 
   // ---- helpers --------------------------------------------------------------
   static float Smooth01(float a,float b,float x){ float t=Mathf.Clamp01((x-a)/(b-a));
@@ -302,7 +350,7 @@ namespace OjolEgypt.Player {
      *Smooth01(0.08f,0.25f,k)*(1f-Smooth01(0.75f,0.95f,k));
    float lookYaw=steerSm*(12f+16f*k)*(1f-idle)+mirror
                 +(Mathf.Sin(t*0.35f)*22f+Mathf.Sin(t*0.13f)*10f)*idle;
-   headYawSm=Smooth(headYawSm,lookYaw,7f,dt);
+   headYawSm=Smooth(headYawSm,lookYaw+steerSm*26f*headCheck,7f,dt);
    helmetYawSm=Smooth(helmetYawSm,lookYaw,3.5f,dt); // helmet lags the head
    float glance=Mathf.Pow(Mathf.Max(0f,Mathf.Sin(t*0.21f)),8f)*14f*idle; // phone glance
    // head pitch is smoothed too (was applied raw, so accel steps snapped
@@ -313,14 +361,36 @@ namespace OjolEgypt.Player {
             +Mathf.Sin(buzzPhase*1.7f)*0.5f*k;
    float footTap=idleTime>1.5f?Mathf.Sin(t*7f)*7f:0f;
 
+   // gear-shift foot: flick when speed crosses a shift band under power
+   float gearBand=Mathf.Floor(kmhSm/22f);
+   if(gearBand!=prevGearBand){ if(accelSm>0.8f) gearFlick=1f; prevGearBand=gearBand; }
+   gearFlick*=Mathf.Exp(-7f*dt);
+   // head check: quick glance into the turn when steering first bites
+   float steerAbs=Mathf.Abs(steerSm);
+   if(steerAbs>0.45f&&prevSteerAbs<=0.45f&&k>0.15f) headCheck=1f;
+   prevSteerAbs=steerAbs; headCheck*=Mathf.Exp(-2.6f*dt);
+   float throttleIn=bike?bike.ThrottleInput:0f;
+   // idle stretch: after a long standstill, hands come off the bars briefly
+   float stretch=0f;
+   if(idleTime>9f){ float cyc=(idleTime-9f)%16f;
+     if(cyc<2.6f) stretch=Mathf.Sin(cyc/2.6f*Mathf.PI); }
+   if(scarf){ scarf.gameObject.SetActive(MountPhase>0.35f);
+     float flutter=Mathf.Sin(t*(6f+14f*k)+buzzPhase*0.3f);
+     scarf.localPosition=new Vector3(rootOffset.x,1.34f+rootOffset.y,
+                                     -0.30f+rootOffset.z);
+     scarf.localRotation=Quaternion.Euler(-38f*k+flutter*(3f+9f*k),0f,
+                                          -roll*0.5f+Mathf.Sin(t*3.1f)*6f*k);
+     if(scarfTail) scarfTail.localRotation=Quaternion.Euler(
+       Mathf.Sin(t*(8f+16f*k)+1.2f)*(6f+14f*k),Mathf.Sin(t*2.7f)*10f*k,0f); }
    Quaternion rootDelta=Delta(pitch,yaw,roll);
    // Per-role extras. Spine fractions are small because they accumulate down
    // root>pelvis>torso>neck>head; they also read correctly if the FBX
    // hierarchy is flat (all parts siblings under the root). Limb extras
    // compose explicitly when the parent part is NOT an ancestor, so a flat
    // hierarchy still keeps gloves on forearms and shoes on shins.
-   Quaternion UpperArmExtra(int side)=>Delta(pitch*0.2f+steerSm*side*7f*k+vib*0.6f,0f,
-                                             side*(breath*1.5f*idle+2f*k));
+   Quaternion UpperArmExtra(int side)=>Delta(pitch*0.2f+steerSm*side*7f*k+vib*0.6f
+                                             -95f*stretch,0f,
+                                             side*(breath*1.5f*idle+2f*k+26f*stretch));
    Quaternion ForearmExtra(int side)=>Delta(-4f*k-steerSm*side*5f*k+vib,0f,side*2f*k);
    Quaternion ThighExtra(int side)=>Delta(vib*0.4f,0f,-side*3f*k)
      *(transitioning&&side!=(int)mountSide?Delta(-28f*swing,0f,-side*30f*swing)
@@ -330,10 +400,7 @@ namespace OjolEgypt.Player {
    foreach(var p in parts){
      if(p.isRoot&&p.t.gameObject.activeSelf!=(MountPhase>0.35f))
        p.t.gameObject.SetActive(MountPhase>0.35f);
-     // nearest animated ancestor (parts are collected parent-first)
-     Part ancestor=null;
-     for(var a=p.t.parent;a!=null;a=a.parent)
-       if(byTransform.TryGetValue(a,out ancestor)) break;
+     Part ancestor=p.ancestor;
      bool under(Role r)=>ancestor!=null&&ancestor.role==r;
      Quaternion extra;
      if(under(p.role)) extra=Quaternion.identity; // e.g. helmet stripes: follow parent exactly
@@ -352,13 +419,16 @@ namespace OjolEgypt.Player {
        Role.UpperArm=>UpperArmExtra(p.side),
        Role.Forearm=>under(Role.UpperArm)?ForearmExtra(p.side)
                                          :ForearmExtra(p.side)*UpperArmExtra(p.side),
-       Role.Glove=>Delta(vib*0.8f,0f,0f)
+       // right wrist rolls with the throttle, left hand squeezes on brake
+       Role.Glove=>Delta(vib*0.8f+(p.side>0?throttleIn*16f
+                         :(bike&&bike.BrakeInput?-9f:0f)),0f,0f)
          *(under(Role.Forearm)||under(Role.UpperArm)?Quaternion.identity
            :ForearmExtra(p.side)*UpperArmExtra(p.side)),
        Role.Thigh=>ThighExtra(p.side),
        Role.Shin=>under(Role.Thigh)?ShinExtra(p.side)
                                    :ShinExtra(p.side)*ThighExtra(p.side),
-       Role.Shoe=>Delta(p.side>0?footTap:0f,0f,0f)
+       // right foot taps at idle, left foot flicks for gear shifts
+       Role.Shoe=>Delta(p.side>0?footTap:-gearFlick*17f,0f,0f)
          *(under(Role.Shin)||under(Role.Thigh)?Quaternion.identity
            :ShinExtra(p.side)*ThighExtra(p.side)),
        _=>Quaternion.identity };
@@ -445,6 +515,10 @@ namespace OjolEgypt.Player {
    if(phoneBlend>0.001f&&elbowL) // blend toward the phone pose, elbow tucked
      elbowL.localRotation=Quaternion.Slerp(elbowL.localRotation,
        Quaternion.Euler(-78f,0,10f),phoneBlend);
+   if(bagPivot) // satchel lags the stride, settles when idle
+     bagPivot.localRotation=Quaternion.Euler(
+       Mathf.Sin(stridePhase-0.7f)*9f*moveBlend+airBlend*-14f,0f,
+       Mathf.Sin(stridePhase-0.4f)*6f*moveBlend+bodyRoll*0.4f);
    if(phoneBlend>0.001f&&shoulderL)
      shoulderL.localRotation=Quaternion.Slerp(shoulderL.localRotation,
        Quaternion.Euler(-34f,0,-8f),phoneBlend);

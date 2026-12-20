@@ -1,32 +1,65 @@
-using System.Collections.Generic; using UnityEngine; using OjolEgypt.City;
+using System.Collections.Generic; using UnityEngine; using OjolEgypt.City; using OjolEgypt.Core;
 namespace OjolEgypt.AI {
  public enum VehicleKind { Car, Microbus, TukTuk, Truck, Taxi, Police, Pickup, Trailer, Van }
  // Lane-following traffic on the city grid with obstacle braking + horn-ready events.
  // Motion polish: wheels spin about their axle at road speed (named wheel
  // meshes in the FBX models, "Wheel"/"Hubcap" in the primitive fallback),
- // the body pitches under accel/braking, rolls outward in turns, and rides
- // a small road-surface bob; pull-away is eased and each driver cruises at
- // a slightly different speed so platoons don't move as one block.
+ // front wheels visibly steer into turns, the body pitches under
+ // accel/braking, rolls outward in turns, and rides a small road-surface
+ // bob; pull-away is eased and each driver cruises at a slightly different
+ // speed so platoons don't move as one block.
+ // Phase 14 detail: working lights (headlights at dusk/night + daytime
+ // runners on some drivers, brake glow, turn indicators that start blinking
+ // before the junction because the turn is pre-decided on approach, hazards
+ // when stuck in a long queue), per-vehicle variety (scale, lane jitter,
+ // following gap, plate/hubcap/glass tints from pooled shared materials).
+ // Perf: far vehicles (>115m, still inside ChunkCuller's 180m actor range)
+ // update every 3rd frame with accumulated dt, the obstacle spherecast is
+ // staggered, the turn-cell key is an int (no per-frame string), and light
+ // materials are only written when their quantized state actually changes.
  public class TrafficAI : MonoBehaviour {
   public VehicleKind kind; public float cruiseSpeed=9f, accel=4f, brake=10f;
   public float laneOffset=3.2f; public float blockPitch=78f; // blockSize+roadWidth
   public float Speed=>speed; // m/s, for audio/camera consumers
   float speed; int dirX=1, dirZ=0; System.Random rng;
-  float blockedFor, hornCooldown; string lastTurnCell="";
+  float blockedFor, hornCooldown; long lastTurnCell=long.MinValue;
   readonly List<Transform> wheels=new List<Transform>();
+  readonly List<Transform> frontWheels=new List<Transform>();
   float wheelRadius=0.42f, baseY, prevSpeed, accelSm, pitchSm, rollSm;
-  float bobPhase, prevYaw, yawRateSm; bool yawValid;
+  float bobPhase, prevYaw, yawRateSm, steerVis, wobblePhase; bool yawValid;
+  float followGap=7f; bool blockedCache; int framePhase;
+  float pendingDt; float lightCheckTimer; bool lightsOn, daytimeRunner;
+  // pre-decided turn: rolled on approach so indicators can blink in time
+  long plannedCell=long.MinValue; int plannedDirX, plannedDirZ, plannedSide; // side: -1 left, +1 right, 0 straight
+  // light materials cloned per vehicle (state differs); tint-only materials
+  // (plate/hubcap/glass) come from a static pool keyed by source+tint bucket
+  class Lamp { public Material mat; public Color baseCol; public int kind; } // 0 head 1 tail 2 indicator L 3 indicator R
+  readonly List<Lamp> lamps=new List<Lamp>();
+  int lampState=-1;
+  static readonly Dictionary<string,Material> tintPool=new Dictionary<string,Material>();
+
   void Start(){ rng=new System.Random(GetInstanceID()); cruiseSpeed=kind switch{VehicleKind.TukTuk=>7f,VehicleKind.Microbus=>8f,VehicleKind.Truck=>6.5f,VehicleKind.Taxi=>10f,VehicleKind.Police=>10.5f,VehicleKind.Pickup=>9f,VehicleKind.Trailer=>6f,VehicleKind.Van=>8.5f,_=>9.5f};
-   // per-driver variety: +-10% cruise, +-15% pull-away eagerness
+   // per-driver variety: +-10% cruise, +-15% pull-away eagerness, own lane
+   // jitter and following gap (patient vs bumper-hugging Cairo drivers)
    cruiseSpeed*=0.90f+(float)rng.NextDouble()*0.20f;
    accel*=0.85f+(float)rng.NextDouble()*0.30f;
+   bool big=kind==VehicleKind.Trailer||kind==VehicleKind.Truck;
+   laneOffset+=(float)(rng.NextDouble()*2-1)*(big?0.15f:0.32f);
+   followGap=5.8f+(float)rng.NextDouble()*2.8f;
+   wobblePhase=(float)rng.NextDouble()*20f;
+   daytimeRunner=rng.NextDouble()<0.35;
+   framePhase=Mathf.Abs(GetInstanceID())%3;
+   // slight size variety so identical models don't read as clones
+   if(kind!=VehicleKind.Trailer){
+     float s=0.98f+(float)rng.NextDouble()*0.05f;
+     transform.localScale*=s; }
    baseY=transform.position.y;
-   CollectWheels(); }
+   CollectWheels(); CollectLampsAndTints(); }
   // Topmost wheel-ish nodes only: FBX wheels carry disc/hub/tyre children
   // that follow the parent, while the primitive fallback has flat Wheel +
   // Hubcap siblings (each spins about its own centre, on the axle line).
   // Rotating about the vehicle's world right axis works whatever local
-  // orientation the importer gave the mesh.
+  // orientation the importer gave the mesh. Spare wheels must not spin.
   void CollectWheels(){
    float radiusSum=0f; int radiusCount=0;
    foreach(var t in GetComponentsInChildren<Transform>(true)){
@@ -36,6 +69,7 @@ namespace OjolEgypt.AI {
      if(IsWheel(a.name)){ nested=true; break; }
     if(nested) continue;
     wheels.Add(t);
+    if(transform.InverseTransformPoint(t.position).z>0.4f) frontWheels.Add(t);
     var r=t.GetComponent<Renderer>();
     if(r){ radiusSum+=r.bounds.size.y*0.5f; radiusCount++; } }
    if(radiusCount>0) wheelRadius=Mathf.Clamp(radiusSum/radiusCount,0.20f,0.62f);
@@ -43,17 +77,97 @@ namespace OjolEgypt.AI {
      VehicleKind.Truck=>0.55f,VehicleKind.Trailer=>0.52f,_=>0.42f}; }
   static bool IsWheel(string name){ string n=name.ToLowerInvariant();
    return (n.Contains("wheel")||n.Contains("hubcap"))
-     &&!n.Contains("steering")&&!n.Contains("arch")
+     &&!n.Contains("steering")&&!n.Contains("arch")&&!n.Contains("spare")
      &&!n.Contains("mudflap")&&!n.Contains("trim"); }
+  // Find lamp/plate/hubcap/glass renderers by the model naming convention
+  // (HeadlightLens/DtlTailLens/Indicator/FrontPlate/... and the primitive
+  // fallback's Headlight/Taillight/Plate/Hubcap). Lamp materials are cloned
+  // once per vehicle (deduped by source) so brake/indicator state is ours;
+  // tint-only parts share pooled clones so 48 vehicles don't mint materials.
+  void CollectLampsAndTints(){
+   var lampClones=new Dictionary<int,Material>();
+   Color plateTint=kind==VehicleKind.Taxi?new Color(1f,0.72f,0.45f)      // orange taxi plate
+     :kind==VehicleKind.Police?new Color(0.75f,0.82f,1f)
+     :rng.NextDouble()<0.55?Color.white:new Color(0.82f,0.88f,1f);        // blue-strip private plate
+   Color hubTint=rng.NextDouble()<0.4?new Color(0.35f,0.35f,0.38f)        // steelies
+     :rng.NextDouble()<0.5?Color.white:new Color(0.75f,0.72f,0.68f);
+   Color glassTint=new Color(0.85f+(float)rng.NextDouble()*0.3f,
+                             0.9f+(float)rng.NextDouble()*0.2f,1.05f);
+   foreach(var r in GetComponentsInChildren<Renderer>(true)){
+    string n=r.name.ToLowerInvariant();
+    int lampKind=n.Contains("headlight")||n.Contains("headlamp")?0
+      :n.Contains("taillight")||n.Contains("taillens")||n.Contains("tail_lens")?1
+      :n.Contains("indicator")||n.Contains("blinker")?2:-1;
+    if(lampKind==2) lampKind=transform.InverseTransformPoint(r.transform.position).x<0f?2:3;
+    if(lampKind>=0){
+      var ms=r.sharedMaterials; bool changed=false;
+      for(int i=0;i<ms.Length;i++){ if(!ms[i]) continue;
+        int id=ms[i].GetInstanceID();
+        if(!lampClones.TryGetValue(id,out var clone)){
+          clone=new Material(ms[i]); lampClones[id]=clone;
+          lamps.Add(new Lamp{mat=clone,baseCol=ms[i].color,kind=lampKind}); }
+        ms[i]=clone; changed=true; }
+      if(changed) r.sharedMaterials=ms;
+      continue; }
+    Color? tint=n.Contains("plate")&&!n.Contains("skid")?plateTint
+      :n.Contains("hubcap")?hubTint
+      :n.Contains("glass")?glassTint:(Color?)null;
+    if(tint==null) continue;
+    var mats=r.sharedMaterials; bool any=false;
+    for(int i=0;i<mats.Length;i++){ if(!mats[i]) continue;
+      string key=mats[i].GetInstanceID()+"|"+tint.Value.r.ToString("F2")
+                +","+tint.Value.g.ToString("F2")+","+tint.Value.b.ToString("F2");
+      if(!tintPool.TryGetValue(key,out var pooled)){
+        pooled=new Material(mats[i]);
+        pooled.color=new Color(Mathf.Min(1f,mats[i].color.r*tint.Value.r),
+          Mathf.Min(1f,mats[i].color.g*tint.Value.g),
+          Mathf.Min(1f,mats[i].color.b*tint.Value.b),mats[i].color.a);
+        tintPool[key]=pooled; }
+      mats[i]=pooled; any=true; }
+    if(any) r.sharedMaterials=mats; }
+  }
+  // Drive lamp emission from state; quantized so materials are only touched
+  // on an actual change (blink edge, brake step, dusk) not every frame.
+  void UpdateLamps(float dt,bool braking,bool hazard){
+   lightCheckTimer-=dt;
+   if(lightCheckTimer<=0f){ lightCheckTimer=1f;
+     float h=SaveSystem.Data.dayTime;
+     lightsOn=h>=17.5f||h<6.5f||daytimeRunner; }
+   bool blinkOn=(Time.time*1.6f)%1f<0.55f;
+   int indSide=hazard?3:plannedSide; // 3 = both (hazard), else -1/0/+1
+   bool indL=blinkOn&&(indSide==3||indSide<0), indR=blinkOn&&(indSide==3||indSide>0);
+   int state=(lightsOn?1:0)|(braking?2:0)|(indL?4:0)|(indR?8:0);
+   if(state==lampState) return; lampState=state;
+   foreach(var l in lamps){
+     float glow=l.kind switch{
+       0=>lightsOn?2.4f:0f,
+       1=>braking?2.6f:lightsOn?0.9f:0.12f,
+       2=>indL?2.2f:0f,
+       _=>indR?2.2f:0f };
+     if(l.mat.HasProperty("_EmissionColor")){
+       if(glow>0f) l.mat.EnableKeyword("_EMISSION");
+       l.mat.SetColor("_EmissionColor",l.baseCol*glow); }
+     else l.mat.color=l.baseCol*(1f+glow*0.35f); } }
+
   void Update(){
     float dt=Time.deltaTime; if(dt<=0f) return;
+    // far LOD: beyond 115m the motion detail is invisible; run at 1/3 rate
+    // with accumulated dt (ChunkCuller deactivates actors past ~180m).
+    var cam=Camera.main;
+    if(cam&&(transform.position-cam.transform.position).sqrMagnitude>115f*115f
+       &&(Time.frameCount+framePhase)%3!=0){ pendingDt+=dt; return; }
+    dt+=pendingDt; pendingDt=0f;
     Vector3 fwd=new Vector3(dirX,0,dirZ);
-    // cast from the nose so long vehicles (trailer/truck) brake in time
+    // cast from the nose so long vehicles (trailer/truck) brake in time;
+    // staggered to every other frame per vehicle, result cached between
     float halfLen=kind switch{VehicleKind.Trailer=>5.6f,VehicleKind.Truck=>3.4f,
       VehicleKind.Pickup=>2.5f,VehicleKind.Microbus=>2.4f,VehicleKind.Van=>2.1f,_=>2.2f};
-    bool blocked=Physics.SphereCast(transform.position+fwd*(halfLen-1.2f)+Vector3.up*0.8f,1.1f,fwd,out var hit,7f)
+    if((Time.frameCount+framePhase)%2==0||speed<0.5f)
+      blockedCache=Physics.SphereCast(transform.position+fwd*(halfLen-1.2f)+Vector3.up*0.8f,1.1f,fwd,out var hit,followGap)
                  && hit.transform!=transform && !hit.collider.isTrigger;
-    float target=blocked?0f:cruiseSpeed;
+    bool blocked=blockedCache;
+    // gentle cruise wobble: no driver holds an exact speed
+    float target=blocked?0f:cruiseSpeed*(1f+0.03f*Mathf.Sin(Time.time*0.23f+wobblePhase));
     // obey the traffic light at the next intersection ahead: ease to a stop
     // with the nose at the stop line (13m from centre, before the crosswalk).
     // Yellow only stops us if we still have room; once past the line we clear
@@ -123,18 +237,56 @@ namespace OjolEgypt.AI {
     transform.rotation=Quaternion.Slerp(transform.rotation,
       Quaternion.LookRotation(fwd)*Quaternion.Euler(pitchSm,0f,rollSm),
       1f-Mathf.Exp(-3.2f*dt));
-    // wheels roll at road speed about the axle (vehicle right)
+    // wheels roll at road speed about the axle (vehicle right); front
+    // wheels also carry a steer yaw proportional to turn rate, applied as
+    // the per-frame delta so it composes with the accumulated spin
     if(speed>0.01f&&wheels.Count>0){
      float spin=speed*dt/wheelRadius*Mathf.Rad2Deg;
      Vector3 axle=transform.right;
      foreach(var w in wheels) if(w) w.Rotate(axle,spin,Space.World); }
-    // at intersections, sometimes turn
+    float steerTarget=Mathf.Clamp(yawRateSm*0.5f,-26f,26f);
+    float steerDelta=steerTarget-steerVis; steerVis=steerTarget;
+    if(Mathf.Abs(steerDelta)>0.01f)
+      foreach(var w in frontWheels) if(w) w.Rotate(Vector3.up,steerDelta,Space.World);
+    // lamps: brake glow while shedding speed or held in a queue, hazards
+    // after a long stuck spell, indicators from the pre-decided turn
+    bool braking=accelSm<-0.8f||(speed<0.4f&&(blocked||lightStop));
+    UpdateLamps(dt,braking,blockedFor>6f);
+    // pre-decide the turn at the next intersection while still approaching,
+    // so the indicator blinks before the junction, not inside it
+    {
+     bool ns=dirZ!=0; int sign=ns?dirZ:dirX;
+     float along=ns?p.z:p.x, cross=ns?p.x:p.z;
+     float centre=(sign>0?Mathf.Ceil((along+1f)/blockPitch)
+                         :Mathf.Floor((along-1f)/blockPitch))*blockPitch;
+     float distToCentre=(centre-along)*sign;
+     long cellKey=CellKey(ns?Mathf.Round(cross/blockPitch)*blockPitch:centre,
+                          ns?centre:Mathf.Round(cross/blockPitch)*blockPitch);
+     if(distToCentre>6f&&distToCentre<34f&&plannedCell!=cellKey){
+       plannedCell=cellKey; plannedDirX=dirX; plannedDirZ=dirZ; plannedSide=0;
+       if(rng.NextDouble()<(kind==VehicleKind.Trailer?0.12:kind==VehicleKind.Truck?0.22:0.35)){
+         int t=dirX;
+         plannedDirX=dirZ*(rng.NextDouble()<.5?1:-1);
+         plannedDirZ=t*(rng.NextDouble()<.5?1:-1);
+         if(plannedDirX==0&&plannedDirZ==0){ plannedDirX=dirX; plannedDirZ=dirZ; }
+         // side vs current heading: right vector of (dx,dz) is (dz,-dx)
+         plannedSide=plannedDirX*dirZ-plannedDirZ*dirX;
+         plannedSide=plannedSide>0?1:plannedSide<0?-1:0;
+         if(plannedSide==0){ plannedDirX=dirX; plannedDirZ=dirZ; } // U-turn roll: go straight
+       } }
+    }
+    // at intersections, execute the pre-decided turn (fallback: old roll)
     float gx=Mathf.Abs(p.x/blockPitch-Mathf.Round(p.x/blockPitch)), gz=Mathf.Abs(p.z/blockPitch-Mathf.Round(p.z/blockPitch));
-    string cell=Mathf.Round(p.x/blockPitch)+","+Mathf.Round(p.z/blockPitch);
+    long cell=CellKey(Mathf.Round(p.x/blockPitch)*blockPitch,Mathf.Round(p.z/blockPitch)*blockPitch);
     if(gx<0.03f&&gz<0.03f&&cell!=lastTurnCell){ lastTurnCell=cell; // once per intersection, not per frame
-      if(rng.NextDouble()<(kind==VehicleKind.Trailer?0.12:kind==VehicleKind.Truck?0.22:0.35)){ int t=dirX; dirX=dirZ*(rng.NextDouble()<.5?1:-1); dirZ=t*(rng.NextDouble()<.5?1:-1); if(dirX==0&&dirZ==0) dirX=1; } }
+      if(plannedCell==cell){ dirX=plannedDirX; dirZ=plannedDirZ;
+        plannedCell=long.MinValue; plannedSide=0; }
+      else if(rng.NextDouble()<(kind==VehicleKind.Trailer?0.12:kind==VehicleKind.Truck?0.22:0.35)){ int t=dirX; dirX=dirZ*(rng.NextDouble()<.5?1:-1); dirZ=t*(rng.NextDouble()<.5?1:-1); if(dirX==0&&dirZ==0) dirX=1; } }
     // wrap at city edge
-    if(Mathf.Abs(p.x)>340f||Mathf.Abs(p.z)>340f){ dirX=-dirX; dirZ=-dirZ; }
+    if(Mathf.Abs(p.x)>340f||Mathf.Abs(p.z)>340f){ dirX=-dirX; dirZ=-dirZ;
+      plannedCell=long.MinValue; plannedSide=0; }
   }
+  long CellKey(float x,float z)=>
+    (long)Mathf.Round(x/blockPitch)*100000L+(long)Mathf.Round(z/blockPitch);
  }
 }

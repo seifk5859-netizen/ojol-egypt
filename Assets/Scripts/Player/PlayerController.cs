@@ -7,8 +7,10 @@ namespace OjolEgypt.Player {
  // CameraRig (5 modes); this class owns mode keys, drag-orbit and zoom.
  // Keys: WASD/arrows drive/move, Space brake (riding) / jump (foot),
  // Shift handbrake (riding) / run (foot), Q/E lean (riding), R wheelie,
- // T stoppie, F mount/dismount, E interact (foot), C camera, 1-5 camera
- // direct, H horn, L lights, right-drag orbit, scroll zoom.
+ // T stoppie, F mount/dismount, E interact (foot), C camera, 1-6 camera
+ // direct, H horn, L lights, right-drag / touch-drag orbit, scroll /
+ // pinch / +/- zoom. Phase 14: pinch zoom + resolution-scaled drag
+ // sensitivity so orbit speed feels the same on every phone.
  public class PlayerController : MonoBehaviour {
   public MotorbikeController bike; public Transform cameraRig;
   public CharacterController cc;
@@ -23,6 +25,9 @@ namespace OjolEgypt.Player {
   float kbSteer, kbThrottle;          // ramped digital axes
   float vy, coyote, jumpBuffer;
   int orbitTouchId=-1; Vector2 orbitLast;
+  float pinchDist=-1f; // two-finger zoom baseline, -1 = not pinching
+  readonly System.Collections.Generic.HashSet<int> uiTouches=
+    new System.Collections.Generic.HashSet<int>(); // started on a button
 
   void Start(){
     if(cameraRig){
@@ -36,7 +41,7 @@ namespace OjolEgypt.Player {
   public void CycleCamera(){ if(Rig){ Rig.Cycle(); AnnounceCamera(); } }
   public void SetCameraMode(CameraMode m){ if(Rig){ Rig.SetMode(m);
     AnnounceCamera(); } }
-  void AnnounceCamera(){ if(UI.Toast.I&&Rig) UI.Toast.I.Show(Rig.ModeLabel); }
+  void AnnounceCamera(){ /* HUD camera pill shows the mode; toast duplicated it centre-screen */ }
 
   public void Jump(){ if(!Riding) jumpBuffer=0.14f; }
 
@@ -73,6 +78,8 @@ namespace OjolEgypt.Player {
         if(kb.digit4Key.wasPressedThisFrame) SetCameraMode(CameraMode.FirstPerson);
         if(kb.digit5Key.wasPressedThisFrame) SetCameraMode(CameraMode.Top);
         if(kb.digit6Key.wasPressedThisFrame) SetCameraMode(CameraMode.Cinematic);
+        if(Rig&&kb.equalsKey.wasPressedThisFrame) Rig.Zoom(1f);
+        if(Rig&&kb.minusKey.wasPressedThisFrame) Rig.Zoom(-1f);
       }
     }
     if(PhotoMode.I&&PhotoMode.I.PanelActive){ // panel open: park, don't drive blind
@@ -105,6 +112,8 @@ namespace OjolEgypt.Player {
       if(pad.buttonNorth.wasPressedThisFrame&&!Riding)
         TouchControls.QueueInteract();
       if(pad.dpad.up.wasPressedThisFrame) CycleCamera();
+      if(Rig&&pad.dpad.right.wasPressedThisFrame) Rig.Zoom(1f);
+      if(Rig&&pad.dpad.left.wasPressedThisFrame) Rig.Zoom(-1f);
       Vector2 rs=pad.rightStick.ReadValue();
       if(Rig&&rs.magnitude>0.15f)
         Rig.AddOrbit(rs.x*140f*dt,-rs.y*90f*dt);
@@ -149,7 +158,10 @@ namespace OjolEgypt.Player {
 
     // ---- camera drag / zoom ------------------------------------------------
     if(Rig){
-      float sens=0.25f*SaveSystem.Data.sensitivity; // settings slider, live
+      // settings slider, live; scaled to the 1280 reference width so a
+      // drag turns the camera the same amount on any screen resolution
+      float sens=0.25f*SaveSystem.Data.sensitivity*
+                 1280f/Mathf.Max(320f,Screen.width);
       if(mouse!=null&&mouse.rightButton.isPressed){
         Vector2 d=mouse.delta.ReadValue();
         Rig.AddOrbit(d.x*sens,-d.y*sens);
@@ -170,17 +182,38 @@ namespace OjolEgypt.Player {
     if(drain>0f) pd.stamina=Mathf.Max(10f,pd.stamina-drain*dt);
   }
 
-  // Drag on empty screen (not on a button) orbits the camera on touch.
+  // Drag on empty screen (not on a button) orbits the camera on touch;
+  // two fingers pinch to zoom. Touches starting on UI never orbit, so
+  // thumbs on gas/brake/joystick don't fight the camera.
   void ReadTouchOrbit(float sens){
     var touch=Touchscreen.current;
     if(touch==null) return;
+    // collect pressed touches that didn't start on UI
+    int count=0; Vector2 p0=Vector2.zero,p1=Vector2.zero;
     foreach(var t in touch.touches){
+      int id=t.touchId.ReadValue();
+      if(!t.press.isPressed){ uiTouches.Remove(id); continue; }
       if(t.press.wasPressedThisFrame){
         bool overUi=EventSystem.current&&
-          EventSystem.current.IsPointerOverGameObject(t.touchId.ReadValue());
-        if(!overUi&&orbitTouchId<0){ orbitTouchId=t.touchId.ReadValue();
+          EventSystem.current.IsPointerOverGameObject(id);
+        if(overUi) uiTouches.Add(id);
+        else if(orbitTouchId<0){ orbitTouchId=id;
           orbitLast=t.position.ReadValue(); }
-      } else if(t.press.isPressed&&t.touchId.ReadValue()==orbitTouchId){
+      }
+      if(uiTouches.Contains(id)) continue; // thumb on gas/joystick: no pinch
+      if(count==0) p0=t.position.ReadValue();
+      else if(count==1) p1=t.position.ReadValue();
+      count++;
+    }
+    if(count>=2){ // pinch: zoom by finger-distance change, cancel orbit
+      float dist=Vector2.Distance(p0,p1);
+      if(pinchDist>0f&&Rig) Rig.Zoom((dist-pinchDist)/55f);
+      pinchDist=dist; orbitTouchId=-1;
+      return;
+    }
+    pinchDist=-1f;
+    foreach(var t in touch.touches){
+      if(t.press.isPressed&&t.touchId.ReadValue()==orbitTouchId){
         Vector2 pos=t.position.ReadValue();
         Vector2 d=pos-orbitLast; orbitLast=pos;
         Rig.AddOrbit(d.x*sens*0.9f,-d.y*sens*0.9f);

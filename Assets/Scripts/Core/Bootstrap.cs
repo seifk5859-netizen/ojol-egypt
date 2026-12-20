@@ -173,31 +173,60 @@ namespace OjolEgypt.Core {
    var rt=go.GetComponent<RectTransform>(); rt.anchorMin=rt.anchorMax=anchor; rt.anchoredPosition=pos; rt.sizeDelta=new Vector2(520,60);
    var sh=go.AddComponent<Shadow>(); sh.effectColor=new Color(0,0,0,0.7f); sh.effectDistance=new Vector2(2,-2);
    return t; }
+  // Phase 14: procedural rounded-rect (9-slice) + circle sprites so every
+  // panel/button is a soft translucent pill instead of a sharp rectangle.
+  // White SDF textures, tinted per-Image; generated once, no art assets.
+  static Sprite roundedSprite, circleSprite;
+  internal static Sprite RoundedSprite{ get{ if(!roundedSprite)
+     roundedSprite=MakeShapeSprite(64,18f); return roundedSprite; } }
+  internal static Sprite CircleSprite{ get{ if(!circleSprite)
+     circleSprite=MakeShapeSprite(96,48f); return circleSprite; } }
+  static Sprite MakeShapeSprite(int size,float radius){
+   var tex=new Texture2D(size,size,TextureFormat.RGBA32,false);
+   float half=size/2f;
+   for(int y=0;y<size;y++) for(int x=0;x<size;x++){
+    // signed distance to the rounded rect (negative = inside)
+    float qx=Mathf.Abs(x+0.5f-half)-(half-radius);
+    float qy=Mathf.Abs(y+0.5f-half)-(half-radius);
+    float d=Mathf.Sqrt(Mathf.Max(qx,0f)*Mathf.Max(qx,0f)+
+                       Mathf.Max(qy,0f)*Mathf.Max(qy,0f))
+            +Mathf.Min(Mathf.Max(qx,qy),0f)-radius;
+    float a=Mathf.Clamp01(0.5f-d); // 1px anti-aliased edge
+    tex.SetPixel(x,y,new Color(1f,1f,1f,a));
+   }
+   tex.Apply();
+   float border=radius>=half?0f:radius;
+   return Sprite.Create(tex,new Rect(0,0,size,size),new Vector2(.5f,.5f),
+                        100f,0,SpriteMeshType.FullRect,
+                        new Vector4(border,border,border,border)); }
   internal static Button Btn(Transform parent,string label,Vector2 anchor,Vector2 pos,Vector2 size,Color color){
    var go=new GameObject("Btn_"+label); go.transform.SetParent(parent,false);
    var img=go.AddComponent<Image>(); img.color=color;
+   img.sprite=RoundedSprite; img.type=Image.Type.Sliced;
    var rt=go.GetComponent<RectTransform>(); rt.anchorMin=rt.anchorMax=anchor; rt.anchoredPosition=pos; rt.sizeDelta=size;
    var b=go.AddComponent<Button>(); b.targetGraphic=img;
-   Txt(go.transform,label,30,new Vector2(.5f,.5f),Vector2.zero,Color.white);
+   var t=Txt(go.transform,label,30,new Vector2(.5f,.5f),Vector2.zero,Color.white);
+   // label rect = button rect (was Txt's 520x60 overflow box, which stole
+   // touches/camera-drags far outside the visible button) and never blocks
+   t.rectTransform.sizeDelta=size; t.raycastTarget=false;
+   t.horizontalOverflow=HorizontalWrapMode.Wrap;
+   t.verticalOverflow=VerticalWrapMode.Overflow; // Arabic line-height > rect: Truncate hid labels
    return b; }
-  // Compact left-menu button: fixed 128x44, icon in its own 34px slot so
-  // every glyph lines up at the same size, label beside it (20pt, fits
-  // إعدادات/بروفايل without spilling). Icons must be text glyphs present
-  // in OjolArabicUI-Bold: the colour emoji used before (👤🎨📸💾📱) are
-  // not in the merged font and rendered blank in phase12-hud.png; only
-  // ⚙ showed. Verified glyphs: ⚙ ☺ ✎ ◉ ▣ ☎.
+  // Drawer menu button (phase 14): the five menu entries live in a drawer
+  // under the minimap instead of a permanent wall down the left edge.
+  // 196x48, icon slot on the right (RTL start), label right-aligned beside
+  // it. Icons must be glyphs present in OjolArabicUI-Bold (verified:
+  // ⚙ ☺ ✎ ◉ ▣); colour emoji render blank in that font.
   internal static Button MenuBtn(Transform parent,string icon,string label,Vector2 pos,Color color){
-   var b=Btn(parent,"",new Vector2(0,1),pos,new Vector2(128,44),color);
+   var b=Btn(parent,"",new Vector2(.5f,1),pos,new Vector2(196,48),color);
    b.gameObject.name="MenuBtn_"+label;
-   var blank=b.GetComponentInChildren<Text>(); // Btn's 520x60 label rect
-   if(blank) blank.gameObject.SetActive(false); // would steal touches far right of the button
-   var outline=b.gameObject.AddComponent<Outline>();
-   outline.effectColor=new Color(1f,1f,1f,0.18f);
-   outline.effectDistance=new Vector2(1.5f,-1.5f);
-   var ic=Txt(b.transform,icon,22,new Vector2(.5f,.5f),new Vector2(-45,0),Color.white);
-   ic.rectTransform.sizeDelta=new Vector2(34,36); ic.raycastTarget=false;
-   var lb=Txt(b.transform,label,20,new Vector2(.5f,.5f),new Vector2(17,0),Color.white);
-   lb.rectTransform.sizeDelta=new Vector2(88,36); lb.raycastTarget=false;
+   var blank=b.GetComponentInChildren<Text>();
+   if(blank) blank.gameObject.SetActive(false);
+   var ic=Txt(b.transform,icon,22,new Vector2(.5f,.5f),new Vector2(74,0),Color.white);
+   ic.rectTransform.sizeDelta=new Vector2(36,38); ic.raycastTarget=false;
+   var lb=Txt(b.transform,label,21,new Vector2(.5f,.5f),new Vector2(-16,0),Color.white);
+   lb.rectTransform.sizeDelta=new Vector2(148,38); lb.raycastTarget=false;
+   lb.alignment=TextAnchor.MiddleRight;
    return b; }
   static Slider Bar(Transform parent,Vector2 anchor,Vector2 pos,Color fill){
    var go=new GameObject("Bar"); go.transform.SetParent(parent,false);
@@ -212,8 +241,13 @@ namespace OjolEgypt.Core {
    if(!FindObjectOfType<EventSystem>()){ var es=new GameObject("EventSystem");
      es.AddComponent<EventsSystem>(); es.AddComponent<StandaloneInputModule>(); }
    var canvasGo=new GameObject("Canvas"); var canvas=canvasGo.AddComponent<Canvas>();
-   canvas.renderMode=RenderMode.ScreenSpaceOverlay; canvasGo.AddComponent<CanvasScaler>().uiScaleMode=CanvasScaler.ScaleMode.ScaleWithScreenSize;
-   canvasGo.GetComponent<CanvasScaler>().referenceResolution=new Vector2(1280,720);
+   canvas.renderMode=RenderMode.ScreenSpaceOverlay;
+   var scaler=canvasGo.AddComponent<CanvasScaler>();
+   scaler.uiScaleMode=CanvasScaler.ScaleMode.ScaleWithScreenSize;
+   scaler.referenceResolution=new Vector2(1280,720);
+   scaler.screenMatchMode=CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
+   scaler.matchWidthOrHeight=0.65f; // landscape phones: favour height so
+   // corner-anchored controls keep their size on 19.5:9 screens
    canvasGo.AddComponent<GraphicRaycaster>();
    var root=canvasGo.transform;
    var hud=new GameObject("HUD").AddComponent<HUD>(); hud.bike=bike; hud.jobs=jobs; hud.player=pc;
@@ -228,23 +262,48 @@ namespace OjolEgypt.Core {
    hud.fuelBar=Bar(root,new Vector2(0,1),new Vector2(150,-90),new Color(.95f,.55f,.1f));
    hud.staminaBar=Bar(root,new Vector2(0,1),new Vector2(150,-118),new Color(.3f,.85f,.4f));
    hud.bikeBar=Bar(root,new Vector2(0,1),new Vector2(150,-146),new Color(.4f,.6f,1f));
-   var questText=Txt(root,"",20,new Vector2(.5f,1),new Vector2(0,-112),new Color(1f,.9f,.6f)); questText.rectTransform.sizeDelta=new Vector2(760,34);
+   var questText=Txt(root,"",20,new Vector2(.5f,1),new Vector2(0,-112),new Color(1f,.9f,.6f));
+   hud.questText=questText; // HUD re-lays it inside the objective card
    var toast=new GameObject("Toast").AddComponent<Toast>();
-   toast.label=Txt(root,"",32,new Vector2(.5f,.72f),Vector2.zero,Color.white); toast.label.gameObject.SetActive(false);
+   var toastPanel=new GameObject("ToastPanel"); toastPanel.transform.SetParent(root,false);
+   var tprt=toastPanel.AddComponent<RectTransform>();
+   tprt.anchorMin=tprt.anchorMax=new Vector2(.5f,.74f); // below surge pill, no overlap tprt.sizeDelta=new Vector2(600,58);
+   var tpimg=toastPanel.AddComponent<Image>();
+   tpimg.sprite=RoundedSprite; tpimg.type=Image.Type.Sliced;
+   tpimg.color=new Color(.04f,.07f,.12f,.72f); tpimg.raycastTarget=false;
+   toast.label=Txt(toastPanel.transform,"",27,new Vector2(.5f,.5f),Vector2.zero,Color.white);
+   toast.label.rectTransform.sizeDelta=new Vector2(576,50);
+   toast.label.horizontalOverflow=HorizontalWrapMode.Wrap;
+   toast.label.verticalOverflow=VerticalWrapMode.Overflow;
+   toast.label.raycastTarget=false;
+   toast.label.gameObject.SetActive(false); toastPanel.SetActive(false);
+   hud.toastPanel=toastPanel; hud.toastLabel=toast.label; // HUD syncs panel<->label
    // minimap frame + markers
    var mapGo=new GameObject("Minimap"); mapGo.transform.SetParent(root,false);
    var mrt=mapGo.AddComponent<RectTransform>();
-   mrt.anchorMin=mrt.anchorMax=new Vector2(0,0); mrt.anchoredPosition=new Vector2(115,105); mrt.sizeDelta=new Vector2(180,180);
-   var mimg=mapGo.AddComponent<Image>(); mimg.color=new Color(.08f,.12f,.1f,.75f);
-   var arrow=Txt(mapGo.transform,"▲",30,new Vector2(.5f,.5f),Vector2.zero,Color.white).rectTransform;
-   var marker=Txt(mapGo.transform,"●",30,new Vector2(.5f,.5f),Vector2.zero,new Color(1f,.75f,.1f)).rectTransform;
+   // phase 14: minimap top-left under the status card (was bottom-left,
+   // buried under the joystick); 138px, marker range matches the frame
+   Vector4 safeTop=HUD.SafeInsets();
+   mrt.anchorMin=mrt.anchorMax=new Vector2(0,1);
+   mrt.anchoredPosition=new Vector2(81+safeTop.x,-225-safeTop.w);
+   mrt.sizeDelta=new Vector2(138,138);
+   var mimg=mapGo.AddComponent<Image>();
+   mimg.sprite=RoundedSprite; mimg.type=Image.Type.Sliced;
+   mimg.color=new Color(.08f,.12f,.1f,.62f); mimg.raycastTarget=false;
+   var arrow=Txt(mapGo.transform,"▲",26,new Vector2(.5f,.5f),Vector2.zero,Color.white);
+   arrow.raycastTarget=false;
+   var marker=Txt(mapGo.transform,"●",24,new Vector2(.5f,.5f),Vector2.zero,new Color(1f,.75f,.1f));
+   marker.raycastTarget=false;
    var minimap=new GameObject("MinimapLogic").AddComponent<Minimap>();
-   minimap.player=player; minimap.playerArrow=arrow; minimap.jobMarker=marker;
+   minimap.player=player; minimap.playerArrow=arrow.rectTransform;
+   minimap.jobMarker=marker.rectTransform; minimap.mapPixels=138f;
    // phone panel
    var phonePanel=new GameObject("PhonePanel"); phonePanel.transform.SetParent(root,false);
    var prt=phonePanel.AddComponent<RectTransform>(); prt.anchorMin=prt.anchorMax=new Vector2(.5f,.5f);
    prt.sizeDelta=new Vector2(560,520); prt.anchoredPosition=Vector2.zero;
-   phonePanel.AddComponent<Image>().color=new Color(.07f,.09f,.14f,.95f);
+   var ppimg=phonePanel.AddComponent<Image>();
+   ppimg.sprite=RoundedSprite; ppimg.type=Image.Type.Sliced;
+   ppimg.color=new Color(.07f,.09f,.14f,.95f);
    Txt(phonePanel.transform,"☎ وصّلها — طلبات قريبة",32,new Vector2(.5f,1),new Vector2(0,-45),Color.white);
    var list=new GameObject("List"); list.transform.SetParent(phonePanel.transform,false);
    var lrt=list.AddComponent<RectTransform>(); lrt.anchorMin=new Vector2(0,0); lrt.anchorMax=new Vector2(1,1);
@@ -253,7 +312,9 @@ namespace OjolEgypt.Core {
    // offer prefab template (hidden)
    var offer=new GameObject("Offer"); offer.transform.SetParent(phonePanel.transform,false);
    offer.AddComponent<RectTransform>().sizeDelta=new Vector2(520,105);
-   offer.AddComponent<Image>().color=new Color(.15f,.2f,.3f,1f);
+   var ofimg=offer.AddComponent<Image>();
+   ofimg.sprite=RoundedSprite; ofimg.type=Image.Type.Sliced;
+   ofimg.color=new Color(.15f,.2f,.3f,1f);
    Txt(offer.transform,"",24,new Vector2(.5f,.5f),new Vector2(0,18),Color.white);
    var acc=Btn(offer.transform,"اقبل ✓",new Vector2(.5f,0),new Vector2(-120,28),new Vector2(200,48),new Color(.15f,.65f,.3f));
    var dec=Btn(offer.transform,"ارفض",new Vector2(.5f,0),new Vector2(120,28),new Vector2(200,48),new Color(.6f,.2f,.2f));
@@ -261,8 +322,13 @@ namespace OjolEgypt.Core {
    var phone=new GameObject("PhoneUI").AddComponent<PhoneUI>();
    phone.panel=phonePanel; phone.listRoot=list.transform; phone.offerPrefab=offer;
    phonePanel.SetActive(false);
-   var phoneBtn=Btn(root,"☎ طلبات",new Vector2(1,0),new Vector2(-140,608),new Vector2(210,70),new Color(.1f,.45f,.85f,.92f)); // above touch cluster; ☎ is in the UI font, 📱 was not
-   var phoneLbl=phoneBtn.GetComponentInChildren<Text>(); if(phoneLbl) phoneLbl.fontSize=26;
+   // phase 14: phone button top-right under the money pill, same width,
+   // so the right edge reads money -> orders -> camera/horn/lights
+   var phoneBtn=Btn(root,"☎ طلبات",new Vector2(1,1),
+     new Vector2(-122-HUD.SafeInsets().z,-94-HUD.SafeInsets().w),
+     new Vector2(220,52),new Color(.08f,.38f,.75f,.82f)); // ☎ is in the UI font, 📱 was not
+   phoneBtn.gameObject.name="PhoneBtn";
+   var phoneLbl=phoneBtn.GetComponentInChildren<Text>(); if(phoneLbl) phoneLbl.fontSize=25;
    phoneBtn.onClick.AddListener(()=>{ phone.Toggle(); if(AudioManager.I) AudioManager.I.Click(); });
    var closeBtn=Btn(phonePanel.transform,"اقفل ✕",new Vector2(.5f,0),new Vector2(0,35),new Vector2(200,52),new Color(.4f,.4f,.45f));
    closeBtn.onClick.AddListener(()=>{ phone.Toggle(); if(AudioManager.I) AudioManager.I.Click(); });
@@ -274,15 +340,37 @@ namespace OjolEgypt.Core {
    var qr=new GameObject("QuestRefresher").AddComponent<QuestTextRefresher>(); qr.label=questText;
    // Phase7: pause/settings menu + first-run tutorial (panels last = on top)
    var settings=new GameObject("SettingsMenu").AddComponent<SettingsMenu>();
-   // Compact left menu (phase13): five 128x44 translucent buttons, 6px
-   // gaps (50px step), under the rating pill (bottom -175) and clear of
-   // the minimap (top at -525 in top-anchored units): the stack spans
-   // -183..-427 instead of the old 190x62 stack's -174..-516, which
-   // dominated the left side and touched both. Safe-area aware via the
-   // same insets HUD/TouchControls use (12px margin + half width).
+   // Phase 14 menu drawer: one ☰ toggle beside the minimap opens a
+   // drawer with the five entries (settings/profile/customize/photo/
+   // save) instead of five permanent buttons walling off the left edge.
+   // Drawer items close the drawer when tapped. Safe-area aware.
    Vector4 safe=HUD.SafeInsets();
-   float menuX=76f+safe.x, menuY=-205f-safe.w;
-   var pauseBtn=MenuBtn(root,"⚙","إعدادات",new Vector2(menuX,menuY),new Color(.22f,.27f,.42f,.68f));
+   var drawer=new GameObject("MenuDrawer"); drawer.transform.SetParent(root,false);
+   var drt=drawer.AddComponent<RectTransform>();
+   drt.anchorMin=drt.anchorMax=new Vector2(0,1);
+   drt.anchoredPosition=new Vector2(122+safe.x,-472-safe.w);
+   drt.sizeDelta=new Vector2(220,336);
+   var dimg=drawer.AddComponent<Image>();
+   dimg.sprite=RoundedSprite; dimg.type=Image.Type.Sliced;
+   dimg.color=new Color(.04f,.07f,.12f,.88f);
+   var drawerTitle=Txt(drawer.transform,"القائمة",20,new Vector2(.5f,1),
+                       new Vector2(0,-20),new Color(1f,.9f,.55f));
+   drawerTitle.rectTransform.sizeDelta=new Vector2(196,32);
+   drawerTitle.raycastTarget=false;
+   var menuBtns=new System.Collections.Generic.List<Button>();
+   var menuToggle=Btn(root,"☰\nالقائمة",new Vector2(0,1),
+     new Vector2(194+safe.x,-225-safe.w),new Vector2(72,138),
+     new Color(.10f,.14f,.22f,.58f));
+   menuToggle.gameObject.name="MenuToggleBtn";
+   var mtLbl=menuToggle.GetComponentInChildren<Text>();
+   if(mtLbl) mtLbl.fontSize=20;
+   menuToggle.onClick.AddListener(()=>{ drawer.SetActive(!drawer.activeSelf);
+     if(drawer.activeSelf) drawer.transform.SetAsLastSibling();
+     if(AudioManager.I) AudioManager.I.Click(); });
+   drawer.SetActive(false);
+   Color menuCol=new Color(.13f,.18f,.28f,.92f);
+   var pauseBtn=MenuBtn(drawer.transform,"⚙","إعدادات",new Vector2(0,-68),menuCol);
+   menuBtns.Add(pauseBtn);
    pauseBtn.onClick.AddListener(()=>{ settings.Toggle(); if(AudioManager.I) AudioManager.I.Click(); });
    settings.Build(root);
    // Phase8: story/NPC dialogue, profile/achievements/leaderboard, paint/outfit, photo mode
@@ -292,15 +380,20 @@ namespace OjolEgypt.Core {
    var visualT=GameObject.Find("Visual")?.transform;
    cust.Build(root,visualT,visualT?visualT.Find("Rider"):null,GameObject.Find("FootBody")?.transform);
    var photo=new GameObject("PhotoMode").AddComponent<PhotoMode>(); photo.Build(root,pc,Camera.main);
-   var profileBtn=MenuBtn(root,"☺","بروفايل",new Vector2(menuX,menuY-50f),new Color(.38f,.26f,.52f,.68f));
+   var profileBtn=MenuBtn(drawer.transform,"☺","بروفايل",new Vector2(0,-124),menuCol);
+   menuBtns.Add(profileBtn);
    profileBtn.onClick.AddListener(()=>{ profile.Toggle(); if(AudioManager.I) AudioManager.I.Click(); });
-   var custBtn=MenuBtn(root,"✎","تخصيص",new Vector2(menuX,menuY-100f),new Color(.58f,.30f,.14f,.68f));
+   var custBtn=MenuBtn(drawer.transform,"✎","تخصيص",new Vector2(0,-180),menuCol);
+   menuBtns.Add(custBtn);
    custBtn.onClick.AddListener(()=>{ cust.Toggle(); if(AudioManager.I) AudioManager.I.Click(); });
-   var photoBtn=MenuBtn(root,"◉","تصوير",new Vector2(menuX,menuY-150f),new Color(.16f,.42f,.46f,.68f));
+   var photoBtn=MenuBtn(drawer.transform,"◉","تصوير",new Vector2(0,-236),menuCol);
+   menuBtns.Add(photoBtn);
    photoBtn.onClick.AddListener(()=>{ photo.Toggle(); if(AudioManager.I) AudioManager.I.Click(); });
    var saves=new GameObject("SaveSlotsPanel").AddComponent<SaveSlotsPanel>();
    saves.Build(root,canvasGo.GetComponent<CanvasScaler>());
-   var saveBtn=MenuBtn(root,"▣","حفظ",new Vector2(menuX,menuY-200f),new Color(.24f,.40f,.26f,.68f));
+   var saveBtn=MenuBtn(drawer.transform,"▣","حفظ",new Vector2(0,-292),menuCol);
+   menuBtns.Add(saveBtn);
+   foreach(var mb in menuBtns) mb.onClick.AddListener(()=>drawer.SetActive(false));
    saveBtn.onClick.AddListener(()=>{ saves.Toggle(); if(AudioManager.I) AudioManager.I.Click(); });
    var tutorial=new GameObject("Tutorial").AddComponent<Tutorial>();
    tutorial.Build(root); settings.tutorial=tutorial;

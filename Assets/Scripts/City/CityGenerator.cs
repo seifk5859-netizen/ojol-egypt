@@ -44,6 +44,43 @@ namespace OjolEgypt.City {
     if(m.HasProperty("_Metallic")) m.SetFloat("_Metallic",glass?0.35f:0f);
     if(lit){ m.EnableKeyword("_EMISSION"); m.SetColor("_EmissionColor",c*0.85f); }
     Mats[c]=m; } return m; }
+  // Phase 14 procedural plaster: one shared 256px texture (grain, vertical
+  // weather streaks, patch rectangles, grime at the foot of the wall) tinted
+  // by each facade colour. Cube side-face UVs run 0..1 over the whole wall,
+  // so the texture is authored at wall scale, not brick scale. Only the
+  // building body box uses it: +1 combined renderer per facade colour per
+  // geometry, and flat facades stop reading as flat colour. The texture is
+  // applied to the shared colour material in place, so combined renderer
+  // and material counts do not grow.
+  static Texture2D plasterTex;
+  static Material FacadeMat(Color c){ var m=Mat(c); // shared material, textured in place
+    if(m.HasProperty("_BaseMap")&&m.GetTexture("_BaseMap")) return m;
+    if(!plasterTex){
+     int S=256; plasterTex=new Texture2D(S,S,TextureFormat.RGB24,true);
+     plasterTex.wrapMode=TextureWrapMode.Clamp; plasterTex.filterMode=FilterMode.Bilinear;
+     var prng=new System.Random(1407);
+     var px=new Color[S*S];
+     var streak=new float[S]; for(int x=0;x<S;x++) streak[x]=prng.NextDouble()<0.05?0.10f:0f;
+     for(int i=1;i<S;i++) streak[i]=Mathf.Max(streak[i],streak[i-1]*0.82f);
+     for(int y=0;y<S;y++) for(int x=0;x<S;x++){
+      float v=y/(float)S; // 0 = foot of wall
+      float n=0.94f+(float)prng.NextDouble()*0.09f;                 // plaster grain
+      n-=streak[x]*(0.35f+0.65f*(1f-v));                            // rain streaks
+      n-=Mathf.Max(0f,0.14f-v)*1.5f;                                // foot grime
+      n-=Mathf.Max(0f,v-0.93f)*0.7f;                                // parapet shadow line
+      px[y*S+x]=new Color(n,n*0.995f,n*0.98f); }
+     for(int p=0;p<14;p++){ // repaired-plaster / exposed patches, soft value steps
+      int pw=10+prng.Next(26),ph=8+prng.Next(18),px0=prng.Next(S-pw),py0=prng.Next(S-ph);
+      float f=0.94f+(float)prng.NextDouble()*0.10f;
+      bool brick=prng.NextDouble()<0.3f;
+      for(int y=py0;y<py0+ph;y++) for(int x=px0;x<px0+pw;x++){
+       var c0=px[y*S+x];
+       px[y*S+x]=brick?new Color(c0.r*f,c0.g*f*0.93f,c0.b*f*0.88f)
+                      :new Color(c0.r*f,c0.g*f,c0.b*f); } }
+     plasterTex.SetPixels(px); plasterTex.Apply(true,true); }
+    if(m.HasProperty("_BaseMap")) m.SetTexture("_BaseMap",plasterTex);
+    if(m.HasProperty("_MainTex")) m.SetTexture("_MainTex",plasterTex);
+    return m; }
   static readonly Color[][] DistrictFacade={
    new[]{new Color(.78f,.56f,.36f),new Color(.72f,.50f,.34f),new Color(.80f,.62f,.42f),new Color(.68f,.46f,.32f)}, // shaabi brick/sand
    new[]{new Color(.90f,.76f,.60f),new Color(.88f,.80f,.66f),new Color(.95f,.85f,.70f),new Color(.86f,.72f,.58f)}, // market warm
@@ -61,13 +98,15 @@ namespace OjolEgypt.City {
   static readonly Color PalmTrunkC=new Color(.47f,.36f,.24f), PalmCrownC=new Color(.36f,.28f,.18f),
    PalmDry=new Color(.52f,.48f,.26f), PalmDate=new Color(.82f,.52f,.16f),
    PalmDateD=new Color(.60f,.33f,.13f);
-  static readonly Color[] PalmLeaf={ new Color(.16f,.38f,.18f),new Color(.24f,.47f,.21f),
-   new Color(.34f,.52f,.20f) };
+  static readonly Color[] PalmLeaf={ new Color(.18f,.36f,.20f),new Color(.26f,.44f,.24f),
+   new Color(.34f,.48f,.26f) };
   // Quantized palettes: shared materials keep CombineChunk groups (draw calls) low.
-  static readonly Color[] Cloth={ new Color(.9f,.3f,.3f),new Color(.3f,.5f,.9f),new Color(.95f,.85f,.3f),
-   new Color(.4f,.8f,.4f),Color.white,new Color(.9f,.55f,.8f),new Color(.5f,.35f,.8f),new Color(.95f,.6f,.25f) };
-  static readonly Color[] Goods={ new Color(.9f,.25f,.15f),new Color(.95f,.6f,.1f),new Color(.35f,.7f,.25f),
-   new Color(.95f,.85f,.3f),new Color(.6f,.3f,.15f),new Color(.85f,.75f,.55f) };
+  // Phase 14: laundry/goods desaturated to sun-faded Egyptian tones; the old
+  // primary-colour squares read as toy blocks against the plaster facades.
+  static readonly Color[] Cloth={ new Color(.72f,.38f,.34f),new Color(.42f,.55f,.72f),new Color(.85f,.74f,.42f),
+   new Color(.48f,.66f,.46f),new Color(.92f,.90f,.84f),new Color(.78f,.58f,.66f),new Color(.55f,.50f,.68f),new Color(.82f,.58f,.36f) };
+  static readonly Color[] Goods={ new Color(.76f,.34f,.22f),new Color(.85f,.58f,.24f),new Color(.45f,.62f,.34f),
+   new Color(.86f,.74f,.40f),new Color(.58f,.40f,.26f),new Color(.82f,.72f,.54f) };
   static readonly Color[] Glass={ new Color(.12f,.16f,.22f),new Color(.16f,.22f,.28f),
    new Color(.98f,.78f,.42f),new Color(.20f,.30f,.34f) }; // 3rd = lit window
   static readonly Color[] Shutter={ new Color(.25f,.45f,.35f),new Color(.45f,.32f,.20f),new Color(.35f,.45f,.55f) };
@@ -97,12 +136,14 @@ namespace OjolEgypt.City {
    currentBatch=new List<BatchItem>(); batchItems[root]=currentBatch; }
   static void EndBatch(){ batchRoot=null; batchSources=null; currentBatch=null; }
   static bool TryBatch(Transform parent,Mesh mesh,Color color,Vector3 pos,Vector3 scale,
+                       out GameObject go)=>TryBatchMat(parent,mesh,Mat(color),pos,scale,out go);
+  static bool TryBatchMat(Transform parent,Mesh mesh,Material mat,Vector3 pos,Vector3 scale,
                        out GameObject go){
    go=null;
    if(currentBatch==null||parent!=batchRoot) return false;
    go=new GameObject("Batch"); go.transform.SetParent(batchSources,false);
    go.transform.localPosition=pos; go.transform.localScale=scale;
-   currentBatch.Add(new BatchItem{mesh=mesh,mat=Mat(color),t=go.transform});
+   currentBatch.Add(new BatchItem{mesh=mesh,mat=mat,t=go.transform});
    return true;
   }
   static Transform BatchParent(Transform parent)=>
@@ -203,15 +244,74 @@ namespace OjolEgypt.City {
   }
   // Fictional Arabic signage: shaped text on the sign board. One draw call each,
   // parented to the chunk so distance culling applies.
-  static void SignText(Transform parent,string text,Vector3 pos,float rotY,float height){
+  // Phase 14 sign fix: the legacy font material (GUI/Text Shader) is
+  // ZTest Always + Cull Off, so every sign in the city drew THROUGH walls,
+  // trees and awnings, mirrored when seen from behind -- the floating tiny
+  // Arabic fragments all over the phase-13 screenshots. Signs now use one
+  // shared URP Unlit material sampling the same font atlas, depth-tested
+  // (LEqual), back-face culled, transparent queue. Text is also fitted to
+  // its board width (long names used to overflow the board on both sides).
+  static Material signMat;
+  static Material SignMat{ get{ if(!signMat&&SignFont){
+    // Depth-tested sign material. The legacy font material (GUI/Text Shader)
+    // is ZTest Always + Cull Off and ignores unity_GUIZTestMode, so every
+    // sign drew THROUGH walls/trees/awnings, mirrored from behind -- the
+    // floating tiny Arabic fragments in the phase-13 screenshots. Signs use
+    // one shared URP Unlit material instead, sampling a white-RGB copy of
+    // the font atlas (atlas RGB is black, glyph lives in alpha; Unlit would
+    // multiply it into black text). The dynamic atlas only contains glyphs
+    // requested so far, so request the full sign charset (Arabic
+    // presentation forms + ASCII, which also covers HUD text sharing this
+    // font) BEFORE copying, or later signs render as slivers.
+    var charset=new System.Text.StringBuilder();
+    for(int ch=0x20;ch<=0x7E;ch++) charset.Append((char)ch);
+    for(int ch=0xFB50;ch<=0xFBFF;ch++) charset.Append((char)ch);
+    for(int ch=0xFE70;ch<=0xFEFF;ch++) charset.Append((char)ch);
+    SignFont.RequestCharactersInTexture(charset.ToString(),64);
+    var sh=Shader.Find("Universal Render Pipeline/Unlit")??Shader.Find("Unlit/Transparent");
+    signMat=new Material(sh);
+    var src=SignFont.material.mainTexture; Texture atlas=src;
+    if(src){
+     var rt=RenderTexture.GetTemporary(src.width,src.height,0,RenderTextureFormat.ARGB32);
+     Graphics.Blit(src,rt);
+     var prev=RenderTexture.active; RenderTexture.active=rt;
+     var copy=new Texture2D(src.width,src.height,TextureFormat.RGBA32,true);
+     copy.ReadPixels(new Rect(0,0,src.width,src.height),0,0);
+     RenderTexture.active=prev; RenderTexture.ReleaseTemporary(rt);
+     var px=copy.GetPixels32();
+     for(int i=0;i<px.Length;i++){ px[i].r=255; px[i].g=255; px[i].b=255; }
+     copy.SetPixels32(px); copy.Apply(true,false); atlas=copy; }
+    if(signMat.HasProperty("_BaseMap")) signMat.SetTexture("_BaseMap",atlas);
+    if(signMat.HasProperty("_MainTex")) signMat.SetTexture("_MainTex",atlas);
+    if(signMat.HasProperty("_BaseColor")) signMat.SetColor("_BaseColor",new Color(1f,.96f,.85f,1f));
+    if(signMat.HasProperty("_Color")) signMat.SetColor("_Color",new Color(1f,.96f,.85f,1f));
+    if(signMat.HasProperty("_Surface")) signMat.SetFloat("_Surface",1f); // transparent
+    if(signMat.HasProperty("_Blend")) signMat.SetFloat("_Blend",0f);     // alpha blend
+    if(signMat.HasProperty("_SrcBlend")) signMat.SetInt("_SrcBlend",
+        (int)UnityEngine.Rendering.BlendMode.SrcAlpha);
+    if(signMat.HasProperty("_DstBlend")) signMat.SetInt("_DstBlend",
+        (int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+    if(signMat.HasProperty("_ZWrite")) signMat.SetInt("_ZWrite",0);
+    if(signMat.HasProperty("_Cull")) signMat.SetInt("_Cull",
+        (int)UnityEngine.Rendering.CullMode.Back);
+    signMat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+    signMat.renderQueue=(int)UnityEngine.Rendering.RenderQueue.Transparent; }
+   return signMat; } }
+  static void SignText(Transform parent,string text,Vector3 pos,float rotY,float height,
+                       float maxWidth=0f){
    if(!SignFont) return; signTexts++;
    var go=new GameObject("SignText"); go.transform.SetParent(parent,false);
    go.transform.localPosition=pos; go.transform.localRotation=Quaternion.Euler(0f,rotY,0f);
    var tm=go.AddComponent<TextMesh>(); tm.font=SignFont; tm.text=ArabicShaper.Shape(text);
    tm.fontSize=64; tm.characterSize=height*10f/64f; tm.anchor=TextAnchor.MiddleCenter;
    tm.alignment=TextAlignment.Center; tm.color=new Color(1f,.96f,.85f);
-   var r=go.GetComponent<Renderer>(); r.sharedMaterial=SignFont.material;
+   var r=go.GetComponent<Renderer>(); r.sharedMaterial=SignMat??SignFont.material;
    r.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
+   if(maxWidth>0f){ // squeeze (never stretch) long names onto their board.
+    // Estimate from glyph count: renderer.bounds is unreliable here (mesh
+    // generation timing squeezed signs to a sliver in testing).
+    float w=text.Length*height*0.42f;
+    if(w>maxWidth) go.transform.localScale=new Vector3(maxWidth/w,1f,1f); }
   }
 
   // Shared palm meshes (built once, batch-combined like everything else):
@@ -353,7 +453,7 @@ namespace OjolEgypt.City {
       Box("StallSign",new Vector3(side-sgn*2.35f,2.78f,z),new Vector3(0.12f,0.8f,2.7f),
           ShopSign[(s+bz)%ShopSign.Length],parent,false);
       SignText(parent,stallNames[(s+bz)%stallNames.Length],
-          new Vector3(side-sgn*2.48f,2.78f,z),sgn>0?90f:-90f,0.52f);
+          new Vector3(side-sgn*2.48f,2.78f,z),sgn>0?90f:-90f,0.52f,2.5f);
      }
     } }
    // string lights + banner flags across the lane
@@ -406,7 +506,7 @@ namespace OjolEgypt.City {
      Sph("Lantern",new Vector3(px,5.9f,gz+outDir*0.8f),Vector3.one*0.5f,new Color(.98f,.78f,.42f),parent); }
     Box("ArchBeam",new Vector3(0,6.9f,gz),new Vector3(17f,1.5f,0.9f),DomeTeal,parent,false);
     Box("ArchSign",new Vector3(0,6.9f,gz+outDir*0.5f),new Vector3(9f,1.25f,0.14f),Color.white,parent,false);
-    SignText(parent,"سوق الحارة",new Vector3(0,6.9f,gz+outDir*0.62f),outDir<0?0f:180f,0.85f);
+    SignText(parent,"سوق الحارة",new Vector3(0,6.9f,gz+outDir*0.62f),outDir<0?0f:180f,0.85f,8.6f);
     for(int f=0;f<7;f++){ var flag=Box("Flag",new Vector3(-6f+f*2f,5.85f,gz),
         new Vector3(0.85f,1.05f,0.06f),Cloth[f%Cloth.Length],parent,false);
      flag.transform.localRotation=Quaternion.Euler(0f,0f,10f); }
@@ -428,7 +528,8 @@ namespace OjolEgypt.City {
      district=1, detail=0.6f, faceX=-sx, faceZ=sz,
      clothOff=mCloth, goodsOff=mGoods, shutOff=mShut,
      textZ=i==j, textX=true,
-     closedZ=rng.NextDouble()<0.06, closedX=rng.NextDouble()<0.06});
+     closedZ=rng.NextDouble()<0.06, closedX=rng.NextDouble()<0.06,
+     style=rng.Next(4)});
    }
    HeroSidewalks(parent,rng,1,0.6f,true,bz%2==0);
    DistrictProps(parent,rng,1,mCloth,mGoods);
@@ -472,7 +573,7 @@ namespace OjolEgypt.City {
     Sph("Lantern",new Vector3(px*0.72f,4.6f,-e-0.5f),Vector3.one*0.55f,LitGlass,parent); }
    Box("GateLintel",new Vector3(0,5.9f,-e+0.4f),new Vector3(11f,1.3f,1.3f),DomeTeal,parent,false);
    Box("GateSign",new Vector3(0,5.9f,-e-0.32f),new Vector3(7.5f,1.05f,0.14f),Color.white,parent,false);
-   SignText(parent,"مسجد النور",new Vector3(0,5.9f,-e-0.45f),0f,0.72f);
+   SignText(parent,"مسجد النور",new Vector3(0,5.9f,-e-0.45f),0f,0.72f,7f);
    // prayer hall
    float hz=9f, hh=11f;
    Box("Hall",new Vector3(0,hh/2f,hz),new Vector3(36f,hh,24f),Stone,parent,true);
@@ -775,7 +876,7 @@ namespace OjolEgypt.City {
     Sph("LampGlobe",new Vector3(lx,DeckY(lx)+5.75f,lz),Vector3.one*0.6f,LitGlass,parent); }
    // name board on the south parapet, read from the towpath
    Box("BridgeSign",new Vector3(0,DeckY(0)+0.95f,-6.05f),new Vector3(9f,1.0f,0.14f),Color.white,parent,false);
-   SignText(parent,"كوبري الترعة",new Vector3(0,DeckY(0)+0.95f,-6.2f),0f,0.68f);
+   SignText(parent,"كوبري الترعة",new Vector3(0,DeckY(0)+0.95f,-6.2f),0f,0.68f,8.6f);
    // east landing: road stub into the fields + palms + crates
    Box("LandingRoad",new Vector3(52f,0.22f,0),new Vector3(26f,0.44f,10.6f),new Color(.16f,.16f,.17f),parent,true);
    Box("LandingDash",new Vector3(52f,0.47f,0),new Vector3(20f,0.04f,0.35f),new Color(.9f,.85f,.6f),parent,false);
@@ -875,7 +976,7 @@ namespace OjolEgypt.City {
     Box("KioskRoof",new Vector3(0,3.35f,0),new Vector3(5.7f,0.28f,4.7f),new Color(.4f,.34f,.28f),go.transform,false);
     Box("KioskOpening",new Vector3(0,1.45f,-2.06f),new Vector3(3.6f,2.3f,0.18f),new Color(.15f,.18f,.20f),go.transform,false);
     Box("Sign",new Vector3(0,3.95f,-2.1f),new Vector3(5.4f,0.95f,0.3f),Color.white,go.transform,false);
-    SignText(go.transform,d.name,new Vector3(0,3.95f,-2.32f),0f,0.62f);
+    SignText(go.transform,d.name,new Vector3(0,3.95f,-2.32f),0f,0.62f,5.0f);
     for(int s=0;s<5;s++) Box("Awning",new Vector3(-2f+s*1f,2.85f,-2.7f),new Vector3(1f,0.12f,1.3f),
         s%2==0?d.c:Canvas,go.transform,false);
     Box("Crate",new Vector3(3.1f,0.45f,-1.4f),Vector3.one*0.9f,new Color(.55f,.4f,.25f),go.transform,false);
@@ -893,11 +994,39 @@ namespace OjolEgypt.City {
   void Road(Vector3 pos,Vector3 size){
    Box("Road",pos,size,new Color(.16f,.16f,.17f),roadsRoot,false);
    bool vertical=size.z>size.x; int n=Mathf.FloorToInt((vertical?size.z:size.x)/8f);
+   // Phase 14 road wear: the 14m streets read as empty dark slabs. Deterministic
+   // hash (no rng plumbing) places asphalt patches, tar-snakes, cracks,
+   // manholes and edge drains, and fades alternate centre dashes; all batch
+   // boxes in existing colours, combined into the roads root (~+600 items).
+   float Hash(float a,float b){ float h=Mathf.Sin(a*127.1f+b*311.7f)*43758.5453f;
+    return h-Mathf.Floor(h); }
    for(int i=0;i<n;i++){ Vector3 p=pos; if(vertical) p.z=-size.z/2+i*8f+4f; else p.x=-size.x/2+i*8f+4f;
     // skip dashes inside intersections (crosswalks live there)
     float along=vertical?p.z:p.x;
     if(Mathf.Abs(along/78f-Mathf.Round(along/78f))*78f<10f) continue;
-    Box("Dash",p+Vector3.up*0.03f,vertical?new Vector3(0.35f,0.02f,3f):new Vector3(3f,0.02f,0.35f),new Color(.9f,.85f,.6f),roadsRoot,false); }
+    Color dash=i%3==0?new Color(.72f,.68f,.52f):new Color(.9f,.85f,.6f); // worn paint
+    Box("Dash",p+Vector3.up*0.03f,vertical?new Vector3(0.35f,0.02f,3f):new Vector3(3f,0.02f,0.35f),dash,roadsRoot,false);
+    float h1=Hash(along,vertical?pos.x:pos.z), h2=Hash(along*1.7f,vertical?pos.x+9f:pos.z+9f);
+    float lat=(h1-0.5f)*9f; // lateral offset inside the carriageway
+    Vector3 q=p+(vertical?new Vector3(lat,0f,(h2-0.5f)*4f):new Vector3((h2-0.5f)*4f,0f,lat));
+    if(h1<0.42f) // patched asphalt rectangle, slightly lighter/darker
+     Box("RoadPatch",q+Vector3.up*0.012f,
+         vertical?new Vector3(2.2f+h2*2.4f,0.018f,3f+h1*4f):new Vector3(3f+h1*4f,0.018f,2.2f+h2*2.4f),
+         h2<0.5f?new Color(.20f,.20f,.21f):new Color(.13f,.13f,.14f),roadsRoot,false);
+    else if(h1<0.62f){ // tar snake / crack wandering across a lane
+     var crack=Box("Crack",q+Vector3.up*0.014f,
+         vertical?new Vector3(0.16f,0.016f,4.5f):new Vector3(4.5f,0.016f,0.16f),
+         new Color(.10f,.10f,.11f),roadsRoot,false);
+     crack.transform.localRotation=Quaternion.Euler(0f,(h2-0.5f)*50f,0f); }
+    if(i%4==1) Cyl("Manhole",p+(vertical?new Vector3(h2<0.5f?-3.4f:3.4f,0.025f,2f)
+                                          :new Vector3(2f,0.025f,h2<0.5f?-3.4f:3.4f)),
+        1.05f,0.04f,new Color(.28f,.28f,.30f),roadsRoot);
+    if(i%3==0){ // gutter drain grate against alternate kerbs
+     float side=(i/3)%2==0?-6.35f:6.35f;
+     Box("GutterDrain",p+(vertical?new Vector3(side,0.02f,-2f):new Vector3(-2f,0.02f,side)),
+         vertical?new Vector3(0.85f,0.03f,1.7f):new Vector3(1.7f,0.03f,0.85f),
+         new Color(.30f,.32f,.34f),roadsRoot,false); }
+   }
    // sidewalks both orientations, with a painted curb edge
    float hw=roadWidth/2f+1.5f;
    if(vertical){ Box("Walk",pos+new Vector3(-hw,0.06f,0),new Vector3(3f,0.12f,size.z),new Color(.55f,.52f,.48f),roadsRoot,false);
@@ -928,12 +1057,13 @@ namespace OjolEgypt.City {
     cubeMesh=tmp.GetComponent<MeshFilter>().sharedMesh; Object.DestroyImmediate(tmp); } return cubeMesh; } }
   // Shared-cube box: hundreds of thousands are created per city build, so no
   // CreatePrimitive/collider churn; a BoxCollider is added only when asked.
-  static GameObject Box(string name,Vector3 pos,Vector3 size,Color color,Transform parent,bool collide){
-   if(!collide&&TryBatch(parent,CubeMesh,color,pos,size,out var batched)) return batched;
+  static GameObject Box(string name,Vector3 pos,Vector3 size,Color color,Transform parent,bool collide,
+                        Material matOverride=null){
+   if(!collide&&TryBatchMat(parent,CubeMesh,matOverride??Mat(color),pos,size,out var batched)) return batched;
    var go=new GameObject(name); go.transform.SetParent(BatchParent(parent),false);
    go.transform.localPosition=pos; go.transform.localScale=size;
    go.AddComponent<MeshFilter>().sharedMesh=CubeMesh;
-   var r=go.AddComponent<MeshRenderer>(); r.sharedMaterial=Mat(color);
+   var r=go.AddComponent<MeshRenderer>(); r.sharedMaterial=matOverride??Mat(color);
    if(collide) go.AddComponent<BoxCollider>();
    else r.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
    return go;

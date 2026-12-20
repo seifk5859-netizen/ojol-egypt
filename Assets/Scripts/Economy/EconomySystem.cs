@@ -35,8 +35,12 @@ namespace OjolEgypt.Economy {
   public static int RoundCash(float v)=>Mathf.Max(0,Mathf.RoundToInt(v/5f)*5);
 
   // ---- job pay ----------------------------------------------------------
-  // Base fare covers the unpaid ride to pickup; per-km covers the delivery leg.
-  public const float BaseFare=40f, PerKm=34f, MinJobPay=45f;
+  // Base fare covers the unpaid ride to pickup; per-km covers the delivery
+  // leg. Phase 14 re-simulated (20k offers/hour band): 36 + 46/km keeps the
+  // same mean pay (~84 off-peak, ~127 dinner) as 40 + 34/km but stops short
+  // jobs dominating per-minute earnings and pays long/VIP legs properly.
+  public const float BaseFare=36f, PerKm=46f, MinJobPay=45f;
+  public const int DailyFirstBonus=40; // first completed job each day
   // Time-of-day demand: lunch/dinner rush + night-shift premium. Matches
   // DayCycle.DemandMultiplier's windows (that one scales offer rate in
   // JobSystem; this one scales pay, deliberately a bit gentler than 1.6x so
