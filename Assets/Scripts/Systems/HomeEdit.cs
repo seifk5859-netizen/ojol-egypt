@@ -83,7 +83,7 @@ namespace OjolEgypt.Systems {
    BuildTints(); LoadLayout(); ApplyPaintVisual();
    panel=new GameObject("HomeEditPanel"); panel.transform.SetParent(root,false);
    var rt=panel.AddComponent<RectTransform>(); rt.anchorMin=rt.anchorMax=new Vector2(.5f,0f);
-   rt.pivot=new Vector2(.5f,0f); rt.sizeDelta=new Vector2(1180,430);
+   rt.pivot=new Vector2(.5f,0f); rt.sizeDelta=new Vector2(1180,402); // p245 panel no longer eats room / clips floor row
    rt.anchoredPosition=new Vector2(0,8);
    var img=panel.AddComponent<Image>(); img.sprite=Bootstrap.Art("home-edit-banner");
    img.type=Image.Type.Simple; img.color=new Color(.30f,.32f,.46f,.97f);
@@ -100,7 +100,7 @@ namespace OjolEgypt.Systems {
    content=new GameObject("HomeEditContent"); content.transform.SetParent(panel.transform,false);
    var crt=content.AddComponent<RectTransform>(); crt.anchorMin=crt.anchorMax=new Vector2(.5f,1f);
    crt.pivot=new Vector2(.5f,1f); crt.anchoredPosition=Vector2.zero;
-   crt.sizeDelta=new Vector2(1180,430);
+   crt.sizeDelta=new Vector2(1180,402);
    panel.SetActive(false);
   }
   static Text Txt(Transform parent,string s,int size,Vector2 pos,Color col,
@@ -446,9 +446,9 @@ namespace OjolEgypt.Systems {
    if(GameManager.I)GameManager.I.PopPause(this); }
   void FrameCamera(){
    var cam=Camera.main; if(!cam)return;
-   cam.fieldOfView=68f; // inside the room, under the ceiling
-   cam.transform.position=HomeAt+new Vector3(-1.6f,2.5f,-4.55f);
-   cam.transform.LookAt(HomeAt+new Vector3(.3f,.3f,2.2f)); }
+   cam.fieldOfView=62f; // p245 calmer interior framing, ceiling fan/lamp not giant foreground
+   cam.transform.position=HomeAt+new Vector3(-0.4f,2.62f,-4.72f); // p245 centred, no furniture slab in lens
+   cam.transform.LookAt(HomeAt+new Vector3(.25f,.12f,2.4f)); }
   void LateUpdate(){
    if(!PanelActive)return;
    FrameCamera();
@@ -474,7 +474,7 @@ namespace OjolEgypt.Systems {
     bool own=Owns(id), isPlaced=placed.Exists(q=>q.id==id), sel=selected==id;
     var card=new GameObject("HomeCard_"+id); card.transform.SetParent(content.transform,false);
     var crt=card.AddComponent<RectTransform>(); crt.anchorMin=crt.anchorMax=new Vector2(.5f,1f);
-    crt.anchoredPosition=new Vector2(x,-142f); crt.sizeDelta=new Vector2(128,118);
+    crt.anchoredPosition=new Vector2(x,-134f); crt.sizeDelta=new Vector2(128,118);
     var cimg=card.AddComponent<Image>(); cimg.sprite=Bootstrap.RoundedSprite;
     cimg.type=Image.Type.Sliced;
     cimg.color=sel?new Color(.96f,.45f,.08f,.97f)
@@ -489,7 +489,7 @@ namespace OjolEgypt.Systems {
         :Prices[id]+" ج.م",17,new Vector2(0,-82),
       own?new Color(.6f,1f,.7f):new Color(1f,.85f,.4f),new Vector2(124,32),true);
     var btn=Bootstrap.Btn(content.transform,"",new Vector2(.5f,1f),
-      new Vector2(x,-142f),new Vector2(128,118),new Color(0,0,0,0f));
+      new Vector2(x,-134f),new Vector2(128,118),new Color(0,0,0,0f));
     btn.gameObject.name="HomePiece_"+id;
     int cid=id;
     btn.onClick.AddListener(()=>{ Click(); SelectPiece(cid); });
@@ -499,16 +499,16 @@ namespace OjolEgypt.Systems {
      !Owns(selected)?$"{Names[selected]} — معاينة، اشتريها بـ{Prices[selected]} ج.م":
      placed.Exists(q=>q.id==selected)?$"{Names[selected]} — حرّكها بالأسهم أو لفّها":
      $"{Names[selected]} — عندك، حطها في البيت";
-   statusText=Txt(content.transform,selInfo,22,new Vector2(-260,-224),
+   statusText=Txt(content.transform,selInfo,22,new Vector2(-260,-212),
      Bootstrap.BrandCream,new Vector2(620,40),true);
    if(selected>=0&&!Owns(selected)){
     var buy=Bootstrap.Btn(content.transform,"اشتري وحطها ✓",new Vector2(.5f,1f),
-      new Vector2(330,-224),new Vector2(230,54),Bootstrap.BrandOrange);
+      new Vector2(330,-212),new Vector2(230,54),Bootstrap.BrandOrange);
     buy.gameObject.name="HomeBuy";
     buy.onClick.AddListener(()=>{ Click(); BuySelected(); });
    } else if(selected>=0&&!placed.Exists(q=>q.id==selected)){
     var put=Bootstrap.Btn(content.transform,"حطها في البيت",new Vector2(.5f,1f),
-      new Vector2(330,-224),new Vector2(230,54),Bootstrap.BrandOrange);
+      new Vector2(330,-212),new Vector2(230,54),Bootstrap.BrandOrange);
     put.gameObject.name="HomePlace";
     put.onClick.AddListener(()=>{ Click(); PlaceSelected(); });
    }
@@ -518,30 +518,30 @@ namespace OjolEgypt.Systems {
       new Vector2(64,52),Bootstrap.BrandNavySoft);
     b.gameObject.name=name;
     b.onClick.AddListener(()=>{ Click(); act(); }); }
-   Pad("▲","HomeMoveUp",new Vector2(430,-272),()=>MoveSelected(0,.4f));
-   Pad("▼","HomeMoveDown",new Vector2(430,-330),()=>MoveSelected(0,-.4f));
-   Pad("◀","HomeMoveLeft",new Vector2(358,-301),()=>MoveSelected(-.4f,0));
-   Pad("▶","HomeMoveRight",new Vector2(502,-301),()=>MoveSelected(.4f,0));
-   Pad("لف ⟳","HomeRotate",new Vector2(250,-301),()=>RotateSelected());
+   Pad("▲","HomeMoveUp",new Vector2(430,-254),()=>MoveSelected(0,.4f));
+   Pad("▼","HomeMoveDown",new Vector2(430,-310),()=>MoveSelected(0,-.4f));
+   Pad("◀","HomeMoveLeft",new Vector2(358,-282),()=>MoveSelected(-.4f,0));
+   Pad("▶","HomeMoveRight",new Vector2(502,-282),()=>MoveSelected(.4f,0));
+   Pad("لف ⟳","HomeRotate",new Vector2(250,-282),()=>RotateSelected());
    var rem=Bootstrap.Btn(content.transform,"شيلها",new Vector2(.5f,1f),
-     new Vector2(140,-301),new Vector2(110,52),new Color(.55f,.18f,.18f,.95f));
+     new Vector2(140,-282),new Vector2(110,52),new Color(.55f,.18f,.18f,.95f));
    rem.gameObject.name="HomeRemove";
    rem.onClick.AddListener(()=>{ Click(); RemoveSelected(); });
    // paint swatches: walls then floors, preview on tap, apply button
-   Txt(content.transform,"لون الحيطة",19,new Vector2(-468,-262),
+   Txt(content.transform,"لون الحيطة",19,new Vector2(-468,-248),
      Bootstrap.BrandCream,new Vector2(150,34),true);
-   Txt(content.transform,"لون الأرضية",19,new Vector2(-468,-320),
+   Txt(content.transform,"لون الأرضية",19,new Vector2(-468,-306),
      Bootstrap.BrandCream,new Vector2(150,34),true);
    for(int i=0;i<5;i++){
-    Swatch(true,i,new Vector2(-370f+i*66f,-262f));
-    Swatch(false,i,new Vector2(-370f+i*66f,-320f)); }
+    Swatch(true,i,new Vector2(-370f+i*66f,-248f));
+    Swatch(false,i,new Vector2(-370f+i*66f,-306f)); }
    if(paintPreview){
     string pn=previewIsWall?WallNames[previewPaint]:FloorNames[previewPaint];
     int mask=previewIsWall?d.homeWallOwned:d.homeFloorOwned;
     bool ownP=(mask&(1<<previewPaint))!=0;
     var ap=Bootstrap.Btn(content.transform,
       ownP?$"طبّق {pn}":$"اشتري وطبّق {pn} ({PaintPrices[previewPaint]})",
-      new Vector2(.5f,1f),new Vector2(-20,-301),new Vector2(300,54),
+      new Vector2(.5f,1f),new Vector2(-20,-282),new Vector2(300,54),
       Bootstrap.BrandOrange);
     ap.gameObject.name="HomePaintApply";
     ap.onClick.AddListener(()=>{ Click(); ApplyPaint(); });

@@ -191,6 +191,7 @@ namespace OjolEgypt.Systems {
    PlayerPrefs.SetInt(Pref+"lastJobs",jobs); PlayerPrefs.Save();
   }
   static Image Img(Transform parent,string name,Vector2 anchor,Vector2 pos,Vector2 size,Color c,bool circle=false){
+   Bootstrap.Flip(ref anchor,ref pos); // p245: images must mirror with Txt/Btn or EN portrait/chip stayed RTL under flipped text
    var go=new GameObject(name); go.transform.SetParent(parent,false);
    var rt=go.AddComponent<RectTransform>(); rt.anchorMin=rt.anchorMax=anchor;
    rt.anchoredPosition=pos; rt.sizeDelta=size;
@@ -209,7 +210,7 @@ namespace OjolEgypt.Systems {
    // portrait (RTL start = right): ring, coat disc, face, hat/hijab, initial
    portraitRoot=new GameObject("StoryPortrait"); portraitRoot.transform.SetParent(panel.transform,false);
    var prt=portraitRoot.AddComponent<RectTransform>(); prt.anchorMin=prt.anchorMax=new Vector2(.5f,.5f);
-   prt.anchoredPosition=new Vector2(432,48); prt.sizeDelta=new Vector2(140,140); // p244 portrait no longer covers line text
+   prt.anchoredPosition=new Vector2(Loc.English?-402:402,48); prt.sizeDelta=new Vector2(140,140); // p244 portrait no longer covers line text
    portraitRing=Img(portraitRoot.transform,"PortraitRing",new Vector2(.5f,.5f),Vector2.zero,
     new Vector2(140,140),Bootstrap.BrandOrange,true);
    portraitBg=Img(portraitRoot.transform,"PortraitBg",new Vector2(.5f,.5f),Vector2.zero,
@@ -234,16 +235,16 @@ namespace OjolEgypt.Systems {
     new Vector2(0,-58),Color.white);
    portraitInitial.rectTransform.sizeDelta=new Vector2(80,44); portraitInitial.raycastTarget=false;
    // name plate + role under portrait
-   var plate244=Img(panel.transform,"NamePlate",new Vector2(.5f,.5f),new Vector2(432,-42),
-    new Vector2(216,48),Bootstrap.BrandOrange);
+   var plate244=Img(panel.transform,"NamePlate",new Vector2(.5f,.5f),new Vector2(402,-42),
+    new Vector2(204,48),Bootstrap.BrandOrange);
    // p244: name/role parented to the plate -- EN mirroring moved the
    // texts to the opposite side, leaving a blank orange plate.
    speakerText=Bootstrap.Txt(plate244.transform,"",25,new Vector2(.5f,.5f),Vector2.zero,
     new Color(.05f,.09f,.19f));
-   speakerText.rectTransform.sizeDelta=new Vector2(208,44); speakerText.raycastTarget=false;
+   speakerText.rectTransform.sizeDelta=new Vector2(196,44); speakerText.raycastTarget=false;
    roleText=Bootstrap.Txt(plate244.transform,"",19,new Vector2(.5f,.5f),new Vector2(0,-38),
     Bootstrap.BrandMuted);
-   roleText.rectTransform.sizeDelta=new Vector2(216,30); roleText.raycastTarget=false;
+   roleText.rectTransform.sizeDelta=new Vector2(204,30); roleText.raycastTarget=false;
    // title + reward chip + chapter nav
    titleText=Bootstrap.Txt(panel.transform,"",26,new Vector2(.5f,1),new Vector2(36,-36),
     new Color(1f,.85f,.25f));
@@ -259,14 +260,17 @@ namespace OjolEgypt.Systems {
    reactText=Bootstrap.Txt(panel.transform,"",19,new Vector2(.5f,.5f),new Vector2(-150,-30),
     Bootstrap.BrandOrangeSoft);
    reactText.rectTransform.sizeDelta=new Vector2(620,30); reactText.raycastTarget=false;
-   for(int i=0;i<dots.Length;i++)
+   for(int i=0;i<dots.Length;i++){
     dots[i]=Img(panel.transform,"StoryDot"+i,new Vector2(.5f,.5f),
      new Vector2(-150+(i-2.5f)*34f,-66f),new Vector2(15,15),
      new Color(1,1,1,.28f),true);
+    // p245 progress order: EN left->right, AR right->left (Img flip reversed EN)
+    dots[i].rectTransform.anchoredPosition=new Vector2(
+     (Loc.English?150f:-150f)+(Loc.English?(i-2.5f):(2.5f-i))*34f,-66f); }
    // reply choices (first player line)
    choiceRow=new GameObject("StoryChoices"); choiceRow.transform.SetParent(panel.transform,false);
    var crt=choiceRow.AddComponent<RectTransform>(); crt.anchorMin=crt.anchorMax=new Vector2(.5f,.5f);
-   crt.anchoredPosition=new Vector2(-150,-66); crt.sizeDelta=new Vector2(620,56);
+   crt.anchoredPosition=new Vector2(Loc.English?150:-150,-66); crt.sizeDelta=new Vector2(620,56);
    choiceA=Bootstrap.Btn(choiceRow.transform,"أنا قدّها ★",new Vector2(.5f,.5f),
     new Vector2(158,0),new Vector2(300,54),Bootstrap.BrandOrange);
    choiceA.gameObject.name="StoryChoiceA";
@@ -289,11 +293,19 @@ namespace OjolEgypt.Systems {
    var prev=Bootstrap.Btn(panel.transform,"‹ قبل",new Vector2(0,1),new Vector2(64,-36),
     new Vector2(112,44),Bootstrap.BrandNavySoft);
    Bootstrap.SetLabelSize(prev.GetComponentInChildren<Text>(),20);
+   prev.GetComponentInChildren<Text>().text=Loc.English?"‹ Prev":ArabicShaper.Shape("‹ قبل"); // p245
    prev.onClick.AddListener(()=>{ if(AudioManager.I) AudioManager.I.Click(); OpenChapter(chapter-1); });
+   { var pr=prev.GetComponent<RectTransform>(); // p245 Prev = back: right in AR, left in EN
+     pr.anchorMin=pr.anchorMax=new Vector2(Loc.English?0f:1f,1f);
+     pr.anchoredPosition=new Vector2(Loc.English?64:-64,-36); }
    var nxt=Bootstrap.Btn(panel.transform,"بعد ›",new Vector2(1,1),new Vector2(-64,-36),
     new Vector2(112,44),Bootstrap.BrandNavySoft);
    Bootstrap.SetLabelSize(nxt.GetComponentInChildren<Text>(),20);
+   nxt.GetComponentInChildren<Text>().text=Loc.English?"Next ›":ArabicShaper.Shape("بعد ›"); // p245 was "in >"
    nxt.onClick.AddListener(()=>{ if(AudioManager.I) AudioManager.I.Click(); OpenChapter(chapter+1); });
+   { var nr=nxt.GetComponent<RectTransform>(); // p245 Next = forward: left in AR, right in EN
+     nr.anchorMin=nr.anchorMax=new Vector2(Loc.English?1f:0f,1f);
+     nr.anchoredPosition=new Vector2(Loc.English?-64:64,-36); }
    panel.SetActive(false);
    BuildIntro(root);
   }
