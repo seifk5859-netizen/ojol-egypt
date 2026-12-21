@@ -21,20 +21,24 @@ namespace OjolEgypt.UI {
   };
   void Awake(){ I=this; }
   void OnDestroy(){ if(I==this) I=null; }
-  void Start(){ SaveSystem.EnsureLoaded(); BeginIfFirstRun(); }
+  // p209: no auto-show at boot -- MainMenu.Play() calls
+  // BeginIfFirstRun() so the card never hides behind loading/menu.
+  void Start(){ SaveSystem.EnsureLoaded(); }
   public void Build(Transform root){
    panel=new GameObject("TutorialPanel"); panel.transform.SetParent(root,false);
    var rt=panel.AddComponent<RectTransform>(); rt.anchorMin=rt.anchorMax=new Vector2(.5f,.5f);
    rt.sizeDelta=new Vector2(680,380); rt.anchoredPosition=new Vector2(0,30);
-   panel.AddComponent<Image>().color=new Color(.06f,.09f,.15f,.96f);
-   titleText=Bootstrap.Txt(panel.transform,"",36,new Vector2(.5f,1),new Vector2(0,-55),new Color(1f,.85f,.25f));
+   var pimg=panel.AddComponent<Image>(); pimg.sprite=Bootstrap.RoundedSprite; // p209 brand card
+   pimg.type=Image.Type.Sliced; pimg.color=Bootstrap.BrandNavy;
+   Bootstrap.PanelOutline(panel); Bootstrap.AccentStrip(panel.transform,8f);
+   titleText=Bootstrap.Txt(panel.transform,"",36,new Vector2(.5f,1),new Vector2(0,-55),Bootstrap.BrandOrangeSoft);
    bodyText=Bootstrap.Txt(panel.transform,"",27,new Vector2(.5f,.5f),new Vector2(0,25),Color.white);
    bodyText.horizontalOverflow=HorizontalWrapMode.Wrap; bodyText.verticalOverflow=VerticalWrapMode.Overflow;
    bodyText.rectTransform.sizeDelta=new Vector2(600,190);
    progressText=Bootstrap.Txt(panel.transform,"",22,new Vector2(.5f,0),new Vector2(0,95),new Color(.75f,.8f,.9f));
-   nextBtn=Bootstrap.Btn(panel.transform,"التالي ▶",new Vector2(.5f,0),new Vector2(-140,42),new Vector2(240,64),new Color(.15f,.65f,.3f));
+   nextBtn=Bootstrap.Btn(panel.transform,"التالي ▶",new Vector2(.5f,0),new Vector2(-140,42),new Vector2(240,64),Bootstrap.BrandOrange);
    nextBtn.onClick.AddListener(()=>{ if(AudioManager.I) AudioManager.I.Click(); Next(); });
-   var skipBtn=Bootstrap.Btn(panel.transform,"تخطي ✕",new Vector2(.5f,0),new Vector2(140,42),new Vector2(240,64),new Color(.45f,.3f,.3f));
+   var skipBtn=Bootstrap.Btn(panel.transform,"تخطي ✕",new Vector2(.5f,0),new Vector2(140,42),new Vector2(240,64),Bootstrap.BrandNavySoft);
    skipBtn.onClick.AddListener(()=>{ if(AudioManager.I) AudioManager.I.Click(); Skip(); });
    panel.SetActive(false);
   }

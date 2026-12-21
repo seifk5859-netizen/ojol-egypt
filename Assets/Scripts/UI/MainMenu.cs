@@ -1,0 +1,233 @@
+using UnityEngine; using UnityEngine.UI;
+using OjolEgypt.Core; using OjolEgypt.Jobs; using OjolEgypt.Systems;
+namespace OjolEgypt.UI {
+ // Phase 209 BIG LEAP 15 (first-run): the game used to boot straight
+ // into gameplay with only a tutorial card. Now: branded loading
+ // screen (progress + step + tip) -> main menu (وصّلها title, play/
+ // continue, settings, tutorial replay, 3 save slots with summaries
+ // and the active one highlighted) -> Play starts the game, shows
+ // the first-run tutorial and arms the first-job objective guide.
+ // World stays alive behind the menu (GameState.Menu, timeScale 1).
+ public class MainMenu : MonoBehaviour {
+  public static MainMenu I { get; private set; }
+  public FirstJobGuide Guide { get; private set; }
+  GameObject loading, menu;
+  RectTransform loadFill; Text loadStep, loadPct, summary, playLabel;
+  Button[] slotBtns=new Button[3]; Text[] slotLabels=new Text[3];
+  SettingsMenu settings; Tutorial tutorial;
+  float loadT; bool loadManual, played;
+  public bool IsLoading=>loading!=null&&loading.activeSelf;
+  public bool IsMenuOpen=>menu!=null&&menu.activeSelf;
+  public float LoadProgress{ get; private set; }
+  static readonly string[] LoadSteps={
+   "بنبني المدينة والحارات…","بنجهز المحلات والطلبات…",
+   "بنظبط الموتوسيكل والمرور…","جاهز يا كابتن!"};
+  void Awake(){ I=this; }
+  void OnDestroy(){ if(I==this) I=null; }
+  static GameObject Full(Transform root,string name,Color col){
+   var go=new GameObject(name); go.transform.SetParent(root,false);
+   var rt=go.AddComponent<RectTransform>();
+   rt.anchorMin=Vector2.zero; rt.anchorMax=Vector2.one;
+   rt.offsetMin=rt.offsetMax=Vector2.zero;
+   go.AddComponent<Image>().color=col; return go; }
+  static Text T(Transform p,string s,int size,Vector2 anchor,Vector2 pos,
+                Color col,float w=900f,float h=70f){
+   var t=Bootstrap.Txt(p,s,size,anchor,pos,col);
+   t.rectTransform.sizeDelta=new Vector2(w,h); t.raycastTarget=false;
+   return t; }
+  public void Build(Transform root,SettingsMenu settingsMenu,Tutorial tut){
+   settings=settingsMenu; tutorial=tut;
+   Guide=new GameObject("FirstJobGuide").AddComponent<FirstJobGuide>();
+   Guide.Build(root);
+   BuildLoading(root); BuildMenu(root);
+   loading.SetActive(true); menu.SetActive(false);
+   if(GameManager.I) GameManager.I.SetState(GameState.Menu);
+  }
+  void BuildLoading(Transform root){
+   loading=Full(root,"LoadingScreen",new Color(.04f,.07f,.15f,1f));
+   Bootstrap.AccentStrip(loading.transform,10f);
+   T(loading.transform,"وصّلها",96,new Vector2(.5f,.5f),new Vector2(0,120),
+     Bootstrap.BrandCream,700f,120f);
+   T(loading.transform,"دليفري الحتة • مدينة مصرية",30,new Vector2(.5f,.5f),
+     new Vector2(0,48),Bootstrap.BrandOrangeSoft,700f,44f);
+   var barBg=new GameObject("LoadBarBg"); barBg.transform.SetParent(loading.transform,false);
+   var brt=barBg.AddComponent<RectTransform>();
+   brt.anchorMin=brt.anchorMax=new Vector2(.5f,.5f);
+   brt.anchoredPosition=new Vector2(0,-30); brt.sizeDelta=new Vector2(560,26);
+   var bimg=barBg.AddComponent<Image>(); bimg.sprite=Bootstrap.RoundedSprite;
+   bimg.type=Image.Type.Sliced; bimg.color=new Color(1f,.96f,.88f,.16f);
+   bimg.raycastTarget=false;
+   var fill=new GameObject("LoadBarFill"); fill.transform.SetParent(barBg.transform,false);
+   loadFill=fill.AddComponent<RectTransform>();
+   loadFill.anchorMin=new Vector2(0,0); loadFill.anchorMax=new Vector2(0,1);
+   loadFill.pivot=new Vector2(0,.5f); loadFill.anchoredPosition=Vector2.zero;
+   loadFill.sizeDelta=new Vector2(0,26);
+   var fimg=fill.AddComponent<Image>(); fimg.sprite=Bootstrap.RoundedSprite;
+   fimg.type=Image.Type.Sliced; fimg.color=Bootstrap.BrandOrange;
+   fimg.raycastTarget=false;
+   loadStep=T(loading.transform,LoadSteps[0],27,new Vector2(.5f,.5f),
+     new Vector2(0,-85),Bootstrap.BrandCream,700f,40f);
+   loadPct=T(loading.transform,"0%",24,new Vector2(.5f,.5f),
+     new Vector2(0,-125),Bootstrap.BrandMuted,300f,36f);
+   T(loading.transform,"نصيحة: الصافي التقريبي باين قبل ما تقبل أي طلب، ارفض براحتك من غير عقاب",
+     22,new Vector2(.5f,0),new Vector2(0,56),Bootstrap.BrandMuted,1000f,36f);
+   SetLoadProgress(0f);
+  }
+  void BuildMenu(Transform root){
+   menu=Full(root,"MainMenu",new Color(.03f,.05f,.11f,.72f));
+   var panel=new GameObject("MainMenuPanel"); panel.transform.SetParent(menu.transform,false);
+   var rt=panel.AddComponent<RectTransform>();
+   rt.anchorMin=rt.anchorMax=new Vector2(.5f,.5f);
+   rt.sizeDelta=new Vector2(800,664); rt.anchoredPosition=Vector2.zero;
+   var pimg=panel.AddComponent<Image>(); pimg.sprite=Bootstrap.RoundedSprite;
+   pimg.type=Image.Type.Sliced; pimg.color=Bootstrap.BrandNavy;
+   Bootstrap.PanelOutline(panel); Bootstrap.AccentStrip(panel.transform,9f);
+   T(panel.transform,"وصّلها",92,new Vector2(.5f,1),new Vector2(0,-88),
+     Bootstrap.BrandCream,640f,112f);
+   T(panel.transform,"دليفري الحتة • وصّل، اكسب، وكبّر شغلك",28,
+     new Vector2(.5f,1),new Vector2(0,-162),Bootstrap.BrandOrangeSoft,700f,40f);
+   summary=T(panel.transform,"",25,new Vector2(.5f,1),new Vector2(0,-208),
+     Bootstrap.BrandMuted,720f,38f);
+   var play=Bootstrap.Btn(panel.transform,"ابدأ اللعب ▶",new Vector2(.5f,1),
+     new Vector2(0,-282),new Vector2(440,86),Bootstrap.BrandOrange);
+   play.gameObject.name="MainMenuPlayBtn";
+   playLabel=play.GetComponentInChildren<Text>(); playLabel.fontSize=40;
+   play.onClick.AddListener(()=>{ Click(); Play(); });
+   var setBtn=Bootstrap.Btn(panel.transform,"⚙ الإعدادات",new Vector2(.5f,1),
+     new Vector2(168,-378),new Vector2(312,64),Bootstrap.BrandNavySoft);
+   setBtn.onClick.AddListener(()=>{ Click(); if(settings) settings.Open(); });
+   var tutBtn=Bootstrap.Btn(panel.transform,"شرح البداية",new Vector2(.5f,1),
+     new Vector2(-168,-378),new Vector2(312,64),Bootstrap.BrandNavySoft);
+   tutBtn.onClick.AddListener(()=>{ Click(); Play();
+     if(tutorial) tutorial.ShowAgain(); });
+   T(panel.transform,"خانة الحفظ — دوس على خانة عشان تلعب فيها",24,
+     new Vector2(.5f,1),new Vector2(0,-448),Bootstrap.BrandCream,700f,36f);
+   for(int i=0;i<3;i++){ int slot=i+1;
+    slotBtns[i]=Bootstrap.Btn(panel.transform,"",new Vector2(.5f,1),
+      new Vector2((1-i)*262f,-530),new Vector2(248,106),Bootstrap.BrandNavySoft);
+    slotBtns[i].gameObject.name="MainMenuSlot"+slot;
+    slotLabels[i]=slotBtns[i].GetComponentInChildren<Text>();
+    slotLabels[i].fontSize=18;
+    slotBtns[i].onClick.AddListener(()=>{ Click(); SelectSlot(slot); }); }
+   T(panel.transform,"تقدمك بيتحفظ تلقائيًا في الخانة المختارة",21,
+     new Vector2(.5f,1),new Vector2(0,-612),Bootstrap.BrandMuted,700f,34f);
+   RefreshMenu();
+  }
+  static void Click(){ if(AudioManager.I) AudioManager.I.Click(); }
+  public void RefreshMenu(){
+   SaveSystem.EnsureLoaded(); var d=SaveSystem.Data;
+   if(summary) summary.text=ArabicShaper.Shape(
+     $"أهلاً يا {d.riderName} • يوم {d.day} • مستوى {d.level} • {d.money} ج.م • {d.jobsDone} طلب خلص");
+   if(playLabel) playLabel.text=ArabicShaper.Shape(
+     d.jobsDone>0||d.day>1?"كمّل اللعب ▶":"ابدأ اللعب ▶");
+   for(int i=0;i<3;i++){ int slot=i+1; bool active=SaveSystem.ActiveSlot==slot;
+    if(slotBtns[i]) slotBtns[i].GetComponent<Image>().color=
+      active?Bootstrap.BrandOrange:Bootstrap.BrandNavySoft;
+    if(slotLabels[i]) slotLabels[i].text=ArabicShaper.Shape(
+      $"خانة {slot}{(active?" ★ الحالية":"")}\n{SaveSystem.SlotSummary(slot)}"); }
+  }
+  public void SelectSlot(int slot){
+   if(slot==SaveSystem.ActiveSlot){ RefreshMenu(); return; }
+   SaveSystem.SwitchSlot(slot); RefreshMenu();
+   if(Toast.I) Toast.I.Show($"بتلعب دلوقتي في خانة {slot} — {SaveSystem.SlotSummary(slot)}");
+  }
+  public void ShowLoading(float progress){
+   loadManual=true; if(loading){ loading.SetActive(true);
+     loading.transform.SetAsLastSibling(); }
+   if(menu) menu.SetActive(false); SetLoadProgress(progress); }
+  public void HideLoading(){ loadManual=false;
+   if(loading) loading.SetActive(false); ShowMenu(); }
+  public void ShowMenu(){ if(loading) loading.SetActive(false);
+   if(menu){ menu.SetActive(true); menu.transform.SetAsLastSibling(); }
+   RefreshMenu();
+   if(GameManager.I&&!played) GameManager.I.SetState(GameState.Menu); }
+  void SetLoadProgress(float p){
+   LoadProgress=Mathf.Clamp01(p);
+   if(loadFill) loadFill.sizeDelta=new Vector2(560f*LoadProgress,26f);
+   int s=Mathf.Min(LoadSteps.Length-1,(int)(LoadProgress*LoadSteps.Length));
+   if(loadStep) loadStep.text=ArabicShaper.Shape(LoadSteps[s]);
+   if(loadPct) loadPct.text=$"{Mathf.RoundToInt(LoadProgress*100f)}%"; }
+  public void Play(){
+   played=true;
+   if(loading) loading.SetActive(false);
+   if(menu) menu.SetActive(false);
+   if(GameManager.I) GameManager.I.StartGame();
+   SaveSystem.EnsureLoaded();
+   if(tutorial&&!SaveSystem.Data.tutorialDone) tutorial.BeginIfFirstRun();
+   if(Guide) Guide.Begin();
+  }
+  void Update(){
+   // Minimap frame re-raises itself every frame (p45); loading/menu
+   // must stay above it or the map floats over the title screen.
+   if(IsLoading) loading.transform.SetAsLastSibling();
+   else if(IsMenuOpen) menu.transform.SetAsLastSibling();
+   if(IsLoading&&!loadManual){
+    loadT+=Time.unscaledDeltaTime/1.8f;
+    SetLoadProgress(Mathf.SmoothStep(0f,1f,Mathf.Clamp01(loadT)));
+    if(loadT>=1f) ShowMenu();
+   }
+   // Settings opened from the menu closes into Playing; while the
+   // menu is still up (and Play was never pressed) stay in Menu.
+   if(IsMenuOpen&&!played&&settings&&!settings.PanelActive&&
+      GameManager.I&&GameManager.I.State==GameState.Playing)
+     GameManager.I.SetState(GameState.Menu);
+  }
+ }
+ // First-job objective banner: one clear next step at a time, driven
+ // by the real JobSystem stage, until the first delivery completes.
+ public class FirstJobGuide : MonoBehaviour {
+  public static FirstJobGuide I { get; private set; }
+  GameObject banner; Text label; float poll, doneT;
+  public bool Active { get; private set; }
+  public int Step { get; private set; } = -1;
+  public bool BannerVisible=>banner!=null&&banner.activeSelf;
+  static readonly string[] Texts={
+   "افتح «طلبات» فوق على اليمين واقبل أول طلب",
+   "امشِ ورا العلامة الصفرا لحد محل الاستلام",
+   "استنى ثواني… الطلب بيجهز معاك",
+   "وصّل للزبون قبل ما الوقت يخلص",
+   "أحسنت يا كابتن! خلصت أول طلب ★"};
+  void Awake(){ I=this; }
+  void OnDestroy(){ if(I==this) I=null; }
+  public void Build(Transform root){
+   banner=new GameObject("FirstJobGuideBanner");
+   banner.transform.SetParent(root,false);
+   var rt=banner.AddComponent<RectTransform>();
+   rt.anchorMin=rt.anchorMax=new Vector2(.5f,0); // bottom: top already
+   // carries quest pill + event banner (p209 review overlap)
+   rt.anchoredPosition=new Vector2(-30,150); rt.sizeDelta=new Vector2(600,62);
+   var img=banner.AddComponent<Image>(); img.sprite=Bootstrap.RoundedSprite;
+   img.type=Image.Type.Sliced; img.color=Bootstrap.BrandNavy;
+   img.raycastTarget=false; Bootstrap.PanelOutline(banner);
+   label=Bootstrap.Txt(banner.transform,"",23,new Vector2(.5f,.5f),
+     Vector2.zero,Bootstrap.BrandCream);
+   label.rectTransform.sizeDelta=new Vector2(575,52);
+   label.raycastTarget=false;
+   banner.SetActive(false);
+  }
+  public void Begin(){
+   SaveSystem.EnsureLoaded();
+   if(SaveSystem.Data.jobsDone>0) return; // veterans need no guide
+   Active=true; doneT=0f; RefreshNow();
+  }
+  public void RefreshNow(){
+   if(!Active) return;
+   var jobs=JobSystem.I; var a=jobs?jobs.Active:null;
+   int step=a==null?(SaveSystem.Data.jobsDone>0?4:0)
+     :a.stage==JobStage.ToPickup?1
+     :a.stage==JobStage.WaitingPickup?2
+     :a.stage==JobStage.ToDropoff?3:0;
+   Step=step;
+   if(banner) banner.SetActive(true);
+   if(label) label.text=ArabicShaper.Shape(step>=4?Texts[4]
+     :$"★ خطوة {step+1} من 4: {Texts[step]}");
+  }
+  void Update(){
+   if(!Active) return;
+   poll+=Time.unscaledDeltaTime;
+   if(poll>=0.25f){ poll=0f; RefreshNow(); }
+   if(Step>=4){ doneT+=Time.unscaledDeltaTime;
+     if(doneT>=4f){ Active=false; if(banner) banner.SetActive(false); } }
+  }
+ }
+}

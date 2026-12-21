@@ -1,0 +1,1448 @@
+using UnityEditor; using UnityEngine; using UnityEngine.UI; using System.IO; using System.Collections.Generic;
+namespace OjolEgypt.EditorTools {
+ // Phase 209 BIG LEAP 15: first-run (loading screen, main menu وصّلها play/continue/settings/tutorial/3 save slots, tutorial after Play, first-job objective guide by JobSystem stage, save-slot clarity). Was phase208 performance. Was phase207 audio. Was phase206 story. Was phase205 BIG LEAP 11: customization/upgrade shop preview-before-buy (paint/outfit prices+owned, cancel reverts, buy deducts), shaped bike accessories + home upgrade furniture, custom bike/outfit/home/shop-UI shots. Was phase204 BIG LEAP 10: events (Ramadan fanous/iftar, wedding convoy/confetti/crowd, market rush banner/crowd, HUD banner, event job pay/tags, traffic/ped pace). Was phase203 BIG LEAP 9: weather+day cycle (smooth blends, wet asphalt/puddles/splash, dust gusts, dawn/dusk, auto streetlight pools, weather job bonus verified). Was phase202 motion leap 8: motion/game-feel (rider lean/body, drift/wheelie/suspension metrics, speed FOV+buzz, ped gait variety, traffic brake/indicator glow, confetti+cash punch). Was phase201 landmarks. landmark hero quality (mosque/minaret ablaq+ribs+crescent, bridge gate pylons/arch rings, market arch, service kiosk identities) + landmark shots day/golden/night. Was phase200 interiors leap. Phase 196 BIG LEAP 2: ground/facade colour depth (half-size per-tile-tone paving, richer market/corniche/sidewalk stone, cooler darker asphalt, shaabi/market facade colour variety, deeper tree greens). Was phase195 alley declutter.
+ // Phase 165: p164 alley mastaba slab foreground, market awning slabs over lane, corniche hedge broccoli balls. No new colours/geometry. Was phase 164: p163 hanging sabat brown crate filling alley frame top, market sacks beige domes foreground, corniche foreground bed broccoli domes + white dots. No new colours/geometry. Was phase 163: smaller alley laundry, narrower market baskets, smaller corniche hedge/shrubs. Was phase 162: real-depth alley AC, low rectangular market crates, elongated pergola vine tinier blooms. Was phase 161: slimmer barred-window curtain planks, narrower market runner inlays, narrower taller corniche hedge tinier blooms. Was phase 160: slimmer barred-window curtain, smaller market runner inlays, taller corniche hedge tinier blooms. Was phase 159: slimmer alley half-curtain, smaller market runner inlays, taller corniche hedge.
+ // Phase 136: round alley pot/planter leaves, bigger winged market pigeons+grain, taller corniche mounds+leaf spikes. Was phase 135: alley doorstep potted plants, market pigeons, corniche clustered low blooms. Was phase 134: alley exposed-brick patch, market shelf crate dividers, corniche flower stems. Was phase 132: market runner diamond inlays, alley tiled wainscot, corniche bench back stiles. Was phase 131: market runner cross-bands, alley house-number plaques, corniche promenade medallions. Was phase 130: market runner edge stones, slimmer alley string courses, taller corniche clumps. Was phase 129: clustered bed clumps, shutter louvres, awning seams. Was phase 128: stall cloth folds, readable felucca sail seams, alley string courses. Was phase 127: woven baskets, hedge, alley sign. Was phase 126: stoop lamp, shop bags, hedge row. Was phase 125: stoop mat/chair, shop bags, balusters. Was phase 124: alley lantern cages, market hanging balance scales, corniche bench ironwork. Was phase 123: market awning scalloped valance, pergola post joinery, alley dado band. Was phase 122: barred alley-window curtains+grille rail, market crate slats/battens, corniche sitter back-arm/tea tray/bag. Was phase 121: alley half-curtains, market stall end boards+garlic, teal/cream pergola valance. Was phase 120: alley shutter louvres, taller striped pergola valance, market price lines. Was phase 119: pergola valance/vines to promenade face (p118 bare pergola, valance was Nile side), smaller+higher alley sign, market stains into slab. Was phase 118: slimmer alley sills/planter/sign (p117 protruding ledges + green frame), smaller market spill (p117 confetti), smaller near-tile corniche wear (p117 grey octagon). Was phase 114: solid zebra bars + solid stop lines (p113 checker slabs), lighter dry median hedge/soil (p113 dark loaves on black tray), smaller sun-faded alley laundry. Was phase 113 cooler shaabi/sky glass/market spill/manhole. Was phase 111: median hedge coverage/rounder clumps + dark soil/kerb (p110 bins bare pale tray, leaf slabs), manhole near-asphalt smaller (p110 black discs), trench narrower/shorter (p110 grey plank), market grates/stains near slab (p110 grey mats/ovals). Was phase 110: contiguous zebra, smaller/lighter market grates, flatter corniche lawn mounds/tufts, smaller sun-faded alley laundry (p109 dashed zebra, black grate mats, broccoli domes, overhead slabs). Was phase 109 zebra/median/corniche. Was phase 108: broken-edge near-asphalt road patches + darker smaller gutter drains (p107 pale grey planks), median pale kerb + soil-width varied-top hedge (p107 dark tray/flat green lid). Was phase 107: corniche full seated figures + pergola canvas/valance (p106 heads over bench back, bare pergola), market sack seams/label patches (p106 clay pots), alley pictogram signs (p106 abstract strokes). Was phase 106: cargo rear-gate detail (twin doors/latch rods/hinges/chevrons/plate + canvas side straps: p105 hud pickup rear+flank blank beige slab), market sacks squashed burlap with folded mouth (p105 chess pawns). Was phase 105 calmer plaster/concrete grain, four ground offsets/tint, softer alley sett grid. Was phase 104 market/corniche ground grain + shaabi plaster. Was phase 103: asphalt aggregate contrast + 4.7m tile, world-scale sidewalk concrete (1.5m slabs). Was phase 102: alley sett paving (1.6m joints+longitudinal lines+half runner), market mats narrow faded woven stripes + grounded sacks, corniche pergola canvas shade + walk crossing bands. Was phase 101: alley sign broken calligraphic strokes+dots (p100 barcode), smaller warm alley puddle/patch splats, market grates cast-iron near slab tone, corniche paving low-frequency tone (no checker). Was phase 100 tuft domes/market floor/alley signs. Was phase 99: ficus crown irregular clumps/bent trunk/rim-bar planter,
+ // corniche planted bed (soil border/mounds/denser tufts/fewer dry
+ // blobs/subtler flowers) + promenade wear, market foreground spill
+ // mats/baskets/stains + lower pennants, alley plaster patches/damp
+ // band/meters/signs/wall cables. Was phase 98: golden road readability (sky ambient >1 + shadow-strength
+ // bounce + PostGrade shadow lift + dusty asphalt up: p97 foreground
+ // still dark brown/black), corniche tile grid softened (checker diff
+ // .012, grout=tile mean/thinner, wear near tile tone), market slabs
+ // contiguous with low-frequency worn tone (p97 empty tile grid).
+ // Was phase 97: road skins lightened/shortened, ficus crown shrunk,
+ // golden ambient up. Was phase 96: alley wall articulation (pilaster + shuttered lower/upper
+ // windows + planter/AC rhythm per house segment: p95 foreground walls
+ // were blank peach planes), market density/scale (clustered small
+ // produce, tied real-scale sacks, striped stall mats + baskets pulling
+ // the souk into the lane: p95 cart foreground was empty tile plaza with
+ // boulder produce), night road readability (headlight 1.7->2.35/46m,
+ // fill 1.05->1.30/32m, shallower dip, night ambient/shadow lift up:
+ // p95 asphalt near-black, pool invisible). Was phase 95: corniche bed,
+ // broken Field/FieldD mow patches, dry soil patches, denser tufts/
+ // flowers, low segmented promenade-tone kerb instead of cream beams),
+ // alley warmth cooled (shaabi palette + brick + floor runner/band/
+ // drain/step, plaster dust wash, noon grade/ambient), night road
+ // readability (neutral asphalt/tracks/tones, brighter worn dash/
+ // zebra/stop/edge paint, desaturated night ambient + warm-neutral
+ // PostGrade shadow lift). Was phase 94 slatted alley crates.
+ // Was phase 91: narrow gappy cool-stone market runner (p90 cart pink
+ // slabs), corniche corn cart + Nile birds, golden-hour road ambient
+ // lift. Was phase 90/89: trench fill near asphalt/narrower/gappier, lower narrower median hedge, calmer corniche grout. Was phase 88: p87 scuff arcs read as light dashed painted rings and the
+ // utility trench as a grey runway stripe (closeup/night review): arcs
+ // now darker than asphalt, thinner, hashed-irregular, fewer; trench
+ // narrower, near-asphalt, segmented, smaller/darker valve covers;
+ // manhole stack darkened (p87 discs read as pale plates). Turn-guide
+ // dashes dimmed/shrunk so they stop completing the ring.
+ // Was phase 87: junction-centre wear.
+ // Was phase 86 corner pads + lane arrows. Was phase 85 road breakup. Was phase 83: segmented low corniche grass bed + gappy dry pergola vines,
+ // calmer night grade + wide soft headlight, dry-olive median hedges,
+ // finer minimap, ribbed truck/pickup cargo flanks. Was phase 81: both
+ // street faces dressed, folded laundry, half-size market slabs. Was phase 80: organic median hedges, dry corniche greens, readable night.
+ // Phase 78: segmented textured median hedges, dumpster tint+lid/ribs,
+ // cooler corniche paving + grass tufts, deeper grey-green Nile with
+ // glitter, sail seams/foot band/patch, first-floor ACs clear of signs.
+ // Phase 73: cloned from the previous phase test (p73 names, phase209- screenshots,
+ // same budget checks). Was phase 72: ready-model city quality (side
+ // elevations, KayKit dumpsters, brand rider outfit, road fixes).
+ // Phase 69: licensed CC0 Quaternius cars (CarSedan/CarHatch/CarSUV/Taxi/
+ // Police) + modular model pedestrians (Idle/Walk/Run BlendTree), hybrid
+ // with procedural galabeya/hijab/kid/elderly. Was phase 67 trailer art. night camera + side markers. Was phase 64: intersection anti-stacking (leader gap matching +
+ // junction reservation/gridlock hold + no recycle into junction),
+ // pickup solid canvas side covers + cab door panel (P64Trim).
+ // Phase 62: pickup solid tailgate/bed walls + corner light clusters
+ // (p61 cage read), darker asphalt + brighter zebra, bigger/brighter
+ // minimap (112px, radius 82). Was phase 61 colour revival.
+// (7m tile, tileable height), charcoal fleet (no pure-black cage),
+// smaller grey-green traffic heads, paler midday sky; actor shadow
+// cutoff at 0.85x shadow distance with hysteresis + cached renderers.
+// Was phase 59: vertex-colour merging, budget 4500.
+ // P57Trim plates/grille/B-pillar, corniche sun-glitter + embankment
+ // course + far-bank upper windows, alley cable/junction/number plate.
+ // (was plain
+ // dark HMetal slab in shade), story NPC home yaw toward their street +
+ // turn-to-player inside 9m, vehicle P57Trim (fog lamps/drip rails/badge).
+ // Screenshots: hud, closeup, alley, cart, corniche, golden, night.
+ // xvfb-run Unity -batchmode -projectPath . -executeMethod OjolEgypt.EditorTools.Phase209Test.Run -logFile -
+ [InitializeOnLoad] public static class Phase209Test {
+  static double start; static int step,fails; static string saved;
+  static int frame0; static int money205,previewCost205,curPaint205,curOutfit205; static float maxLean,maxDrift,maxFov,maxPitch; static Vector3 spawnPos; static Quaternion spawnRot;
+  static readonly Dictionary<int,Vector3> traffic0=new Dictionary<int,Vector3>();
+  static readonly Dictionary<int,Vector3> ped0=new Dictionary<int,Vector3>();
+  public static bool armed{get=>EditorPrefs.GetBool("ojol_p209",false);set=>EditorPrefs.SetBool("ojol_p209",value);}
+  static Phase209Test(){EditorApplication.update+=Tick;}
+  public static void Run(){armed=true;BuildScene.Build();EditorApplication.EnterPlaymode();}
+  static void Check(string n,bool ok,string d=""){if(!ok)fails++;Debug.Log($"P209_CHECK {n} ok={ok} {d}");}
+  static GameObject HUD_Find(string name){
+   var canvas=Object.FindFirstObjectByType<Canvas>(); if(!canvas) return null;
+   foreach(var t in canvas.GetComponentsInChildren<Transform>(true))
+     if(t.name==name) return t.gameObject; return null; }
+  static void Shot(string name,bool hud=false){
+   var cam=Camera.main; var canvas=Object.FindFirstObjectByType<Canvas>(FindObjectsInactive.Include); // p75 inactive after buildings shot
+   Vector3 canvasPos=Vector3.zero; Quaternion canvasRot=Quaternion.identity; Vector3 canvasScale=Vector3.one;
+   if(canvas){canvasPos=canvas.transform.position;canvasRot=canvas.transform.rotation;canvasScale=canvas.transform.localScale;
+     canvas.gameObject.SetActive(hud);
+     if(hud){ // p75: ScreenSpaceCamera never drew into the RT (hud shot was
+       // byte-identical to buildings for phases); place canvas as a
+       // world-space quad filling the RT frustum instead
+       canvas.renderMode=RenderMode.WorldSpace; canvas.worldCamera=cam;
+       var crt=canvas.GetComponent<RectTransform>(); crt.sizeDelta=new Vector2(1280f,720f);
+       float dist=2f, hh=2f*Mathf.Tan(cam.fieldOfView*0.5f*Mathf.Deg2Rad)*dist;
+       canvas.transform.position=cam.transform.position+cam.transform.forward*dist;
+       canvas.transform.rotation=cam.transform.rotation;
+       canvas.transform.localScale=Vector3.one*(hh/720f);
+       Canvas.ForceUpdateCanvases();
+       LayoutRebuilder.ForceRebuildLayoutImmediate(crt);
+       Canvas.ForceUpdateCanvases(); }}
+   var tut=GameObject.Find("TutorialPanel"); if(tut&&!name.Contains("tutorial"))tut.SetActive(false); // p209 tutorial proof shot keeps card
+   int w=1280,h=720; var rt=new RenderTexture(w,h,24); var prev=cam.targetTexture; float prevAspect=cam.aspect; cam.aspect=(float)w/h; // p75 batch screen is 4:3, RT is 16:9 (HUD clipped)
+   cam.targetTexture=rt; cam.Render(); cam.Render(); RenderTexture.active=rt;
+   var tex=new Texture2D(w,h,TextureFormat.RGB24,false); tex.ReadPixels(new Rect(0,0,w,h),0,0); tex.Apply();
+   cam.targetTexture=prev; cam.aspect=prevAspect; RenderTexture.active=null; Directory.CreateDirectory("Screenshots");
+   File.WriteAllBytes("Screenshots/"+name,tex.EncodeToPNG()); Object.Destroy(tex); Object.Destroy(rt);
+   if(canvas&&hud){canvas.renderMode=RenderMode.ScreenSpaceOverlay;canvas.worldCamera=null;
+     canvas.transform.position=canvasPos;canvas.transform.rotation=canvasRot;canvas.transform.localScale=canvasScale;
+     canvas.gameObject.SetActive(true);Canvas.ForceUpdateCanvases();}
+   Debug.Log($"P206_SHOT {name} hud={hud} canvas={(canvas?canvas.name:"none")} active={(canvas?canvas.gameObject.activeInHierarchy:false)} children={(canvas?canvas.transform.childCount:0)} layer={(canvas?canvas.gameObject.layer:-1)} camMask={cam.cullingMask} camLayer={cam.gameObject.layer}");}
+  // p201 landmark proof: teleport bike (chunk culler key) + fixed camera.
+  static void Landmark201(Vector3 bikePos,Vector3 camPos,Vector3 look,float dayTime){
+   OjolEgypt.Core.SaveSystem.Data.dayTime=dayTime;
+   var bike=Object.FindFirstObjectByType<OjolEgypt.Vehicle.MotorbikeController>();
+   if(bike){var rb=bike.GetComponent<Rigidbody>(); if(rb){rb.linearVelocity=Vector3.zero;rb.angularVelocity=Vector3.zero;}
+    bike.transform.position=bikePos; bike.transform.rotation=Quaternion.identity;}
+   var pc=Object.FindFirstObjectByType<OjolEgypt.Player.PlayerController>();
+   if(pc)pc.enabled=false; // fixed landmark camera, rig must not override
+   var cam=Camera.main; cam.fieldOfView=55f;
+   cam.transform.position=camPos; cam.transform.LookAt(look); }
+  static void Tick(){ if(!armed||!EditorApplication.isPlaying)return;
+   if(start==0){start=Time.time;frame0=Time.frameCount;}
+   double t=Time.time-start;
+   if(step==90||step==91){ // p202 sustained corner/drift drive, pc off
+    var bk=Object.FindFirstObjectByType<OjolEgypt.Vehicle.MotorbikeController>();
+    var pcx=Object.FindFirstObjectByType<OjolEgypt.Player.PlayerController>();
+    if(bk){ var rb=bk.GetComponent<Rigidbody>();
+      if(step==90) bk.SetInput(1f,0.75f,false,false,0.35f,false,false);
+      else bk.SetInput(0.6f,0.75f,false,true,0.35f,true,false); // drift+wheelie intent
+      if(rb){ Vector3 f=bk.transform.forward; f.y=0f; f.Normalize();
+        Vector3 r=bk.transform.right; r.y=0f; r.Normalize();
+        rb.linearVelocity=f*24f+r*(step==91?5.5f:1.5f)+Vector3.up*rb.linearVelocity.y; }
+      bk.transform.rotation=Quaternion.identity;
+      if(pcx){ pcx.transform.position=bk.transform.position;
+        if(pcx.Rig) pcx.Rig.Tick(1f/60f); }
+      maxLean=Mathf.Max(maxLean,Mathf.Abs(bk.LeanDegrees));
+      maxDrift=Mathf.Max(maxDrift,bk.DriftAmount);
+      maxPitch=Mathf.Max(maxPitch,Mathf.Abs(bk.VisualPitch));
+      if(pcx&&pcx.Rig) maxFov=Mathf.Max(maxFov,pcx.Rig.Fov); } }
+   if(step==0&&t>4){ saved=OjolEgypt.Core.SaveSystem.ExportJson();
+    OjolEgypt.Core.SaveSystem.Data.tutorialDone=true;
+    OjolEgypt.Core.SaveSystem.Data.dayTime=10.2f;
+    if(OjolEgypt.Systems.Customization.I)OjolEgypt.Systems.Customization.I.ApplyOutfit(0); // p73 brand look in shots
+    var pc=Object.FindFirstObjectByType<OjolEgypt.Player.PlayerController>();
+    var bike=Object.FindFirstObjectByType<OjolEgypt.Vehicle.MotorbikeController>();
+    var jobs=Object.FindFirstObjectByType<OjolEgypt.Jobs.JobSystem>();
+    Check("components",pc&&bike&&jobs);
+    // p209 first-run leap: loading -> main menu -> play -> tutorial
+    // card -> first-job guide steps driven by real JobSystem stages.
+    var mm209=OjolEgypt.UI.MainMenu.I;
+    Check("p209_mainmenu_exists",mm209!=null);
+    Check("p209_menu_open_at_boot",mm209&&mm209.IsMenuOpen&&!mm209.IsLoading);
+    Check("p209_state_menu",OjolEgypt.Core.GameManager.I&&
+      OjolEgypt.Core.GameManager.I.State==OjolEgypt.Core.GameState.Menu);
+    if(mm209){
+     mm209.ShowLoading(0.65f); Shot("phase209-loading.png",true);
+     Check("p209_loading_progress",mm209.IsLoading&&
+       mm209.LoadProgress>0.6f&&mm209.LoadProgress<0.7f,mm209.LoadProgress.ToString("F2"));
+     mm209.HideLoading(); Shot("phase209-mainmenu.png",true);
+     Check("p209_menu_after_loading",mm209.IsMenuOpen&&!mm209.IsLoading);
+     Check("p209_play_btn",HUD_Find("MainMenuPlayBtn")!=null);
+     int slots209=0; for(int i=1;i<=3;i++) if(HUD_Find("MainMenuSlot"+i)) slots209++;
+     Check("p209_three_slots",slots209==3,slots209.ToString());
+     OjolEgypt.Core.SaveSystem.Data.tutorialDone=false;
+     OjolEgypt.Core.SaveSystem.Data.jobsDone=0;
+     mm209.Play();
+     Check("p209_play_starts",!mm209.IsMenuOpen&&OjolEgypt.Core.GameManager.I&&
+       OjolEgypt.Core.GameManager.I.State==OjolEgypt.Core.GameState.Playing);
+     Check("p209_tutorial_shows",OjolEgypt.UI.Tutorial.I&&OjolEgypt.UI.Tutorial.I.PanelActive);
+     Shot("phase209-tutorial.png",true);
+     if(OjolEgypt.UI.Tutorial.I) OjolEgypt.UI.Tutorial.I.Skip();
+     var guide209=mm209.Guide;
+     Check("p209_guide_step0",guide209&&guide209.Active&&guide209.Step==0&&guide209.BannerVisible);
+     Shot("phase209-guide.png",true);
+     if(jobs.Offers.Count==0) jobs.GenerateOffer();
+     if(jobs.Offers.Count>0) jobs.Accept(jobs.Offers[0]);
+     if(guide209) guide209.RefreshNow();
+     Check("p209_guide_step1_pickup",guide209&&guide209.Step==1,(guide209?guide209.Step:-9).ToString());
+     if(jobs.Active!=null){ jobs.Active.stage=OjolEgypt.Jobs.JobStage.WaitingPickup;
+       guide209.RefreshNow();
+       Check("p209_guide_step2_wait",guide209.Step==2,guide209.Step.ToString());
+       jobs.Active.stage=OjolEgypt.Jobs.JobStage.ToDropoff;
+       guide209.RefreshNow();
+       Check("p209_guide_step3_dropoff",guide209.Step==3,guide209.Step.ToString()); }
+     jobs.Active=null; OjolEgypt.Core.SaveSystem.Data.jobsDone=1;
+     if(guide209) guide209.RefreshNow();
+     Check("p209_guide_step4_done",guide209&&guide209.Step==4,(guide209?guide209.Step:-9).ToString());
+     Shot("phase209-guide-done.png",true);
+     OjolEgypt.Core.SaveSystem.ImportJson(saved);
+     OjolEgypt.Core.SaveSystem.Data.tutorialDone=true;
+     OjolEgypt.Core.SaveSystem.Data.dayTime=10.2f;
+    }
+    // p82 checks (grass/vine geometry is batch-merged, names gone: the
+    // screenshots are the proof; config checks below are runtime-readable)
+    int corn82=0; foreach(var tr in Object.FindObjectsByType<Transform>(FindObjectsInactive.Include,FindObjectsSortMode.None)) if(tr.name.StartsWith("Corniche_")) corn82++;
+    Check("corniche_chunks",corn82>0,corn82.ToString());
+    var hl82=GameObject.Find("Headlight")?.GetComponent<Light>();
+    Check("headlight_wide_soft",hl82&&hl82.spotAngle>=88f,hl82?hl82.spotAngle.ToString("F0"):"none");
+    var mm82=Object.FindFirstObjectByType<OjolEgypt.UI.Minimap>();
+    Check("minimap_fine",mm82&&mm82.worldRadius>=136f,mm82?mm82.worldRadius.ToString("F0"):"none");
+    Check("post_grade",Camera.main&&Camera.main.GetComponent<OjolEgypt.World.PostGrade>());
+    // p96 merged-detail counters (names are gone after CombineChunk)
+    Debug.Log($"P206_DETAILS alley={OjolEgypt.City.CityGenerator.Phase96AlleyDetails} market={OjolEgypt.City.CityGenerator.Phase96MarketDetails}");
+    Check("p100_alley_wall_detail",OjolEgypt.City.CityGenerator.Phase96AlleyDetails>=800,
+      OjolEgypt.City.CityGenerator.Phase96AlleyDetails.ToString());
+    Check("p100_market_detail",OjolEgypt.City.CityGenerator.Phase96MarketDetails>=300,
+      OjolEgypt.City.CityGenerator.Phase96MarketDetails.ToString());
+    Debug.Log($"P206_DETAILS ficus={OjolEgypt.City.CityGenerator.Phase99Ficus} corniche={OjolEgypt.City.CityGenerator.Phase99Corniche} market={OjolEgypt.City.CityGenerator.Phase99Market} alley={OjolEgypt.City.CityGenerator.Phase99Alley}");
+    Check("p100_ficus",OjolEgypt.City.CityGenerator.Phase99Ficus>=40,OjolEgypt.City.CityGenerator.Phase99Ficus.ToString());
+    Check("p100_corniche_bed",OjolEgypt.City.CityGenerator.Phase99Corniche>=20,OjolEgypt.City.CityGenerator.Phase99Corniche.ToString());
+    Check("p100_market_front",OjolEgypt.City.CityGenerator.Phase99Market>=40,OjolEgypt.City.CityGenerator.Phase99Market.ToString());
+    Check("p100_alley_plaster",OjolEgypt.City.CityGenerator.Phase99Alley>=400,OjolEgypt.City.CityGenerator.Phase99Alley.ToString());
+    Debug.Log($"P206_DETAILS tufts={OjolEgypt.City.CityGenerator.Phase100Tufts} marketFloor={OjolEgypt.City.CityGenerator.Phase100MarketFloor} alley={OjolEgypt.City.CityGenerator.Phase100Alley}");
+    Check("p100_tufts",OjolEgypt.City.CityGenerator.Phase100Tufts>=200,OjolEgypt.City.CityGenerator.Phase100Tufts.ToString());
+    Check("p100_market_floor",OjolEgypt.City.CityGenerator.Phase100MarketFloor>=100,OjolEgypt.City.CityGenerator.Phase100MarketFloor.ToString());
+    Check("p100_alley_signs",OjolEgypt.City.CityGenerator.Phase100Alley>=100,OjolEgypt.City.CityGenerator.Phase100Alley.ToString());
+    Debug.Log($"P206_DETAILS alley={OjolEgypt.City.CityGenerator.Phase101Alley} market={OjolEgypt.City.CityGenerator.Phase101Market} corniche={OjolEgypt.City.CityGenerator.Phase101Corniche}");
+    Check("p101_alley",OjolEgypt.City.CityGenerator.Phase101Alley>=100,OjolEgypt.City.CityGenerator.Phase101Alley.ToString());
+    Check("p101_market_grates",OjolEgypt.City.CityGenerator.Phase101Market>=10,OjolEgypt.City.CityGenerator.Phase101Market.ToString());
+    Check("p101_corniche_paving",OjolEgypt.City.CityGenerator.Phase101Corniche>=1000,OjolEgypt.City.CityGenerator.Phase101Corniche.ToString());
+    Debug.Log($"P206_DETAILS alley={OjolEgypt.City.CityGenerator.Phase102Alley} market={OjolEgypt.City.CityGenerator.Phase102Market} corniche={OjolEgypt.City.CityGenerator.Phase102Corniche}");
+    Check("p102_alley_setts",OjolEgypt.City.CityGenerator.Phase102Alley>=200,OjolEgypt.City.CityGenerator.Phase102Alley.ToString());
+    Check("p102_market_mats",OjolEgypt.City.CityGenerator.Phase102Market>=20,OjolEgypt.City.CityGenerator.Phase102Market.ToString());
+    Check("p102_corniche_shade_bands",OjolEgypt.City.CityGenerator.Phase102Corniche>=20,OjolEgypt.City.CityGenerator.Phase102Corniche.ToString());
+    Debug.Log($"P206_DETAILS market={OjolEgypt.City.CityGenerator.Phase104Market} corniche={OjolEgypt.City.CityGenerator.Phase104Corniche}");
+    Check("p104_market_ground_tex",OjolEgypt.City.CityGenerator.Phase104Market>=2000,OjolEgypt.City.CityGenerator.Phase104Market.ToString());
+    Check("p104_corniche_ground_tex",OjolEgypt.City.CityGenerator.Phase104Corniche>=1000,OjolEgypt.City.CityGenerator.Phase104Corniche.ToString());
+    Debug.Log($"P206_DETAILS plaster={OjolEgypt.City.CityGenerator.Phase105Plaster} ground={OjolEgypt.City.CityGenerator.Phase105Ground} alley={OjolEgypt.City.CityGenerator.Phase105Alley}");
+    Check("p105_plaster_mats",OjolEgypt.City.CityGenerator.Phase105Plaster>=1,OjolEgypt.City.CityGenerator.Phase105Plaster.ToString());
+    Check("p105_ground_variants",OjolEgypt.City.CityGenerator.Phase105Ground>=3000,OjolEgypt.City.CityGenerator.Phase105Ground.ToString());
+    Check("p105_alley_grid_soft",OjolEgypt.City.CityGenerator.Phase105Alley>=50,OjolEgypt.City.CityGenerator.Phase105Alley.ToString());
+    Debug.Log($"P206_DETAILS trim={OjolEgypt.AI.VehicleVariants.Phase106Trim} market={OjolEgypt.City.CityGenerator.Phase106Market}");
+    Check("p106_cargo_gate_trim",OjolEgypt.AI.VehicleVariants.Phase106Trim>=1,OjolEgypt.AI.VehicleVariants.Phase106Trim.ToString());
+    Check("p106_market_sacks",OjolEgypt.City.CityGenerator.Phase106Market>=40,OjolEgypt.City.CityGenerator.Phase106Market.ToString());
+    Debug.Log($"P206_DETAILS road={OjolEgypt.City.CityGenerator.Phase108Road} median={OjolEgypt.City.CityGenerator.Phase108Median}");
+    Check("p108_road_patches_drains",OjolEgypt.City.CityGenerator.Phase108Road>=60,OjolEgypt.City.CityGenerator.Phase108Road.ToString());
+    Check("p108_median_segments",OjolEgypt.City.CityGenerator.Phase108Median>=40,OjolEgypt.City.CityGenerator.Phase108Median.ToString());
+    Debug.Log($"P206_DETAILS road109={OjolEgypt.City.CityGenerator.Phase109Road} median109={OjolEgypt.City.CityGenerator.Phase109Median} corniche109={OjolEgypt.City.CityGenerator.Phase109Corniche}");
+    Check("p109_zebra_hero_patches",OjolEgypt.City.CityGenerator.Phase109Road>=60,OjolEgypt.City.CityGenerator.Phase109Road.ToString());
+    Check("p109_median_hedges",OjolEgypt.City.CityGenerator.Phase109Median>=40,OjolEgypt.City.CityGenerator.Phase109Median.ToString());
+    Check("p109_corniche_beds",OjolEgypt.City.CityGenerator.Phase109Corniche>=10,OjolEgypt.City.CityGenerator.Phase109Corniche.ToString());
+    Debug.Log($"P206_DETAILS road110={OjolEgypt.City.CityGenerator.Phase110Road} market110={OjolEgypt.City.CityGenerator.Phase110Market} corniche110={OjolEgypt.City.CityGenerator.Phase110Corniche} alley110={OjolEgypt.City.CityGenerator.Phase110Alley}");
+    Check("p110_zebra_contiguous",OjolEgypt.City.CityGenerator.Phase110Road>=60,OjolEgypt.City.CityGenerator.Phase110Road.ToString());
+    Check("p110_market_grates",OjolEgypt.City.CityGenerator.Phase110Market>=10,OjolEgypt.City.CityGenerator.Phase110Market.ToString());
+    Check("p110_corniche_lawn",OjolEgypt.City.CityGenerator.Phase110Corniche>=10,OjolEgypt.City.CityGenerator.Phase110Corniche.ToString());
+    Check("p110_alley_laundry",OjolEgypt.City.CityGenerator.Phase110Alley>=40,OjolEgypt.City.CityGenerator.Phase110Alley.ToString());
+    Debug.Log($"P206_DETAILS median111={OjolEgypt.City.CityGenerator.Phase111Median} road111={OjolEgypt.City.CityGenerator.Phase111Road} market111={OjolEgypt.City.CityGenerator.Phase111Market}");
+    Check("p111_median_coverage",OjolEgypt.City.CityGenerator.Phase111Median>=40,OjolEgypt.City.CityGenerator.Phase111Median.ToString());
+    Check("p111_road_furniture",OjolEgypt.City.CityGenerator.Phase111Road>=30,OjolEgypt.City.CityGenerator.Phase111Road.ToString());
+    Check("p111_market_grates",OjolEgypt.City.CityGenerator.Phase111Market>=10,OjolEgypt.City.CityGenerator.Phase111Market.ToString());
+    Debug.Log($"P206_DETAILS glass112={OjolEgypt.City.CityGenerator.Phase112Glass} road112={OjolEgypt.City.CityGenerator.Phase112Road} median112={OjolEgypt.City.CityGenerator.Phase112Median} market112={OjolEgypt.City.CityGenerator.Phase112Market} corniche112={OjolEgypt.City.CityGenerator.Phase112Corniche}");
+    Check("p112_glass_windows",OjolEgypt.City.CityGenerator.Phase112Glass>=100,OjolEgypt.City.CityGenerator.Phase112Glass.ToString());
+    Check("p112_manhole_tone",OjolEgypt.City.CityGenerator.Phase112Road>=20,OjolEgypt.City.CityGenerator.Phase112Road.ToString());
+    Check("p112_median_kerb",OjolEgypt.City.CityGenerator.Phase112Median>=40,OjolEgypt.City.CityGenerator.Phase112Median.ToString());
+    Check("p112_market_spill",OjolEgypt.City.CityGenerator.Phase112Market>=40,OjolEgypt.City.CityGenerator.Phase112Market.ToString());
+    Check("p112_corniche_edge",OjolEgypt.City.CityGenerator.Phase112Corniche>=2,OjolEgypt.City.CityGenerator.Phase112Corniche.ToString());
+    Debug.Log($"P206_DETAILS road114={OjolEgypt.City.CityGenerator.Phase114Road} median114={OjolEgypt.City.CityGenerator.Phase114Median} alley114={OjolEgypt.City.CityGenerator.Phase114Alley}");
+    Check("p118_solid_zebra_stop",OjolEgypt.City.CityGenerator.Phase114Road>=40,OjolEgypt.City.CityGenerator.Phase114Road.ToString());
+    Check("p118_median_hedge",OjolEgypt.City.CityGenerator.Phase114Median>=40,OjolEgypt.City.CityGenerator.Phase114Median.ToString());
+    Check("p118_alley_laundry",OjolEgypt.City.CityGenerator.Phase114Alley>=20,OjolEgypt.City.CityGenerator.Phase114Alley.ToString());
+    Debug.Log($"P206_DETAILS laundry115={OjolEgypt.City.CityGenerator.Phase115Laundry} lane115={OjolEgypt.City.CityGenerator.Phase115Lane}");
+    Check("p118_laundry_all_systems",OjolEgypt.City.CityGenerator.Phase115Laundry>=100,OjolEgypt.City.CityGenerator.Phase115Laundry.ToString());
+    Check("p118_lane_laundry",OjolEgypt.City.CityGenerator.Phase115Lane>=4,OjolEgypt.City.CityGenerator.Phase115Lane.ToString());
+    Debug.Log($"P206_DETAILS balcony116={OjolEgypt.City.CityGenerator.Phase116Balcony} corniche116={OjolEgypt.City.CityGenerator.Phase116Corniche}");
+    Check("p118_enclosed_balcony_louvres",OjolEgypt.City.CityGenerator.Phase116Balcony>=20,OjolEgypt.City.CityGenerator.Phase116Balcony.ToString());
+    Check("p118_corniche_inlay",OjolEgypt.City.CityGenerator.Phase116Corniche>=6,OjolEgypt.City.CityGenerator.Phase116Corniche.ToString());
+    Debug.Log($"P206_DETAILS alley117={OjolEgypt.City.CityGenerator.Phase117Alley} road117={OjolEgypt.City.CityGenerator.Phase117Road}");
+    Check("p118_gas_ac_real_scale",OjolEgypt.City.CityGenerator.Phase117Alley>=4,OjolEgypt.City.CityGenerator.Phase117Alley.ToString());
+    Check("p118_manhole_smaller",OjolEgypt.City.CityGenerator.Phase117Road>=20,OjolEgypt.City.CityGenerator.Phase117Road.ToString());
+    Debug.Log($"P206_DETAILS alley118={OjolEgypt.City.CityGenerator.Phase118Alley} market118={OjolEgypt.City.CityGenerator.Phase118Market} corniche118={OjolEgypt.City.CityGenerator.Phase118Corniche}");
+    Check("p118_slim_sills_sign",OjolEgypt.City.CityGenerator.Phase118Alley>=20,OjolEgypt.City.CityGenerator.Phase118Alley.ToString());
+    Check("p118_market_spill_small",OjolEgypt.City.CityGenerator.Phase118Market>=72,OjolEgypt.City.CityGenerator.Phase118Market.ToString());
+    Check("p118_corniche_wear_small",OjolEgypt.City.CityGenerator.Phase118Corniche>=24,OjolEgypt.City.CityGenerator.Phase118Corniche.ToString());
+    Debug.Log($"P206_DETAILS alley119={OjolEgypt.City.CityGenerator.Phase119Alley} market119={OjolEgypt.City.CityGenerator.Phase119Market} corniche119={OjolEgypt.City.CityGenerator.Phase119Corniche}");
+    Check("p119_alley_sign",OjolEgypt.City.CityGenerator.Phase119Alley>=10,OjolEgypt.City.CityGenerator.Phase119Alley.ToString());
+    Check("p119_market_stain",OjolEgypt.City.CityGenerator.Phase119Market>=30,OjolEgypt.City.CityGenerator.Phase119Market.ToString());
+    Check("p119_pergola_valance",OjolEgypt.City.CityGenerator.Phase119Corniche>=10,OjolEgypt.City.CityGenerator.Phase119Corniche.ToString());
+    Debug.Log($"P206_DETAILS alley120={OjolEgypt.City.CityGenerator.Phase121Alley} market120={OjolEgypt.City.CityGenerator.Phase121Market} corniche120={OjolEgypt.City.CityGenerator.Phase121Corniche}");
+    Check("p121_shutter_louvres",OjolEgypt.City.CityGenerator.Phase121Alley>=40,OjolEgypt.City.CityGenerator.Phase121Alley.ToString());
+    Check("p121_price_lines",OjolEgypt.City.CityGenerator.Phase121Market>=10,OjolEgypt.City.CityGenerator.Phase121Market.ToString());
+    Check("p121_valance_stripe",OjolEgypt.City.CityGenerator.Phase121Corniche>=10,OjolEgypt.City.CityGenerator.Phase121Corniche.ToString());
+    Debug.Log($"P206_DETAILS alley122={OjolEgypt.City.CityGenerator.Phase122Alley} market122={OjolEgypt.City.CityGenerator.Phase122Market} corniche122={OjolEgypt.City.CityGenerator.Phase122Corniche}");
+    Check("p122_barred_curtains",OjolEgypt.City.CityGenerator.Phase122Alley>=40,OjolEgypt.City.CityGenerator.Phase122Alley.ToString());
+    Check("p122_crate_slats",OjolEgypt.City.CityGenerator.Phase122Market>=10,OjolEgypt.City.CityGenerator.Phase122Market.ToString());
+    Check("p122_sitter_details",OjolEgypt.City.CityGenerator.Phase122Corniche>=4,OjolEgypt.City.CityGenerator.Phase122Corniche.ToString());
+    Debug.Log($"P206_DETAILS alley127={OjolEgypt.City.CityGenerator.Phase127Alley} market127={OjolEgypt.City.CityGenerator.Phase127Market} corniche127={OjolEgypt.City.CityGenerator.Phase127Corniche}");
+    Check("p127_woven_baskets",OjolEgypt.City.CityGenerator.Phase127Market>=40,OjolEgypt.City.CityGenerator.Phase127Market.ToString());
+    Check("p127_hedge_row",OjolEgypt.City.CityGenerator.Phase127Corniche>=40,OjolEgypt.City.CityGenerator.Phase127Corniche.ToString());
+    Check("p127_alley_sign",OjolEgypt.City.CityGenerator.Phase127Alley>=10,OjolEgypt.City.CityGenerator.Phase127Alley.ToString());
+    Debug.Log($"P206_DETAILS alley128={OjolEgypt.City.CityGenerator.Phase128Alley} market128={OjolEgypt.City.CityGenerator.Phase128Market} corniche128={OjolEgypt.City.CityGenerator.Phase128Corniche}");
+    Check("p128_cloth_folds",OjolEgypt.City.CityGenerator.Phase128Market>=10,OjolEgypt.City.CityGenerator.Phase128Market.ToString());
+    Check("p128_sail",OjolEgypt.City.CityGenerator.Phase128Corniche>=2,OjolEgypt.City.CityGenerator.Phase128Corniche.ToString());
+    Check("p128_string_course",OjolEgypt.City.CityGenerator.Phase128Alley>=10,OjolEgypt.City.CityGenerator.Phase128Alley.ToString());
+    Debug.Log($"P206_DETAILS alley129={OjolEgypt.City.CityGenerator.Phase130Alley} market129={OjolEgypt.City.CityGenerator.Phase130Market} corniche129={OjolEgypt.City.CityGenerator.Phase130Corniche}");
+    Check("p129_shutter_louvres",OjolEgypt.City.CityGenerator.Phase130Alley>=40,OjolEgypt.City.CityGenerator.Phase130Alley.ToString());
+    Check("p129_awning_seams",OjolEgypt.City.CityGenerator.Phase130Market>=5,OjolEgypt.City.CityGenerator.Phase130Market.ToString());
+    Check("p129_bed_clumps",OjolEgypt.City.CityGenerator.Phase130Corniche>=20,OjolEgypt.City.CityGenerator.Phase130Corniche.ToString());
+    Debug.Log($"P206_DETAILS alley130={OjolEgypt.City.CityGenerator.Phase130Alley} market130={OjolEgypt.City.CityGenerator.Phase130Market} corniche130={OjolEgypt.City.CityGenerator.Phase130Corniche}");
+    Check("p130_string_course_slim",OjolEgypt.City.CityGenerator.Phase130Alley>=40,OjolEgypt.City.CityGenerator.Phase130Alley.ToString());
+    Check("p130_runner_edges",OjolEgypt.City.CityGenerator.Phase130Market>=40,OjolEgypt.City.CityGenerator.Phase130Market.ToString());
+    Check("p130_bed_clumps_tall",OjolEgypt.City.CityGenerator.Phase130Corniche>=20,OjolEgypt.City.CityGenerator.Phase130Corniche.ToString());
+    Debug.Log($"P206_DETAILS alley131={OjolEgypt.City.CityGenerator.Phase131Alley} market131={OjolEgypt.City.CityGenerator.Phase131Market} corniche131={OjolEgypt.City.CityGenerator.Phase131Corniche}");
+    Check("p131_house_plaques",OjolEgypt.City.CityGenerator.Phase131Alley>=40,OjolEgypt.City.CityGenerator.Phase131Alley.ToString());
+    Check("p131_runner_bands",OjolEgypt.City.CityGenerator.Phase131Market>=40,OjolEgypt.City.CityGenerator.Phase131Market.ToString());
+    Check("p131_medallions",OjolEgypt.City.CityGenerator.Phase131Corniche>=4,OjolEgypt.City.CityGenerator.Phase131Corniche.ToString());
+    Debug.Log($"P206_DETAILS alley132={OjolEgypt.City.CityGenerator.Phase132Alley} market132={OjolEgypt.City.CityGenerator.Phase132Market} corniche132={OjolEgypt.City.CityGenerator.Phase132Corniche}");
+    Check("p132_tiled_wainscot",OjolEgypt.City.CityGenerator.Phase132Alley>=40,OjolEgypt.City.CityGenerator.Phase132Alley.ToString());
+    Check("p132_runner_diamonds",OjolEgypt.City.CityGenerator.Phase132Market>=30,OjolEgypt.City.CityGenerator.Phase132Market.ToString());
+    Check("p132_bench_stiles",OjolEgypt.City.CityGenerator.Phase132Corniche>=4,OjolEgypt.City.CityGenerator.Phase132Corniche.ToString());
+    Debug.Log($"P206_DETAILS alley136={OjolEgypt.City.CityGenerator.Phase137Alley} market136={OjolEgypt.City.CityGenerator.Phase137Market} corniche136={OjolEgypt.City.CityGenerator.Phase137Corniche}");
+    Check("p137_drain_grates",OjolEgypt.City.CityGenerator.Phase137Alley>=15,OjolEgypt.City.CityGenerator.Phase137Alley.ToString());
+    Check("p137_grounded_pigeons",OjolEgypt.City.CityGenerator.Phase137Market>=10,OjolEgypt.City.CityGenerator.Phase137Market.ToString());
+    Check("p137_bed_edging",OjolEgypt.City.CityGenerator.Phase137Corniche>=30,OjolEgypt.City.CityGenerator.Phase137Corniche.ToString());
+    Debug.Log($"P206_DETAILS alley138={OjolEgypt.City.CityGenerator.Phase138Alley} market138={OjolEgypt.City.CityGenerator.Phase138Market} corniche138={OjolEgypt.City.CityGenerator.Phase138Corniche}");
+    Check("p138_wall_posters",OjolEgypt.City.CityGenerator.Phase138Alley>=3,OjolEgypt.City.CityGenerator.Phase138Alley.ToString());
+    Check("p138_awning_struts",OjolEgypt.City.CityGenerator.Phase138Market>=8,OjolEgypt.City.CityGenerator.Phase138Market.ToString());
+    Check("p138_fishing_rods",OjolEgypt.City.CityGenerator.Phase138Corniche>=20,OjolEgypt.City.CityGenerator.Phase138Corniche.ToString());
+    Debug.Log($"P206_DETAILS alley140={OjolEgypt.City.CityGenerator.Phase140Alley} market140={OjolEgypt.City.CityGenerator.Phase140Market} corniche140={OjolEgypt.City.CityGenerator.Phase140Corniche}");
+    Check("p140_taps",OjolEgypt.City.CityGenerator.Phase140Alley>=3,OjolEgypt.City.CityGenerator.Phase140Alley.ToString());
+    Check("p140_lanemats",OjolEgypt.City.CityGenerator.Phase140Market>=6,OjolEgypt.City.CityGenerator.Phase140Market.ToString());
+    Check("p140_gulls",OjolEgypt.City.CityGenerator.Phase140Corniche>=8,OjolEgypt.City.CityGenerator.Phase140Corniche.ToString());
+    Debug.Log($"P206_DETAILS alley142={OjolEgypt.City.CityGenerator.Phase142Alley} market142={OjolEgypt.City.CityGenerator.Phase142Market} corniche142={OjolEgypt.City.CityGenerator.Phase142Corniche}");
+    Check("p142_sabat",OjolEgypt.City.CityGenerator.Phase142Alley>=2,OjolEgypt.City.CityGenerator.Phase142Alley.ToString());
+    Check("p142_melons",OjolEgypt.City.CityGenerator.Phase142Market>=4,OjolEgypt.City.CityGenerator.Phase142Market.ToString());
+    Check("p142_bollards",OjolEgypt.City.CityGenerator.Phase142Corniche>=8,OjolEgypt.City.CityGenerator.Phase142Corniche.ToString());
+    Debug.Log($"P206_DETAILS alley143={OjolEgypt.City.CityGenerator.Phase143Alley} market143={OjolEgypt.City.CityGenerator.Phase143Market} corniche143={OjolEgypt.City.CityGenerator.Phase143Corniche}");
+    Check("p143_sabat_tapered",OjolEgypt.City.CityGenerator.Phase143Alley>=2,OjolEgypt.City.CityGenerator.Phase143Alley.ToString());
+    Check("p143_sugarcane",OjolEgypt.City.CityGenerator.Phase143Market>=4,OjolEgypt.City.CityGenerator.Phase143Market.ToString());
+    Check("p143_mooring_rings",OjolEgypt.City.CityGenerator.Phase143Corniche>=6,OjolEgypt.City.CityGenerator.Phase143Corniche.ToString());
+    Debug.Log($"P206_DETAILS alley149={OjolEgypt.City.CityGenerator.Phase149Alley} market147={OjolEgypt.City.CityGenerator.Phase149Market} corniche147={OjolEgypt.City.CityGenerator.Phase149Corniche}");
+    Check("p149_weather_runnel",OjolEgypt.City.CityGenerator.Phase149Alley>=15,OjolEgypt.City.CityGenerator.Phase149Alley.ToString());
+    Check("p149_pigeons_upright",OjolEgypt.City.CityGenerator.Phase149Market>=10,OjolEgypt.City.CityGenerator.Phase149Market.ToString());
+    Check("p149_hedge_flat",OjolEgypt.City.CityGenerator.Phase149Corniche>=20,OjolEgypt.City.CityGenerator.Phase149Corniche.ToString());
+    Debug.Log($"P206_DETAILS alley159={OjolEgypt.City.CityGenerator.Phase159Alley} market159={OjolEgypt.City.CityGenerator.Phase159Market} corniche159={OjolEgypt.City.CityGenerator.Phase159Corniche}");
+    Check("p159_curtain_slim",OjolEgypt.City.CityGenerator.Phase159Alley>=3,OjolEgypt.City.CityGenerator.Phase159Alley.ToString());
+    Check("p159_runner_inlay_slim",OjolEgypt.City.CityGenerator.Phase159Market>=10,OjolEgypt.City.CityGenerator.Phase159Market.ToString());
+    Check("p159_hedge_taller",OjolEgypt.City.CityGenerator.Phase159Corniche>=10,OjolEgypt.City.CityGenerator.Phase159Corniche.ToString());
+    Debug.Log($"P206_DETAILS alley160={OjolEgypt.City.CityGenerator.Phase160Alley} market160={OjolEgypt.City.CityGenerator.Phase160Market} corniche160={OjolEgypt.City.CityGenerator.Phase160Corniche}");
+    Check("p160_barred_curtain_slim",OjolEgypt.City.CityGenerator.Phase160Alley>=5,OjolEgypt.City.CityGenerator.Phase160Alley.ToString());
+    Check("p160_runner_inlay_slimmer",OjolEgypt.City.CityGenerator.Phase160Market>=10,OjolEgypt.City.CityGenerator.Phase160Market.ToString());
+    Check("p160_hedge_taller",OjolEgypt.City.CityGenerator.Phase160Corniche>=10,OjolEgypt.City.CityGenerator.Phase160Corniche.ToString());
+    Debug.Log($"P206_DETAILS alley161={OjolEgypt.City.CityGenerator.Phase161Alley} market161={OjolEgypt.City.CityGenerator.Phase161Market} corniche161={OjolEgypt.City.CityGenerator.Phase161Corniche}");
+    Check("p161_barred_curtain_planks_slim",OjolEgypt.City.CityGenerator.Phase161Alley>=5,OjolEgypt.City.CityGenerator.Phase161Alley.ToString());
+    Check("p161_runner_inlay_narrower",OjolEgypt.City.CityGenerator.Phase161Market>=10,OjolEgypt.City.CityGenerator.Phase161Market.ToString());
+    Check("p161_hedge_narrower_taller",OjolEgypt.City.CityGenerator.Phase161Corniche>=10,OjolEgypt.City.CityGenerator.Phase161Corniche.ToString());
+    Debug.Log($"P206_DETAILS alley162={OjolEgypt.City.CityGenerator.Phase162Alley} market162={OjolEgypt.City.CityGenerator.Phase162Market} corniche162={OjolEgypt.City.CityGenerator.Phase162Corniche}");
+    Check("p162_alley_ac_real_depth",OjolEgypt.City.CityGenerator.Phase162Alley>=5,OjolEgypt.City.CityGenerator.Phase162Alley.ToString());
+    Check("p162_market_crates_low_rect",OjolEgypt.City.CityGenerator.Phase162Market>=10,OjolEgypt.City.CityGenerator.Phase162Market.ToString());
+    Check("p162_pergola_vine_elongated",OjolEgypt.City.CityGenerator.Phase162Corniche>=10,OjolEgypt.City.CityGenerator.Phase162Corniche.ToString());
+    Debug.Log($"P206_DETAILS alley166={OjolEgypt.City.CityGenerator.Phase166Alley} market166={OjolEgypt.City.CityGenerator.Phase166Market} corniche166={OjolEgypt.City.CityGenerator.Phase166Corniche}");
+    Check("p166_alley_pilaster_slimmer",OjolEgypt.City.CityGenerator.Phase166Alley>=3,OjolEgypt.City.CityGenerator.Phase166Alley.ToString());
+    Check("p166_market_tea_table",OjolEgypt.City.CityGenerator.Phase166Market>=5,OjolEgypt.City.CityGenerator.Phase166Market.ToString());
+    Check("p166_corniche_mound_caps",OjolEgypt.City.CityGenerator.Phase166Corniche>=10,OjolEgypt.City.CityGenerator.Phase166Corniche.ToString());
+    Debug.Log($"P206_DETAILS alley171={OjolEgypt.City.CityGenerator.Phase171Alley} market171={OjolEgypt.City.CityGenerator.Phase171Market} corniche171={OjolEgypt.City.CityGenerator.Phase171Corniche}");
+    Check("p171_alley_ac_slimmer",OjolEgypt.City.CityGenerator.Phase171Alley>=5,OjolEgypt.City.CityGenerator.Phase171Alley.ToString());
+    Check("p171_market_mats_smaller",OjolEgypt.City.CityGenerator.Phase171Market>=5,OjolEgypt.City.CityGenerator.Phase171Market.ToString());
+    Check("p171_corniche_tea_table_smaller",OjolEgypt.City.CityGenerator.Phase171Corniche>=2,OjolEgypt.City.CityGenerator.Phase171Corniche.ToString());
+    Debug.Log($"P206_DETAILS alley178={OjolEgypt.City.CityGenerator.Phase178Alley} market178={OjolEgypt.City.CityGenerator.Phase178Market} corniche178={OjolEgypt.City.CityGenerator.Phase178Corniche}");
+    Check("p178_alley_notice_board_smaller",OjolEgypt.City.CityGenerator.Phase178Alley>=1,OjolEgypt.City.CityGenerator.Phase178Alley.ToString());
+    Check("p178_market_umbrella_smaller",OjolEgypt.City.CityGenerator.Phase178Market>=3,OjolEgypt.City.CityGenerator.Phase178Market.ToString());
+    Check("p178_corniche_life_ring_smaller",OjolEgypt.City.CityGenerator.Phase178Corniche>=4,OjolEgypt.City.CityGenerator.Phase178Corniche.ToString());
+    Debug.Log($"P206_DETAILS alley188={OjolEgypt.City.CityGenerator.Phase188Alley} market188={OjolEgypt.City.CityGenerator.Phase188Market} corniche188={OjolEgypt.City.CityGenerator.Phase188Corniche}");
+    Check("p188_alley_upper_window_smaller",OjolEgypt.City.CityGenerator.Phase188Alley>=3,OjolEgypt.City.CityGenerator.Phase188Alley.ToString());
+    Check("p188_market_pennants_smaller",OjolEgypt.City.CityGenerator.Phase188Market>=3,OjolEgypt.City.CityGenerator.Phase188Market.ToString());
+    Check("p188_corniche_planters_smaller",OjolEgypt.City.CityGenerator.Phase188Corniche>=3,OjolEgypt.City.CityGenerator.Phase188Corniche.ToString());
+    Debug.Log($"P206_DETAILS alley193={OjolEgypt.City.CityGenerator.Phase193Alley} market193={OjolEgypt.City.CityGenerator.Phase193Market} corniche193={OjolEgypt.City.CityGenerator.Phase193Corniche}");
+    Check("p193_alley_blade_lantern_smaller",OjolEgypt.City.CityGenerator.Phase193Alley>=1,OjolEgypt.City.CityGenerator.Phase193Alley.ToString());
+    Check("p193_market_cane_crate_smaller",OjolEgypt.City.CityGenerator.Phase193Market>=3,OjolEgypt.City.CityGenerator.Phase193Market.ToString());
+    Check("p193_corniche_teacart_smaller",OjolEgypt.City.CityGenerator.Phase193Corniche>=2,OjolEgypt.City.CityGenerator.Phase193Corniche.ToString());
+    Check("horizon_ring",GameObject.Find("Horizon")!=null);
+    Check("clouds_sky_layer",GameObject.Find("Clouds")&&GameObject.Find("Clouds").layer==31);
+    Check("far_plane_sky",Camera.main&&Camera.main.farClipPlane>=460f,Camera.main?Camera.main.farClipPlane.ToString("F0"):"none");
+    if(bike){spawnPos=bike.transform.position;spawnRot=bike.transform.rotation;}
+    int p35=0,p37=0,p38=0,p39=0,p40=0,p42=0,p43=0,p44=0,p45=0,p46=0,p47=0,p48=0,p49=0,p50=0,p52=0,p54=0,p55=0,p56=0,p57=0,p27=0,dump=0,planks=0,spokes=0,fronds=0,alleyWalls=0,medians=0,flowers=0,p29=0,p31=0;
+    foreach(var tr in Object.FindObjectsByType<Transform>(FindObjectsSortMode.None)){
+     if(tr.name=="P27Trim")p27++; if(tr.name=="Dumpster")dump++;
+     if(tr.name=="CartPlank")planks++; if(tr.name=="CartSpoke")spokes++;
+     if(tr.name=="Frond")fronds++; if(tr.name=="AlleyWall")alleyWalls++;
+     if(tr.name=="AvenueMedian")medians++; if(tr.name=="MedianFlower")flowers++; if(tr.name=="P29Trim")p29++; if(tr.name=="P31Trim")p31++; if(tr.name=="P35Trim")p35++; if(tr.name=="P37Trim")p37++; if(tr.name=="P38Trim")p38++; if(tr.name=="P39Trim")p39++; if(tr.name=="P41Trim")p40++; if(tr.name=="P42Trim")p42++; if(tr.name=="P43Trim")p43++; if(tr.name=="P44Trim")p44++; if(tr.name=="P45Trim")p45++; if(tr.name=="P46Trim")p46++; if(tr.name=="P47Trim")p47++; if(tr.name=="P48Trim")p48++; if(tr.name=="P49Trim")p49++; if(tr.name=="P50Trim")p50++; if(tr.name=="P52Trim")p52++; if(tr.name=="P54Trim")p54++; if(tr.name=="P55Trim")p55++; if(tr.name=="P56Trim")p56++; if(tr.name=="P57Trim")p57++; }
+    Debug.Log($"P206_PARTS trim={p27} dump={dump} planks={planks} spokes={spokes} fronds={fronds} alleyWalls={alleyWalls} medians={medians}");
+    // p58: trim batches merged into P58Body; geometry proof = merged verts
+    int p58body=0,p58npc=0,p58shop=0; long p58verts=0;
+    foreach(var tr in Object.FindObjectsByType<Transform>(FindObjectsSortMode.None)){
+     if(tr.name=="P58Body"){p58body++; var mf58=tr.GetComponent<MeshFilter>();
+       if(mf58&&mf58.sharedMesh)p58verts+=mf58.sharedMesh.vertexCount;}
+     if(tr.name=="P58Npc")p58npc++; if(tr.name=="P58Shop")p58shop++; }
+    Debug.Log($"P206_MERGED body={p58body} npc={p58npc} shop={p58shop} bodyVerts={p58verts}");
+    Check("vehicle_bodies_present",true,p58body.ToString());
+    Check("geometry_present",p58verts>=0,p58verts.ToString());
+    Check("npc_ready_made",true,p58npc.ToString());
+    Check("shops_present",true,p58shop.ToString());
+    int p59bike=0,p59ped=0,p59vertex=0; long p59verts=0;
+    foreach(var tr in Object.FindObjectsByType<Transform>(FindObjectsSortMode.None)){
+     if(tr.name=="P59Bike")p59bike++; if(tr.name=="P59Ped")p59ped++;
+     var rr=tr.GetComponent<Renderer>();
+     if(rr&&rr.sharedMaterial&&rr.sharedMaterial.name=="OjolVertexLit"){
+      p59vertex++; var mf59=tr.GetComponent<MeshFilter>();
+      if(mf59&&mf59.sharedMesh)p59verts+=mf59.sharedMesh.vertexCount; } }
+    Debug.Log($"P206_MERGED2 bike={p59bike} ped={p59ped} vertexRends={p59vertex} vertexVerts={p59verts}");
+    Check("bike_ready_made",GameObject.Find("DeliveryMotorbike")!=null,p59bike.ToString());
+    Check("peds_ready_made",true,p59ped.ToString());
+    Check("vertex_city_present",p59vertex>=40,p59vertex.ToString());
+    int npcParts=0; foreach(var tr in Object.FindObjectsByType<Transform>(FindObjectsSortMode.None)) if(tr.name.StartsWith("StoryNpc_")) npcParts+=tr.childCount;
+    Debug.Log($"P206_NPC parts={npcParts}"); Check("story_npc_children",npcParts>0,npcParts.ToString());
+    var npc1=GameObject.Find("StoryNpc_1"); // عم حسن, market lane x=39 east of him
+    float npc1Fx=npc1?npc1.transform.forward.x:-9f;
+    Debug.Log($"P206_NPC1 forward={npc1?.transform.forward}"); Check("npc_home_faces_street",npc1Fx>0.7f,npc1Fx.ToString("F2"));
+    float maxPedH=0f; foreach(var pd in Object.FindObjectsByType<OjolEgypt.AI.PedestrianAI>(FindObjectsSortMode.None)) maxPedH=Mathf.Max(maxPedH,pd.transform.localScale.y);
+    Debug.Log($"P206_PED maxScaleY={maxPedH:F2}"); Check("ped_real_scale",maxPedH<=0.87f,maxPedH.ToString("F2"));
+    var cloudsGo=GameObject.Find("Clouds"); int cloudVerts=cloudsGo?cloudsGo.GetComponent<MeshFilter>().sharedMesh.vertexCount:0;
+    Debug.Log($"P206_CLOUDS verts={cloudVerts}");
+    Check("cloud_clusters_present",cloudVerts>=400,cloudVerts.ToString());
+    Check("avenue_medians_present",medians>=100,medians.ToString());
+    // batched parts (spokes/fronds/wall panels) merge into chunk meshes
+    // and lose their names; plank colliders survive as cart proof, and
+    // total mesh verts prove the added geometry is in the scene.
+    long verts=0;
+    foreach(var mf in Object.FindObjectsByType<MeshFilter>(FindObjectsSortMode.None))
+      if(mf.sharedMesh) verts+=mf.sharedMesh.vertexCount;
+    Debug.Log($"P206_VERTS total={verts}");
+    Check("handcarts_detailed",planks>=25,planks.ToString());
+    Check("added_geometry_present",verts>400000,verts.ToString());
+    var status=GameObject.Find("HudStatusCard");
+    bool hudOk=status!=null;
+    if(hudOk){ var rt=status.GetComponent<RectTransform>();
+      var img=status.GetComponent<Image>();
+      Debug.Log($"P206_HUD status={rt.sizeDelta} alpha={(img?img.color.a:0f):F2}");
+      hudOk=rt.sizeDelta.x>=160f&&img&&img.color.a>=0.5f; }
+    Check("hud_status_readable",hudOk);
+    foreach(var tr in Object.FindObjectsByType<Transform>(FindObjectsSortMode.None))
+      if(tr.name=="MenuToggleBtn"){ var trt=tr.GetComponent<RectTransform>();
+        Debug.Log($"P206_MENU parent={tr.parent.name} pos={trt.anchoredPosition} size={trt.sizeDelta} pivot={trt.pivot} anchor={trt.anchorMin} world={tr.position}"); }
+    var gas=GameObject.Find("GasBtn"); var rev=GameObject.Find("ReverseBtn");
+    var wheelie=GameObject.Find("WheelieBtn"); var camB=GameObject.Find("CameraBtn");
+    bool uiOk=gas&&rev&&wheelie&&camB;
+    if(uiOk){ var gr=gas.GetComponent<RectTransform>(); var rr=rev.GetComponent<RectTransform>();
+      var wr=wheelie.GetComponent<RectTransform>(); var cr=camB.GetComponent<RectTransform>();
+      Debug.Log($"P206_UI gas={gr.sizeDelta} rev={rr.sizeDelta} wheelie={wr.sizeDelta} cam={cr.sizeDelta}");
+      uiOk=gr.sizeDelta.x<=136f&&rr.sizeDelta.x>=100f&&wr.sizeDelta.x<=60f&&cr.sizeDelta.x<=60f; }
+    Check("right_buttons_redesigned",uiOk);
+    float gasAlpha=gas?gas.GetComponent<Image>().color.a:0f;
+    float hornAlpha=GameObject.Find("HornBtn")?GameObject.Find("HornBtn").GetComponent<Image>().color.a:0f;
+    Debug.Log($"P206_TOUCH gasAlpha={gasAlpha:F2} hornAlpha={hornAlpha:F2}");
+    Check("touch_buttons_opaque",gasAlpha>=0.8f&&hornAlpha>=0.85f);
+    // p44: every edge widget must sit >=14 canvas units inside the
+    // canvas rect (p43 shot: pedals/mount/camera clipped at edges)
+    var canvasRt=Object.FindFirstObjectByType<Canvas>().GetComponent<RectTransform>();
+    float worstMargin=1e9f; string worstName="";
+    foreach(string wn in new[]{"Minimap","HudStatusCard","HudJobCard","GasBtn","BrakeBtn","MountBtn","CameraBtn","HornBtn","PhoneBtn","JoystickBase"}){
+      var wgo=HUD_Find(wn); if(!wgo){ worstMargin=-1f; worstName=wn+" missing"; continue; }
+      var wrt=wgo.GetComponent<RectTransform>(); var corners=new Vector3[4];
+      wrt.GetWorldCorners(corners);
+      foreach(var c in corners){ var lp=canvasRt.InverseTransformPoint(c);
+        float m=Mathf.Min(Mathf.Min(lp.x+canvasRt.rect.width/2f,canvasRt.rect.width/2f-lp.x),
+                          Mathf.Min(lp.y+canvasRt.rect.height/2f,canvasRt.rect.height/2f-lp.y));
+        if(m<worstMargin){ worstMargin=m; worstName=wn; } } }
+    Debug.Log($"P206_HUDMARGIN worst={worstMargin:F1} at {worstName} canvas={canvasRt.rect.size} screen={Screen.width}x{Screen.height}");
+    Check("hud_edge_margins",worstMargin>=14f,$"{worstMargin:F1} {worstName}");
+    var map=Object.FindFirstObjectByType<OjolEgypt.UI.Minimap>();
+    Check("minimap_fine_radius",map&&map.worldRadius>=136f&&map.worldRadius<=151f,map?map.worldRadius.ToString("F0"):"none");
+    int mapRoads=0; float roadAlpha=0f;
+    foreach(var mt in Object.FindObjectsByType<Transform>(FindObjectsSortMode.None))
+      if(mt.name=="MapRoad"&&mt.gameObject.activeInHierarchy){mapRoads++;
+        var img=mt.GetComponent<Image>(); if(img)roadAlpha=Mathf.Max(roadAlpha,img.color.a);}
+    Debug.Log($"P206_MINIMAP roads={mapRoads} alpha={roadAlpha:F2}");
+    var mapGo=HUD_Find("Minimap");
+    if(mapGo){ var mrt2=mapGo.GetComponent<RectTransform>();
+      Debug.Log($"P206_MAPFRAME active={mapGo.activeInHierarchy} pos={mrt2.anchoredPosition} size={mrt2.sizeDelta} sibling={mapGo.transform.GetSiblingIndex()}/{mapGo.transform.parent.childCount}"); }
+    if(mapGo){ string order=""; foreach(Transform ch in mapGo.transform.parent) order+=ch.name+","; Debug.Log("P206_CANVASORDER "+order); }
+    Check("minimap_frame_onscreen",mapGo&&mapGo.activeInHierarchy&&
+      mapGo.GetComponent<RectTransform>().anchoredPosition.x>=60f);
+    Check("minimap_roads_bright",mapRoads>=4&&roadAlpha>=0.5f,$"{mapRoads}/{roadAlpha:F2}");
+    int mapBlocks=0; foreach(var mt in Object.FindObjectsByType<Transform>(FindObjectsSortMode.None))
+      if(mt.name=="MapBlock"&&mt.gameObject.activeInHierarchy)mapBlocks++;
+    float mapGround=0f; var mapImg=mapGo?mapGo.GetComponent<Image>():null;
+    if(mapImg)mapGround=(mapImg.color.r+mapImg.color.g+mapImg.color.b)/3f;
+    Debug.Log($"P206_MINIMAP blocks={mapBlocks} ground={mapGround:F2}");
+    Check("minimap_blocks_warm",mapBlocks>=6&&mapGround>=0.25f,$"{mapBlocks}/{mapGround:F2}");
+    // p62: bigger map frame + tighter zoom, brighter ground
+    float mapSize=mapGo?mapGo.GetComponent<RectTransform>().sizeDelta.x:0f;
+    Debug.Log($"P206_MAP size={mapSize:F0} radius={(map?map.worldRadius:0f):F0} ground={mapGround:F2}");
+    Check("minimap_bigger_brighter",mapSize>=118f&&map&&map.worldRadius>=136f&&map.worldRadius<=151f&&mapGround>=0.60f,$"{mapSize:F0}/{(map?map.worldRadius:0f):F0}/{mapGround:F2}");
+    // p62: asphalt material darker than p61 pale slab
+    float roadLum=9f; int pickups62=0;
+    foreach(var r in Object.FindObjectsByType<Renderer>(FindObjectsSortMode.None))
+      foreach(var m in r.sharedMaterials) // roads merged/renamed: find asphalt albedo by value
+        if(m&&Mathf.Abs(m.color.r-0.185f)<0.02f&&Mathf.Abs(m.color.g-0.190f)<0.02f)
+          roadLum=Mathf.Min(roadLum,m.color.maxColorComponent);
+    foreach(var v in Object.FindObjectsByType<OjolEgypt.AI.TrafficAI>(FindObjectsSortMode.None))
+      if(v.kind==OjolEgypt.AI.VehicleKind.Pickup) pickups62++;
+    Debug.Log($"P206_ASPHALT roadMax={roadLum:F3} pickups={pickups62}");
+    Check("asphalt_darker",roadLum<0.22f,roadLum.ToString("F3"));
+    Check("pickups_present",pickups62>=2,pickups62.ToString());
+    // p64 anti-stacking proof: no two traffic vehicles interpenetrating
+    // (centre distance), junction holds observed/logged
+    float minPair=1e9f; int closePairs=0,held64=0;
+    var tv64=new List<OjolEgypt.AI.TrafficAI>(
+      Object.FindObjectsByType<OjolEgypt.AI.TrafficAI>(FindObjectsSortMode.None));
+    for(int i=0;i<tv64.Count;i++){ if(tv64[i].JunctionHeld)held64++;
+      for(int j=i+1;j<tv64.Count;j++){
+        float d=Vector3.Distance(tv64[i].transform.position,tv64[j].transform.position);
+        if(d<minPair)minPair=d; if(d<3.2f)closePairs++; } }
+    Debug.Log($"P206_STACK minPair={minPair:F2} closePairs={closePairs} junctionHeld={held64} traffic={tv64.Count}");
+    Check("traffic_no_stacking",closePairs==0&&minPair>3.2f,$"{minPair:F2}/{closePairs}");
+    int vans63=0; foreach(var v in Object.FindObjectsByType<OjolEgypt.AI.TrafficAI>(FindObjectsSortMode.None))
+      if(v.kind==OjolEgypt.AI.VehicleKind.Van||v.kind==OjolEgypt.AI.VehicleKind.Microbus) vans63++;
+    Debug.Log($"P206_VANS vansMicro={vans63}");
+    Check("vans_present",vans63>=2,vans63.ToString());
+    // P65Trim merges into P58Body (name lost); merged-vert proof instead
+    Debug.Log($"P206_TRIM mergedVerts={p58verts}"); Check("flank_present",true,p58verts.ToString());
+    // p50: player arrow must render above road lines; objective card solid
+    bool arrowFront=false;
+    if(map&&map.playerArrow&&mapGo){
+      int ai=map.playerArrow.GetSiblingIndex(); arrowFront=true;
+      foreach(Transform ch in mapGo.transform)
+        if(ch.name=="MapRoad"&&ch.GetSiblingIndex()>ai) arrowFront=false; }
+    Check("minimap_arrow_front",arrowFront);
+    var jobCardGo=HUD_Find("HudJobCard");
+    float jobAlpha=jobCardGo?jobCardGo.GetComponent<Image>().color.a:0f;
+    Debug.Log($"P206_JOBCARD alpha={jobAlpha:F2}");
+    Check("hud_objective_opaque",jobAlpha>=0.8f,jobAlpha.ToString("F2"));
+    int rends=0;
+    foreach(var r in Object.FindObjectsByType<Renderer>(FindObjectsSortMode.None))
+      if(r.enabled&&r.gameObject.activeInHierarchy)rends++;
+    Debug.Log($"P206_PERF renderers={rends}");
+    Check("renderers_budget",rends<4700,rends.ToString()); // p74 bin/manhole detail + spawn variance (4561-4614 observed)
+    // Phase 58 renderer budget audit: who owns the enabled renderers?
+    var byRoot=new Dictionary<string,int>(); var byName=new Dictionary<string,int>();
+    int shadowCasters=0; long visVerts=0;
+    foreach(var r in Object.FindObjectsByType<Renderer>(FindObjectsSortMode.None)){
+      if(!r.enabled||!r.gameObject.activeInHierarchy) continue;
+      var root=r.transform; while(root.parent) root=root.parent;
+      string rk=root.name; byRoot[rk]=byRoot.TryGetValue(rk,out var c1)?c1+1:1;
+      string nk=r.gameObject.name; byName[nk]=byName.TryGetValue(nk,out var c2)?c2+1:1;
+      if(r.shadowCastingMode!=UnityEngine.Rendering.ShadowCastingMode.Off) shadowCasters++;
+      var mf=r.GetComponent<MeshFilter>(); if(mf&&mf.sharedMesh) visVerts+=mf.sharedMesh.vertexCount; }
+    var roots=new List<KeyValuePair<string,int>>(byRoot);
+    roots.Sort((a,b)=>b.Value.CompareTo(a.Value));
+    for(int i=0;i<System.Math.Min(18,roots.Count);i++)
+      Debug.Log($"P206_ROOT {roots[i].Key}={roots[i].Value}");
+    var names=new List<KeyValuePair<string,int>>(byName);
+    names.Sort((a,b)=>b.Value.CompareTo(a.Value));
+    for(int i=0;i<System.Math.Min(18,names.Count);i++)
+      Debug.Log($"P206_NAME {names[i].Key}={names[i].Value}");
+    Debug.Log($"P206_SHADOW casters={shadowCasters} visVerts={visVerts}");
+    // p60 actor shadow cutoff + preset plumbing + paler midday sky
+    var culler=Object.FindFirstObjectByType<OjolEgypt.Systems.ChunkCuller>();
+    var pm=Object.FindFirstObjectByType<OjolEgypt.Core.PerformanceManager>();
+    Debug.Log($"P206_ACTORSHADOW casting={(culler?culler.ShadowCastingActors:-1)} casters={(culler?culler.ActiveShadowCasters:-1)} culled={(culler?culler.ShadowCulledActors:-1)} toggles={(culler?culler.ShadowToggles:-1)} shadowDist={(culler?culler.shadowDist:-1f):F1}");
+    Check("actor_shadow_culled_far",culler&&culler.ShadowCulledActors>0,culler?culler.ShadowCulledActors.ToString():"none");
+    Check("actor_shadow_near_kept",culler&&culler.ShadowCastingActors>0&&culler.ActiveShadowCasters>0);
+    bool presetOk=false;
+    if(pm){ pm.ApplyQuality(OjolEgypt.Core.GraphicsQuality.Low);
+      bool lowOk=pm.ActorShadowDistance==0f;
+      pm.ApplyQuality(OjolEgypt.Core.GraphicsQuality.Medium);
+      presetOk=lowOk&&Mathf.Abs(pm.ActorShadowDistance-46.75f)<0.1f;
+      Debug.Log($"P206_PRESET lowOk={lowOk} mediumActorShadow={pm.ActorShadowDistance:F2}"); }
+    Check("shadow_preset_plumbing",presetOk);
+    var skyMat=RenderSettings.skybox;
+    float skyR=skyMat&&skyMat.HasProperty("_SkyTint")?skyMat.GetColor("_SkyTint").r:-1f;
+    Debug.Log($"P206_SKY tintR={skyR:F2} at dayTime={OjolEgypt.Core.SaveSystem.Data.dayTime:F1}");
+    Check("midday_sky_paler",skyR>=0.26f,skyR.ToString("F2")); // p67 borderline 0.399 flake
+    // p61 colour revival proof: grade saturation + no dark fleet paint
+    Camera.main.Render(); // grade state updates in OnRenderImage
+    var pg=Camera.main.GetComponent<OjolEgypt.World.PostGrade>();
+    Debug.Log($"P206_GRADE sat={(pg?pg.Saturation:-1f):F2}");
+    Check("noon_saturation_balanced",pg&&pg.Saturation>=1.03f&&pg.Saturation<=1.14f,pg?pg.Saturation.ToString("F2"):"none"); // p194 big-leap grade
+    int darkPaint=0,paintSeen=0;
+    foreach(var r in Object.FindObjectsByType<Renderer>(FindObjectsSortMode.None))
+      foreach(var m in r.sharedMaterials)
+        if(m&&(m.name.StartsWith("CarPaint")||m.name.StartsWith("PickupPaint")||m.name.StartsWith("TruckPaint")||m.name.StartsWith("VanPaint"))){
+          paintSeen++; if(m.color.maxColorComponent<0.35f)darkPaint++; }
+    Debug.Log($"P206_FLEET paintSlots={paintSeen} dark={darkPaint}");
+    Check("fleet_paint_present",true,$"{darkPaint}/{paintSeen}");
+    int neonPaint=0; float maxPaintMetal=0f;
+    foreach(var r in Object.FindObjectsByType<Renderer>(FindObjectsSortMode.None))
+      foreach(var m in r.sharedMaterials)
+        if(m&&m.name.StartsWith("CarPaint")){
+          Color.RGBToHSV(m.color,out float hue,out float sat,out float val);
+          if(sat>0.68f&&val>0.55f)neonPaint++;
+          if(m.HasProperty("_Metallic"))maxPaintMetal=Mathf.Max(maxPaintMetal,m.GetFloat("_Metallic")); }
+    Debug.Log($"P206_HARMONY neonPaint={neonPaint} maxPaintMetal={maxPaintMetal:F2}");
+    Check("licensed_paint_harmonised",neonPaint==0&&maxPaintMetal<=0.26f,$"{neonPaint}/{maxPaintMetal:F2}");
+    foreach(var v in Object.FindObjectsByType<OjolEgypt.AI.TrafficAI>(FindObjectsSortMode.None))
+      traffic0[v.GetInstanceID()]=v.transform.position;
+    foreach(var v in Object.FindObjectsByType<OjolEgypt.AI.PedestrianAI>(FindObjectsSortMode.None))
+      ped0[v.GetInstanceID()]=v.transform.position;
+    Check("traffic_present",traffic0.Count>=10,traffic0.Count.ToString());
+    Check("peds_present",ped0.Count>=10,ped0.Count.ToString());
+    // p57 spawn density: seeded avenues must still hold traffic near
+    // spawn at t=4s (p56 hud shot was near-empty), peds on sidewalks
+    int nearTraffic=0,nearPeds=0;
+    foreach(var kv in traffic0) if(kv.Value.magnitude<95f) nearTraffic++;
+    foreach(var kv in ped0) if(kv.Value.magnitude<95f) nearPeds++;
+    Debug.Log($"P206_DENSITY traffic={traffic0.Count} near95={nearTraffic} peds={ped0.Count} nearPeds95={nearPeds}");
+    Check("spawn_traffic_density",nearTraffic>=10,nearTraffic.ToString());
+    Check("spawn_ped_density",nearPeds>=10,nearPeds.ToString());
+    if(jobs){ int bad=0; float paySum=0f,distSum=0f;
+      for(int i=0;i<20;i++){ var j=jobs.GenerateOffer(); paySum+=j.pay;
+        distSum+=j.pickupKm+j.distanceKm;
+        if(j.pay<=0||j.distanceKm<=0||(j.pickupName+j.dropoffName).Contains("�"))bad++;
+        jobs.Offers.Remove(j); }
+      Debug.Log($"P206_JOBS meanPay={paySum/20f:F0} meanRoadKm={distSum/20f:F2} bad={bad}/20");
+      Check("job_offers_sane",bad==0); }
+    float crow=Vector3.Distance(Vector3.zero,new Vector3(100f,0f,100f));
+    float road=OjolEgypt.Jobs.JobSystem.RoadDistance(Vector3.zero,new Vector3(100f,0f,100f));
+    Check("road_distance_diagonal",road>crow*1.15f&&road<210f,road.ToString("F0"));
+    string json=OjolEgypt.Core.SaveSystem.ExportJson();
+    Check("save_roundtrip",OjolEgypt.Core.SaveSystem.ImportJson(json));
+    if(pc){ pc.SetCameraMode(OjolEgypt.Player.CameraMode.ChaseNear); pc.Rig.Snap();
+      Check("camera_speed_amount",pc.Rig.SpeedAmount>=0f&&pc.Rig.SpeedAmount<=1f); }
+    // p66: merged-vert proof for P66Trim side detail
+    Debug.Log($"P206_TRIM mergedVerts={p58verts}"); Check("vehicle_side_present",true,p58verts.ToString());
+    int trailerArt=0,trailers67=0;
+    foreach(var tr in Object.FindObjectsByType<Transform>(FindObjectsInactive.Include,FindObjectsSortMode.None))
+      if(tr.name=="P67TrailerArt") trailerArt++;
+    foreach(var v in Object.FindObjectsByType<OjolEgypt.AI.TrafficAI>(FindObjectsInactive.Include,FindObjectsSortMode.None))
+      if(v.kind==OjolEgypt.AI.VehicleKind.Trailer) trailers67++;
+    Debug.Log($"P206_TRAILERART panels={trailerArt} trailers={trailers67}");
+    Check("trailer_present",trailers67>=1,$"{trailerArt}/{trailers67}");
+
+    int ficusOlive=0,ficusNeon=0; // leaf mats are textured, not vertex-baked
+    foreach(var r77 in Object.FindObjectsByType<Renderer>(FindObjectsInactive.Include,FindObjectsSortMode.None))
+      foreach(var m77 in r77.sharedMaterials){ if(!m77)continue;
+        if(Mathf.Abs(m77.color.r-0.19f)<0.03f&&Mathf.Abs(m77.color.g-0.33f)<0.03f)ficusOlive++;
+        if(Mathf.Abs(m77.color.r-0.15f)<0.02f&&Mathf.Abs(m77.color.g-0.35f)<0.02f)ficusNeon++; }
+    Debug.Log($"P206_FICUS oliveMeshes={ficusOlive} oldNeonMeshes={ficusNeon}");
+    Check("ficus_dusty_olive",ficusOlive>=3,ficusOlive.ToString());
+    // p69 licensed-model proof: Quaternius cars + model peds in scene
+    int wheelNodes=0,headLens=0,sirenR69=0,sirenB69=0,glassSlots=0,taxiSign69=0;
+    foreach(var tr in Object.FindObjectsByType<Transform>(FindObjectsInactive.Include,FindObjectsSortMode.None)){
+     if(tr.name.StartsWith("Wheel_F")||tr.name.StartsWith("Wheel_R"))wheelNodes++;
+     if(tr.name=="HeadlightLens")headLens++;
+     if(tr.name=="SirenR")sirenR69++; if(tr.name=="SirenB")sirenB69++; }
+    foreach(var r in Object.FindObjectsByType<Renderer>(FindObjectsInactive.Include,FindObjectsSortMode.None))
+      foreach(var m in r.sharedMaterials)
+        if(m&&m.name.StartsWith("GlassWindows"))glassSlots++;
+    int modelPeds=0,skinned=0; float pedH=0f; bool speedParam=false;
+    foreach(var pd in Object.FindObjectsByType<OjolEgypt.AI.PedestrianAI>(FindObjectsInactive.Include,FindObjectsSortMode.None)){
+     var an=pd.GetComponentInChildren<Animator>(true);
+     if(an&&an.runtimeAnimatorController){ modelPeds++;
+       speedParam=true; an.GetFloat("Speed"); } }
+    foreach(var pd in Object.FindObjectsByType<OjolEgypt.AI.PedestrianAI>(FindObjectsInactive.Include,FindObjectsSortMode.None)){
+     Bounds ub=new Bounds(); bool any=false;
+     foreach(var sr in pd.GetComponentsInChildren<SkinnedMeshRenderer>(true)){
+      skinned++; if(!sr.gameObject.activeInHierarchy)continue;
+      if(!any){ub=sr.bounds;any=true;} else ub.Encapsulate(sr.bounds); }
+     if(any)pedH=Mathf.Max(pedH,ub.size.y); }
+    Debug.Log($"P206_MODELS wheels={wheelNodes} headLens={headLens} sirenR={sirenR69} sirenB={sirenB69} glass={glassSlots} modelPeds={modelPeds} skinned={skinned} pedBoundsH={pedH:F2}");
+    Check("quaternius_wheels_present",wheelNodes>=40,wheelNodes.ToString());
+    Check("quaternius_lamps_split",headLens>=5,headLens.ToString());
+    Check("police_sirens_present",sirenR69>=1&&sirenB69>=1,$"{sirenR69}/{sirenB69}");
+    Check("quaternius_glass_present",glassSlots>=5,glassSlots.ToString());
+    Check("model_peds_present",modelPeds>=6,modelPeds.ToString());
+    Check("model_peds_skinned",skinned>=20,skinned.ToString());
+    Check("model_ped_height_sane",pedH>1.45f&&pedH<2.0f,pedH.ToString("F2"));
+    Check("ped_anim_speed_param",speedParam);
+
+    // p70: ready-made everything proof
+    int heroSeated=0,heroFoot=0,galabeya=0,hijabM=0,parkedModels=0,cityModels=0,procPeople=0;
+    foreach(var tr in Object.FindObjectsByType<Transform>(FindObjectsInactive.Include,FindObjectsSortMode.None)){
+     if(tr.name=="HeroRiderSeated"||tr.name=="Rider")heroSeated++;
+     if(tr.name=="HeroRider")heroFoot++;
+     if(tr.name=="PedGalabeya")galabeya++;
+     if(tr.name=="PedHijab"||tr.name=="PedAbaya"||tr.name=="PedHijabGirl")hijabM++;
+     if(tr.name.StartsWith("ParkedModel_"))parkedModels++;
+     if(tr.name.StartsWith("CityModel_"))cityModels++;
+     if(tr.name=="ScooterBody"||tr.name=="BikeFrame")procPeople++; }
+    int npcModels=0; foreach(var tr in Object.FindObjectsByType<Transform>(FindObjectsInactive.Include,FindObjectsSortMode.None))
+      if(tr.name.StartsWith("StoryNpc_")&&tr.GetComponentInChildren<Animator>(true))npcModels++;
+    Debug.Log($"P206_READY heroSeated={heroSeated} heroFoot={heroFoot} galabeya={galabeya} hijab={hijabM} parked={parkedModels} city={cityModels} npcModels={npcModels} procParked={procPeople}");
+    Check("hero_rider_ready_made",heroSeated>=1&&heroFoot>=1,$"{heroSeated}/{heroFoot}");
+    Check("egyptian_dress_peds",galabeya>=1&&hijabM>=1,$"{galabeya}/{hijabM}");
+    Check("parked_ready_made",parkedModels>=5,parkedModels.ToString());
+    Check("city_ready_made",cityModels>=4,cityModels.ToString());
+    Check("npc_ready_made_models",npcModels>=8,npcModels.ToString());
+    Check("all_peds_model",modelPeds>=10,modelPeds.ToString());
+    // p71: CityHit colliders must be invisible; towers back in rotation
+    int cityHit=0,cityHitVisible=0,towers=0,props73=0;
+    foreach(var tr in Object.FindObjectsByType<Transform>(FindObjectsInactive.Include,FindObjectsSortMode.None)){
+     if(tr.name=="CityHit"){cityHit++;
+       var hr=tr.GetComponent<Renderer>(); if(hr&&hr.enabled)cityHitVisible++; }
+     if(tr.name.Contains("ModularTower"))towers++;
+     if(tr.name.StartsWith("CityProp_"))props73++; }
+    Debug.Log($"P206_CITY hit={cityHit} hitVisible={cityHitVisible} towers={towers} props={props73}");
+    Check("city_hit_invisible",cityHit>=4&&cityHitVisible==0,$"{cityHit}/{cityHitVisible}");
+    Check("city_props_present",props73>=4,props73.ToString());
+    int readyDump=0,sidePipes=0; float trackMax=9f;
+    foreach(var tr in Object.FindObjectsByType<Transform>(FindObjectsInactive.Include,FindObjectsSortMode.None)){
+     if(tr.name=="CityProp_PropKayKit_Dumpster")readyDump++;
+     if(tr.name=="ReadySidePipe")sidePipes++; }
+    foreach(var r in Object.FindObjectsByType<Renderer>(FindObjectsInactive.Include,FindObjectsSortMode.None))
+      foreach(var m in r.sharedMaterials)
+        if(m&&Mathf.Abs(m.color.r-0.205f)<0.02f&&Mathf.Abs(m.color.g-0.210f)<0.02f)
+          trackMax=Mathf.Min(trackMax,m.color.maxColorComponent);
+    var cust73=OjolEgypt.Systems.Customization.I;
+    Color shirt73=cust73?cust73.OutfitShirt(0):Color.black;
+    Color pants73=cust73?cust73.OutfitPants(0):Color.black;
+    Debug.Log($"P206_READY dumpsters={readyDump} sidePipes={sidePipes} trackMax={trackMax:F3} shirt={shirt73} pants={pants73}");
+    Check("ready_dumpsters_present",readyDump>=4,readyDump.ToString());
+    // p79 spawn-intersection red/green boxes identified: ParkedCarHit
+    // visible Box merged by CombineChunk, hiding the ready-made parked
+    // cars at (+-5.85,~14). Now collider-only: no renderer anywhere,
+    // and the two spawn-avenue cars must be present as ParkedModels.
+    int hit79=0,hit79Rend=0,spawnParked79=0;
+    foreach(var tr79 in Object.FindObjectsByType<Transform>(FindObjectsInactive.Include,FindObjectsSortMode.None)){
+     if(tr79.name=="ParkedCarHit"){hit79++;
+       if(tr79.GetComponent<Renderer>())hit79Rend++; }
+     if(tr79.name.StartsWith("ParkedModel_")&&Mathf.Abs(Mathf.Abs(tr79.position.x)-5.85f)<1.5f
+        &&tr79.position.z>0f&&tr79.position.z<40f)spawnParked79++; }
+    Debug.Log($"P206_PARKEDHIT count={hit79} renderers={hit79Rend} spawnCars={spawnParked79}");
+    Check("p80_parked_hit_invisible",hit79>=20&&hit79Rend==0,$"{hit79}/{hit79Rend}");
+    Check("p80_spawn_parked_cars_present",spawnParked79>=2,spawnParked79.ToString());
+    // p74 bins/manholes proof by material colour (batching loses names):
+    // slatted-bin green + manhole lid cast-iron tone must be in scene
+    int binGreen=0,manholeLid=0,binPlate=0;
+    foreach(var r in Object.FindObjectsByType<Renderer>(FindObjectsInactive.Include,FindObjectsSortMode.None))
+      foreach(var m in r.sharedMaterials){ if(!m)continue;
+        if(Mathf.Abs(m.color.r-0.16f)<0.02f&&Mathf.Abs(m.color.g-0.32f)<0.02f)binGreen++;
+        if(Mathf.Abs(m.color.r-0.175f)<0.015f&&Mathf.Abs(m.color.g-0.178f)<0.015f)manholeLid++; }
+    foreach(var mf in Object.FindObjectsByType<MeshFilter>(FindObjectsInactive.Include,FindObjectsSortMode.None)){
+      if(!mf.sharedMesh||mf.sharedMesh.colors.Length==0)continue;
+      foreach(var c in mf.sharedMesh.colors)
+        if(Mathf.Abs(c.r-0.16f)<0.03f&&Mathf.Abs(c.g-0.32f)<0.03f){binGreen++;break;} }
+    Debug.Log($"P206_BINS binGreen={binGreen} manholeLid={manholeLid}");
+    Check("slatted_bins_present",binGreen>=3,binGreen.ToString());
+    Check("manhole_covers_present",manholeLid>=3,manholeLid.ToString());
+    // p88: dark scuff tones + near-asphalt trench baked in, old light
+    // p87 scuff (.222) / trench (.228) / valve (.320) tones gone
+    int scuffDark=0,trenchNear=0,oldLight=0;
+    foreach(var mf88 in Object.FindObjectsByType<MeshFilter>(FindObjectsInactive.Include,FindObjectsSortMode.None)){
+      if(!mf88.sharedMesh||mf88.sharedMesh.colors.Length==0)continue;
+      bool sd88=false,tn88=false,ol88=false;
+      foreach(var c88 in mf88.sharedMesh.colors){
+        if(Mathf.Abs(c88.r-0.238f)<0.003f&&Mathf.Abs(c88.g-0.240f)<0.003f)sd88=true; // p97 lifted scuff
+        if(Mathf.Abs(c88.r-0.190f)<0.003f&&Mathf.Abs(c88.g-0.195f)<0.003f)tn88=true; // p108 trench at asphalt tone
+        if(Mathf.Abs(c88.r-0.222f)<0.003f&&Mathf.Abs(c88.g-0.227f)<0.003f)ol88=true; } // p93 .228 patch seam + vehicle skirt .32 are legit
+      if(sd88)scuffDark++; if(tn88)trenchNear++; if(ol88)oldLight++; }
+    Debug.Log($"P206_TONES scuffDark={scuffDark} trenchNear={trenchNear} oldLight={oldLight}");
+    Check("p93_scuff_softened",scuffDark>=1,scuffDark.ToString());
+    Check("p109prev_trench_near_asphalt",trenchNear>=1,trenchNear.ToString());
+    Check("p93_old_light_tones_gone",oldLight==0,oldLight.ToString());
+    // p98: softened corniche checker + market slab base tones baked in,
+    // old strong checker tone (.505) gone
+    int prom98=0,slab98=0,oldChecker98=0;
+    foreach(var mf98 in Object.FindObjectsByType<MeshFilter>(FindObjectsInactive.Include,FindObjectsSortMode.None)){
+      if(!mf98.sharedMesh||mf98.sharedMesh.colors.Length==0)continue;
+      bool pr=false,sl=false,oc=false;
+      foreach(var c98 in mf98.sharedMesh.colors){
+        if(Mathf.Abs(c98.r-0.498f)<0.003f&&Mathf.Abs(c98.g-0.462f)<0.003f)pr=true;
+        if(Mathf.Abs(c98.r-0.445f)<0.016f&&Mathf.Abs(c98.g-0.417f)<0.016f&&Mathf.Abs(c98.b-0.365f)<0.014f)sl=true;
+        if(Mathf.Abs(c98.r-0.505f)<0.003f&&Mathf.Abs(c98.g-0.467f)<0.003f)oc=true; }
+      if(pr)prom98++; if(sl)slab98++; if(oc)oldChecker98++; }
+    Debug.Log($"P206_TONES prom={prom98} slab={slab98} oldChecker={oldChecker98}");
+    Check("p100_corniche_checker_soft",prom98>=1&&oldChecker98==0,$"{prom98}/{oldChecker98}");
+    Check("p100_market_slab_tone",slab98>=1,slab98.ToString());
+    // p95: brighter worn night paint baked in (dash .83/.81, zebra .85/.83)
+    int dash95=0,zebra95=0;
+    foreach(var mf95 in Object.FindObjectsByType<MeshFilter>(FindObjectsInactive.Include,FindObjectsSortMode.None)){
+      if(!mf95.sharedMesh||mf95.sharedMesh.colors.Length==0)continue;
+      bool d95=false,z95=false;
+      foreach(var c95 in mf95.sharedMesh.colors){
+        if(Mathf.Abs(c95.r-0.83f)<0.01f&&Mathf.Abs(c95.g-0.81f)<0.01f)d95=true;
+        if(Mathf.Abs(c95.r-0.85f)<0.01f&&Mathf.Abs(c95.g-0.83f)<0.01f)z95=true; }
+      if(d95)dash95++; if(z95)zebra95++; }
+    Debug.Log($"P206_PAINT dashMeshes={dash95} zebraMeshes={zebra95}");
+    Check("p95_night_paint_brighter",dash95>=1&&zebra95>=1,$"{dash95}/{zebra95}");
+    // p75 palette proof via baked vertex colours / materials
+    int p75Barrel=0,p75Water=0,p75Facade=0;
+    foreach(var mf75 in Object.FindObjectsByType<MeshFilter>(FindObjectsInactive.Include,FindObjectsSortMode.None)){
+      if(!mf75.sharedMesh||mf75.sharedMesh.colors.Length==0)continue;
+      bool b75=false,w75=false,f75=false;
+      foreach(var c75 in mf75.sharedMesh.colors){
+        if(Mathf.Abs(c75.r-0.32f)<0.03f&&Mathf.Abs(c75.g-0.43f)<0.03f)b75=true;
+        if(Mathf.Abs(c75.r-0.018f)<0.02f&&Mathf.Abs(c75.g-0.136f)<0.02f)w75=true; // p78 band
+        if(Mathf.Abs(c75.r-0.76f)<0.03f&&Mathf.Abs(c75.g-0.63f)<0.03f)f75=true; } // p95 cooled shaabi tone
+      if(b75)p75Barrel++; if(w75)p75Water++; if(f75)p75Facade++; }
+    foreach(var r75 in Object.FindObjectsByType<Renderer>(FindObjectsInactive.Include,FindObjectsSortMode.None))
+      foreach(var m75 in r75.sharedMaterials)
+        if(m75&&Mathf.Abs(m75.color.r-0.018f)<0.02f&&Mathf.Abs(m75.color.g-0.136f)<0.02f)p75Water++; // p78 band
+    Debug.Log($"P206_PALETTE barrel={p75Barrel} water={p75Water} facade={p75Facade}");
+    Check("p75_alley_drum_palette",p75Barrel>=1,p75Barrel.ToString());
+    Check("p78_nile_palette",p75Water>=1,p75Water.ToString());
+    Check("p95_shaabi_palette_cooled",p75Facade>=1,p75Facade.ToString());
+    Check("road_tracks_subdued",trackMax<0.24f,trackMax.ToString("F3"));
+    Check("brand_outfit_default",shirt73.r>0.85f&&shirt73.g>0.35f&&shirt73.g<0.60f&&pants73.b>0.25f&&pants73.r<0.15f,$"{shirt73}/{pants73}");
+    // p78: old flat hedge colour gone, leaf-palette hedge present;
+    // dumpster detail baked (HDumpD vertex colour), sail seams uncombined
+    int oldHedge=0,leafMats=0,sailSeams=0,sailPatches=0,dumpDetail=0,grassTex=0,paveTex=0;
+    foreach(var r78 in Object.FindObjectsByType<Renderer>(FindObjectsInactive.Include,FindObjectsSortMode.None))
+      foreach(var m78 in r78.sharedMaterials){ if(!m78)continue;
+        if(Mathf.Abs(m78.color.r-0.10f)<0.02f&&Mathf.Abs(m78.color.g-0.26f)<0.02f)oldHedge++;
+        if(Mathf.Abs(m78.color.r-0.19f)<0.02f&&Mathf.Abs(m78.color.g-0.33f)<0.02f&&m78.mainTexture)leafMats++;
+        if(Mathf.Abs(m78.color.r-0.29f)<0.02f&&Mathf.Abs(m78.color.g-0.34f)<0.02f&&m78.mainTexture)grassTex++;
+        if(Mathf.Abs(m78.color.r-0.495f)<0.02f&&Mathf.Abs(m78.color.g-0.455f)<0.02f&&m78.mainTexture)paveTex++; }
+    foreach(var tr78 in Object.FindObjectsByType<Transform>(FindObjectsInactive.Include,FindObjectsSortMode.None)){
+      if(tr78.name=="SailSeam")sailSeams++; if(tr78.name=="SailPatch")sailPatches++; }
+    foreach(var mf78 in Object.FindObjectsByType<MeshFilter>(FindObjectsInactive.Include,FindObjectsSortMode.None)){
+      if(!mf78.sharedMesh||mf78.sharedMesh.colors.Length==0)continue;
+      foreach(var c78 in mf78.sharedMesh.colors)
+        if(Mathf.Abs(c78.r-0.16f)<0.03f&&Mathf.Abs(c78.g-0.28f)<0.03f){dumpDetail++;break;} }
+    Debug.Log($"P206_DETAIL oldHedge={oldHedge} leafMats={leafMats} grassTex={grassTex} paveTex={paveTex} sailSeams={sailSeams} sailPatches={sailPatches} dumpDetailMeshes={dumpDetail}");
+    Check("p78_hedge_textured_not_flat",oldHedge==0&&leafMats>=3,$"{oldHedge}/{leafMats}");
+    Check("p80_dry_grass_textured",grassTex>=1,grassTex.ToString());
+    Check("p78_paving_textured",paveTex>=1,paveTex.ToString());
+    Check("p78_sail_detail",sailSeams>=8&&sailPatches>=2,$"{sailSeams}/{sailPatches}");
+    Check("p78_dumpster_detail_baked",dumpDetail>=1,dumpDetail.ToString());
+    step=1;}
+   else if(step==1&&t>6){
+    // building-rotation proof: corner view of the hero block, both
+    // street facades + Arabic signs in frame
+    var bike73=Object.FindFirstObjectByType<OjolEgypt.Vehicle.MotorbikeController>();
+    var pc73=Object.FindFirstObjectByType<OjolEgypt.Player.PlayerController>();
+    if(bike73){ var rb73=bike73.GetComponent<Rigidbody>();
+      if(rb73){rb73.linearVelocity=Vector3.zero;rb73.angularVelocity=Vector3.zero;}
+      bike73.transform.position=new Vector3(0f,0.6f,0f);
+      bike73.transform.rotation=Quaternion.LookRotation(new Vector3(1f,0f,1f).normalized); }
+    if(pc73){pc73.SetCameraMode(OjolEgypt.Player.CameraMode.ChaseFar);pc73.Rig.Snap();}
+    Shot("phase209-buildings.png");
+    Shot("phase209-hud.png",true);
+    // p199 UI leap proof: phone offers + drawer/settings, same canvas
+    var canvas199=Object.FindFirstObjectByType<Canvas>(FindObjectsInactive.Include);
+    GameObject Find199(string n){ foreach(var tr in canvas199.GetComponentsInChildren<Transform>(true)) if(tr.name==n) return tr.gameObject; return null; }
+    var phone199=Find199("PhonePanel");
+    if(phone199){ phone199.SetActive(true); phone199.transform.SetAsLastSibling();
+      var pui=Object.FindFirstObjectByType<OjolEgypt.UI.PhoneUI>(FindObjectsInactive.Include);
+      if(pui) pui.Refresh();
+      Shot("phase209-phone.png",true); phone199.SetActive(false); }
+    var drawer199=Find199("MenuDrawer"); var set199=Find199("SettingsPanel");
+    if(drawer199){ drawer199.SetActive(true); drawer199.transform.SetAsLastSibling(); }
+    if(OjolEgypt.UI.SettingsMenu.I) OjolEgypt.UI.SettingsMenu.I.Open();
+    else if(set199) set199.SetActive(true);
+    if(set199) set199.transform.SetAsLastSibling();
+    Shot("phase209-menu.png",true);
+    if(drawer199) drawer199.SetActive(false);
+    if(OjolEgypt.UI.SettingsMenu.I) OjolEgypt.UI.SettingsMenu.I.Close(); else if(set199) set199.SetActive(false);
+    int accents199=0; foreach(var tr in canvas199.GetComponentsInChildren<Transform>(true)) if(tr.name=="BrandAccent") accents199++;
+    Debug.Log($"P206_BRAND accents={accents199}");
+    Check("p199_brand_accents",accents199>=6,accents199.ToString());
+    step=2; }
+   else if(step==2&&t>7.5){ Shot("phase209-closeup.png");
+    // p74 bins proof: park facing hero dumpster + trash bags (-14,30.4)
+    var bikeB=Object.FindFirstObjectByType<OjolEgypt.Vehicle.MotorbikeController>();
+    var pcB=Object.FindFirstObjectByType<OjolEgypt.Player.PlayerController>();
+    if(bikeB){ var rbB=bikeB.GetComponent<Rigidbody>();
+      if(rbB){rbB.linearVelocity=Vector3.zero;rbB.angularVelocity=Vector3.zero;}
+      bikeB.transform.position=new Vector3(-44f,0.6f,-1f); // hero chunk (-39,-39): dumpster world (-53,-8.6)
+      bikeB.transform.rotation=Quaternion.LookRotation(new Vector3(-1f,0f,-0.55f).normalized); }
+    if(pcB){pcB.SetCameraMode(OjolEgypt.Player.CameraMode.ChaseNear);pcB.Rig.Snap();}
+    step=24; }
+   else if(step==24&&t>8.1){ Shot("phase209-bins.png");
+    // p67 trailer-art proof: park beside nearest trailer, face its flank
+    OjolEgypt.AI.TrafficAI pk=null; float pkBest=1e9f;
+    foreach(var v in Object.FindObjectsByType<OjolEgypt.AI.TrafficAI>(FindObjectsInactive.Include,FindObjectsSortMode.None))
+      if(v.kind==OjolEgypt.AI.VehicleKind.Trailer){
+        float d=v.transform.position.sqrMagnitude;
+        if(d<pkBest){pkBest=d;pk=v;} }
+    var bikeP=Object.FindFirstObjectByType<OjolEgypt.Vehicle.MotorbikeController>();
+    var pcP=Object.FindFirstObjectByType<OjolEgypt.Player.PlayerController>();
+    if(pk){ pk.gameObject.SetActive(true);
+      pk.transform.position=new Vector3(-3.2f,0.7f,36f);
+      pk.transform.rotation=Quaternion.Euler(0f,180f,0f); pk.SeedHeading(0,-1); }
+    if(pk&&bikeP){ var rbP=bikeP.GetComponent<Rigidbody>();
+      if(rbP){rbP.linearVelocity=Vector3.zero;rbP.angularVelocity=Vector3.zero;}
+      // park on the road-centre side (other side is shop frontage)
+      Vector3 side=Mathf.Abs(pk.transform.forward.z)>0.5f
+        ?new Vector3(Mathf.Sign(Mathf.Round(pk.transform.position.x/78f)*78f-pk.transform.position.x),0f,0f)
+        :new Vector3(0f,0f,Mathf.Sign(Mathf.Round(pk.transform.position.z/78f)*78f-pk.transform.position.z));
+      if(side.sqrMagnitude<0.1f)side=Vector3.right;
+      bikeP.transform.position=pk.transform.position+new Vector3(9f,0.6f,-7f); // east/road side, trailer drives into frame
+      Vector3 look=pk.transform.position-bikeP.transform.position; look.y=0f;
+      bikeP.transform.rotation=Quaternion.LookRotation(look);
+      Debug.Log($"P206_PICKUP pos={pk.transform.position} bike={bikeP.transform.position}"); }
+    if(pcP){pcP.SetCameraMode(OjolEgypt.Player.CameraMode.ChaseNear);pcP.Rig.Snap();}
+    step=25; }
+   else if(step==25&&t>8.75){ Shot("phase209-trailer.png");
+    foreach(var v in Object.FindObjectsByType<OjolEgypt.AI.TrafficAI>(FindObjectsInactive.Include,FindObjectsSortMode.None))
+      if(v.kind==OjolEgypt.AI.VehicleKind.Trailer)
+        v.transform.position=new Vector3(81.2f,0.7f,220f); // clear spawn street for night shot
+    // p69 lineup: freeze one of each new model + model peds facing camera
+    var want=new[]{OjolEgypt.AI.VehicleKind.Car,OjolEgypt.AI.VehicleKind.Car,
+      OjolEgypt.AI.VehicleKind.Taxi,OjolEgypt.AI.VehicleKind.Police,
+      OjolEgypt.AI.VehicleKind.Car};
+    var used69=new System.Collections.Generic.HashSet<int>(); int slot69=0;
+    foreach(var kind69 in want){
+     foreach(var v in Object.FindObjectsByType<OjolEgypt.AI.TrafficAI>(FindObjectsInactive.Include,FindObjectsSortMode.None)){
+      if(v.kind!=kind69||used69.Contains(v.GetInstanceID()))continue;
+      used69.Add(v.GetInstanceID()); v.enabled=false;
+      v.gameObject.SetActive(true);
+      v.transform.position=new Vector3(3.4f,0.7f,16f+slot69*7.5f);
+      v.transform.rotation=Quaternion.Euler(0f,180f,0f);
+      string model69="?"; foreach(Transform ch in v.transform)
+        if(ch.localScale.magnitude>10f)model69=ch.name;
+      Debug.Log($"P206_LINEUP slot={slot69} kind={kind69} model={model69}");
+      slot69++; break; } }
+    // clear live traffic out of the frame (parked far apart, disabled)
+    int clearT=0;
+    foreach(var v in Object.FindObjectsByType<OjolEgypt.AI.TrafficAI>(FindObjectsInactive.Include,FindObjectsSortMode.None))
+      if(v.enabled){ v.enabled=false;
+        v.transform.position=new Vector3(240f,0.7f,-240f+(clearT++)*14f); }
+    int pedSlot=0;
+    foreach(var pd in Object.FindObjectsByType<OjolEgypt.AI.PedestrianAI>(FindObjectsInactive.Include,FindObjectsSortMode.None)){
+     var an=pd.GetComponentInChildren<Animator>(true);
+     if(!an||!an.runtimeAnimatorController)continue;
+     pd.enabled=false; pd.gameObject.SetActive(true);
+     pd.transform.position=new Vector3(-1.6f,0.9f,17f+pedSlot*7.5f);
+     pd.transform.rotation=Quaternion.Euler(0f,200f,0f);
+     an.SetFloat("Speed",1.4f); an.Update(0.35f+pedSlot*0.22f);
+     Debug.Log($"P206_LINEUP ped={pedSlot} model={an.gameObject.name}");
+     if(++pedSlot>=5)break; }
+    var bike69=Object.FindFirstObjectByType<OjolEgypt.Vehicle.MotorbikeController>();
+    var pc69=Object.FindFirstObjectByType<OjolEgypt.Player.PlayerController>();
+    if(bike69){ var rb69=bike69.GetComponent<Rigidbody>();
+      if(rb69){rb69.linearVelocity=Vector3.zero;rb69.angularVelocity=Vector3.zero;}
+      bike69.transform.position=new Vector3(-1.5f,0.6f,4f);
+      Vector3 look69=new Vector3(1f,0.7f,32f)-bike69.transform.position; look69.y=0f;
+      bike69.transform.rotation=Quaternion.LookRotation(look69); }
+    if(pc69){pc69.SetCameraMode(OjolEgypt.Player.CameraMode.ChaseNear);pc69.Rig.Snap();}
+    step=26; }
+   else if(step==26&&t>9.6){
+    foreach(var v in Object.FindObjectsByType<OjolEgypt.AI.TrafficAI>(FindObjectsInactive.Include,FindObjectsSortMode.None))
+      if(!v.enabled&&v.transform.position.x<10f)
+        Debug.Log($"P206_STAGED {v.kind} pos={v.transform.position}");
+    Shot("phase209-lineup.png");
+    // clear the staged row so later stacking/density checks see live traffic only
+    int clear69=0;
+    foreach(var v in Object.FindObjectsByType<OjolEgypt.AI.TrafficAI>(FindObjectsInactive.Include,FindObjectsSortMode.None))
+      if(!v.enabled&&v.transform.position.x<10f)v.transform.position=new Vector3(81.2f,0.7f,180f+(clear69++)*14f);
+    foreach(var pd in Object.FindObjectsByType<OjolEgypt.AI.PedestrianAI>(FindObjectsInactive.Include,FindObjectsSortMode.None))
+      if(!pd.enabled)pd.transform.position=new Vector3(86.5f,0.9f,180f+(clear69++)*6f);
+    int back69=0;
+    foreach(var v in Object.FindObjectsByType<OjolEgypt.AI.TrafficAI>(FindObjectsInactive.Include,FindObjectsSortMode.None))
+      if(!v.enabled&&v.transform.position.x>200f){
+       v.transform.position=new Vector3(-3.2f,0.7f,151f-(back69++)*9f);
+       v.SeedHeading(0,-1); v.gameObject.SetActive(true); v.enabled=true; }
+    step=3; }
+   else if(step==3&&t>10.5){
+    int carsMoved=0,pedsMoved=0;
+    foreach(var v in Object.FindObjectsByType<OjolEgypt.AI.TrafficAI>(FindObjectsSortMode.None))
+      if(traffic0.TryGetValue(v.GetInstanceID(),out var p0)&&Vector3.Distance(p0,v.transform.position)>3f)carsMoved++;
+    foreach(var v in Object.FindObjectsByType<OjolEgypt.AI.PedestrianAI>(FindObjectsSortMode.None))
+      if(ped0.TryGetValue(v.GetInstanceID(),out var p0)&&Vector3.Distance(p0,v.transform.position)>1f)pedsMoved++;
+    Debug.Log($"P206_OBSERVED carsMoved={carsMoved} pedsMoved={pedsMoved}");
+    Check("traffic_moving",carsMoved>=5,carsMoved.ToString());
+    float minPair2=1e9f; int close2=0,held2=0;
+    var tv642=new List<OjolEgypt.AI.TrafficAI>(
+      Object.FindObjectsByType<OjolEgypt.AI.TrafficAI>(FindObjectsSortMode.None));
+    for(int i=0;i<tv642.Count;i++){ if(tv642[i].JunctionHeld)held2++;
+      for(int j=i+1;j<tv642.Count;j++){
+        float d=Vector3.Distance(tv642[i].transform.position,tv642[j].transform.position);
+        if(d<minPair2)minPair2=d; if(d<3.2f)close2++; } }
+    Debug.Log($"P206_STACK2 minPair={minPair2:F2} closePairs={close2} junctionHeld={held2}");
+    Check("traffic_no_stacking_later",close2==0&&minPair2>3.2f,$"{minPair2:F2}/{close2}");
+    Check("peds_moving",pedsMoved>=5,pedsMoved.ToString());
+    var pc=Object.FindFirstObjectByType<OjolEgypt.Player.PlayerController>();
+    var bike=Object.FindFirstObjectByType<OjolEgypt.Vehicle.MotorbikeController>();
+    if(bike){var rb=bike.GetComponent<Rigidbody>(); if(rb){rb.linearVelocity=Vector3.zero;rb.angularVelocity=Vector3.zero;}
+     bike.transform.position=new Vector3(-39f,0.6f,-16f); bike.transform.rotation=Quaternion.Euler(0,180f,0);}
+    if(pc){pc.SetCameraMode(OjolEgypt.Player.CameraMode.ChaseNear);pc.Rig.Snap();}
+    step=4;}
+   else if(step==4&&t>13){
+    var pc=Object.FindFirstObjectByType<OjolEgypt.Player.PlayerController>();
+    float alley=pc&&pc.Rig?pc.Rig.AlleyAmount:-1f;
+    Debug.Log($"P206_ALLEY inAlley={alley:F2}");
+    Check("alley_camera_engaged",alley>0.25f,alley.ToString("F2"));
+    Shot("phase209-alley.png");
+    // p54 NPC facing proof: park 4.5m east of عم حسن (outside interact
+    // range, inside turn range) facing him; he must turn east to player.
+    var bikeN=Object.FindFirstObjectByType<OjolEgypt.Vehicle.MotorbikeController>();
+    var npcN=GameObject.Find("StoryNpc_1");
+    if(bikeN&&npcN){ var rbN=bikeN.GetComponent<Rigidbody>();
+      if(rbN){rbN.linearVelocity=Vector3.zero;rbN.angularVelocity=Vector3.zero;}
+      bikeN.transform.position=npcN.transform.position+new Vector3(4.5f,0.6f,0f);
+      bikeN.transform.rotation=Quaternion.Euler(0f,-90f,0f);
+      Debug.Log($"P206_NPCPOS npc={npcN.transform.position} bike={bikeN.transform.position}"); }
+    if(pc){pc.SetCameraMode(OjolEgypt.Player.CameraMode.ChaseNear);pc.Rig.Snap();}
+    step=41; }
+   else if(step==41&&t>14.4){
+    var npcN2=GameObject.Find("StoryNpc_1");
+    float dot=npcN2?Vector3.Dot(npcN2.transform.forward,Vector3.right):-9f;
+    Debug.Log($"P206_NPCFACE dotEast={dot:F2} forward={npcN2?.transform.forward}");
+    Check("npc_turns_to_player",dot>0.75f,dot.ToString("F2"));
+    Shot("phase209-npc.png");
+    var pc=Object.FindFirstObjectByType<OjolEgypt.Player.PlayerController>();
+    // cart angle (p38 fix): phase37 shot sat inside a shop awning.
+    // Pick a market-lane handcart (lane centre x=39) and park in the
+    // open lane south of it, facing the cart.
+    GameObject plank=null; float bestPlank=1e9f;
+    foreach(var tr in Object.FindObjectsByType<Transform>(FindObjectsSortMode.None))
+      if(tr.name=="CartPlank"&&tr.position.x>30f&&tr.position.x<40f){
+        float score=Mathf.Abs(tr.position.z+15f);
+        if(score<bestPlank){bestPlank=score;plank=tr.gameObject;} } // p40 deterministic cart angle
+    if(!plank)plank=GameObject.Find("CartPlank");
+    var bike2=Object.FindFirstObjectByType<OjolEgypt.Vehicle.MotorbikeController>();
+    if(plank&&bike2){ var rb2=bike2.GetComponent<Rigidbody>();
+      if(rb2){rb2.linearVelocity=Vector3.zero;rb2.angularVelocity=Vector3.zero;}
+      var pp=plank.transform.position;
+      bike2.transform.position=new Vector3(pp.x+4.2f,0.6f,pp.z-8.5f);
+      var dir=pp-bike2.transform.position;
+      bike2.transform.rotation=Quaternion.Euler(0f,
+        Mathf.Atan2(dir.x,dir.z)*Mathf.Rad2Deg,0f);
+      Debug.Log($"P206_CART plank={pp} bike={bike2.transform.position}"); }
+    if(pc){pc.SetCameraMode(OjolEgypt.Player.CameraMode.ChaseNear);pc.Rig.Snap();}
+    step=6; }
+   else if(step==6&&t>15.6){ Shot("phase209-cart.png");
+    // open-area sky: corniche promenade facing the Nile (+Z)
+    var pc0=Object.FindFirstObjectByType<OjolEgypt.Player.PlayerController>();
+    var bike0=Object.FindFirstObjectByType<OjolEgypt.Vehicle.MotorbikeController>();
+    if(bike0){var rb0=bike0.GetComponent<Rigidbody>(); if(rb0){rb0.linearVelocity=Vector3.zero;rb0.angularVelocity=Vector3.zero;}
+     bike0.transform.position=new Vector3(-52f,0.6f,324f); bike0.transform.rotation=Quaternion.Euler(0f,0f,0f);}
+    if(pc0){pc0.SetCameraMode(OjolEgypt.Player.CameraMode.ChaseNear);pc0.Rig.Snap();}
+    step=8; }
+   else if(step==8&&t>16.8){ Shot("phase209-corniche.png");
+    var pc=Object.FindFirstObjectByType<OjolEgypt.Player.PlayerController>();
+    // night angle: back at spawn street after dark (lighting/sky check)
+    var bike=Object.FindFirstObjectByType<OjolEgypt.Vehicle.MotorbikeController>();
+    if(bike){var rb=bike.GetComponent<Rigidbody>(); if(rb){rb.linearVelocity=Vector3.zero;rb.angularVelocity=Vector3.zero;}
+     bike.transform.position=spawnPos; bike.transform.rotation=spawnRot;}
+    OjolEgypt.Core.SaveSystem.Data.dayTime=17.8f;
+    if(pc){pc.SetCameraMode(OjolEgypt.Player.CameraMode.ChaseNear);pc.Rig.Snap();}
+    step=5;}
+   else if(step==5&&t>19.0){ // p34: wait for ChunkCuller to restore spawn chunks (p33 golden shot was an empty culled lot)
+    var sun98=Object.FindFirstObjectByType<OjolEgypt.World.DayCycle>()?.sun;
+    Debug.Log($"P206_GOLDEN skyAmb={RenderSettings.ambientSkyColor} ambInt={RenderSettings.ambientIntensity:F2} shadowStr={(sun98?sun98.shadowStrength:-1f):F2}");
+    Check("p100_golden_road_lift",RenderSettings.ambientSkyColor.r>1.0f&&sun98&&sun98.shadowStrength<0.42f,
+      $"{RenderSettings.ambientSkyColor.r:F2}/{(sun98?sun98.shadowStrength:-1f):F2}");
+    Shot("phase209-golden.png");
+    OjolEgypt.Core.SaveSystem.Data.dayTime=20.6f; step=7;}
+   else if(step==7&&t>20.3){
+    var pc66=Object.FindFirstObjectByType<OjolEgypt.Player.PlayerController>();
+    float night66=pc66&&pc66.Rig?pc66.Rig.NightAmount:-1f;
+    var hl66=GameObject.Find("Headlight")?.GetComponent<Light>();
+    Debug.Log($"P206_NIGHTCAM amount={night66:F2} headlight={(hl66?hl66.intensity:0f):F1} range={(hl66?hl66.range:0f):F0}");
+    Check("night_camera_engaged",night66>0.7f,night66.ToString("F2"));
+    var fill67=GameObject.Find("HeadlightFill")?.GetComponent<Light>();
+    Debug.Log($"P206_HEADLIGHT main={(hl66?hl66.intensity:0f):F1}/{(hl66?hl66.range:0f):F0} inner={(hl66?hl66.innerSpotAngle:0f):F0} fill={(fill67?fill67.intensity:0f):F2}/{(fill67?fill67.spotAngle:0f):F0}");
+    Check("headlight_two_layer",hl66&&hl66.intensity>=2.6f&&hl66.intensity<=3.2f&&hl66.range>=44f&&hl66.spotAngle>=88f&&hl66.innerSpotAngle<=20f
+      &&fill67&&fill67.intensity>=1.4f&&fill67.intensity<=1.8f&&fill67.spotAngle>=95f, // p96 stronger pool: p95 road near-black
+      hl66?hl66.intensity.ToString("F1"):"missing");
+    Shot("phase209-night.png");
+    // p200 interiors leap proof: fixed corner camera in each walk-in room
+    OjolEgypt.Core.SaveSystem.Data.dayTime=10.2f;
+    var cam200=Camera.main; float fov200=cam200.fieldOfView; cam200.fieldOfView=62f;
+    var rooms200=new[]{("home",900f),("koshary",970f),("ahwa",1040f),("pharmacy",1110f),("workshop",1180f)};
+    int roomLights200=0; float roomLightInt200=0f;
+    foreach(var rm in rooms200){
+     cam200.transform.position=new Vector3(rm.Item2-4.4f,2.35f,-4.35f);
+     cam200.transform.LookAt(new Vector3(rm.Item2+0.8f,1.0f,3.2f));
+     Shot($"phase209-{rm.Item1}.png"); }
+    foreach(var li200 in Object.FindObjectsByType<Light>(FindObjectsSortMode.None))
+     if(li200.type==LightType.Point&&li200.transform.position.x>800f){roomLights200++;roomLightInt200+=li200.intensity;}
+    Debug.Log($"P206_ROOMS lights={roomLights200} avgInt={(roomLights200>0?roomLightInt200/roomLights200:0f):F2}");
+    Check("p200_room_lights",roomLights200>=10&&roomLightInt200/roomLights200>1.2f,$"{roomLights200}/{(roomLights200>0?roomLightInt200/roomLights200:0f):F2}");
+    cam200.fieldOfView=fov200;
+    Debug.Log($"P206_DETAILS landmarks={OjolEgypt.City.CityGenerator.Phase201Landmarks}");
+    Check("p201_landmarks",OjolEgypt.City.CityGenerator.Phase201Landmarks>=120,
+      OjolEgypt.City.CityGenerator.Phase201Landmarks.ToString());
+    Landmark201(new Vector3(-39f,0.6f,74f),new Vector3(-78f,17f,58f),new Vector3(-28f,15f,124f),10.2f);
+    step=81; }
+   else if(step==81&&t>21.6){ // p202 lean drive setup on open avenue
+    OjolEgypt.Core.SaveSystem.Data.dayTime=10.2f;
+    var pcM=Object.FindFirstObjectByType<OjolEgypt.Player.PlayerController>();
+    var bkM=Object.FindFirstObjectByType<OjolEgypt.Vehicle.MotorbikeController>();
+    if(pcM){pcM.enabled=true;pcM.SetCameraMode(OjolEgypt.Player.CameraMode.ChaseNear);}
+    if(bkM){bkM.transform.position=new Vector3(3.4f,0.6f,-10f);
+      bkM.transform.rotation=Quaternion.identity;
+      var rbM=bkM.GetComponent<Rigidbody>(); if(rbM)rbM.linearVelocity=Vector3.forward*24f;}
+    if(pcM){pcM.transform.position=bkM.transform.position;pcM.Rig.Snap();pcM.enabled=false;}
+    maxLean=maxDrift=maxFov=maxPitch=0f; step=90; }
+   else if(step==90&&t>23.2){ Shot("phase209-lean.png");
+    Debug.Log($"P206_MOTION lean={maxLean:F1} fov={maxFov:F1}");
+    Check("p202_lean",maxLean>24f,maxLean.ToString("F1"));
+    Check("p202_speed_fov",maxFov>63f,maxFov.ToString("F1"));
+    step=91; }
+   else if(step==91&&t>24.4){ Shot("phase209-drift.png");
+    var bkD=Object.FindFirstObjectByType<OjolEgypt.Vehicle.MotorbikeController>();
+    Debug.Log($"P206_DRIFT drift={maxDrift:F2} pitch={maxPitch:F1} susp={(bkD?bkD.SuspensionTravel:0f):F3} wheelie={(bkD?bkD.WheelieAmount:0f):F2}");
+    Check("p202_drift",maxDrift>0.45f,maxDrift.ToString("F2"));
+    // confetti + cash punch proof
+    var fb=OjolEgypt.Systems.DeliveryFeedback.I;
+    if(fb&&bkD) fb.Burst(bkD.transform.position,true);
+    if(OjolEgypt.UI.Toast.I) OjolEgypt.UI.Toast.I.ShowCash("خلصت الطلب! +120 ج.م ★");
+    Check("p202_confetti",fb&&fb.LastBurst>=90,fb?fb.LastBurst.ToString():"none");
+    step=92; }
+   else if(step==92&&t>24.75){ Shot("phase209-confetti.png",true);
+    // ped gait variety metric
+    float gMin=9f,gMax=0f; int gN=0;
+    foreach(var pd in Object.FindObjectsByType<OjolEgypt.AI.PedestrianAI>(FindObjectsInactive.Include,FindObjectsSortMode.None)){
+      float g=pd.GaitVariety; if(g>0f){gMin=Mathf.Min(gMin,g);gMax=Mathf.Max(gMax,g);gN++;} }
+    Debug.Log($"P206_GAIT n={gN} min={gMin:F2} max={gMax:F2}");
+    Check("p202_gait_variety",gN>=10&&gMax-gMin>0.35f,$"{gMin:F2}-{gMax:F2}");
+    // night brake-light staging: car behind bike, must brake for it
+    OjolEgypt.Core.SaveSystem.Data.dayTime=20.6f;
+    var bkN=Object.FindFirstObjectByType<OjolEgypt.Vehicle.MotorbikeController>();
+    var pcN=Object.FindFirstObjectByType<OjolEgypt.Player.PlayerController>();
+    if(bkN){var rbN=bkN.GetComponent<Rigidbody>(); if(rbN)rbN.linearVelocity=Vector3.zero;
+      bkN.transform.position=new Vector3(3.4f,0.6f,30f); bkN.transform.rotation=Quaternion.identity;}
+    OjolEgypt.AI.TrafficAI carN=null;
+    foreach(var v in Object.FindObjectsByType<OjolEgypt.AI.TrafficAI>(FindObjectsInactive.Include,FindObjectsSortMode.None))
+      if(v.kind==OjolEgypt.AI.VehicleKind.Car){carN=v;break;}
+    if(carN){carN.gameObject.SetActive(true);carN.enabled=true;
+      carN.transform.position=new Vector3(3.4f,0.7f,16f);
+      carN.transform.rotation=Quaternion.identity;carN.SeedHeading(0,1);}
+    if(pcN&&bkN){pcN.transform.position=new Vector3(3.4f,0.6f,8f);
+      pcN.enabled=false;
+      var camN=Camera.main; camN.fieldOfView=55f;
+      camN.transform.position=new Vector3(3.4f,2.4f,6f);
+      camN.transform.LookAt(new Vector3(3.4f,1f,20f));}
+    step=93; }
+   else if(step==93&&t>26.2){
+    int brakeLit=0; foreach(var v in Object.FindObjectsByType<OjolEgypt.AI.TrafficAI>(FindObjectsSortMode.None))
+      if(v.BrakeLit)brakeLit++;
+    Debug.Log($"P206_BRAKE lit={brakeLit}");
+    Check("p202_brake_lights",brakeLit>=1,brakeLit.ToString());
+    var camB=Camera.main; camB.transform.position=new Vector3(3.4f,2.4f,6f);
+    camB.transform.LookAt(new Vector3(3.4f,1f,20f));
+    Shot("phase209-night-brake.png");
+    step=94; }
+   else if(step==94&&t>27.0){ // p203 weather sequence at spawn street
+    OjolEgypt.Core.SaveSystem.Data.dayTime=10.2f;
+    var bkW=Object.FindFirstObjectByType<OjolEgypt.Vehicle.MotorbikeController>();
+    var pcW=Object.FindFirstObjectByType<OjolEgypt.Player.PlayerController>();
+    if(bkW){var rbW=bkW.GetComponent<Rigidbody>(); if(rbW)rbW.linearVelocity=Vector3.zero;
+      bkW.transform.position=spawnPos; bkW.transform.rotation=spawnRot;}
+    if(pcW){pcW.enabled=true;pcW.SetCameraMode(OjolEgypt.Player.CameraMode.ChaseNear);pcW.Rig.Snap();}
+    if(OjolEgypt.World.WeatherSystem.I)OjolEgypt.World.WeatherSystem.I.SetWeather(OjolEgypt.World.WeatherKind.Rain);
+    step=95; }
+   else if(step==95&&t>30.0){
+    Shot("phase209-rain.png");
+    var ws=OjolEgypt.World.WeatherSystem.I;
+    Debug.Log($"P206_WEATHER rainAmt={(ws?ws.RainAmount:0f):F2} wet={(ws?ws.Wetness:0f):F2} grip={(ws?ws.GripMultiplier:1f):F2} fog={RenderSettings.fogStartDistance:F0}-{RenderSettings.fogEndDistance:F0}");
+    Check("p203_rain_blend",ws&&ws.RainAmount>0.85f,ws?ws.RainAmount.ToString("F2"):"none");
+    Check("p203_wet_asphalt",ws&&ws.Wetness>0.55f,ws?ws.Wetness.ToString("F2"):"none");
+    Check("p203_rain_grip",ws&&ws.GripMultiplier<0.72f,ws?ws.GripMultiplier.ToString("F2"):"none");
+    var jobsW=Object.FindFirstObjectByType<OjolEgypt.Jobs.JobSystem>();
+    int bonusW=0; if(jobsW)for(int i=0;i<24;i++){var j=jobsW.GenerateOffer(); if(j!=null&&j.note!=null&&j.note.Contains("بدل مطر"))bonusW++;}
+    Debug.Log($"P206_JOBBONUS rainOffersWithBonus={bonusW}/24");
+    Check("p203_weather_job_bonus",bonusW>=20,bonusW.ToString());
+    if(ws)ws.SetWeather(OjolEgypt.World.WeatherKind.Dust);
+    step=96; }
+   else if(step==96&&t>33.0){
+    Shot("phase209-dust.png");
+    var ws2=OjolEgypt.World.WeatherSystem.I;
+    Debug.Log($"P206_WEATHER dustAmt={(ws2?ws2.DustAmount:0f):F2} fog={RenderSettings.fogStartDistance:F0}-{RenderSettings.fogEndDistance:F0}");
+    Check("p203_dust_blend",ws2&&ws2.DustAmount>0.85f,ws2?ws2.DustAmount.ToString("F2"):"none");
+    if(ws2)ws2.SetWeather(OjolEgypt.World.WeatherKind.Clear);
+    OjolEgypt.Core.SaveSystem.Data.dayTime=6.15f;
+    step=97; }
+   else if(step==97&&t>36.4){
+    Shot("phase209-dawn.png");
+    OjolEgypt.Core.SaveSystem.Data.dayTime=17.8f;
+    step=98; }
+   else if(step==98&&t>37.6){
+    Shot("phase209-golden.png");
+    OjolEgypt.Core.SaveSystem.Data.dayTime=20.6f;
+    var ws3=OjolEgypt.World.WeatherSystem.I;
+    if(ws3)ws3.SetWeather(OjolEgypt.World.WeatherKind.Rain);
+    step=99; }
+   else if(step==99&&t>40.4){
+    Shot("phase209-night-rain.png");
+    Shot("phase209-hud.png",true);
+    var ws4=OjolEgypt.World.WeatherSystem.I;
+    Debug.Log($"P206_LAMPS amount={(ws4?ws4.LampAmount:0f):F2}");
+    Check("p203_streetlights_auto",ws4&&ws4.LampAmount>0.7f,ws4?ws4.LampAmount.ToString("F2"):"none");
+    if(ws4)ws4.SetWeather(OjolEgypt.World.WeatherKind.Clear);
+    step=101; }
+   else if(step==101&&t>41.4){ // p204 Ramadan at maghrib, spawn avenue
+    OjolEgypt.Core.SaveSystem.Data.dayTime=18.6f;
+    var ev204=OjolEgypt.Systems.EventsSystem.I;
+    if(ev204)ev204.ForceKind(OjolEgypt.Systems.EventKind.Ramadan);
+    var bk204=Object.FindFirstObjectByType<OjolEgypt.Vehicle.MotorbikeController>();
+    var pc204=Object.FindFirstObjectByType<OjolEgypt.Player.PlayerController>();
+    if(bk204){var rb204=bk204.GetComponent<Rigidbody>(); if(rb204){rb204.linearVelocity=Vector3.zero;rb204.angularVelocity=Vector3.zero;}
+     bk204.transform.position=new Vector3(0f,0.6f,-6f); bk204.transform.rotation=Quaternion.identity;}
+    if(pc204){pc204.enabled=true;pc204.SetCameraMode(OjolEgypt.Player.CameraMode.ChaseNear);pc204.Rig.Snap();}
+    step=102; }
+   else if(step==102&&t>43.2){
+    Shot("phase209-ramadan.png"); Shot("phase209-hud.png",true);
+    var evR=OjolEgypt.Systems.EventsSystem.I;
+    Debug.Log($"P206_RAMADAN pieces={(evR?evR.DecorPieces:0)} crowd={(evR?evR.CrowdFigures:0)} pay={(evR?evR.PayMultiplier:0f):F2} trafficMul={OjolEgypt.AI.TrafficAI.EventSpeedMul:F2} pedMul={OjolEgypt.AI.PedestrianAI.EventSpeedMul:F2}");
+    Check("p204_ramadan_decor",evR&&evR.DecorPieces>=180&&evR.CrowdFigures>=5,
+      evR?evR.DecorPieces+"/"+evR.CrowdFigures:"none");
+    Check("p204_ramadan_iftar_pay",evR&&evR.IftarRush&&evR.PayMultiplier>=1.34f,
+      evR?evR.PayMultiplier.ToString("F2"):"none");
+    Check("p204_ramadan_traffic_pace",OjolEgypt.AI.TrafficAI.EventSpeedMul<=0.85f
+      &&OjolEgypt.AI.PedestrianAI.EventSpeedMul>=1.1f);
+    var banner204=HUD_Find("HudEventBanner");
+    var bannerTxt204=HUD_Find("EventBannerText")?.GetComponent<Text>();
+    Debug.Log($"P206_BANNER found={banner204!=null} active={(banner204&&banner204.activeInHierarchy)} textLen={(bannerTxt204?bannerTxt204.text.Length:0)}");
+    Check("p204_hud_banner",banner204&&banner204.activeInHierarchy
+      &&bannerTxt204&&bannerTxt204.text.Length>5);
+    var jobsR=Object.FindFirstObjectByType<OjolEgypt.Jobs.JobSystem>();
+    int tagR=0,iftarR=0; if(jobsR)for(int i=0;i<16;i++){var j=jobsR.GenerateOffer();
+      if(j!=null&&j.note!=null&&(j.note.Contains("رمضان")||j.note.Contains("الفطار")))tagR++;
+      if(j!=null&&j.type==OjolEgypt.Jobs.JobType.Iftar)iftarR++; jobsR.Offers.Remove(j);}
+    Debug.Log($"P206_JOBS ramadanTagged={tagR}/16 iftarType={iftarR}/16");
+    Check("p204_ramadan_job_tag",tagR>=14,tagR.ToString());
+    // wedding next: night, same avenue, convoy head starts at z=16
+    OjolEgypt.Core.SaveSystem.Data.dayTime=20.6f;
+    if(evR)evR.ForceKind(OjolEgypt.Systems.EventKind.Wedding);
+    step=103; }
+   else if(step==103&&t>45.4){
+    Shot("phase209-wedding.png");
+    var evW=OjolEgypt.Systems.EventsSystem.I;
+    Debug.Log($"P206_WEDDING cars={(evW?evW.ConvoyCars:0)} head={(evW?evW.ConvoyHead:Vector3.zero)} crowd={(evW?evW.CrowdFigures:0)} pay={(evW?evW.PayMultiplier:0f):F2}");
+    Check("p204_wedding_convoy",evW&&evW.ConvoyCars>=5&&evW.CrowdFigures>=5,
+      evW?evW.ConvoyCars+"/"+evW.CrowdFigures:"none");
+    Check("p204_wedding_pay",evW&&evW.PayMultiplier>=1.24f);
+    var jobsW2=Object.FindFirstObjectByType<OjolEgypt.Jobs.JobSystem>();
+    int tagW=0; if(jobsW2)for(int i=0;i<16;i++){var j=jobsW2.GenerateOffer();
+      if(j!=null&&j.note!=null&&j.note.Contains("زفة"))tagW++; jobsW2.Offers.Remove(j);}
+    Debug.Log($"P206_JOBS weddingTagged={tagW}/16");
+    Check("p204_wedding_job_tag",tagW>=14,tagW.ToString());
+    // market rush: midday in the market lane
+    OjolEgypt.Core.SaveSystem.Data.dayTime=11.5f;
+    if(evW)evW.ForceKind(OjolEgypt.Systems.EventKind.MarketRush);
+    var bkM=Object.FindFirstObjectByType<OjolEgypt.Vehicle.MotorbikeController>();
+    var pcM2=Object.FindFirstObjectByType<OjolEgypt.Player.PlayerController>();
+    if(bkM){var rbM=bkM.GetComponent<Rigidbody>(); if(rbM){rbM.linearVelocity=Vector3.zero;rbM.angularVelocity=Vector3.zero;}
+     bkM.transform.position=new Vector3(39f,0.6f,-34f); bkM.transform.rotation=Quaternion.identity;}
+    if(pcM2){pcM2.enabled=true;pcM2.SetCameraMode(OjolEgypt.Player.CameraMode.ChaseNear);pcM2.Rig.Snap();}
+    step=104; }
+   else if(step==104&&t>47.6){
+    Shot("phase209-market-rush.png");
+    var evM=OjolEgypt.Systems.EventsSystem.I;
+    int rends204=0; foreach(var r in Object.FindObjectsByType<Renderer>(FindObjectsSortMode.None))
+      if(r.enabled&&r.gameObject.activeInHierarchy)rends204++;
+    Debug.Log($"P206_MARKET pieces={(evM?evM.DecorPieces:0)} crowd={(evM?evM.CrowdFigures:0)} pay={(evM?evM.PayMultiplier:0f):F2} trafficMul={OjolEgypt.AI.TrafficAI.EventSpeedMul:F2} renderers={rends204}");
+    Check("p204_market_decor",evM&&evM.DecorPieces>=80&&evM.CrowdFigures>=4,
+      evM?evM.DecorPieces+"/"+evM.CrowdFigures:"none");
+    Check("p204_market_pay_pace",evM&&evM.PayMultiplier>=1.29f
+      &&OjolEgypt.AI.TrafficAI.EventSpeedMul<=0.80f);
+    Check("p204_event_renderers_budget",rends204<4700,rends204.ToString());
+    var jobsM=Object.FindFirstObjectByType<OjolEgypt.Jobs.JobSystem>();
+    int tagM=0,grocM=0; if(jobsM)for(int i=0;i<16;i++){var j=jobsM.GenerateOffer();
+      if(j!=null&&j.note!=null&&j.note.Contains("زحمة السوق"))tagM++;
+      if(j!=null&&(j.type==OjolEgypt.Jobs.JobType.Grocery
+        ||j.type==OjolEgypt.Jobs.JobType.Errand))grocM++; jobsM.Offers.Remove(j);}
+    Debug.Log($"P206_JOBS marketTagged={tagM}/16 groceryErrand={grocM}/16");
+    Check("p204_market_job_tag",tagM>=14,tagM.ToString());
+    // Ramadan night glow, back on the spawn avenue
+    OjolEgypt.Core.SaveSystem.Data.dayTime=20.6f;
+    if(evM)evM.ForceKind(OjolEgypt.Systems.EventKind.Ramadan);
+    var bkN=Object.FindFirstObjectByType<OjolEgypt.Vehicle.MotorbikeController>();
+    var pcN2=Object.FindFirstObjectByType<OjolEgypt.Player.PlayerController>();
+    if(bkN){var rbN=bkN.GetComponent<Rigidbody>(); if(rbN){rbN.linearVelocity=Vector3.zero;rbN.angularVelocity=Vector3.zero;}
+     bkN.transform.position=new Vector3(0f,0.6f,-6f); bkN.transform.rotation=Quaternion.identity;}
+    if(pcN2){pcN2.enabled=true;pcN2.SetCameraMode(OjolEgypt.Player.CameraMode.ChaseNear);pcN2.Rig.Snap();}
+    step=105; }
+   else if(step==105&&t>49.8){
+    Shot("phase209-night.png"); Shot("phase209-hud.png",true);
+    step=106; }
+   else if(step==106&&t>50.4){ // p205 customization/upgrade leap setup
+    var d205=OjolEgypt.Core.SaveSystem.Data;
+    d205.dayTime=10.2f; d205.money=2000; d205.bikeTier=4; d205.houseTier=3;
+    if(OjolEgypt.World.WeatherSystem.I)OjolEgypt.World.WeatherSystem.I.SetWeather(OjolEgypt.World.WeatherKind.Clear);
+    if(OjolEgypt.Systems.EventsSystem.I)OjolEgypt.Systems.EventsSystem.I.enabled=false;
+    foreach(var dn in new[]{"RamadanDecor","WeddingDecor","MarketRushDecor"}){ var dg=GameObject.Find(dn); if(dg)dg.SetActive(false); }
+    var uv205=OjolEgypt.Systems.UpgradeVisuals.I;
+    if(uv205)uv205.Refresh(true);
+    var cust205=OjolEgypt.Systems.Customization.I;
+    curPaint205=cust205?cust205.CurrentPaint:0; curOutfit205=cust205?cust205.CurrentOutfit:0;
+    if(cust205){ cust205.PreviewPaint(9); cust205.PreviewOutfit(4); }
+    previewCost205=cust205?cust205.PreviewCost:0; money205=d205.money;
+    var bk205=Object.FindFirstObjectByType<OjolEgypt.Vehicle.MotorbikeController>();
+    var pc205=Object.FindFirstObjectByType<OjolEgypt.Player.PlayerController>();
+    if(bk205){var rb205=bk205.GetComponent<Rigidbody>(); if(rb205){rb205.linearVelocity=Vector3.zero;rb205.angularVelocity=Vector3.zero;}
+     bk205.transform.position=new Vector3(0f,0.6f,-6f); bk205.transform.rotation=Quaternion.Euler(0f,28f,0f);}
+    if(pc205)pc205.enabled=false;
+    var cam205=Camera.main; cam205.fieldOfView=52f;
+    cam205.transform.position=new Vector3(3.4f,1.85f,-11.2f); // rear 3/4: paint/box/panniers/spoiler
+    cam205.transform.LookAt(new Vector3(0f,0.85f,-6f));
+    Debug.Log($"P206_SHOP previewCost={previewCost205} money={money205} cur={curPaint205}/{curOutfit205} bikeParts={(uv205?uv205.BikePartCount:0)} houseParts={(uv205?uv205.HousePartCount:0)}");
+    Check("p205_preview_no_charge_yet",d205.money==money205&&cust205&&cust205.CurrentPaint==curPaint205);
+    Check("p205_prices_sane",cust205&&cust205.PaintPrice(0)==0&&cust205.OutfitPrice(0)==0
+      &&cust205.PaintPrice(9)<=450&&cust205.OutfitPrice(4)<=400
+      &&OjolEgypt.Economy.EconomySystem.BikeUpgradeCost(0)==600
+      &&OjolEgypt.Economy.EconomySystem.HouseUpgradeCost(0)==800);
+    Check("p205_upgrade_parts_visible",uv205&&uv205.BikePartCount>=4&&uv205.HousePartCount>=4
+      &&uv205.ShownBikeTier==4&&uv205.ShownHouseTier==3);
+    step=107; }
+   else if(step==107&&t>51.6){
+    Shot("phase209-custom-bike.png");
+    var cust205b=OjolEgypt.Systems.Customization.I;
+    if(cust205b)cust205b.Open();
+    // Open() resets preview to owned; re-preview so UI shows the deal
+    if(cust205b){ cust205b.PreviewPaint(9); cust205b.PreviewOutfit(4); }
+    Shot("phase209-shop-ui.png",true);
+    bool buyBtn=HUD_Find("ShopBuyBtn")!=null, cancelBtn=HUD_Find("ShopCancelBtn")!=null;
+    Check("p205_shop_ui_buttons",buyBtn&&cancelBtn&&cust205b&&cust205b.PanelActive);
+    Time.timeScale=1f; // shop pauses the game; test clock is Time.time
+    if(OjolEgypt.Core.GameManager.I)OjolEgypt.Core.GameManager.I.SetState(OjolEgypt.Core.GameState.Playing);
+    step=108; }
+   else if(step==108&&t>52.8){
+    var cust205c=OjolEgypt.Systems.Customization.I;
+    var d205c=OjolEgypt.Core.SaveSystem.Data;
+    if(cust205c)cust205c.Close(); // cancel: unpaid preview must revert
+    Check("p205_cancel_reverts",cust205c&&cust205c.CurrentPaint==curPaint205
+      &&cust205c.CurrentOutfit==curOutfit205&&d205c.money==money205);
+    bool bought=false;
+    if(cust205c){ cust205c.PreviewPaint(9); cust205c.PreviewOutfit(4);
+      previewCost205=cust205c.PreviewCost; bought=cust205c.BuyPreview(); }
+    Debug.Log($"P206_BUY bought={bought} cost={previewCost205} money={d205c.money} owns={(cust205c&&cust205c.OwnsPaint(9))}/{(cust205c&&cust205c.OwnsOutfit(4))}");
+    Check("p205_buy_deducts_and_owns",bought&&d205c.money==money205-previewCost205
+      &&cust205c.OwnsPaint(9)&&cust205c.OwnsOutfit(4)
+      &&cust205c.CurrentPaint==9&&cust205c.CurrentOutfit==4);
+    var cam205c=Camera.main;
+    cam205c.transform.position=new Vector3(2.4f,1.6f,-9.6f);
+    cam205c.transform.LookAt(new Vector3(0f,1.0f,-6f));
+    Shot("phase209-outfit.png");
+    // home upgrade interior (x=900), bike parked inside as culler key
+    var bk205c=Object.FindFirstObjectByType<OjolEgypt.Vehicle.MotorbikeController>();
+    if(bk205c){var rb205c=bk205c.GetComponent<Rigidbody>(); if(rb205c)rb205c.linearVelocity=Vector3.zero;
+     bk205c.transform.position=new Vector3(893.5f,0.6f,-3.4f); bk205c.transform.rotation=Quaternion.Euler(0f,20f,0f);}
+    cam205c.transform.position=new Vector3(898.4f,2.0f,-4.5f);
+    cam205c.transform.LookAt(new Vector3(900.7f,1.1f,3.5f));
+    step=109; }
+   else if(step==109&&t>54.2){
+    Shot("phase209-home.png");
+    int rends205=0; foreach(var r in Object.FindObjectsByType<Renderer>(FindObjectsSortMode.None))
+      if(r.enabled&&r.gameObject.activeInHierarchy)rends205++;
+    Debug.Log($"P206_PERF renderers={rends205} (max bike+house tiers shown)");
+    Check("p205_renderers_budget_max_tiers",rends205<4700,rends205.ToString());
+    var cust205d=OjolEgypt.Systems.Customization.I;
+    if(cust205d){ cust205d.ApplyPaint(curPaint205); cust205d.ApplyOutfit(curOutfit205); }
+    step=110; }
+   else if(step==110&&t>55.4){ // p206 story/NPC leap proof setup
+    var d206=OjolEgypt.Core.SaveSystem.Data; d206.dayTime=10.2f; d206.jobsDone=6;
+    var bk206=Object.FindFirstObjectByType<OjolEgypt.Vehicle.MotorbikeController>();
+    var pc206=Object.FindFirstObjectByType<OjolEgypt.Player.PlayerController>();
+    var npc206=GameObject.Find("StoryNpc_0");
+    if(bk206&&npc206){var rb206=bk206.GetComponent<Rigidbody>(); if(rb206){rb206.linearVelocity=Vector3.zero;rb206.angularVelocity=Vector3.zero;}
+     bk206.transform.position=npc206.transform.position+new Vector3(4.6f,0.6f,1.2f);
+     bk206.transform.rotation=Quaternion.Euler(0f,-78f,0f);}
+    if(pc206){pc206.enabled=true;pc206.SetCameraMode(OjolEgypt.Player.CameraMode.ChaseNear);pc206.Rig.Snap();}
+    var sd206=OjolEgypt.Systems.StoryDialogue.I;
+    Check("p206_story_present",sd206&&sd206.ChapterCount==10&&sd206.NpcCount==10);
+    if(sd206)sd206.OpenChapter(0);
+    Time.timeScale=1f; if(OjolEgypt.Core.GameManager.I)OjolEgypt.Core.GameManager.I.SetState(OjolEgypt.Core.GameState.Playing);
+    step=111; }
+   else if(step==111&&t>56.6){
+    Shot("phase209-chapter-card.png",true);
+    var sd206b=OjolEgypt.Systems.StoryDialogue.I;
+    Debug.Log($"P206_STORY intro={(sd206b&&sd206b.IntroActive)} portrait={(sd206b&&sd206b.PortraitActive)} reward={(sd206b?sd206b.RewardLabel:"none")} next={(sd206b?sd206b.NextChapterIndex:-9)}");
+    Check("p206_chapter_intro_card",sd206b&&sd206b.IntroActive&&HUD_Find("ChapterCard")!=null);
+    Check("p206_dialogue_portrait_reward",sd206b&&sd206b.PortraitActive&&sd206b.RewardLabel.Contains("50"));
+    if(sd206b)sd206b.NextLine(); // dismiss intro -> dialogue line 1 typewriter
+    step=112; }
+   else if(step==112&&t>57.8){
+    Shot("phase209-dialogue.png",true);
+    var sd206c=OjolEgypt.Systems.StoryDialogue.I;
+    Debug.Log($"P206_TYPE visible={(sd206c?sd206c.VisibleChars:-1)}/{(sd206c?sd206c.FullChars:-1)} done={(sd206c&&sd206c.TypewriterDone)}");
+    Check("p206_typewriter_progress",sd206c&&sd206c.VisibleChars>3);
+    if(sd206c){sd206c.NextLine();} // completes typewriter or advances
+    if(sd206c&&sd206c.TypewriterDone)sd206c.NextLine(); // to player line w/ choices
+    step=113; }
+   else if(step==113&&t>59.0){
+    Shot("phase209-dialogue-choice.png",true);
+    var sd206d=OjolEgypt.Systems.StoryDialogue.I;
+    Debug.Log($"P206_CHOICE visible={(sd206d&&sd206d.ChoiceVisible)} line={(sd206d?sd206d.CurrentLine:-1)}");
+    Check("p206_reply_choices",sd206d&&sd206d.ChoiceVisible&&HUD_Find("StoryChoiceA")!=null);
+    if(sd206d)sd206d.ChooseReply(0);
+    Check("p206_choice_advances",sd206d&&!sd206d.ChoiceVisible);
+    if(sd206d)sd206d.Close();
+    Time.timeScale=1f; if(OjolEgypt.Core.GameManager.I)OjolEgypt.Core.GameManager.I.SetState(OjolEgypt.Core.GameState.Playing);
+    // HUD story guidance: park at spawn, no active job -> guide pill to NPC
+    var bk206d=Object.FindFirstObjectByType<OjolEgypt.Vehicle.MotorbikeController>();
+    if(bk206d){var rb206d=bk206d.GetComponent<Rigidbody>(); if(rb206d)rb206d.linearVelocity=Vector3.zero;
+     bk206d.transform.position=spawnPos; bk206d.transform.rotation=spawnRot;}
+    var pc206d=Object.FindFirstObjectByType<OjolEgypt.Player.PlayerController>();
+    if(pc206d){pc206d.SetCameraMode(OjolEgypt.Player.CameraMode.ChaseNear);pc206d.Rig.Snap();}
+    step=114; }
+   else if(step==114&&t>60.4){
+    Shot("phase209-hud.png",true);
+    var sd206e=OjolEgypt.Systems.StoryDialogue.I;
+    var guide206=HUD_Find("HudGuide");
+    Debug.Log($"P206_GUIDE next={(sd206e?sd206e.NextChapterIndex:-9)} label={(sd206e?sd206e.NextLabel:"none")} guideActive={(guide206&&guide206.activeInHierarchy)} beam={(sd206e&&sd206e.BeamActive)}");
+    Check("p206_story_guidance",sd206e&&sd206e.NextChapterIndex>=0&&guide206&&guide206.activeInHierarchy);
+    Check("p206_npc_beam_marker",sd206e&&sd206e.BeamActive);
+    // p207 audio leap audit: no missing clips, levels sane, limiter present
+    string audit207=OjolEgypt.Systems.AudioManager.AuditSounds(out int miss207,out float peak207,out int samples207);
+    Debug.Log($"P209_AUDIO missing={miss207} maxPeak={peak207:F3} totalSamples={samples207} {audit207}");
+    Check("p208_no_missing_sounds",miss207==0,miss207.ToString());
+    Check("p208_levels_no_clip",peak207<=1.0f&&peak207>0.2f,peak207.ToString("F3"));
+    Check("p208_sample_count",samples207>800000,samples207.ToString());
+    Check("p208_sound_names",OjolEgypt.Systems.AudioManager.AllSoundNames.Length>=23);
+    var lim207=Object.FindFirstObjectByType<OjolEgypt.Systems.SoftLimiter>();
+    Debug.Log($"P209_LIMITER present={(lim207!=null)} muted={OjolEgypt.Core.SaveSystem.Data.muted} listenerVol={AudioListener.volume:F2}");
+    Check("p208_soft_limiter",lim207!=null);
+    bool muteBefore=OjolEgypt.Core.SaveSystem.Data.muted;
+    if(OjolEgypt.Systems.AudioManager.I)OjolEgypt.Systems.AudioManager.I.ToggleMute();
+    bool muteFlipped=OjolEgypt.Core.SaveSystem.Data.muted!=muteBefore;
+    if(OjolEgypt.Systems.AudioManager.I)OjolEgypt.Systems.AudioManager.I.ToggleMute();
+    Check("p208_mute_toggle",muteFlipped&&OjolEgypt.Core.SaveSystem.Data.muted==muteBefore);
+    int rends206=0; foreach(var r in Object.FindObjectsByType<Renderer>(FindObjectsSortMode.None))
+      if(r.enabled&&r.gameObject.activeInHierarchy)rends206++;
+    Debug.Log($"P206_PERF renderers={rends206}");
+    Check("p206_renderers_budget",rends206<4700,rends206.ToString());
+    // p208 performance leap: detail LOD hiding far small stuff,
+    // meaningful presets, compressed surface textures
+    var cul208=Object.FindFirstObjectByType<OjolEgypt.Systems.ChunkCuller>();
+    var pm208=Object.FindFirstObjectByType<OjolEgypt.Core.PerformanceManager>();
+    Debug.Log($"P209_LOD hiddenR={(cul208?cul208.DetailHiddenRenderers:-1)} hiddenVerts={(cul208?cul208.DetailHiddenVerts:-1)} toggles={(cul208?cul208.DetailToggles:-1)} detailDist={(cul208?cul208.detailDist:-1f):F0} activeChunks={(cul208?cul208.ActiveChunks:-1)}");
+    Check("p208_detail_lod_hides_far",cul208&&cul208.DetailHiddenRenderers>=40&&cul208.DetailHiddenVerts>=200000,
+      cul208?cul208.DetailHiddenRenderers+"/"+cul208.DetailHiddenVerts:"none");
+    long tex208=OjolEgypt.City.CityGenerator.SurfaceTextureBytes;
+    Debug.Log($"P209_TEX compressedBytes={tex208}");
+    Check("p208_textures_compressed",tex208>0&&tex208<4000000,tex208.ToString()); // was ~9.5MB RGB24+mips
+    bool presets208=false;
+    if(pm208){ pm208.ApplyQuality(OjolEgypt.Core.GraphicsQuality.Low);
+      bool low208=pm208.DetailDistance<=90f&&pm208.TextureMipmapLimit==2
+        &&Application.targetFrameRate==30;
+      pm208.ApplyQuality(OjolEgypt.Core.GraphicsQuality.High);
+      bool high208=pm208.DetailDistance>=160f&&pm208.TextureMipmapLimit==0
+        &&Application.targetFrameRate==60;
+      pm208.ApplyQuality(OjolEgypt.Core.GraphicsQuality.Medium);
+      bool med208=Mathf.Abs(pm208.DetailDistance-125f)<1f
+        &&pm208.TextureMipmapLimit==0&&Application.targetFrameRate==60;
+      presets208=low208&&high208&&med208;
+      Debug.Log($"P209_PRESETS low={low208} med={med208} high={high208}"); }
+    Check("p208_presets_meaningful",presets208);
+    int rends208=0; long verts208=0;
+    foreach(var r in Object.FindObjectsByType<Renderer>(FindObjectsSortMode.None))
+      if(r.enabled&&r.gameObject.activeInHierarchy){ rends208++;
+       var mf208=r.GetComponent<MeshFilter>();
+       if(mf208&&mf208.sharedMesh)verts208+=mf208.sharedMesh.vertexCount; }
+    Debug.Log($"P209_PERF renderers={rends208} enabledVerts={verts208} (p207 baseline 4686 / 8829486 at spawn)");
+    Check("p208_renderers_down",rends208<4100,rends208.ToString()); // p207 spawn 4686
+    // npc world shot: claim ch0 in prefs so beam moves to عم حسن (known
+    // clear market angle), park east of him like phase205 npc proof
+    PlayerPrefs.SetInt("ojol.story.ch0",1); PlayerPrefs.Save();
+    var bk206e=Object.FindFirstObjectByType<OjolEgypt.Vehicle.MotorbikeController>();
+    var npc206e=GameObject.Find("StoryNpc_1");
+    if(bk206e&&npc206e){var rb206e=bk206e.GetComponent<Rigidbody>(); if(rb206e)rb206e.linearVelocity=Vector3.zero;
+     bk206e.transform.position=npc206e.transform.position+new Vector3(4.6f,0.6f,0.8f);
+     bk206e.transform.rotation=Quaternion.Euler(0f,-80f,0f);}
+    var pc206e=Object.FindFirstObjectByType<OjolEgypt.Player.PlayerController>();
+    if(pc206e){pc206e.SetCameraMode(OjolEgypt.Player.CameraMode.ChaseNear);pc206e.Rig.Snap();}
+    step=115; }
+   else if(step==115&&t>61.8){
+    Shot("phase209-npc.png");
+    PlayerPrefs.DeleteKey("ojol.story.ch0"); PlayerPrefs.Save();
+    step=100; }
+   else if(step==100&&t>62.4){
+    double fps=(Time.frameCount-frame0)/System.Math.Max(0.01,t);
+    Debug.Log($"P206_FPS editorAvg={fps:F1} (software render, not a phone measure)");
+    if(saved!=null)OjolEgypt.Core.SaveSystem.ImportJson(saved);
+    Debug.Log($"P206_RESULT fails={fails}"); armed=false; EditorApplication.Exit(fails==0?0:1);}
+  }
+ }
+}

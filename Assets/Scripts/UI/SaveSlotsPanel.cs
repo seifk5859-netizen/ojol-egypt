@@ -6,6 +6,7 @@ namespace OjolEgypt.UI {
  // big text, colourblind-safe markers, reduce flashing. All persist.
  public class SaveSlotsPanel : MonoBehaviour {
   public static SaveSlotsPanel I; GameObject panel; Text[] slotLabels=new Text[3];
+  Button[] slotBtns=new Button[3]; // p209 active slot button disabled+labelled
   Text status; CanvasScaler scaler;
   public bool PanelActive=>panel!=null&&panel.activeSelf;
   void Awake(){ I=this; }
@@ -16,12 +17,19 @@ namespace OjolEgypt.UI {
    ApplyAccessibility();
    panel=new GameObject("SaveSlotsPanel"); panel.transform.SetParent(root,false);
    var rt=panel.AddComponent<RectTransform>(); rt.anchorMin=rt.anchorMax=new Vector2(.5f,.5f);
-   rt.sizeDelta=new Vector2(720,640); panel.AddComponent<Image>().color=new Color(.06f,.09f,.15f,.97f);
-   Bootstrap.Txt(panel.transform,"💾 الحفظ والإتاحة",38,new Vector2(.5f,1),new Vector2(0,-50),new Color(1f,.85f,.25f));
+   rt.sizeDelta=new Vector2(720,640);
+   var pimg=panel.AddComponent<Image>(); pimg.sprite=Bootstrap.RoundedSprite; // p209 brand card
+   pimg.type=Image.Type.Sliced; pimg.color=Bootstrap.BrandNavy;
+   Bootstrap.PanelOutline(panel); Bootstrap.AccentStrip(panel.transform,8f);
+   Bootstrap.Txt(panel.transform,"الحفظ والإتاحة",38,new Vector2(.5f,1),new Vector2(0,-50),Bootstrap.BrandCream);
+   Bootstrap.Txt(panel.transform,"كل خانة تقدم لوحدها — النجمة هي اللي بتلعب فيها دلوقتي",22,new Vector2(.5f,1),new Vector2(0,-88),Bootstrap.BrandMuted);
    for(int i=0;i<3;i++){ int slot=i+1;
-    slotLabels[i]=Bootstrap.Txt(panel.transform,"",26,new Vector2(.5f,1),new Vector2(90,-125-i*78),Color.white);
-    var b=Bootstrap.Btn(panel.transform,"العب",new Vector2(.5f,1),new Vector2(-250,-125-i*78),
-      new Vector2(150,58),new Color(.15f,.55f,.75f));
+    slotLabels[i]=Bootstrap.Txt(panel.transform,"",25,new Vector2(.5f,1),new Vector2(80,-150-i*72),Color.white);
+    slotLabels[i].alignment=TextAnchor.MiddleRight;
+    slotLabels[i].rectTransform.sizeDelta=new Vector2(470,44);
+    var b=Bootstrap.Btn(panel.transform,"العب هنا",new Vector2(.5f,1),new Vector2(-255,-150-i*72),
+      new Vector2(160,56),Bootstrap.BrandOrange);
+    slotBtns[i]=b;
     b.onClick.AddListener(()=>{ Click(); SwitchTo(slot); }); }
    var exp=Bootstrap.Btn(panel.transform,"📤 نسخ نسخة احتياطية",new Vector2(.5f,1),new Vector2(175,-375),
      new Vector2(320,60),new Color(.35f,.3f,.55f));
@@ -50,8 +58,12 @@ namespace OjolEgypt.UI {
   public void SwitchTo(int slot){ if(slot==SaveSystem.ActiveSlot){ SetStatus("إنت بتلعب في الخانة دي أصلاً ✅"); return; }
    SaveSystem.SwitchSlot(slot); ApplyAccessibility(); Refresh();
    SetStatus($"بقيت في خانة {slot} 💾"); if(Toast.I) Toast.I.Show($"خانة حفظ {slot} — {SaveSystem.SlotSummary(slot)}"); }
-  void Refresh(){ for(int i=0;i<3;i++) if(slotLabels[i])
-   slotLabels[i].text=ArabicShaper.Shape($"خانة {i+1}{(SaveSystem.ActiveSlot==i+1?" ⭐":"")}: {SaveSystem.SlotSummary(i+1)}"); }
+  void Refresh(){ for(int i=0;i<3;i++){ bool active=SaveSystem.ActiveSlot==i+1;
+   if(slotLabels[i]) slotLabels[i].text=ArabicShaper.Shape(
+     $"خانة {i+1}{(active?" ★ الحالية":"")}: {(SaveSystem.SlotExists(i+1)?SaveSystem.SlotSummary(i+1):"فاضية — ابدأ فيها من الصفر")}");
+   if(slotBtns[i]){ slotBtns[i].interactable=!active;
+     var t=slotBtns[i].GetComponentInChildren<Text>();
+     if(t) t.text=ArabicShaper.Shape(active?"بتلعب هنا ★":"العب هنا"); } } }
   void SetStatus(string s){ if(status) status.text=ArabicShaper.Shape(s); }
   static void Click(){ if(AudioManager.I) AudioManager.I.Click(); }
   public void Toggle(){ if(PanelActive) Close(); else Open(); }

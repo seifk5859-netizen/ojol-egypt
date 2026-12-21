@@ -626,6 +626,11 @@ namespace OjolEgypt.Core {
    saveBtn.onClick.AddListener(()=>{ saves.Toggle(); if(AudioManager.I) AudioManager.I.Click(); });
    var tutorial=new GameObject("Tutorial").AddComponent<Tutorial>();
    tutorial.Build(root); settings.tutorial=tutorial;
+   // Phase 209 first-run leap: loading screen -> main menu (title/
+   // play/settings/tutorial/save slots) on top of everything; Play
+   // arms the tutorial + first-job guide.
+   var mainMenu=new GameObject("MainMenu").AddComponent<MainMenu>();
+   mainMenu.Build(root,settings,tutorial);
   }
 
   static GameObject LoadModel(string name,Transform parent,Vector3 pos,Quaternion rot){
