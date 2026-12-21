@@ -1610,9 +1610,9 @@ namespace OjolEgypt.City {
     for(int st=0;st<3;st++){ // p220 striped shade cloth: solid slabs overhead read as blank boards
      Phase220Market++;
      for(int seg220=0;seg220<8;seg220++){
-      var cloth=Box("ShadeCloth",new Vector3(-5.69f+seg220*1.625f,6.4f,z-3.2f+st*3.2f),
+      var cloth=Box("ShadeCloth",new Vector3(-5.69f+seg220*1.625f,7.0f,z-3.2f+st*3.2f), // p237 raised shade cloth
         new Vector3(1.625f,0.07f,1.35f),
-        seg220%2==0?Color.Lerp(Cloth[(st+s2*2)%Cloth.Length],Canvas,0.25f):Canvas,parent,false);
+        seg220%2==0?Color.Lerp(Cloth[(st+s2*2)%Cloth.Length],Canvas,0.12f):Canvas,parent,false);
       cloth.transform.localRotation=Quaternion.Euler(st%2==0?5f:-5f,0f,0f); } } }
    // laundry strung across the lane between the corner buildings (17A:
    // the souk lane gets the hawari treatment overhead, not just flags)

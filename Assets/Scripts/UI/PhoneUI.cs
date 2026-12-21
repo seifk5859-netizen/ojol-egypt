@@ -50,7 +50,7 @@ namespace OjolEgypt.UI {
     if(vlg){ vlg.spacing=8f; vlg.childForceExpandHeight=false;
              vlg.childForceExpandWidth=true; }
     if(!headerArt){ headerArt=Bootstrap.ArtBanner(panel.transform,"phone-orders-banner",
-        new Vector2(.5f,1f),new Vector2(0f,-48f),new Vector2(panelW,96f),.92f);
+        new Vector2(.5f,1f),new Vector2(0f,-48f),new Vector2(panelW,96f),.96f,.62f); // p237 stronger header scrim
       headerArt.transform.SetAsFirstSibling(); }
     headerArt.GetComponent<RectTransform>().sizeDelta=new Vector2(panelW,96f);
     // title (Bootstrap's) + sorting hint under it, close button below

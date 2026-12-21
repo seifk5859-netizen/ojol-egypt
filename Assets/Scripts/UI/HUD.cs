@@ -341,9 +341,9 @@ namespace OjolEgypt.UI {
         new Vector2(sw/2f-19f,-40f-i*16f); } // p26 icon inside card edge
     // objective + guidance + surge. Quest line hides during a job
     // (phase17): card shrinks to one line, stack below rises with it.
-    float jw=portrait?W-28f:Mathf.Clamp(W-700f,340f,460f); // p30 wider objective, still clear
+    float jw=portrait?Mathf.Clamp(W-384f,300f,420f):Mathf.Clamp(W-700f,340f,460f); // p237 portrait centre column between status/money, no overlap
     float jh=questShown?(portrait?60f:54f):38f;
-    float jobTop=portrait?128f:30f; // p44 clear of top edge + notch // top edge stays put, card grows down
+    float jobTop=30f; // p237 centre column clear of side cards
     Place(jobCard.GetComponent<RectTransform>(),new Vector2(.5f,1f),
           new Vector2(0f,-(jobTop+jh/2f)),new Vector2(jw,jh));
     if(jobText){ jobText.rectTransform.sizeDelta=new Vector2(jw-40f,38f); // p235 line-height
@@ -352,7 +352,7 @@ namespace OjolEgypt.UI {
     if(questText){ questText.rectTransform.sizeDelta=new Vector2(jw-40f,30f); // p235 line-height
       questText.rectTransform.anchoredPosition=new Vector2(0f,-15f); }
     float guideY=-(jobTop+jh+28f); // p231 priority stack: 6px gap + half 44px pill
-    float gw=portrait?Mathf.Min(320f,W-28f):Mathf.Min(360f,W-28f); // p27 matches card
+    float gw=portrait?Mathf.Clamp(W-384f,300f,380f):Mathf.Min(360f,W-28f); // p237 centre column
     Place(guidePill.GetComponent<RectTransform>(),new Vector2(.5f,1f),
           new Vector2(0f,guideY),new Vector2(gw,44f));
     if(guideArrow) guideArrow.rectTransform.anchoredPosition=
@@ -361,12 +361,12 @@ namespace OjolEgypt.UI {
         new Vector2(-24f,0f);
       guideDist.rectTransform.sizeDelta=new Vector2(gw-76f,40f); }
     surgeYFree=guideY;
-    surgeYJob=portrait?-420f:guideY-48f; // p219 banner stack breathing room // portrait: below minimap+menu (ends 380)
-    if(surgePill){ float uw=portrait?Mathf.Min(320f,W-28f):Mathf.Min(360f,W-28f); // p223 Ojol-clean: narrower surge
+    surgeYJob=guideY-48f; // p237 surge stacks under guide in centre column
+    if(surgePill){ float uw=portrait?Mathf.Clamp(W-384f,300f,380f):Mathf.Min(360f,W-28f); // p223 Ojol-clean: narrower surge
       Place(surgePill.GetComponent<RectTransform>(),new Vector2(.5f,1f),
             new Vector2(0f,surgeYFree),new Vector2(uw,40f));
       if(surgeText) surgeText.rectTransform.sizeDelta=new Vector2(uw-16f,40f); } // p235 line-height
-    if(eventPill){ float ew=portrait?Mathf.Min(320f,W-28f):Mathf.Min(340f,W-28f); // p223 event = compact chip, was 460 wall
+    if(eventPill){ float ew=portrait?Mathf.Clamp(W-384f,300f,360f):Mathf.Min(340f,W-28f); // p223 event = compact chip, was 460 wall
       Place(eventPill.GetComponent<RectTransform>(),new Vector2(.5f,1f),
             new Vector2(0f,surgeYFree-42f),new Vector2(ew,32f));
       if(eventText) eventText.rectTransform.sizeDelta=new Vector2(ew-16f,36f); } // p235 line-height
