@@ -914,7 +914,7 @@ namespace OjolEgypt.City {
    if(!SignFont) return; signTexts++;
    var go=new GameObject("SignText"); go.transform.SetParent(parent,false);
    go.transform.localPosition=pos; go.transform.localRotation=Quaternion.Euler(0f,rotY,0f);
-   var tm=go.AddComponent<TextMesh>(); tm.font=SignFont; tm.text=ArabicShaper.Shape(text);
+   var tm=go.AddComponent<TextMesh>(); tm.font=SignFont; tm.text=ArabicShaper.ShapeWorld(text);
    tm.richText=false;
    tm.fontSize=64; tm.characterSize=height*8.2f/64f; tm.anchor=TextAnchor.MiddleCenter;
    tm.alignment=TextAlignment.Center; tm.color=new Color(1f,.96f,.85f);

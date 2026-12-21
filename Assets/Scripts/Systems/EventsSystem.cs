@@ -205,7 +205,7 @@ namespace OjolEgypt.Systems {
    var go=new GameObject("EventSign"); go.transform.SetParent(p,false);
    go.transform.localPosition=pos; go.transform.localRotation=Quaternion.Euler(0f,rotY,0f);
    var tm=go.AddComponent<TextMesh>(); tm.font=signFont;
-   tm.text=ArabicShaper.Shape(text); tm.richText=false;
+   tm.text=ArabicShaper.ShapeWorld(text); tm.richText=false;
    tm.fontSize=64; tm.characterSize=height*8.2f/64f;
    tm.anchor=TextAnchor.MiddleCenter; tm.alignment=TextAlignment.Center; tm.color=col;
    var r=go.GetComponent<Renderer>(); r.sharedMaterial=SignMat219??signFont.material;

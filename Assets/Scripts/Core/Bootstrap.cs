@@ -431,7 +431,11 @@ namespace OjolEgypt.Core {
    var ol=go.AddComponent<Outline>();
    ol.effectColor=col??new Color(1f,.62f,.22f,.55f);
    ol.effectDistance=new Vector2(1.6f,-1.6f); }
+  // p226 LTR flip: authored RTL (start=right); English mirrors anchor+pos x.
+  internal static void Flip(ref Vector2 anchor,ref Vector2 pos){
+   if(UI.Loc.English){ anchor.x=1f-anchor.x; pos.x=-pos.x; } }
   internal static Text Txt(Transform parent,string text,int size,Vector2 anchor,Vector2 pos,Color color){
+   Flip(ref anchor,ref pos);
    var go=new GameObject("Text"); go.transform.SetParent(parent,false);
    var t=go.AddComponent<Text>(); t.text=ArabicShaper.Shape(text); t.fontSize=Mathf.Max(10,Mathf.RoundToInt(size*Accessibility.TextScale)); // p225 t.color=color;
    t.font=UiFont;
@@ -467,6 +471,7 @@ namespace OjolEgypt.Core {
                         100f,0,SpriteMeshType.FullRect,
                         new Vector4(border,border,border,border)); }
   internal static Button Btn(Transform parent,string label,Vector2 anchor,Vector2 pos,Vector2 size,Color color){
+   Flip(ref anchor,ref pos);
    var go=new GameObject("Btn_"+label); go.transform.SetParent(parent,false);
    var img=go.AddComponent<Image>(); img.color=color;
    img.sprite=RoundedSprite; img.type=Image.Type.Sliced;
@@ -499,7 +504,7 @@ namespace OjolEgypt.Core {
    ic.rectTransform.sizeDelta=new Vector2(36,38); ic.raycastTarget=false;
    var lb=Txt(b.transform,label,21,new Vector2(.5f,.5f),new Vector2(-16,0),Color.white);
    lb.rectTransform.sizeDelta=new Vector2(148,38); lb.raycastTarget=false;
-   lb.alignment=TextAnchor.MiddleRight;
+   lb.alignment=UI.Loc.English?TextAnchor.MiddleLeft:TextAnchor.MiddleRight; // p226
    return b; }
   static Slider Bar(Transform parent,Vector2 anchor,Vector2 pos,Color fill){
    var go=new GameObject("Bar"); go.transform.SetParent(parent,false);

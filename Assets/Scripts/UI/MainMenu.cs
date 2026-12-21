@@ -120,6 +120,10 @@ namespace OjolEgypt.UI {
     slotLabels[i]=slotBtns[i].GetComponentInChildren<Text>();
     slotLabels[i].fontSize=18;
     slotBtns[i].onClick.AddListener(()=>{ Click(); SelectSlot(slot); }); }
+   var langBtn=Bootstrap.Btn(panel.transform,Loc.English?"🌐 العربية":"🌐 English",
+     new Vector2(.5f,1),new Vector2(300,-612),new Vector2(190,52),Bootstrap.BrandOrange);
+   langBtn.gameObject.name="LanguageBtn";
+   langBtn.onClick.AddListener(()=>{ Click(); Loc.SetEnglish(!Loc.English); });
    T(panel.transform,"تقدمك بيتحفظ تلقائيًا في الخانة المختارة",21,
      new Vector2(.5f,1),new Vector2(0,-612),Bootstrap.BrandMuted,700f,34f);
    RefreshMenu();

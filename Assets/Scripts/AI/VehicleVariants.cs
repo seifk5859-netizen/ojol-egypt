@@ -1921,7 +1921,7 @@ namespace OjolEgypt.AI {
      go.transform.localPosition=new Vector3(sx*(bodyHalf+0.155f),cy+0.18f,cz+plen*0.02f);
      go.transform.localRotation=Quaternion.Euler(0f,sx>0f?-90f:90f,0f);
      var tm=go.AddComponent<TextMesh>(); tm.font=font67;
-     tm.text=ArabicShaper.Shape("نقل الحارة");
+     tm.text=ArabicShaper.ShapeWorld("نقل الحارة");
      tm.richText=false; tm.fontSize=64; tm.characterSize=0.48f*8.2f/64f; // fits panel, far side does not stick out
      tm.anchor=TextAnchor.MiddleCenter; tm.alignment=TextAlignment.Center;
      tm.color=new Color(.08f,.22f,.42f);

@@ -113,8 +113,19 @@ namespace OjolEgypt.UI {
 
   static readonly Dictionary<string, string> Cache = new Dictionary<string, string>();
 
+  public static void ClearCache(){ Cache.Clear(); }
+  // p226: UI text. English mode translates (Loc) and stays LTR.
   public static string Shape(string s) {
     if (string.IsNullOrEmpty(s)) return s;
+    if (Loc.English) return Loc.Translate(s);
+    return ShapeArabic(s);
+  }
+  // p226: world signage always Arabic, both languages.
+  public static string ShapeWorld(string s) {
+    if (string.IsNullOrEmpty(s)) return s;
+    return ShapeArabic(s);
+  }
+  static string ShapeArabic(string s) {
     string hit;
     if (Cache.TryGetValue(s, out hit)) return hit;
     string clean = ReplaceEmoji(s);

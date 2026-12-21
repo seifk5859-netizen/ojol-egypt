@@ -19,6 +19,7 @@ namespace OjolEgypt.Core {
   public bool reduceShake=false, soundSubtitles=false, leftHand=false, autoAccelerate=false;
   public float steeringAssist=0f; // 0..1 gentle pull toward job target
   public int eventWins=0, lanternsLit=0;
+  public int language=0; // p226 0 Arabic RTL, 1 English LTR (PlayerPrefs ojol.lang is authority)
  }
  public static class SaveSystem {
   public static PlayerData Data = new PlayerData();
@@ -75,6 +76,7 @@ namespace OjolEgypt.Core {
    d.graphicsQuality=Mathf.Clamp(d.graphicsQuality,0,2);
    d.uiScale=float.IsNaN(d.uiScale)?1f:Mathf.Clamp(d.uiScale,0.85f,1.4f);
    d.steeringAssist=float.IsNaN(d.steeringAssist)?0f:Mathf.Clamp01(d.steeringAssist);
+   d.language=Mathf.Clamp(d.language,0,1);
    d.eventWins=Mathf.Max(0,d.eventWins); d.lanternsLit=Mathf.Max(0,d.lanternsLit);
    if(d.achievements==null) d.achievements=new List<string>();
    d.achievements.RemoveAll(a=>string.IsNullOrEmpty(a));

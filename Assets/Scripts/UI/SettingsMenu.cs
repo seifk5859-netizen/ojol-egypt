@@ -39,6 +39,11 @@ namespace OjolEgypt.UI {
    muteBtn.onClick.AddListener(()=>{ if(AudioManager.I) AudioManager.I.ToggleMute();
      var t=muteBtn.GetComponentInChildren<Text>();
      if(t) t.text=ArabicShaper.Shape(SaveSystem.Data.muted?"🔇 الصوت مكتوم":"🔊 الصوت شغال"); });
+   var langBtn=Bootstrap.Btn(panel.transform,Loc.English?"🌐 العربية":"🌐 English",
+     new Vector2(.5f,1),new Vector2(370,-660),new Vector2(210,56),Bootstrap.BrandOrange);
+   langBtn.gameObject.name="LanguageBtn";
+   langBtn.onClick.AddListener(()=>{ if(AudioManager.I)AudioManager.I.Click();
+     Loc.SetEnglish(!Loc.English); });
    Bootstrap.Txt(panel.transform,"جودة الرسوميات",28,new Vector2(.5f,1),new Vector2(-255,-472),Color.white);
    string[] names={"منخفضة","متوسطة","عالية"};
    for(int i=0;i<3;i++){ int q=i; // RTL: عالية on the right
@@ -143,7 +148,7 @@ namespace OjolEgypt.UI {
   Slider MakeSlider(float y,float min,float max,System.Action<float> onChange,float x=-255){
    var go=new GameObject("Slider"); go.transform.SetParent(panel.transform,false);
    var rt=go.AddComponent<RectTransform>(); rt.anchorMin=rt.anchorMax=new Vector2(.5f,1);
-   rt.anchoredPosition=new Vector2(x,y); rt.sizeDelta=new Vector2(420,38);
+   rt.anchoredPosition=new Vector2(Loc.English?-x:x,y); rt.sizeDelta=new Vector2(420,38); // p226 LTR flip
    var bg=new GameObject("Background"); bg.transform.SetParent(go.transform,false);
    var brt=bg.AddComponent<RectTransform>(); brt.anchorMin=Vector2.zero; brt.anchorMax=Vector2.one;
    brt.offsetMin=brt.offsetMax=Vector2.zero;
@@ -162,7 +167,7 @@ namespace OjolEgypt.UI {
    var hrt=handle.AddComponent<RectTransform>(); hrt.anchorMin=Vector2.zero; hrt.anchorMax=new Vector2(0,1);
    hrt.sizeDelta=new Vector2(26,0); hrt.anchoredPosition=Vector2.zero;
    var himg=handle.AddComponent<Image>(); himg.sprite=Bootstrap.CircleSprite; himg.color=Bootstrap.BrandCream; // p199
-   var s=go.AddComponent<Slider>(); s.direction=Slider.Direction.RightToLeft;
+   var s=go.AddComponent<Slider>(); s.direction=Loc.English?Slider.Direction.LeftToRight:Slider.Direction.RightToLeft; // p226
    s.minValue=min; s.maxValue=max; s.fillRect=frt; s.handleRect=hrt; s.targetGraphic=himg;
    s.onValueChanged.AddListener(v=>onChange(v));
    return s;
