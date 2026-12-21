@@ -27,6 +27,8 @@ namespace OjolEgypt.Player {
   public float walkSpeed=4.2f, runSpeed=6.5f, turnSpeed=540f;
   public bool Riding{get;private set;}=true;
   public float FootSpeed{get;private set;}
+  public float LastLanding216{get;private set;} public int JumpCount216{get;private set;}
+  public bool FootGrounded216=>cc&&cc.isGrounded;
   public CameraRig Rig{get;private set;}
   public CameraMode CamMode=>Rig?Rig.Mode:CameraMode.ChaseNear;
   public Vector3 Velocity=>Riding&&bike?bike.Velocity
@@ -36,13 +38,15 @@ namespace OjolEgypt.Player {
   float kbSteer, kbThrottle;          // exp-damped digital axes (phase 15B)
   float leanSm; Vector2 footMoveSm;   // smoothed lean / on-foot velocity
   Vector2 orbitPrev;                  // previous drag delta (phase19C 2-frame avg)
-  float vy, coyote, jumpBuffer;
+  float vy, coyote, jumpBuffer; bool jumpHeld216, wasFootGrounded216=true; float jumpGrace216; float fallVy216;
   int orbitTouchId=-1; Vector2 orbitLast;
   float pinchDist=-1f; // two-finger zoom baseline, -1 = not pinching
   readonly System.Collections.Generic.HashSet<int> uiTouches=
     new System.Collections.Generic.HashSet<int>(); // started on a button
 
   void Start(){
+    if(cc){ cc.stepOffset=0.42f; cc.slopeLimit=52f; cc.skinWidth=0.035f;
+      cc.height=1.72f; cc.radius=0.30f; cc.center=new Vector3(0f,0.88f,0f); } // p216 kerbs/ramps
     if(cameraRig){
       Rig=cameraRig.GetComponent<CameraRig>()
           ??cameraRig.gameObject.AddComponent<CameraRig>();
@@ -56,7 +60,7 @@ namespace OjolEgypt.Player {
     AnnounceCamera(); } }
   void AnnounceCamera(){ /* HUD camera pill shows the mode; toast duplicated it centre-screen */ }
 
-  public void Jump(){ if(!Riding) jumpBuffer=0.14f; }
+  public void Jump(){ if(!Riding){jumpBuffer=0.26f;jumpGrace216=0.20f;} } // touch tap = full-ish hop
   // exp-damped axis: attack/release/reverse rates, snapped at the ends
   // so full lock / full throttle are actually reached
   static float DampAxis(float cur,float target,float attack,float release,
@@ -87,6 +91,7 @@ namespace OjolEgypt.Player {
       wheelie=kb.rKey.isPressed; stoppie=kb.tKey.isPressed;
       if(kb.fKey.wasPressedThisFrame) ToggleRide();
       if(kb.spaceKey.wasPressedThisFrame&&!Riding) Jump();
+      jumpHeld216=kb.spaceKey.isPressed;
       if(kb.eKey.wasPressedThisFrame&&!Riding) TouchControls.QueueInteract();
       if(kb.hKey.wasPressedThisFrame&&bike) bike.Honk();
       // p212 hold B to look back over your shoulder (edge-triggered so
@@ -175,25 +180,39 @@ namespace OjolEgypt.Player {
       if(bike) bike.SetInput(0f,0f,true); // parked bike stays parked
       float yaw=Rig?Rig.Yaw:transform.eulerAngles.y;
       Vector3 move=Quaternion.Euler(0f,yaw,0f)*new Vector3(h,0f,v);
-      // smooth the move vector itself: instant start/stop (and the
-      // instant direction flip) read as sliding; ~0.12s ease instead
+      // p216 foot physics: fast attack, planted stop, weaker air
+      // control, slope-aware speed (uphill slower, downhill capped)
+      bool grounded216=cc.isGrounded;
+      float rate216=!grounded216?2.6f
+        :(move.magnitude>footMoveSm.magnitude?11f:14f);
       footMoveSm=Vector2.Lerp(footMoveSm,new Vector2(move.x,move.z),
-                              1f-Mathf.Exp(-9.5f*dt));
+                              1f-Mathf.Exp(-rate216*dt));
       Vector3 smMove=new Vector3(footMoveSm.x,0f,footMoveSm.y);
       float mag=Mathf.Clamp01(smMove.magnitude);
-      FootSpeed=mag*(run?runSpeed:walkSpeed);
+      float slopeF216=1f;
+      if(grounded216&&Physics.Raycast(transform.position+Vector3.up*0.4f,
+          Vector3.down,out var gh216,1.1f)&&mag>0.05f){
+        float uphill=Vector3.Dot(smMove.normalized,gh216.normal);
+        slopeF216=Mathf.Clamp(1f+uphill*0.85f,0.62f,1.12f); }
+      FootSpeed=mag*(run?runSpeed:walkSpeed)*slopeF216;
       if(mag>0.02f){
         if(mag>0.08f) transform.rotation=Quaternion.RotateTowards(
           transform.rotation,Quaternion.LookRotation(smMove.normalized),
-          turnSpeed*dt);
+          turnSpeed*(grounded216?1f:0.45f)*dt);
         cc.Move(smMove.normalized*FootSpeed*dt);
       }
-      // jump with coyote time + input buffer; gravity always applied
-      if(cc.isGrounded){ coyote=0.12f; if(vy<0f) vy=-2f; }
+      // jump: coyote + buffer + variable height (release = short hop)
+      if(grounded216){ coyote=0.12f;
+        if(!wasFootGrounded216){ LastLanding216=Mathf.Max(0f,-fallVy216);
+          if(LastLanding216>5f) footMoveSm*=0.55f; } // landing plant
+        if(vy<0f) vy=-2f; }
       else coyote-=dt;
+      wasFootGrounded216=grounded216; fallVy216=vy;
       jumpBuffer-=dt;
-      if(jumpBuffer>0f&&coyote>0f){ vy=6.4f; jumpBuffer=0f; coyote=0f; }
-      vy-=18f*dt;
+      if(jumpBuffer>0f&&coyote>0f){ vy=6.6f; jumpBuffer=0f; coyote=0f; JumpCount216++; }
+      jumpGrace216-=dt; if(!jumpHeld216&&jumpGrace216<=0f&&vy>2.6f) vy=2.6f; // variable jump cut
+      vy-=(vy>0f?17f:24f)*dt; // floatier rise, snappier fall
+      vy=Mathf.Max(vy,-16f);
       cc.Move(Vector3.up*vy*dt);
     }
 
@@ -300,7 +319,7 @@ namespace OjolEgypt.Player {
       Riding=false;
       if(bike) bike.SetInput(0f,0f,true,false,0f,false,false);
       transform.position=DismountSpot();
-      footMoveSm=Vector2.zero; vy=0f; if(cc) cc.enabled=true;
+      footMoveSm=Vector2.zero; vy=0f; coyote=0.14f; if(cc) cc.enabled=true; // p216 dismount jump window
     } else if(bike&&bike.SpeedKmh<20f&&Vector3.Distance(transform.position,
                                      bike.transform.position)<2.8f){
       Riding=true; if(cc) cc.enabled=false;

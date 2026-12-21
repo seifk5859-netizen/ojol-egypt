@@ -34,8 +34,18 @@ namespace OjolEgypt.Core {
     var dc=new GameObject("DayCycle").AddComponent<DayCycle>(); dc.sun=sun;
     // bike greybox
     var bikeGo=new GameObject("Bike"); bikeGo.transform.position=new Vector3(0,0.6f,0);
-    var rb=bikeGo.AddComponent<Rigidbody>(); rb.mass=180f; rb.collisionDetectionMode=CollisionDetectionMode.ContinuousDynamic; rb.interpolation=RigidbodyInterpolation.Interpolate; // p215 no tunneling rb.constraints=RigidbodyConstraints.FreezeRotationX|RigidbodyConstraints.FreezeRotationZ;
-    var col=bikeGo.AddComponent<CapsuleCollider>(); col.radius=0.29f; col.height=1.85f; // p215 narrow: filter غرز between cars col.direction=2; col.center=new Vector3(0,0.1f,0); col.material=new PhysicsMaterial("BikeTyre"){dynamicFriction=0f,staticFriction=0f,frictionCombine=PhysicsMaterialCombine.Minimum}; // lateral grip coded in MotorbikeController; ground friction must not stall drive force
+    var rb=bikeGo.AddComponent<Rigidbody>(); rb.mass=180f;
+    rb.collisionDetectionMode=CollisionDetectionMode.ContinuousDynamic; // p215 no tunneling
+    rb.interpolation=RigidbodyInterpolation.Interpolate;
+    rb.constraints=RigidbodyConstraints.FreezeRotationX|RigidbodyConstraints.FreezeRotationZ;
+    // p216: these settings were swallowed by // comments on the same
+    // line, leaving a VERTICAL capsule the bike balanced on (rest
+    // y=0.87, ground ray missed, throttle did nothing from rest).
+    var col=bikeGo.AddComponent<CapsuleCollider>();
+    col.radius=0.29f; col.height=1.85f; col.direction=2; // along bike, narrow for غرز
+    col.center=new Vector3(0,-0.36f,0); // rest height y~0.6, visual wheels on road
+    col.material=new PhysicsMaterial("BikeTyre"){dynamicFriction=0f,staticFriction=0f,
+      frictionCombine=PhysicsMaterialCombine.Minimum}; // grip coded in MotorbikeController
     var visual=new GameObject("Visual"); visual.transform.SetParent(bikeGo.transform,false);
     // Phase 70: ready-made licensed Mint delivery motorbike + Quaternius
     // seated hero rider. No primitive bike/rider fallback.
