@@ -131,7 +131,7 @@ namespace OjolEgypt.World {
      // corniche). Paler, warmer tint + thicker atmosphere below
      // hazes it toward the sand horizon; night endpoint unchanged.
      Color skyTint=Color.Lerp(new Color(.28f,.36f,.58f),
-         new Color(.30f,.54f,.84f),dayF); // p194 deep azure zenith
+         new Color(.38f,.56f,.80f),dayF); // p223 dusty Egyptian noon zenith, less royal blue
      if(WeatherSystem.I){ // p203 weather owns the sky too (was blue in rain)
       skyTint=Color.Lerp(skyTint,new Color(.48f,.52f,.58f),WeatherSystem.I.CloudAmount*0.8f);
       skyTint=Color.Lerp(skyTint,new Color(.74f,.67f,.57f),WeatherSystem.I.DustAmount*0.94f);

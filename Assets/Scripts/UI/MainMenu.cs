@@ -83,7 +83,7 @@ namespace OjolEgypt.UI {
    SetLoadProgress(0f);
   }
   void BuildMenu(Transform root){
-   menu=Full(root,"MainMenu",new Color(.03f,.05f,.11f,.72f));
+   menu=Full(root,"MainMenu",new Color(.03f,.05f,.11f,.94f)); // p223 HUD no longer leaks around menu
    var panel=new GameObject("MainMenuPanel"); panel.transform.SetParent(menu.transform,false);
    var rt=panel.AddComponent<RectTransform>();
    rt.anchorMin=rt.anchorMax=new Vector2(.5f,.5f);

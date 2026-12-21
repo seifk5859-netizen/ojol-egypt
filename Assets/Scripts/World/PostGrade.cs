@@ -38,8 +38,8 @@ namespace OjolEgypt.World {
    // contrast lifts the asphalt shadows and compresses highlights.
    float exposure  = Mathf.Lerp(1.04f, 1.02f, dayF) + golden * 0.10f + nightW * 0.035f; // p98 golden exposure up: p97 road foreground still near-black
    float contrast  = Mathf.Lerp(0.06f, 0.22f, dayF) - golden * 0.07f - nightW * 0.12f; // p194 // p98 golden contrast down lifts shadowed asphalt, highlights compress
-   float satur     = Mathf.Lerp(0.98f, 1.12f, dayF) + golden * 0.06f; // p194 colour pop // p95 noon saturation down: p94 alley still orange
-   float vibrance  = Mathf.Lerp(0.10f, 0.20f, dayF); // p194 dull facades wake up // p75
+   float satur     = Mathf.Lerp(0.98f, 1.06f, dayF) + golden * 0.06f; // p223 Ojol noon: softer, was candy 1.12 // p95 noon saturation down: p94 alley still orange
+   float vibrance  = Mathf.Lerp(0.10f, 0.16f, dayF); // p223 calmer noon // p75
    float warmth    = Mathf.Lerp(-0.012f, 0.002f, dayF) + golden * 0.030f; // p95 less blue night / less warm noon
    float split     = Mathf.Lerp(0.70f, 1.00f, dayF);
    float vignette  = Mathf.Lerp(0.24f, 0.30f, dayF) - golden * 0.04f - nightW * 0.04f; // p92 golden corners; p83 night

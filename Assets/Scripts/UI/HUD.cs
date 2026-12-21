@@ -340,13 +340,13 @@ namespace OjolEgypt.UI {
       guideDist.rectTransform.sizeDelta=new Vector2(gw-76f,32f); }
     surgeYFree=guideY;
     surgeYJob=portrait?-404f:guideY-48f; // p219 banner stack breathing room // portrait: below minimap+menu (ends 380)
-    if(surgePill){ float uw=portrait?Mathf.Min(320f,W-28f):Mathf.Min(400f,W-28f);
+    if(surgePill){ float uw=portrait?Mathf.Min(320f,W-28f):Mathf.Min(360f,W-28f); // p223 Ojol-clean: narrower surge
       Place(surgePill.GetComponent<RectTransform>(),new Vector2(.5f,1f),
             new Vector2(0f,surgeYFree),new Vector2(uw,34f));
       if(surgeText) surgeText.rectTransform.sizeDelta=new Vector2(uw-16f,30f); }
-    if(eventPill){ float ew=portrait?Mathf.Min(340f,W-28f):Mathf.Min(460f,W-28f);
+    if(eventPill){ float ew=portrait?Mathf.Min(320f,W-28f):Mathf.Min(340f,W-28f); // p223 event = compact chip, was 460 wall
       Place(eventPill.GetComponent<RectTransform>(),new Vector2(.5f,1f),
-            new Vector2(0f,surgeYFree-48f),new Vector2(ew,34f));
+            new Vector2(0f,surgeYFree-42f),new Vector2(ew,28f));
       if(eventText) eventText.rectTransform.sizeDelta=new Vector2(ew-16f,30f); }
     // money + phone (phone button is Bootstrap's; find it incl. inactive)
     float mw=portrait?140f:148f;
@@ -618,7 +618,8 @@ namespace OjolEgypt.UI {
     if(speedPill&&speedPill.activeSelf!=showSpeed)
       speedPill.SetActive(showSpeed);
     // quest line yields to the job (card shrinks, stack rises)
-    bool showQuest=!(js0&&js0.Active!=null);
+    var sdQ=OjolEgypt.Systems.StoryDialogue.I;
+    bool showQuest=!(js0&&js0.Active!=null)&&!(sdQ&&sdQ.NextChapterIndex>=0&&!sdQ.PanelActive); // p223 one objective voice
     if(showQuest!=questShown){ questShown=showQuest;
       if(questText) questText.gameObject.SetActive(showQuest);
       ApplyLayout(true); }
@@ -667,7 +668,8 @@ namespace OjolEgypt.UI {
       if(ev204&&eventText){ eventText.text=ArabicShaper.Shape(ev204.BannerText);
         var eimg=eventPill.GetComponent<Image>();
         if(eimg) eimg.color=ev204.BannerColor;
-        eventPill.SetActive(true); eventText.gameObject.SetActive(true); } }
+        bool evShow=!(js&&js.SurgeActive); // p223 priority: surge wins, event info stays on offer cards
+        eventPill.SetActive(evShow); eventText.gameObject.SetActive(evShow); } }
     var sd206t=OjolEgypt.Systems.StoryDialogue.I;
     if(guideDist&&!(js&&js.Active!=null)&&player&&sd206t&&sd206t.NextChapterIndex>=0){
       float sdist=Vector3.Distance(player.transform.position,sd206t.NextTarget);
