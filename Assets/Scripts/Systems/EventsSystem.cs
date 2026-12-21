@@ -230,13 +230,13 @@ namespace OjolEgypt.Systems {
    "PedWoman","PedWorker","PedFarmer","PedAbaya","PedHoodie","PedBusiness","PedHijabGirl"};
   // ---- Ramadan -------------------------------------------------------
   void Fanous(Transform p,Vector3 pos,Color c){
-   Cyl(p,pos+Vector3.up*0.36f,0.46f,0.14f,new Color(.85f,.65f,.2f));       // cap
-   Cyl(p,pos,0.42f,0.56f,c,true);                                          // glowing body
-   Cyl(p,pos-Vector3.up*0.34f,0.34f,0.12f,new Color(.85f,.65f,.2f));      // base
-   Sph(p,pos-Vector3.up*0.50f,0.14f,new Color(.85f,.65f,.2f),true); }     // finial
+   Cyl(p,pos+Vector3.up*0.27f,0.34f,0.10f,new Color(.85f,.65f,.2f));       // cap
+   Cyl(p,pos,0.30f,0.42f,c,true); // p239 fanous true scale, was candy cylinder                                          // glowing body
+   Cyl(p,pos-Vector3.up*0.25f,0.26f,0.09f,new Color(.85f,.65f,.2f));      // base
+   Sph(p,pos-Vector3.up*0.37f,0.10f,new Color(.85f,.65f,.2f),true); }     // finial
   void LanternString(Transform p,Vector3 a,Vector3 b,int n,int seed){
-   Color[] cols={new Color(1f,.62f,.12f),new Color(.92f,.25f,.35f),
-                 new Color(.25f,.85f,.55f),new Color(.35f,.55f,1f)};
+   Color[] cols={new Color(.95f,.58f,.16f),new Color(.82f,.36f,.34f),
+                 new Color(.30f,.62f,.52f),new Color(.92f,.72f,.30f)}; // p239 warm fanous palette, no neon
    Vector3 prev=a;
    for(int i=1;i<=8;i++){ float t=i/8f;
     Vector3 pt=Vector3.Lerp(a,b,t); pt.y-=Mathf.Sin(t*Mathf.PI)*0.9f;
@@ -252,7 +252,7 @@ namespace OjolEgypt.Systems {
     LanternString(T,new Vector3(-13f,7.6f,z),new Vector3(13f,7.6f,z),7,s); }
    for(int s=0;s<3;s++){ float z=-14f+s*16f;
     LanternString(T,new Vector3(28f,7.6f,z),new Vector3(50f,7.6f,z),6,s+1); }
-   Banner(T,new Vector3(0f,6.4f,14f),11f,"رمضان كريم",
+   Banner(T,new Vector3(0f,6.7f,14f),9.5f,"رمضان كريم",
      new Color(.06f,.40f,.28f),new Color(1f,.80f,.25f));
    // crescent + star over the avenue
    Vector3 cc=new Vector3(0f,9.2f,26f);

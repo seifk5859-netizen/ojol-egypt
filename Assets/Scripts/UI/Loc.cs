@@ -529,7 +529,7 @@ namespace OjolEgypt.UI {
    ("أحسن سلسلة","Best streak"),("النقط","Points"),("نقطة","pts"),("الوقت","Time"),
    ("خبطات","Hits"),("رقم قياسي جديد!","New record!"),
    ("المكافأة","Reward"),("سلامة الطرد","Parcel integrity"),
-   ("بوابة","Gate"),("سلسلة","Streak"),("انقطع الكومبو!","Combo broken!"),
+   ("بوابة","Gate"),("اللي بعدها","next"),("سلسلة","Streak"),("انقطع الكومبو!","Combo broken!"),
    ("بدأ التحدي:","Challenge started:"),("خبطة!","Hit!"),
    ("خلصت التحدي من غير ميدالية","Finished with no medal"),
    ("التحدي ما كملش","Challenge not finished"),

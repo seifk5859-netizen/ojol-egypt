@@ -2106,7 +2106,7 @@ namespace OjolEgypt.City {
    for(int tb220=0;tb220<12;tb220++){ Phase220Corniche++;
     for(int dash220=0;dash220<4;dash220++)
      Box("PavingRhythmBand",new Vector3(-35.75f+tb220*6.5f,0.196f,-14f+dash220*4f),
-        new Vector3(0.30f,0.02f,2.6f),tb220%2==0?new Color(.47f,.35f,.27f):new Color(.44f,.48f,.43f),parent,false); }
+        new Vector3(0.16f,0.02f,1.7f),tb220%2==0?new Color(.50f,.42f,.34f):new Color(.48f,.50f,.45f),parent,false); } // p239 bands were scattered planks
    foreach(float rz220 in new[]{-11.6f,-4.4f})
     for(int d220=0;d220<24;d220++){ Phase220Corniche++;
      var dia220=Box("PavingRhythmDiamond",new Vector3(-37.4f+d220*3.25f,0.205f,rz220),
@@ -3255,7 +3255,7 @@ namespace OjolEgypt.City {
   // Zebra crossings + stop lines on all four arms of every intersection.
   // Combined into the roads root: ~20 boxes each, a handful of draw calls total.
   void Crosswalks(float pitch,float totalX,float totalZ){
-   var white=new Color(.85f,.83f,.75f); // p95 zebra up for night read, still sun-faded vs HLine
+   var white=new Color(.66f,.64f,.56f); // p239 zebra worn paint: p238 bars were huge bright slabs in traffic shot
    for(int ix=0;ix<=blocksX;ix++) for(int iz=0;iz<=blocksZ;iz++){
     float cx=-totalX/2+ix*pitch, cz=-totalZ/2+iz*pitch;
     // 20A flush paint (top 0.040, ~10mm over the EW asphalt): six
@@ -3270,16 +3270,16 @@ namespace OjolEgypt.City {
      // stripe, single worn-white tone, 2.6m band.
      for(int i=0;i<8;i++){
        Box("Zebra",new Vector3(cx-5.95f+i*1.7f,0.036f,cz+s*9.6f),
-           new Vector3(1.0f,0.008f,2.6f),white,roadsRoot,false);
+           new Vector3(0.62f,0.008f,2.3f),white,roadsRoot,false);
        Box("Zebra",new Vector3(cx+s*9.6f,0.036f,cz-5.95f+i*1.7f),
-           new Vector3(2.6f,0.008f,1.0f),white,roadsRoot,false);
+           new Vector3(2.3f,0.008f,0.62f),white,roadsRoot,false);
      }
      // p114 solid stop line (was p84 four chipped segments = dashed)
-     var sc=new Color(.80f,.78f,.69f);
+     var sc=new Color(.62f,.60f,.52f); // p239 stop line worn, not cream beam
      Box("StopLine",new Vector3(cx-s*3.2f,0.036f,cz+s*11.6f),
-         new Vector3(5.6f,0.008f,0.38f),sc,roadsRoot,false);
+         new Vector3(5.6f,0.008f,0.28f),sc,roadsRoot,false);
      Box("StopLine",new Vector3(cx+s*11.6f,0.036f,cz+s*3.2f),
-         new Vector3(0.38f,0.008f,5.6f),sc,roadsRoot,false);
+         new Vector3(0.28f,0.008f,5.6f),sc,roadsRoot,false);
     }
     ManholeCover(roadsRoot,new Vector3(cx+2.5f,0f,cz-2.5f),0.033f); // p74
     // Phase 15A intersection dressing (paint/drains only, no colliders, so
