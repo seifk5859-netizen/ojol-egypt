@@ -34,8 +34,8 @@ namespace OjolEgypt.Core {
     var dc=new GameObject("DayCycle").AddComponent<DayCycle>(); dc.sun=sun;
     // bike greybox
     var bikeGo=new GameObject("Bike"); bikeGo.transform.position=new Vector3(0,0.6f,0);
-    var rb=bikeGo.AddComponent<Rigidbody>(); rb.mass=180f; rb.constraints=RigidbodyConstraints.FreezeRotationX|RigidbodyConstraints.FreezeRotationZ;
-    var col=bikeGo.AddComponent<CapsuleCollider>(); col.radius=0.35f; col.height=1.9f; col.direction=2; col.center=new Vector3(0,0.1f,0); col.material=new PhysicsMaterial("BikeTyre"){dynamicFriction=0f,staticFriction=0f,frictionCombine=PhysicsMaterialCombine.Minimum}; // lateral grip coded in MotorbikeController; ground friction must not stall drive force
+    var rb=bikeGo.AddComponent<Rigidbody>(); rb.mass=180f; rb.collisionDetectionMode=CollisionDetectionMode.ContinuousDynamic; rb.interpolation=RigidbodyInterpolation.Interpolate; // p215 no tunneling rb.constraints=RigidbodyConstraints.FreezeRotationX|RigidbodyConstraints.FreezeRotationZ;
+    var col=bikeGo.AddComponent<CapsuleCollider>(); col.radius=0.29f; col.height=1.85f; // p215 narrow: filter غرز between cars col.direction=2; col.center=new Vector3(0,0.1f,0); col.material=new PhysicsMaterial("BikeTyre"){dynamicFriction=0f,staticFriction=0f,frictionCombine=PhysicsMaterialCombine.Minimum}; // lateral grip coded in MotorbikeController; ground friction must not stall drive force
     var visual=new GameObject("Visual"); visual.transform.SetParent(bikeGo.transform,false);
     // Phase 70: ready-made licensed Mint delivery motorbike + Quaternius
     // seated hero rider. No primitive bike/rider fallback.
@@ -84,7 +84,7 @@ namespace OjolEgypt.Core {
       VehicleKind.Microbus,VehicleKind.Taxi,VehicleKind.TukTuk,VehicleKind.Car,
       VehicleKind.Van,VehicleKind.Microbus,VehicleKind.Taxi,VehicleKind.Pickup,
       VehicleKind.Car,VehicleKind.Microbus};
-    for(int i=0;i<(Application.isBatchMode?24:56);i++){
+    for(int i=0;i<(Application.isBatchMode?24:64);i++){ // p215 denser traffic (Seif: lots of cars)
       var v=new GameObject("Traffic"+i); float lane=(i%9-4)*78f;
       float along=-290f+(i*53%580)+Random.Range(-12f,12f);
       v.transform.position=i<seedTraffic.Length?seedTraffic[i].pos
@@ -121,7 +121,7 @@ namespace OjolEgypt.Core {
       p.transform.position=i<seedPeds.Length?seedPeds[i]
         :i%2==0?new Vector3(road+side,0.9f,along):new Vector3(along,0.9f,road+side);
       float speed=PedestrianVariants.Build(p); // archetype clothing/skin/height
-      p.AddComponent<CapsuleCollider>().height=1.7f;
+      var pcol=p.AddComponent<CapsuleCollider>(); pcol.height=1.7f; pcol.radius=0.30f; // p215 forgiving ped hitbox
       var ped=p.AddComponent<PedestrianAI>(); ped.playerBike=bikeGo.transform; ped.walkSpeed=speed;
     }
     string[] shops={"Shop_Koshary","Shop_Ahwa","Shop_Pharmacy"};

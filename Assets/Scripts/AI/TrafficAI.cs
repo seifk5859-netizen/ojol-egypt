@@ -34,7 +34,7 @@ namespace OjolEgypt.AI {
   // gaps from the player and each other), capped so the active
   // near fleet -- and its draw/physics cost -- stays bounded.
   static readonly List<TrafficAI> All=new List<TrafficAI>();
-  const int NearCap=36;            // p57 max vehicles kept within 135m (was 32)
+  const int NearCap=37; // p215 denser            // p57 max vehicles kept within 135m (was 32)
   float recycleTimer; bool started;
   void OnEnable(){ if(!All.Contains(this)) All.Add(this);
     // culler reactivating a far vehicle: pull it into the ring
@@ -49,6 +49,7 @@ namespace OjolEgypt.AI {
   public float Speed=>speed;
   public static float EventSpeedMul=1f; // p204 events: iftar/wedding/market traffic pace
   public float AccelSm=>accelSm; public bool BrakeLit=>brakeLit; // p202 metrics
+ public bool Turning=>turnActive; public float SteerVis=>steerVis; public int DirX=>dirX; public int DirZ=>dirZ; // p215 metrics
   bool brakeLit; // m/s, for audio/camera consumers
   public bool JunctionHeld{get;private set;} // p64 anti-gridlock hold (test/diagnostic)
   public float LeaderGap{get;private set;}=999f; // p64 analytic queue gap
@@ -86,7 +87,9 @@ namespace OjolEgypt.AI {
    if(Time.time-lastHornAt<1.4f) return; lastHornAt=Time.time;
    if(OjolEgypt.Systems.AudioManager.I)
      OjolEgypt.Systems.AudioManager.I.TrafficHorn(transform.position,kind); }
-  float pendingDt; float lightCheckTimer; bool lightsOn, daytimeRunner;
+  // p215 turning arc: quadratic bezier entry->corner->exit lane
+ bool turnActive; float turnT,turnLen=10f,turnCap=4f; Vector3 turnFrom,turnCtrl,turnTo; int turnDirX,turnDirZ;
+ float pendingDt; float lightCheckTimer; bool lightsOn, daytimeRunner;
   // pre-decided turn: rolled on approach so indicators can blink in time
   long plannedCell=long.MinValue; int plannedDirX, plannedDirZ, plannedSide; // side: -1 left, +1 right, 0 straight
   // light materials cloned per vehicle (state differs); tint-only materials
@@ -176,6 +179,8 @@ namespace OjolEgypt.AI {
      Vector3 rel=pos-cp; rel.y=0f;
      if(rel.sqrMagnitude<minPlayer*minPlayer||
         rel.sqrMagnitude>120f*120f) continue;
+     // p215 never pop in inside the view cone at readable distance
+     if(rel.sqrMagnitude<88f*88f&&Vector3.Dot(rel.normalized,fwd)>0.45f) continue;
      bool clash=false;
      foreach(var o in All){ if(o==this||!o.isActiveAndEnabled) continue;
        Vector3 r=o.transform.position-pos; r.y=0f;
@@ -188,7 +193,7 @@ namespace OjolEgypt.AI {
      transform.rotation=Quaternion.LookRotation(new Vector3(dirX,0,dirZ));
      speed=cruiseSpeed*0.85f; prevSpeed=speed; blockedFor=0f;
      accelState=0f; svcState=0; svcK=0f; yieldDist=-1f; greenHornTimer=-1f;
-     blockedCache=false; plannedCell=long.MinValue; plannedSide=0;
+     blockedCache=false; plannedCell=long.MinValue; plannedSide=0; turnActive=false;
      lastTurnCell=long.MinValue; yawValid=false; pendingDt=0f; headingValid=false;
      return true;
    }
@@ -424,6 +429,13 @@ namespace OjolEgypt.AI {
       float latSq=rel.sqrMagnitude-ahead*ahead;
       if(ahead>0f&&ahead<halfLen+o.HalfLen+0.6f&&latSq<1.9f*1.9f){
         target=0f; if(speed>o.speed+0.5f) speed=o.speed+0.5f; break; } }
+    // p215: slow for a planned turn and start the arc at the corner
+    if(plannedSide!=0&&!turnActive&&svcState==0){
+      float cap=Mathf.Lerp(turnCapFor(),cruiseSpeed,Mathf.Clamp01((distCentre-9f)/16f));
+      if(distCentre<25f) target=Mathf.Min(target,cap);
+      if(distCentre<=14f&&speed>0.4f) BeginTurnArc(centreAhead,cross);
+    }
+    if(turnActive) target=Mathf.Min(target,turnCap);
     // tuk/microbus passenger stop: pull to the kerb mid-block, dwell with
     // hazards/indicator and a boarding rock, then indicate and pull out.
     // Only near the player (far stops are invisible queue chaos), never
@@ -489,7 +501,16 @@ namespace OjolEgypt.AI {
     float prevSp=speed; speed+=accelState*dt;
     if((prevSp-target)*(speed-target)<0f||speed<0f) speed=Mathf.Max(0f,target);
     if(Mathf.Abs(speed-target)<0.03f&&Mathf.Abs(accelState)<0.08f) speed=target;
-    transform.position+=fwd*speed*dt;
+    if(turnActive){
+      turnT+=speed*dt/Mathf.Max(turnLen,1f);
+      float u=Mathf.Clamp01(turnT), iu=1f-u;
+      Vector3 arcPos=iu*iu*turnFrom+2f*iu*u*turnCtrl+u*u*turnTo;
+      arcPos.y=transform.position.y; transform.position=arcPos;
+      Vector3 tan=(2f*iu*(turnCtrl-turnFrom)+2f*u*(turnTo-turnCtrl));
+      if(tan.sqrMagnitude>0.01f){ headingSm=tan.normalized; headingValid=true; }
+      if(u>=1f){ turnActive=false; dirX=turnDirX; dirZ=turnDirZ;
+        plannedCell=long.MinValue; plannedSide=0; }
+    } else transform.position+=fwd*speed*dt;
     // lane life: a slow wander plus a per-driver bias that re-rolls every
     // so often (tuk-tuks weave most, trucks least), fading out through
     // junctions and in queues; a service stop overrides toward the kerb.
@@ -504,14 +525,16 @@ namespace OjolEgypt.AI {
     float wander=Mathf.Sin(Time.time*0.16f+wanderPhase)
       *(kind==VehicleKind.TukTuk?0.34f:0.20f)*lifeFade;
     float effOffset=Mathf.Clamp(laneOffset+laneBiasSm*lifeFade+wander
-                                +svcK*2.15f,2.0f,5.55f);
+                                +svcK*2.15f,2.0f,5.05f); // p215 keep centre filtering gap open
     Vector3 p=transform.position;
-    float laneK=1f-Mathf.Exp(-2f*dt);
+    float laneK=turnActive?0f:1f-Mathf.Exp(-2f*dt);
     if(dirX!=0){ float laneZ=Mathf.Round(p.z/blockPitch)*blockPitch+effOffset*Mathf.Sign(dirX)*-1f; p.z=Mathf.Lerp(p.z,laneZ,laneK); }
     else { float laneX=Mathf.Round(p.x/blockPitch)*blockPitch+effOffset*Mathf.Sign(dirZ); p.x=Mathf.Lerp(p.x,laneX,laneK); }
     // ---- body motion: pitch from accel, roll from yaw rate, road bob ----
-    float accelNow=(speed-prevSpeed)/dt; prevSpeed=speed;
-    accelSm=Mathf.Lerp(accelSm,accelNow,1f-Mathf.Exp(-5f*dt));
+    prevSpeed=speed;
+    // p215: smoothed accel follows the jerk-limited accelState, not raw
+    // speed deltas (recycle/watchdog snaps made pitch+jerk spike)
+    accelSm=Mathf.Lerp(accelSm,accelState,1f-Mathf.Exp(-5f*dt));
     float soft=kind switch{VehicleKind.TukTuk=>1.45f,VehicleKind.Microbus=>1.3f,
       VehicleKind.Truck=>1.25f,VehicleKind.Trailer=>1.15f,_=>1f}; // tall/soft bodies move more
     float pitchTarget=Mathf.Clamp(-accelSm*0.8f*soft,-3.4f,4.4f); // p202 dive/squat // brake = nose dive
@@ -541,7 +564,7 @@ namespace OjolEgypt.AI {
     // phase 19: nose swings through the turn on a damped heading vector
     // instead of snapping to the new lane direction at the cell boundary
     if(!headingValid){ headingSm=fwd; headingValid=true; }
-    headingSm=Vector3.Slerp(headingSm,fwd,1f-Mathf.Exp(-2.6f*dt)).normalized;
+    if(!turnActive) headingSm=Vector3.Slerp(headingSm,fwd,1f-Mathf.Exp(-2.6f*dt)).normalized;
     if(headingSm.sqrMagnitude<0.5f) headingSm=fwd;
     transform.rotation=Quaternion.Slerp(transform.rotation,
       Quaternion.LookRotation(headingSm)*Quaternion.Euler(pitchSm,0f,rollSm),
@@ -553,7 +576,7 @@ namespace OjolEgypt.AI {
      float spin=speed*dt/wheelRadius*Mathf.Rad2Deg;
      Vector3 axle=transform.right;
      foreach(var w in wheels) if(w) w.Rotate(axle,spin,Space.World); }
-    float steerTarget=Mathf.Clamp(yawRateSm*0.5f,-26f,26f);
+    float steerTarget=Mathf.Clamp(yawRateSm*(turnActive?0.85f:0.5f),-30f,30f); // p215
     float steerDelta=DampF(steerVis,steerTarget,6f,dt)-steerVis;
     steerVis+=steerDelta; // damped: no wheel snap when the turn starts
     if(Mathf.Abs(steerDelta)>0.01f)
@@ -588,7 +611,7 @@ namespace OjolEgypt.AI {
     // at intersections, execute the pre-decided turn (fallback: old roll)
     float gx=Mathf.Abs(p.x/blockPitch-Mathf.Round(p.x/blockPitch)), gz=Mathf.Abs(p.z/blockPitch-Mathf.Round(p.z/blockPitch));
     long cell=CellKey(Mathf.Round(p.x/blockPitch)*blockPitch,Mathf.Round(p.z/blockPitch)*blockPitch);
-    if(gx<0.03f&&gz<0.03f&&cell!=lastTurnCell){ lastTurnCell=cell; // once per intersection, not per frame
+    if(!turnActive&&gx<0.03f&&gz<0.03f&&cell!=lastTurnCell){ // p215 arc owns the turn lastTurnCell=cell; // once per intersection, not per frame
       if(plannedCell==cell){
         // p74 turn guard: exit lane landed on since reservation check
         // (vehicle turned/recycled in) -- go straight instead of
@@ -609,6 +632,35 @@ namespace OjolEgypt.AI {
     // wrap at city edge
     if(Mathf.Abs(p.x)>340f||Mathf.Abs(p.z)>340f){ dirX=-dirX; dirZ=-dirZ;
       plannedCell=long.MinValue; plannedSide=0; }
+  }
+  float turnCapFor()=>kind switch{VehicleKind.TukTuk=>4.6f,VehicleKind.Taxi=>4.4f,
+    VehicleKind.Truck=>3.1f,VehicleKind.Trailer=>2.8f,VehicleKind.Microbus=>3.6f,_=>4.1f};
+  // p215: build arc from current lane point through the lane-corner
+  // (intersection of entry/exit lane lines) onto the exit lane.
+  void BeginTurnArc(float centreAhead,float cross){
+    float cx=dirZ!=0?Mathf.Round(cross/blockPitch)*blockPitch:centreAhead;
+    float cz=dirZ!=0?centreAhead:Mathf.Round(cross/blockPitch)*blockPitch;
+    Vector3 centre=new Vector3(cx,transform.position.y,cz);
+    Vector3 f=new Vector3(dirX,0,dirZ), e=new Vector3(plannedDirX,0,plannedDirZ);
+    // lane lines: entry offset right of f, exit offset right of e
+    Vector3 rF=new Vector3(f.z,0,-f.x), rE=new Vector3(e.z,0,-e.x);
+    // corner K = centre + rF*laneOffset + f*laneOffset? solve: K on entry
+    // line (centre + rF*off + f*t) and exit line (centre + rE*off + e*s)
+    // For axis turns K = centre + rF*off - e*off (checked both handedness)
+    Vector3 K=centre+(rF+rE)*laneOffset; // intersection of lane lines
+    float R=plannedSide>0?6.2f:9.0f; // right turns tighter than left
+    if(kind==VehicleKind.Truck||kind==VehicleKind.Trailer) R+=2.2f;
+    turnFrom=K-f*R; turnFrom.y=transform.position.y;
+    if(Vector3.Dot(turnFrom-transform.position,f)>0.6f) return; // entry still ahead: wait, no jump
+    // start from actual position if already past ideal entry (no jump back)
+    if(Vector3.Dot(transform.position-turnFrom,f)>0f) turnFrom=transform.position;
+    turnCtrl=K; turnTo=K+e*R; turnTo.y=transform.position.y;
+    // p215 exit guard: never arc into a queued vehicle on the exit lane
+    foreach(var o in All){ if(o==this||!o.isActiveAndEnabled) continue;
+      Vector3 rel=o.transform.position-turnTo; rel.y=0f;
+      if(rel.sqrMagnitude<7f*7f){ plannedDirX=dirX; plannedDirZ=dirZ; plannedSide=0; return; } }
+    turnLen=R*1.65f; turnCap=turnCapFor(); turnT=0f;
+    turnDirX=plannedDirX; turnDirZ=plannedDirZ; turnActive=true;
   }
   long CellKey(float x,float z)=>
     (long)Mathf.Round(x/blockPitch)*100000L+(long)Mathf.Round(z/blockPitch);

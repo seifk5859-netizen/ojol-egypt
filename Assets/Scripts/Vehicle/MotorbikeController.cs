@@ -39,7 +39,10 @@ namespace OjolEgypt.Vehicle {
   public float ForwardSpeedKmh=>rb?Vector3.Dot(rb.linearVelocity,transform.forward)*3.6f:0f;
   public bool IsReversing=>ForwardSpeedKmh<-1f;
   public event Action OnHorn;
-  public event Action<float> OnImpact;         // impact m/s, for camera shake
+  public event Action<float> OnImpact;
+  public int NearMissCount{get;private set;} public int UnstuckCount{get;private set;} // p215
+  public int CollisionCount{get;private set;}
+  float stuckTimer,nearMissTimer; readonly HashSet<int> nearMissCd=new HashSet<int>();         // impact m/s, for camera shake
 
   Rigidbody rb;
   float throttleT, steerT, leanT, throttle, steer, lean;
@@ -1043,7 +1046,8 @@ namespace OjolEgypt.Vehicle {
       if(handbrake) authority*=1.6f;
       authority*=1f-WheelieAmount*0.65f;
       float crawl=Mathf.Clamp01(Mathf.Abs(fs)/2.5f);
-      float yawRate=(steer*authority+lean*16f*crawl)
+      float yawRate=(steer*authority+lean*16f*crawl
+                    +steer*38f*(1f-crawl)*Mathf.Clamp01(Mathf.Abs(throttle)*2f)) // p215 low-speed weave
                     *Mathf.Sign(Mathf.Abs(fs)>0.05f?fs:1f)
                     *Mathf.Max(crawl,Mathf.Abs(throttle)>0.1f?0.35f:0f);
       if(Mathf.Abs(fs)>0.4f||Mathf.Abs(throttle)>0.1f)
@@ -1066,9 +1070,46 @@ namespace OjolEgypt.Vehicle {
     // visual pose is posed at render rate in UpdateVisual; publish the
     // fixed-step state it interpolates from
     fsVis=fs; groundedVis=Grounded;
+    // p215 unstuck: throttle held but not moving -> gentle hop back out
+    if(Grounded&&Mathf.Abs(throttle)>0.5f&&vel.magnitude<0.7f){
+      stuckTimer+=dt;
+      if(stuckTimer>2.2f){ stuckTimer=0f; UnstuckCount++;
+        rb.linearVelocity=new Vector3(-fwd.x*2.2f,1.4f,-fwd.z*2.2f);
+        rb.position+=Vector3.up*0.18f;
+        if(OjolEgypt.UI.Toast.I) OjolEgypt.UI.Toast.I.Show("طلعناك من الزنقة يا كابتن"); }
+    } else stuckTimer=0f;
+    // p215 near-miss غرزة: pass a car close at speed -> small bonus
+    nearMissTimer-=dt;
+    if(nearMissTimer<=0f){ nearMissTimer=0.12f;
+      if(Mathf.Abs(fs)>4f){
+        foreach(var col in Physics.OverlapSphere(transform.position,3.1f)){
+          var ai=col.GetComponentInParent<OjolEgypt.AI.TrafficAI>();
+          if(!ai||nearMissCd.Contains(ai.GetInstanceID())) continue;
+          Vector3 rel=ai.transform.position-transform.position; rel.y=0f;
+          float ahead=Vector3.Dot(rel,fwd);
+          float lat215=Mathf.Abs(Vector3.Dot(rel,transform.right));
+          if(Mathf.Abs(ahead)<2.6f&&lat215>0.85f&&lat215<2.1f
+             &&Mathf.Abs(fs-ai.Speed)>2.5f){
+            nearMissCd.Add(ai.GetInstanceID()); NearMissCount++;
+            SaveSystem.Data.money+=2;
+            if(OjolEgypt.UI.Toast.I)
+              OjolEgypt.UI.Toast.I.ShowCash("غرزة! +2 ج.م");
+            if(Systems.AudioManager.I) Systems.AudioManager.I.Cash();
+          } }
+        if(nearMissCd.Count>60) nearMissCd.Clear();
+      } }
   }
   void OnCollisionEnter(Collision c){
+    CollisionCount++;
     float impact=c.relativeVelocity.magnitude;
+    // p215 forgiving bounce: reflect only part of the normal velocity,
+    // keep tangential slide so walls/cars deflect instead of trapping
+    if(c.contactCount>0&&impact>1.6f){
+      Vector3 n=c.GetContact(0).normal; n.y=0f;
+      if(n.sqrMagnitude>0.01f){ n.Normalize();
+        Vector3 v=rb.linearVelocity;
+        float vn=Vector3.Dot(v,n);
+        if(vn<0f) rb.linearVelocity=v-n*vn*1.28f; } }
     if(impact>3f&&Time.time>=impactCooldown){
       impactCooldown=Time.time+0.3f; OnImpact?.Invoke(impact); }
     if(impact>6f&&Time.time>=damageCooldown){

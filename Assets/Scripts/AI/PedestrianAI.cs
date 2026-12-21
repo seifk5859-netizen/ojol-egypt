@@ -31,6 +31,10 @@ namespace OjolEgypt.AI {
   float gestureSeed, headYawSm, headPitchSm;
   float recycleTimer, gaitK=1f, armK=1f, bobK=1f, leanK=1f, animK=1f;
   public float GaitVariety=>gaitK*armK*bobK; // p202 test metric
+ public float SpeedSm=>speedSm; public string ModeName=>mode.ToString(); // p215
+ public float AnimSpeed=>anim?anim.speed:0f; public bool HasAnim=>anim!=null;
+ public float FootSlide=>anim?Mathf.Abs(anim.speed/Mathf.Max(animK,0.01f)
+   -(speedSm<0.12f?1f:speedSm/1.4f)):0f;
   public static float EventSpeedMul=1f; // p204 events: iftar hurry / wedding watch / market bustle // phase 16 density + personal stride
   const int NearCap=56;         // max peds kept within 95m
   // phase 17 state
@@ -111,6 +115,7 @@ namespace OjolEgypt.AI {
    armK=Random.Range(0.55f,1.35f); bobK=Random.Range(0.6f,1.4f);
    leanK=Random.Range(0.6f,1.5f); animK=Random.Range(0.88f,1.14f);
    if(anim) anim.speed=animK;
+   walkSpeed*=Random.Range(0.88f,1.18f); // p215 personal pace
    recycleTimer=Random.Range(1f,4f);
    MaybeRecycle(force:true); // start near the player (see TrafficAI)
    if(mode==Mode.Walk&&Random.value<0.08f) BecomeVendor();
@@ -143,6 +148,7 @@ namespace OjolEgypt.AI {
        continue;
      Vector3 rel=pos-cp; rel.y=0f;
      if(rel.sqrMagnitude<16f*16f||rel.sqrMagnitude>82f*82f) continue;
+     if(rel.sqrMagnitude<48f*48f&&Vector3.Dot(rel.normalized,fwd)>0.5f) continue; // p215 no pop-in in view
      bool clash=false;
      foreach(var o in All){ if(o==this||!o.isActiveAndEnabled) continue;
        Vector3 r=o.transform.position-pos; r.y=0f;
@@ -249,7 +255,7 @@ namespace OjolEgypt.AI {
     case Mode.Vendor: UpdateVendor(dt); return;
    }
    if(idleTimer>0f){ idleTimer-=dt; speedSm=Damp(speedSm,0f,6f,dt);
-     SetAnim(0f); Animate(0f,false,dt); return; }
+     SetAnim(speedSm); Animate(speedSm,false,dt); return; } // p215 ease-out keeps feet synced
    // slow down / sidestep instead of walking through the person ahead
    // (staggered check; standing pairs and vendors get a wider berth)
    checkTimer-=dt;
@@ -259,13 +265,17 @@ namespace OjolEgypt.AI {
      foreach(var other in All){ if(other==this||!other.isActiveAndEnabled) continue;
        Vector3 rel=other.transform.position-transform.position; rel.y=0f;
        float ahead=Vector3.Dot(rel,fwd);
-       if(ahead<0.4f||ahead>1.9f) continue;
+       if(ahead<0.35f||ahead>2.5f) continue; // p215 earlier
        float latSq=rel.sqrMagnitude-ahead*ahead;
-       if(latSq>0.55f*0.55f) continue;
+       if(latSq>0.72f*0.72f) continue;
        bool standing=other.mode!=Mode.Walk||other.idleTimer>0f;
-       neighbourK=standing?0.5f:0.65f;
+       neighbourK=standing?Mathf.Clamp01(ahead/2.2f)*0.55f
+         :Mathf.Lerp(0.55f,0.92f,Mathf.Clamp01((ahead-0.5f)/1.8f)); // p215 gap-scaled
        float oLat=vertical?other.transform.position.x:other.transform.position.z;
-       sideTarget=(oLat>myLat?-0.55f:0.55f); // step around, then drift back
+       bool headOn=!standing&&other.vertical==vertical&&other.dir!=dir;
+       // p215 right-hand rule head-on (both step to own right, no dance)
+       sideTarget=headOn?(vertical?dir:-dir)*0.62f
+         :(oLat>myLat?-0.58f:0.58f);
        break; }
    }
    sideOffset=Damp(sideOffset,sideTarget,3f,dt);
@@ -410,7 +420,9 @@ namespace OjolEgypt.AI {
   void Face(Vector3 dir,float dt){ if(dir.sqrMagnitude>0.01f)
     transform.rotation=Quaternion.Slerp(transform.rotation,
       Quaternion.LookRotation(dir),1f-Mathf.Exp(-6f*dt)); }
-  void SetAnim(float s){ if(anim) anim.SetFloat("Speed",s); }
+  void SetAnim(float s){ if(!anim) return; anim.SetFloat("Speed",s);
+   // p215 foot-slide fix: clip rate follows actual ground speed
+   anim.speed=animK*(s<0.12f?1f:Mathf.Clamp(s/1.4f,0.18f,2.45f)); } // p215 wide clamp
   void Animate(float speed,bool fleeing,float dt){
    float t=Time.time+gestureSeed;
    bool walking=speed>0.08f;

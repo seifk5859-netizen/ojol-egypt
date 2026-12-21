@@ -24,11 +24,11 @@ namespace OjolEgypt.AI {
   static readonly Color Glass=new Color(.18f,.24f,.33f), Tyre=new Color(.14f,.14f,.15f), // p60 fallback glass/tyre lifted
     Chrome=new Color(.75f,.76f,.78f), Tail=new Color(.75f,.12f,.12f), Head=new Color(1f,.95f,.75f);
   public static Vector3 ColliderSize(VehicleKind k)=>k switch{
-   VehicleKind.Trailer=>new Vector3(2.5f,3.7f,11.5f),
-   VehicleKind.Truck=>new Vector3(2.3f,3.1f,7.0f), VehicleKind.TukTuk=>new Vector3(1.5f,1.7f,2.6f),
-   VehicleKind.Microbus=>new Vector3(2f,2.2f,4.8f), VehicleKind.Pickup=>new Vector3(1.9f,1.9f,5.1f),
-   VehicleKind.Van=>new Vector3(1.9f,2.0f,4.4f),
-   _=>new Vector3(1.9f,1.7f,4.7f)};
+   VehicleKind.Trailer=>new Vector3(2.36f,3.7f,11.5f),
+   VehicleKind.Truck=>new Vector3(2.16f,3.1f,7.0f), VehicleKind.TukTuk=>new Vector3(1.34f,1.7f,2.6f),
+   VehicleKind.Microbus=>new Vector3(1.88f,2.2f,4.8f), VehicleKind.Pickup=>new Vector3(1.84f,1.9f,5.1f),
+   VehicleKind.Van=>new Vector3(1.84f,2.0f,4.4f),
+   _=>new Vector3(1.82f,1.7f,4.7f)}; // p215 collider=body, filtering gap real
   // Blender model per kind; cars/pickups/trucks roll a body variant so the
   // street doesn't read as one cloned sedan.
   public static string ModelName(VehicleKind k)=>k switch{
