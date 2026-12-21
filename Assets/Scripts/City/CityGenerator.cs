@@ -156,6 +156,7 @@ namespace OjolEgypt.City {
  public static int Phase193Alley,Phase193Market,Phase193Corniche;
  public static int Phase201Landmarks; // p201 landmark hero pass counter
  public static int Phase220Market,Phase220Corniche,Phase220Trees; // p220 ugly fix: boards/paving/trees
+ public static int Phase241Market,Phase241Corniche; // p241 market beige board/orange awning + sail
   static readonly Dictionary<Color,Material> Mats=new Dictionary<Color,Material>();
   static Material Mat(Color c){ if(!Mats.TryGetValue(c,out var m)){
     m=new Material(Shader.Find("Universal Render Pipeline/Lit")??Shader.Find("Standard")); m.color=c;
@@ -1161,32 +1162,32 @@ namespace OjolEgypt.City {
          new Color(.48f,.34f,.20f),parent); // rounded counter lip
      if(rng.NextDouble()<0.4){ Phase178Market++; // market umbrella p178: p177 canopy 4.8m disc dwarfed stall/lane; smaller/lower canopy+pole, same colours/geometry
       Box("UmbPole",new Vector3(side,2.12f,z),new Vector3(0.12f,2.45f,0.12f),new Color(.4f,.3f,.2f),parent,false);
-      MarketUmbrella(parent,new Vector3(side,3.40f,z),4.15f,ShopSign[rng.Next(ShopSign.Length)]); // p73
+      MarketUmbrella(parent,new Vector3(side,3.62f,z),3.55f,ShopSign[rng.Next(ShopSign.Length)]); // p73
      } else { // striped awning sloping down toward the lane
-      Phase183Market++; Phase165Market++; // p183 awning fix: p182 striped roofs still huge flat slabs over lane; shallower/thinner canopy, fascia/poles/valance pulled in, same colours/geometry. Was p165 awning fix: p164 striped roofs huge flat slabs jutting over lane; shallower/thinner canopy, fascia/poles/valance pulled in, same colours/geometry
+      Phase241Market++; Phase183Market++; Phase165Market++; // p241 awning narrower/higher pulled to stall (p240 orange slab over frame). Was p183 awning fix: p182 striped roofs still huge flat slabs over lane; shallower/thinner canopy, fascia/poles/valance pulled in, same colours/geometry. Was p165 awning fix: p164 striped roofs huge flat slabs jutting over lane; shallower/thinner canopy, fascia/poles/valance pulled in, same colours/geometry
       Color awn=Color.Lerp(ShopSign[rng.Next(ShopSign.Length)],Canvas,0.34f); // p73 sun-faded
-      for(int st=0;st<5;st++){ var strip=Box("Awning",new Vector3(side,3.05f,z-1.68f+st*0.84f),
-          new Vector3(4.35f,0.07f,0.84f),st%2==0?awn:Canvas,parent,false);
+      for(int st=0;st<5;st++){ var strip=Box("Awning",new Vector3(side+Mathf.Sign(side)*0.45f,3.32f,z-1.68f+st*0.84f),
+          new Vector3(3.45f,0.07f,0.84f),st%2==0?awn:Canvas,parent,false);
        strip.transform.localRotation=Quaternion.Euler(0f,0f,Mathf.Sign(side)*13f); }
       Phase129Market++; // p129 awning seams: p128 striped roof flat slab from above, no canvas structure
-      for(int st=0;st<6;st++){ var rib=Box("AwningSeam",new Vector3(side,3.13f,z-2.10f+st*0.84f),
-          new Vector3(4.35f,0.035f,0.09f),st%2==0?Canvas:awn,parent,false); // awning palette only: no new combined renderer
+      for(int st=0;st<6;st++){ var rib=Box("AwningSeam",new Vector3(side+Mathf.Sign(side)*0.45f,3.40f,z-2.10f+st*0.84f),
+          new Vector3(3.45f,0.035f,0.09f),st%2==0?Canvas:awn,parent,false); // awning palette only: no new combined renderer
        rib.transform.localRotation=Quaternion.Euler(0f,0f,Mathf.Sign(side)*13f); }
-      { var fascia=Box("AwningFascia",new Vector3(side-Mathf.Sign(side)*2.14f,2.60f,z),
+      { var fascia=Box("AwningFascia",new Vector3(side-Mathf.Sign(side)*1.24f,2.92f,z),
           new Vector3(0.08f,0.16f,4.2f),awn,parent,false); }
-      Box("AwningPole",new Vector3(side-Mathf.Sign(side)*2.02f,1.35f,z-1.8f),new Vector3(0.12f,2.7f,0.12f),
+      Box("AwningPole",new Vector3(side-Mathf.Sign(side)*1.18f,1.50f,z-1.8f),new Vector3(0.12f,3.0f,0.12f),
           HWoodD,parent,false); // p165 pole on strut tone (renderer budget)
-      Box("AwningPole",new Vector3(side-Mathf.Sign(side)*2.02f,1.35f,z+1.8f),new Vector3(0.12f,2.7f,0.12f),
+      Box("AwningPole",new Vector3(side-Mathf.Sign(side)*1.18f,1.50f,z+1.8f),new Vector3(0.12f,3.0f,0.12f),
           HWoodD,parent,false); // p165 pole on strut tone (renderer budget)
       Phase138Market++; // p138 awning struts: p137 striped roofs floated on two bare poles, no structure to fascia
       foreach(float pz3 in new[]{-1.8f,1.8f})
-       Beam("AwningStrut",new Vector3(side-Mathf.Sign(side)*2.02f,1.55f,z+pz3),
-           new Vector3(side-Mathf.Sign(side)*2.14f,2.60f,z+pz3*0.55f),0.075f,HWoodD,parent); // p138b longer/thicker: first pass invisible in cart shot
+       Beam("AwningStrut",new Vector3(side-Mathf.Sign(side)*1.18f,1.70f,z+pz3),
+           new Vector3(side-Mathf.Sign(side)*1.24f,2.92f,z+pz3*0.55f),0.075f,HWoodD,parent); // p138b longer/thicker: first pass invisible in cart shot
       Phase123Market++; // p123 awning valance: p122 striped roof read as flat slab, no front edge
       for(int st=0;st<5;st++){
-       Box("AwningValance",new Vector3(side-Mathf.Sign(side)*2.10f,2.54f-(st%2)*0.05f,z-1.68f+st*0.84f),
+       Box("AwningValance",new Vector3(side-Mathf.Sign(side)*1.20f,2.86f-(st%2)*0.05f,z-1.68f+st*0.84f),
            new Vector3(0.05f,0.52f-(st%2)*0.10f,0.80f),st%2==0?Canvas:awn,parent,false);
-       Sph("AwningScallop",new Vector3(side-Mathf.Sign(side)*2.10f,2.30f-(st%2)*0.10f,z-1.68f+st*0.84f),
+       Sph("AwningScallop",new Vector3(side-Mathf.Sign(side)*1.20f,2.62f-(st%2)*0.10f,z-1.68f+st*0.84f),
            new Vector3(0.06f,0.16f,0.62f),st%2==0?awn:Canvas,parent); }
      }
      for(int c=0;c<3;c++) Box("Goods",new Vector3(side+(c-1)*1.4f,2.35f,z),new Vector3(1.1f,0.35f,2.6f),
@@ -1603,21 +1604,22 @@ namespace OjolEgypt.City {
     HandCart(parent,new Vector3(x,0.14f,z),Vector3.forward,c*2);
     if(c%2==0){ Box("UmbPole",new Vector3(x,2.0f,z),new Vector3(0.12f,2.4f,0.12f),
         new Color(.4f,.3f,.2f),parent,false);
-     MarketUmbrella(parent,new Vector3(x,3.3f,z),3.8f,ShopSign[rng.Next(ShopSign.Length)]); } // p73
+     MarketUmbrella(parent,new Vector3(x,3.62f,z),3.0f, // p241 smaller/higher, was orange slab over cart cam
+        ShopSign[rng.Next(ShopSign.Length)]); } // p73
    }
    // shade cloth strips strung over the lane between the light strings
    for(int s2=0;s2<4;s2++){ float z=-16f+s2*16f;
     for(int st=0;st<2;st++){ // p240 fewer/narrower: phase239-cart overhead was a cluttered ceiling of blank boards
-     Phase220Market++;
+     Phase241Market++; Phase220Market++;
      for(int seg220=0;seg220<8;seg220++){
-      var cloth=Box("ShadeCloth",new Vector3(-5.69f+seg220*1.625f,7.45f,z-2.4f+st*4.8f), // p240 raised+spaced
-        new Vector3(1.625f,0.07f,0.95f),
-        Color.Lerp(Cloth[(seg220+st+s2*2)%Cloth.Length],Canvas,0.12f),parent,false); // p240 no blank Canvas segments
+      var cloth=Box("ShadeCloth",new Vector3(-5.69f+seg220*1.625f,8.35f,z-2.4f+st*4.8f), // p241 higher/narrower striped, no beige board
+        new Vector3(1.30f,0.06f,0.58f),
+        seg220%2==0?Cloth[(seg220+st+s2*2)%Cloth.Length]:new Color(.16f,.34f,.40f),parent,false);
       cloth.transform.localRotation=Quaternion.Euler(st%2==0?5f:-5f,0f,0f); } } }
    // laundry strung across the lane between the corner buildings (17A:
    // the souk lane gets the hawari treatment overhead, not just flags)
    foreach(float lz in new[]{-10f,10f}){
-    Vector3 la=new Vector3(-14.5f,7.6f,lz), lb=new Vector3(14.5f,7.25f,lz);
+    Vector3 la=new Vector3(-14.5f,8.5f,lz), lb=new Vector3(14.5f,8.2f,lz); // p241 raised out of frame top
     Vector3 lm=(la+lb)/2f+Vector3.down*0.45f;
     HBeam("LaneLaundryLine",la,lm,0.045f,HBlack,parent);
     HBeam("LaneLaundryLine",lm,lb,0.045f,HBlack,parent);
@@ -1629,13 +1631,13 @@ namespace OjolEgypt.City {
      Phase115Lane++;
      for(int fs=0;fs<3;fs++){
       var cloth=Box("LaneLaundry",lp+new Vector3(-0.30f+fs*0.30f,-(fs%2)*0.09f,(fs%2)*0.05f),
-          new Vector3(0.28f,0.82f-(fs%2)*0.18f,0.04f),
-          Color.Lerp(Cloth[(cl+(lz>0?3:0))%Cloth.Length],Canvas,0.52f),parent,false); // p115 sun-faded
+          new Vector3(0.24f,0.60f-(fs%2)*0.14f,0.04f),
+          Color.Lerp(Cloth[(cl+(lz>0?3:0))%Cloth.Length],Canvas,0.22f),parent,false); // p241 smaller/saturated, no beige slab
       cloth.transform.localRotation=Quaternion.Euler((fs-1)*5f,0f,(cl%2==0?4f:-4f)+(fs-1)*3f); }
     }
    }
    // ahwa corner at the north end of the lane: tables, stools, big umbrella
-   MarketUmbrella(parent,new Vector3(0,3.1f,27.5f),6.2f,ShopSign[7]); // p73
+   MarketUmbrella(parent,new Vector3(0,3.55f,27.5f),5.0f,ShopSign[7]); // p241 // p73
    Box("UmbPole",new Vector3(0,1.55f,27.5f),new Vector3(0.14f,3.1f,0.14f),new Color(.4f,.3f,.2f),parent,false);
    foreach(float tx in new[]{-4.2f,0f,4.2f}){
     Cyl("AhwaTable",new Vector3(tx,0.78f,27.5f),1.15f,0.07f,new Color(.75f,.75f,.72f),parent);
@@ -2559,7 +2561,7 @@ namespace OjolEgypt.City {
    var sA=new Vector3(-3.45f,8.95f,0.06f); var sB=new Vector3(3.75f,2.05f,0.06f);
    var sC=new Vector3(-2.7f,1.55f,0.06f);
    Phase128Corniche++; // p128 sail read: p127 sail plain brown triangle, seams invisible
-   Tri("Sail",sA,sB,sC,new Color(1.50f,1.44f,1.28f),t); // p198 cream sail, was brown board in shade
+   Phase241Corniche++; Tri("Sail",sA,sB,sC,new Color(1.20f,1.13f,.96f),t); // p241 sail not blown beige board
    foreach(float sd in new[]{0.045f,-0.045f}){
     for(int sm=1;sm<=3;sm++){ float f=sm/4f; // 3 seams/side (renderer budget)
      Beam("SailSeam",Vector3.Lerp(sA,sC,f)+Vector3.forward*sd,
@@ -2570,10 +2572,10 @@ namespace OjolEgypt.City {
     Beam("SailBoltRope",sA+Vector3.forward*sd,sC+Vector3.forward*sd,0.05f,WoodD,t);
     Beam("SailBoltRope",sC+Vector3.forward*sd,sB+Vector3.forward*sd,0.05f,WoodD,t); }
    var patch=Box("SailPatch",new Vector3(-1.15f,4.35f,0.11f),
-       new Vector3(0.85f,0.65f,0.03f),new Color(.88f,.82f,.70f),t,false);
+       new Vector3(1.15f,0.80f,0.03f),DomeTeal,t,false); // p241 visible teal repair patch
    patch.transform.localRotation=Quaternion.Euler(0f,0f,-14f);
    var patch2=Box("SailPatch",new Vector3(-1.15f,4.35f,0.01f),
-       new Vector3(0.85f,0.65f,0.03f),new Color(.88f,.82f,.70f),t,false);
+       new Vector3(1.15f,0.80f,0.03f),DomeTeal,t,false); // p241 visible teal repair patch
    patch2.transform.localRotation=patch.transform.localRotation;
    Beam("Rope",new Vector3(0.9f,7.6f,0),new Vector3(4.6f,1.3f,0),0.05f,WoodD,t);
    Beam("Rope",new Vector3(0.9f,7.6f,0),new Vector3(-4.4f,1.2f,0),0.05f,WoodD,t);

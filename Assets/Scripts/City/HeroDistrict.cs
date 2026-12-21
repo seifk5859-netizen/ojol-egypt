@@ -1564,36 +1564,36 @@ namespace OjolEgypt.City {
        Vector3.one*0.3f,HLit,parent);
    // perpendicular blade sign with border
    var bt=new Vector3(n.z,0f,-n.x);
-   var blade=Box("BladeSign",c+bt*(su-dir*(sw/2f+0.4f))+n*1.35f+Vector3.up*3.6f,
-       Mathf.Abs(n.z)>0.5f?new Vector3(0.18f,1.9f,2.0f):new Vector3(2.0f,1.9f,0.18f),
+   var blade=Box("BladeSign",c+bt*(su-dir*(sw/2f+0.4f))+n*1.15f+Vector3.up*3.95f, // p241 smaller/higher, was blank beige board
+       Mathf.Abs(n.z)>0.5f?new Vector3(0.18f,1.35f,1.45f):new Vector3(1.45f,1.35f,0.18f),
        s.detail>=1f?ShopSign[rng.Next(ShopSign.Length)]:signC,parent,false);
    foreach(float sd in new[]{-1f,1f}){ // white inset + lettering bars, BOTH
     // blade faces (20A): reads signed from either direction along the
     // street, no TextMesh and no mirrored-text risk.
-    Box("BladeInset",c+bt*(su-dir*(sw/2f+0.4f)+sd*0.11f)+n*1.35f+Vector3.up*3.6f,
-        Mathf.Abs(n.z)>0.5f?new Vector3(0.05f,1.45f,1.55f):new Vector3(1.55f,1.45f,0.05f),
-        HWhite,parent,false);
-    foreach(float by in new[]{3.85f,3.42f})
-     Box("BladeBar",c+bt*(su-dir*(sw/2f+0.4f)+sd*0.145f)+n*1.35f+Vector3.up*by,
-         Mathf.Abs(n.z)>0.5f?new Vector3(0.04f,0.24f,1.05f):new Vector3(1.05f,0.24f,0.04f),
-         signC,parent,false);
+    Box("BladeInset",c+bt*(su-dir*(sw/2f+0.4f)+sd*0.11f)+n*1.15f+Vector3.up*3.95f,
+        Mathf.Abs(n.z)>0.5f?new Vector3(0.05f,1.05f,1.15f):new Vector3(1.15f,1.05f,0.05f),
+        new Color(.10f,.20f,.34f),parent,false); // p241 dark inset, no blank board
+    foreach(float by in new[]{4.18f,3.82f})
+     Box("BladeBar",c+bt*(su-dir*(sw/2f+0.4f)+sd*0.145f)+n*1.15f+Vector3.up*by,
+         Mathf.Abs(n.z)>0.5f?new Vector3(0.04f,0.18f,0.85f):new Vector3(0.85f,0.18f,0.04f),
+         HWhite,parent,false);
     // phase22 pictogram medallion: blank blade signs read as empty
     // green slabs in phase21-closeup; a bordered disc + inner dot
     // reads as a shop emblem from either direction, no mirrored text
     var med=HCyl("BladeMedallion",
-        c+bt*(su-dir*(sw/2f+0.4f)+sd*0.16f)+n*1.35f+Vector3.up*3.63f,
+        c+bt*(su-dir*(sw/2f+0.4f)+sd*0.16f)+n*1.15f+Vector3.up*3.98f,
         0.62f,0.025f,signC,parent);
     med.transform.localRotation=Quaternion.FromToRotation(Vector3.up,bt*sd);
     var dot=HCyl("BladeMedallionDot",
-        c+bt*(su-dir*(sw/2f+0.4f)+sd*0.19f)+n*1.35f+Vector3.up*3.63f,
+        c+bt*(su-dir*(sw/2f+0.4f)+sd*0.19f)+n*1.15f+Vector3.up*3.98f,
         0.30f,0.025f,HLit,parent);
     dot.transform.localRotation=med.transform.localRotation;
    }
-   Box("BladeArm",c+bt*(su-dir*(sw/2f+0.4f))+n*0.65f+Vector3.up*4.45f,
+   Box("BladeArm",c+bt*(su-dir*(sw/2f+0.4f))+n*0.55f+Vector3.up*4.70f,
        Mathf.Abs(n.z)>0.5f?new Vector3(0.12f,0.12f,1.5f):new Vector3(1.5f,0.12f,0.12f),
        HMetal,parent,false);
-   HBeam("BladeBrace",c+bt*(su-dir*(sw/2f+0.4f))+n*0.15f+Vector3.up*3.55f,
-         c+bt*(su-dir*(sw/2f+0.4f))+n*1.3f+Vector3.up*4.42f,0.07f,HMetal,parent); // 19A brace
+   HBeam("BladeBrace",c+bt*(su-dir*(sw/2f+0.4f))+n*0.15f+Vector3.up*3.85f,
+         c+bt*(su-dir*(sw/2f+0.4f))+n*1.1f+Vector3.up*4.67f,0.07f,HMetal,parent); // 19A brace
    // Phase73 awning: phase72's 2.9m-deep saturated canopy + fat front roll
    // floated 3m off the facade on hair-thin poles (the green rolls in every
    // shot). Shallower 1.95m sun-faded تندة, thin front bar, side cheeks,
@@ -2344,8 +2344,9 @@ namespace OjolEgypt.City {
       float t=(f+0.5f)/7f;
       var fp=Vector3.Lerp(poles[0],poles[2],t)
              +Vector3.up*(7.3f-Mathf.Sin(t*Mathf.PI)*1.0f-0.55f);
-      var flag=Box("CornerFlag",fp,new Vector3(0.85f,1.05f,0.06f),
-          Cloth[(clothOff+f)%Cloth.Length],parent,false);
+      int fci=(clothOff+f)%Cloth.Length; if(fci==4)fci=0; // p241 no cream blank board
+      var flag=Box("CornerFlag",fp+Vector3.up*0.35f,new Vector3(0.52f,0.68f,0.06f),
+          Cloth[fci],parent,false);
       flag.transform.localRotation=Quaternion.Euler(0f,sx*sz*45f,10f);
      }
     }

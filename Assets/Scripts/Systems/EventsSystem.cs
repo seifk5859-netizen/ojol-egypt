@@ -218,8 +218,8 @@ namespace OjolEgypt.Systems {
    Box(p,centre,new Vector3(width,1.5f,0.18f),board);
    Box(p,centre+Vector3.up*0.82f,new Vector3(width+0.2f,0.16f,0.22f),trim,true);
    Box(p,centre-Vector3.up*0.82f,new Vector3(width+0.2f,0.16f,0.22f),trim,true);
-   Sign(p,text,centre+new Vector3(0f,0f,-0.16f),0f,0.62f,new Color(1f,.96f,.85f));
-   Sign(p,text,centre+new Vector3(0f,0f,0.16f),180f,0.62f,new Color(1f,.96f,.85f)); }
+   Sign(p,text,centre+new Vector3(0f,0f,-0.16f),180f,0.62f,new Color(1f,.96f,.85f));
+   Sign(p,text,centre+new Vector3(0f,0f,0.16f),0f,0.62f,new Color(1f,.96f,.85f)); }
   void Crowd(Vector3 pos,float yaw,string model){
    var prefab=Resources.Load<GameObject>("Models/"+model); if(!prefab) return;
    var go=Object.Instantiate(prefab); go.name="EventCrowd_"+model;
@@ -349,7 +349,7 @@ namespace OjolEgypt.Systems {
   // ---- Market rush ---------------------------------------------------
   void BuildMarketRush(){ var root=new GameObject("MarketRushDecor"); decor.Add(root);
    var T=root.transform; float mx=39f;
-   Banner(T,new Vector3(mx,5.9f,-21f),11.5f,"زحمة السوق",
+   Banner(T,new Vector3(mx,6.7f,-21f),9.5f,"زحمة السوق",
      new Color(.88f,.46f,.06f),new Color(1f,.85f,.35f));
    for(int s=0;s<3;s++){ float z=-12f+s*16f;
     Pennants(T,new Vector3(mx-11f,6.8f,z),new Vector3(mx+11f,6.8f,z),11,s+2); }
@@ -369,8 +369,9 @@ namespace OjolEgypt.Systems {
    for(int pr=0;pr<6;pr++) Sph(T,new Vector3(mx-6.2f+(pr%2-0.5f)*0.7f,1.12f,
      7.2f+(pr/2)*0.8f),0.52f,prod[pr%4]);
    for(int pb=0;pb<4;pb++){ float side=pb%2==0?-1f:1f, z=-8f+pb*13f;
-    Box(T,new Vector3(mx+side*6.4f,1.55f,z),new Vector3(0.10f,1.5f,1.1f),new Color(.96f,.93f,.84f));
-    Box(T,new Vector3(mx+side*6.4f,2.42f,z),new Vector3(0.12f,0.24f,1.1f),new Color(.85f,.30f,.20f),true); }
+    Box(T,new Vector3(mx+side*6.4f,1.55f,z),new Vector3(0.10f,1.5f,1.1f),new Color(.10f,.32f,.36f)); // p241 no blank cream board
+    Box(T,new Vector3(mx+side*6.4f,2.42f,z),new Vector3(0.12f,0.24f,1.1f),new Color(.85f,.30f,.20f),true);
+    Sign(T,pb%2==0?"عرض اليوم":"طازة",new Vector3(mx+side*6.32f,1.70f,z),side>0?-90f:90f,0.34f,new Color(1f,.96f,.85f)); }
    // shopper crowd along both stall rows
    for(int q=0;q<2;q++) Crowd(new Vector3(mx-4.6f,0f,-8f+q*18f),-90f,CrowdModels[q%10]);
    for(int q=0;q<2;q++) Crowd(new Vector3(mx+4.6f,0f,0f+q*18f),90f,CrowdModels[(q+5)%10]); }
