@@ -78,6 +78,12 @@ namespace OjolEgypt.Player {
   public float AlleyAmount => alleySm; // phase21, for tests/HUD
   public float NightAmount => nightSm; // phase66, for tests/HUD
   public float SpeedAmount => Mathf.Clamp01(fwdKmhSm/115f); // phase23, for tests/HUD
+  // phase212 camera leap: hold-to-look-back (B / dpad-down / touch eye),
+  // smoothed 0..1 so the view swings round and back, never cuts.
+  bool lookBackHeld; float lookBackSm;
+  public float LookBackAmount => lookBackSm;
+  public bool IsLookBack => lookBackHeld;
+  public void SetLookBack(bool on) => lookBackHeld = on;
   float alleyProbeTimer, alleyL=99f, alleyR=99f, alleyCentreSm;
   readonly RaycastHit[] probeHits = new RaycastHit[8];
   float yawT, pitchT = 11f; // drag targets, damped into yaw/pitch (no jitter)
@@ -97,10 +103,10 @@ namespace OjolEgypt.Player {
       // phase 18: a touch farther/higher + stronger shoulder offset so
       // the delivery box stops filling the centre and hiding the road
       case CameraMode.ChaseNear: dist=5.4f; defPitch=14f; baseFov=57f; stiff=14f; break; // p43 pulled back, box clear of centre
-      case CameraMode.Hood:      dist=0f;    defPitch=9f;  baseFov=64f; stiff=40f; break;
-      case CameraMode.FirstPerson: dist=0f;  defPitch=7f;  baseFov=68f; stiff=40f; break;
-      case CameraMode.Cinematic: dist=7.2f;  defPitch=13f; baseFov=48f; stiff=7f;  break;
-      case CameraMode.Top:       dist=26f;   defPitch=72f; baseFov=55f; stiff=9f;  break;
+      case CameraMode.Hood:      dist=0f;    defPitch=6f;  baseFov=64f; stiff=40f; break; // p212 eye past mirrors
+      case CameraMode.FirstPerson: dist=0f;  defPitch=5f;  baseFov=68f; stiff=40f; break;
+      case CameraMode.Cinematic: dist=7.6f;  defPitch=12f; baseFov=47f; stiff=6f;  break; // p212 slower dolly
+      case CameraMode.Top:       dist=30f;   defPitch=76f; baseFov=55f; stiff=9f;  break; // p212 wider map view
       default:                   dist=6.6f;  defPitch=15f; baseFov=60f; stiff=12f; break;
     }
   }
@@ -155,6 +161,7 @@ namespace OjolEgypt.Player {
   public void Snap() { frac = 1f; blendT = 1f; manualTimer = 0f;
     distScale = distScaleT = 1f; fovVel = 0f; fwdKmhSm = 0f; shoulderSm = 0f;
     rollSm = 0f; alleySm = 0f; nightSm = 0f; alleyCentreSm = 0f;
+    lookBackHeld = false; lookBackSm = 0f; // p212
     alleyL = alleyR = 99f; alleyProbeTimer = 0f;
     if (target) { pivotSm = target.position;
       pivotInit = true; yaw = yawT = target.eulerAngles.y; } }
@@ -169,6 +176,12 @@ namespace OjolEgypt.Player {
     if (!target || !EnsureCam() || dt <= 0f) return;
     dt = Mathf.Min(dt, 0.05f);
     manualTimer -= dt;
+    // p212 look-back swing: fast enough to check traffic, eased both ways
+    lookBackSm = Damp(lookBackSm, lookBackHeld ? 1f : 0f,
+                      lookBackHeld ? 7f : 5f, dt);
+    if (!lookBackHeld && lookBackSm < 0.002f) lookBackSm = 0f;
+    float lb = lookBackSm * lookBackSm * (3f - 2f * lookBackSm); // smoothstep
+    float yawEff = yaw + 180f * lb; // orbit modes swing round the bike
     bool riding = !player || player.Riding;
     float speedKmh = riding && bike ? bike.SpeedKmh : 0f;
     Frame(Mode, out float dist, out float defPitch, out float baseFov,
@@ -236,16 +249,21 @@ namespace OjolEgypt.Player {
     if ((Mode == CameraMode.Hood || Mode == CameraMode.FirstPerson) && bike && riding) {
       // Hood: low over the cowl, bars fill the frame bottom, little roll.
       // FirstPerson: rider's eyes, full lean roll, look-around offsets.
+      // p212: old hood eye sat INSIDE the windshield/mirrors (giant black
+      // lollipops filled phase212-before hood/fp shots). Hood eye now sits
+      // ahead of the screen over the front cowl; FP eye forward of the
+      // mirror stalks, so bars/mirrors frame the bottom instead of blocking.
       Vector3 eye = Mode == CameraMode.Hood
-        ? bike.transform.TransformPoint(new Vector3(0f, 1.02f, 0.62f))
-        : bike.transform.TransformPoint(new Vector3(0f, 1.58f, 0.08f)); // centred eyes
+        ? bike.transform.TransformPoint(new Vector3(0f, 1.16f, 0.98f))
+        : bike.transform.TransformPoint(new Vector3(0f, 1.64f, 0.34f));
       camT.position = Vector3.Lerp(camT.position, eye,
                                     1f - Mathf.Exp(-60f * dt)); // near-rigid: no swim/clip into bars
       float roll = bike.LeanDegrees *
                    (Mode == CameraMode.Hood ? 0.18f : 0.55f);
       alleySm = Damp(alleySm, 0f, 3f, dt); // no stale alley widen on exit
       camT.rotation = bike.transform.rotation *
-        Quaternion.Euler(defPitch + hoodPitch, hoodYaw, roll);
+        Quaternion.Euler(defPitch + hoodPitch, hoodYaw + 180f * lb,
+                         roll * (1f - lb)); // p212 look over shoulder
       lookTarget = camT.position + camT.forward * 10f;
     } else {
       // hood/FP on foot: dist is 0 in the frame table, use a close chase;
@@ -274,8 +292,8 @@ namespace OjolEgypt.Player {
       // the delivery box doesn't hide the road ahead
       bool chase = Mode == CameraMode.ChaseNear || Mode == CameraMode.ChaseFar;
       shoulderSm = Damp(shoulderSm,
-        chase && manualTimer <= 0f ? (0.50f + nightSm * 0.18f) * (1f - alleySm) : 0f, 3.5f, dt);
-      Vector3 offset = Quaternion.Euler(usePitch, yaw, 0f) *
+        chase && manualTimer <= 0f ? (0.50f + nightSm * 0.18f) * (1f - alleySm) * (1f - lb) : 0f, 3.5f, dt);
+      Vector3 offset = Quaternion.Euler(usePitch, yawEff, 0f) *
                        new Vector3(shoulderSm + alleyCentreSm, 0f,
                                    Mode == CameraMode.Top ? -d * 1.05f : -d);
       Vector3 desired = pivotSm + offset;
@@ -296,15 +314,15 @@ namespace OjolEgypt.Player {
       // phase21: in an alley look further down it (bike drops in
       // frame, exit/props read earlier) instead of at the box
       Vector3 nightLook = chase66
-        ? Quaternion.Euler(0f, yaw, 0f) * Vector3.forward * (nightSm * 1.5f)
+        ? Quaternion.Euler(0f, yawEff, 0f) * Vector3.forward * (nightSm * 1.5f)
           - Vector3.up * (nightSm * 0.10f) : Vector3.zero; // phase66
       Vector3 alleyLook = Mode != CameraMode.Top
-        ? Quaternion.Euler(0f, yaw, 0f) * Vector3.forward * (alleySm * 1.3f)
+        ? Quaternion.Euler(0f, yawEff, 0f) * Vector3.forward * (alleySm * 1.3f)
           - Vector3.up * (alleySm * 0.12f) : Vector3.zero;
       lookTarget = pivotSm - Vector3.up * 0.05f + // frame the bike, not the sky
                    (Mode == CameraMode.Top
-                     ? Quaternion.Euler(0f, yaw, 0f) * Vector3.forward * 5f
-                     : ahead + corner + alleyLook + nightLook);
+                     ? Quaternion.Euler(0f, yawEff, 0f) * Vector3.forward * 5f
+                     : ahead * (1f - lb) + corner * (1f - lb) + alleyLook + nightLook);
       camT.LookAt(lookTarget);
       // phase 16: a whisper of camera roll into the lean (chase/
       // cinematic only, damped, capped ~2deg) so corners feel
@@ -328,7 +346,9 @@ namespace OjolEgypt.Player {
     // curved kick: mid-speed already reads, top end still capped;
     // alley squeeze widens a touch more (orbit modes only)
     float kick = nightSm * 2.0f + Mathf.Pow(Mathf.Clamp01(fwdKmhSm / 115f), 0.85f) *
-                 (fp ? 8f : 9f) + (fp ? 0f : alleySm * 3.5f); // p202 speed rush
+                 (fp ? 8f : 9f) + (fp ? 0f : alleySm * 3.5f) // p202 speed rush
+                 + (Mode == CameraMode.Cinematic
+                    ? Mathf.Sin(Time.time * 0.11f) * 2.2f : 0f); // p212 cinematic FOV breathing
     float fovTarget = Mathf.Min(baseFov + kick, fp ? 78f : 74f);
     // critically-damped glide: widens with a rush, narrows slowly (no
     // pumping when the rider lifts off for a corner), never overshoots;

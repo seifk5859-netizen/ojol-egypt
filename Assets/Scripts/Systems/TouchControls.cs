@@ -50,6 +50,7 @@ namespace OjolEgypt.Systems {
  public class TouchControls : MonoBehaviour {
   public static float Throttle, Steer;
   public static bool Brake, Handbrake, Wheelie, Stoppie, Run, JoystickActive;
+  public static bool LookBackHeld; // p212 hold eye button = look behind
   static bool interactQueued;
   public static void QueueInteract()=>interactQueued=true;
   public static bool ConsumeInteract(){ bool q=interactQueued;
@@ -187,6 +188,7 @@ namespace OjolEgypt.Systems {
       // phase24: camera/horn round icon buttons under طلبات
       Place("CameraBtn",tr,new Vector2(-50,-148),new Vector2(56,56)); // p44 gap under phone pill, p43 circles tucked under it
       Place("HornBtn",tr,new Vector2(-118,-148),new Vector2(56,56));
+      Place("LookBackBtn",tr,new Vector2(-186,-148),new Vector2(56,56)); // p212
     } else {
       // portrait: narrower pedals, secondary row matches their span,
       // mount alone above the joystick, camera/horn right under the
@@ -210,6 +212,7 @@ namespace OjolEgypt.Systems {
       Place("MountBtn",bl,new Vector2(132,208),new Vector2(200,46));
       Place("CameraBtn",tr,new Vector2(-50,-292),new Vector2(56,56));
       Place("HornBtn",tr,new Vector2(-118,-292),new Vector2(56,56));
+      Place("LookBackBtn",tr,new Vector2(-186,-292),new Vector2(56,56)); // p212
     }
   }
 
@@ -338,6 +341,11 @@ namespace OjolEgypt.Systems {
     horn.GetComponent<Image>().type=Image.Type.Simple;
     Tint(horn,new Color(.96f,.45f,.08f,.95f)); // p199 brand orange horn
     horn.onClick.AddListener(()=>{ if(bike) bike.Honk(); });
+    var eye=tc.Big(root,"LookBackBtn","ورا",19); // p212 hold to look behind
+    eye.GetComponent<Image>().sprite=Bootstrap.CircleSprite;
+    eye.GetComponent<Image>().type=Image.Type.Simple;
+    Tint(eye,new Color(.05f,.09f,.19f,.92f));
+    Hold(eye,h=>LookBackHeld=h);
     var lights=tc.Big(root,"LightsBtn","☀ نور الموتوسيكل",19);
     tc.lightsGo=lights.gameObject;
     lights.gameObject.SetActive(false); // shown once parked in the drawer

@@ -65,6 +65,10 @@ namespace OjolEgypt.UI {
   string lastCamLabel;
   GameObject reviewPanel, camPill, speedPill, surgePill, guidePill;
   GameObject eventPill; Text eventText; // p204 daily-event banner
+  // p212 camera leap overlays: cinematic letterbox, cockpit dash (hood/FP),
+  // look-back pill, top-down compass. Built once, toggled by camera mode.
+  GameObject letterTop, letterBottom, cockpitDash, lookBackPill, topCompass;
+  Text cockpitText, compassText;
   GameObject statusCard, jobCard, moneyPill;
   Text reviewTitle, reviewBody, guideArrow, guideDist;
   Text[] barIcons=new Text[3];
@@ -281,6 +285,7 @@ namespace OjolEgypt.UI {
     if(camPill) camPill.SetActive(false);
     speedPill=Pill(speedText,new Vector2(1f,0f),new Vector2(-76f,191f),
                    new Vector2(136f,34f),20,Color.white);
+    BuildCameraOverlays212();
     ApplyLayout(true);
   }
   // Positions every HUD-owned widget for the current canvas size.
@@ -493,8 +498,64 @@ namespace OjolEgypt.UI {
       questText.text=questShaped; }
   static Color BarColor(float v,Color ok)=>
     v<0.18f?new Color(.9f,.2f,.2f):v<0.35f?new Color(.95f,.65f,.15f):ok;
+  // p212: letterbox / cockpit dash / look-back / compass overlays.
+  GameObject Bar212(string name,Vector2 anchor,Vector2 pos,Vector2 size,Color col){
+    var go=new GameObject(name); go.transform.SetParent(root,false);
+    var rt=go.AddComponent<RectTransform>();
+    rt.anchorMin=rt.anchorMax=anchor; rt.anchoredPosition=pos; rt.sizeDelta=size;
+    var img=go.AddComponent<Image>(); img.color=col; img.raycastTarget=false;
+    go.SetActive(false); return go; }
+  void BuildCameraOverlays212(){
+    letterTop=Bar212("LetterboxTop",new Vector2(.5f,1f),new Vector2(0,-34),
+      new Vector2(4000,68),new Color(0,0,0,.94f));
+    letterBottom=Bar212("LetterboxBottom",new Vector2(.5f,0f),new Vector2(0,34),
+      new Vector2(4000,68),new Color(0,0,0,.94f));
+    cockpitDash=Bar212("CockpitDash",new Vector2(.5f,0f),new Vector2(0,118),
+      new Vector2(340,76),new Color(.04f,.06f,.11f,.88f)); // p212 clear of mount btn
+    cockpitText=Bootstrap.Txt(cockpitDash.transform,"",30,new Vector2(.5f,.5f),
+      Vector2.zero,Color.white);
+    cockpitText.raycastTarget=false;
+    var lbText=Bootstrap.Txt(root,"باصص ورا",17,new Vector2(.5f,0f),
+      new Vector2(0,202),Color.white);
+    lookBackPill=Pill(lbText,new Vector2(.5f,0f),new Vector2(0,202),
+      new Vector2(170,36),17,Color.white);
+    if(lookBackPill){ lookBackPill.name="LookBackPill"; lookBackPill.SetActive(false); }
+    compassText=Bootstrap.Txt(root,"",18,new Vector2(.5f,0f),
+      new Vector2(0,150),Color.white);
+    topCompass=Pill(compassText,new Vector2(.5f,0f),new Vector2(0,150),
+      new Vector2(230,38),18,Color.white);
+    if(topCompass){ topCompass.name="TopCompass"; topCompass.SetActive(false); }
+    // letterbox behind HUD/touch so cinematic bars frame, not bury, controls
+    if(letterTop) letterTop.transform.SetAsFirstSibling();
+    if(letterBottom) letterBottom.transform.SetAsFirstSibling();
+  }
+  void UpdateCameraOverlays212(){
+    var rig=player?player.Rig:null;
+    var mode=rig?rig.Mode:OjolEgypt.Player.CameraMode.ChaseNear;
+    bool cine=mode==OjolEgypt.Player.CameraMode.Cinematic;
+    if(letterTop&&letterTop.activeSelf!=cine) letterTop.SetActive(cine);
+    if(letterBottom&&letterBottom.activeSelf!=cine) letterBottom.SetActive(cine);
+    bool cockpit=(mode==OjolEgypt.Player.CameraMode.Hood||
+      mode==OjolEgypt.Player.CameraMode.FirstPerson)&&(!player||player.Riding);
+    if(cockpitDash&&cockpitDash.activeSelf!=cockpit) cockpitDash.SetActive(cockpit);
+    if(cockpit&&camPill&&camPill.activeSelf) camPill.SetActive(false); // dash owns bottom
+    if(cockpit&&cockpitText&&bike)
+      cockpitText.text=ArabicShaper.Shape(
+        $"{bike.SpeedKmh:0} كم/س   بنزين {SaveSystem.Data.fuel:0}%");
+    bool lb=rig&&rig.LookBackAmount>0.35f;
+    if(lookBackPill&&lookBackPill.activeSelf!=lb) lookBackPill.SetActive(lb);
+    bool top=mode==OjolEgypt.Player.CameraMode.Top;
+    if(topCompass&&topCompass.activeSelf!=top) topCompass.SetActive(top);
+    if(top&&compassText&&player){
+      float hdg=player.transform.eulerAngles.y;
+      string dir=hdg<22.5f||hdg>=337.5f?"شمال":hdg<67.5f?"شمال شرق":
+        hdg<112.5f?"شرق":hdg<157.5f?"جنوب شرق":hdg<202.5f?"جنوب":
+        hdg<247.5f?"جنوب غرب":hdg<292.5f?"غرب":"شمال غرب";
+      compassText.text=ArabicShaper.Shape($"{dir} {hdg:0}°"); }
+  }
   void Update(){
     ApplyLayout(!externPlaced&&externTries++<180); // rotation/resize + late widgets
+    UpdateCameraOverlays212(); // p212
     if(reviewPanel&&reviewPanel.activeSelf){
       reviewTimer-=Time.deltaTime;
       if(reviewTimer<=0f) reviewPanel.SetActive(false);

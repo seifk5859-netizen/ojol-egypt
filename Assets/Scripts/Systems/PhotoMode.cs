@@ -21,11 +21,18 @@ namespace OjolEgypt.Systems {
    new Color(.15f,.25f,.70f,.22f) };
   public int FilterCount=>FilterNames.Length;
   public int CurrentFilter { get; private set; }
+  // p212 photo frames + thirds grid, baked into the capture.
+  static readonly string[] FrameNames={"من غير إطار","بولارويد","فيلم","دهبي"};
+  public int FrameCount=>FrameNames.Length;
+  public int CurrentFrame { get; private set; }
+  public bool GridOn { get; private set; }=true;
   public string LastCapturePath { get; private set; }
   public bool PanelActive { get; private set; }
 
   Transform root, player; Camera cam;
   GameObject bar, tintGo; Image tint; Text filterLabel, hintLabel;
+  GameObject frameGo, gridGo; Text frameLabel, frameCaption;
+  Image[] frameEdges=new Image[4];
   readonly List<GameObject> hidden=new List<GameObject>();
   readonly List<bool> hiddenWasActive=new List<bool>();
   float yaw, pitch=16f, dist=7.5f; bool dragging, capturing;
@@ -49,33 +56,106 @@ namespace OjolEgypt.Systems {
    trt.offsetMin=trt.offsetMax=Vector2.zero;
    tint=tintGo.AddComponent<Image>(); tint.color=FilterTints[0]; tint.raycastTarget=false;
    tintGo.SetActive(false);
+   BuildFrame212();
    bar=new GameObject("PhotoBar"); bar.transform.SetParent(root,false);
    var brt=bar.AddComponent<RectTransform>(); brt.anchorMin=brt.anchorMax=new Vector2(.5f,0);
-   brt.anchoredPosition=new Vector2(0,64); brt.sizeDelta=new Vector2(820,104);
+   brt.anchoredPosition=new Vector2(0,64); brt.sizeDelta=new Vector2(1060,104); // p212 frame+grid btns
    bar.AddComponent<Image>().color=new Color(.05f,.07f,.12f,.82f);
-   var shoot=Bootstrap.Btn(bar.transform,"📸 صوّر",new Vector2(.5f,.5f),new Vector2(235,0),
+   var shoot=Bootstrap.Btn(bar.transform,"📸 صوّر",new Vector2(.5f,.5f),new Vector2(375,0),
      new Vector2(230,76),new Color(.15f,.65f,.3f));
    shoot.onClick.AddListener(Capture);
-   filterLabel=Bootstrap.Txt(bar.transform,"",26,new Vector2(.5f,.5f),new Vector2(-5,0),Color.white);
-   var filter=Bootstrap.Btn(bar.transform,"",new Vector2(.5f,.5f),new Vector2(-5,0),
+   filterLabel=Bootstrap.Txt(bar.transform,"",26,new Vector2(.5f,.5f),new Vector2(130,0),Color.white);
+   var filter=Bootstrap.Btn(bar.transform,"",new Vector2(.5f,.5f),new Vector2(130,0),
      new Vector2(200,76),new Color(.35f,.3f,.55f));
    // label sits on top of its button (created before it would be underneath)
    filterLabel.raycastTarget=false; filterLabel.transform.SetAsLastSibling();
    filter.onClick.AddListener(()=>{ Click(); CycleFilter(); });
-   var zoomIn=Bootstrap.Btn(bar.transform,"+",new Vector2(.5f,.5f),new Vector2(-180,0),
+   frameLabel=Bootstrap.Txt(bar.transform,"",24,new Vector2(.5f,.5f),new Vector2(-85,0),Color.white);
+   var frameBtn=Bootstrap.Btn(bar.transform,"",new Vector2(.5f,.5f),new Vector2(-85,0),
+     new Vector2(200,76),new Color(.55f,.38f,.12f));
+   frameLabel.raycastTarget=false; frameLabel.transform.SetAsLastSibling();
+   frameBtn.onClick.AddListener(()=>{ Click(); CycleFrame(); });
+   var gridBtn=Bootstrap.Btn(bar.transform,"▦",new Vector2(.5f,.5f),new Vector2(-235,0),
+     new Vector2(84,76),new Color(.25f,.3f,.45f));
+   gridBtn.onClick.AddListener(()=>{ Click(); GridOn=!GridOn; RefreshFrame(); });
+   var zoomIn=Bootstrap.Btn(bar.transform,"+",new Vector2(.5f,.5f),new Vector2(-325,0),
      new Vector2(84,76),new Color(.25f,.3f,.45f));
    zoomIn.onClick.AddListener(()=>dist=Mathf.Clamp(dist-1.2f,2.6f,16f));
-   var zoomOut=Bootstrap.Btn(bar.transform,"−",new Vector2(.5f,.5f),new Vector2(-272,0),
+   var zoomOut=Bootstrap.Btn(bar.transform,"−",new Vector2(.5f,.5f),new Vector2(-415,0),
      new Vector2(84,76),new Color(.25f,.3f,.45f));
    zoomOut.onClick.AddListener(()=>dist=Mathf.Clamp(dist+1.2f,2.6f,16f));
-   var exit=Bootstrap.Btn(bar.transform,"✕",new Vector2(.5f,.5f),new Vector2(-352,0),
+   var exit=Bootstrap.Btn(bar.transform,"✕",new Vector2(.5f,.5f),new Vector2(-492,0),
      new Vector2(64,76),new Color(.6f,.2f,.2f));
    exit.onClick.AddListener(()=>{ Click(); Toggle(); });
    hintLabel=Bootstrap.Txt(root,"اسحب عشان تلف حوالين نفسك 📷",26,new Vector2(.5f,1),
      new Vector2(0,-48),Color.white);
    hintLabel.raycastTarget=false; hintLabel.gameObject.SetActive(false);
-   bar.SetActive(false); RefreshFilter();
+   bar.SetActive(false); RefreshFilter(); RefreshFrame();
   }
+  // p212: frame = 4 border strips + caption, grid = thirds lines.
+  void BuildFrame212(){
+   frameGo=new GameObject("PhotoFrame"); frameGo.transform.SetParent(root,false);
+   var frt=frameGo.AddComponent<RectTransform>();
+   frt.anchorMin=Vector2.zero; frt.anchorMax=Vector2.one;
+   frt.offsetMin=frt.offsetMax=Vector2.zero;
+   for(int i=0;i<4;i++){
+    var e=new GameObject("FrameEdge"+i); e.transform.SetParent(frameGo.transform,false);
+    e.AddComponent<RectTransform>();
+    frameEdges[i]=e.AddComponent<Image>(); frameEdges[i].raycastTarget=false; }
+   frameCaption=Bootstrap.Txt(frameGo.transform,"وصّلها 📸",30,
+     new Vector2(.5f,0),new Vector2(0,44),new Color(.15f,.15f,.2f));
+   frameCaption.raycastTarget=false;
+   gridGo=new GameObject("PhotoGrid"); gridGo.transform.SetParent(root,false);
+   var grt=gridGo.AddComponent<RectTransform>();
+   grt.anchorMin=Vector2.zero; grt.anchorMax=Vector2.one;
+   grt.offsetMin=grt.offsetMax=Vector2.zero;
+   for(int i=0;i<4;i++){
+    var l=new GameObject("GridLine"+i); l.transform.SetParent(gridGo.transform,false);
+    var lrt=l.AddComponent<RectTransform>();
+    bool vert=i<2; float f=i%2==0?1f/3f:2f/3f;
+    lrt.anchorMin=vert?new Vector2(f,0):new Vector2(0,f);
+    lrt.anchorMax=vert?new Vector2(f,1):new Vector2(1,f);
+    lrt.offsetMin=vert?new Vector2(-1,0):new Vector2(0,-1);
+    lrt.offsetMax=vert?new Vector2(1,0):new Vector2(0,1);
+    var li=l.AddComponent<Image>(); li.color=new Color(1,1,1,.35f);
+    li.raycastTarget=false; }
+   frameGo.SetActive(false); gridGo.SetActive(false);
+  }
+  void Edge212(int i,Vector2 aMin,Vector2 aMax,Vector2 oMin,Vector2 oMax,Color c){
+   var rt=frameEdges[i].rectTransform;
+   rt.anchorMin=aMin; rt.anchorMax=aMax; rt.offsetMin=oMin; rt.offsetMax=oMax;
+   frameEdges[i].color=c; frameEdges[i].gameObject.SetActive(c.a>0f); }
+  void RefreshFrame(){
+   if(frameLabel) frameLabel.text=ArabicShaper.Shape("🖼 "+FrameNames[CurrentFrame]);
+   if(!frameGo) return;
+   frameGo.SetActive(PanelActive&&CurrentFrame>0);
+   if(gridGo) gridGo.SetActive(PanelActive&&GridOn);
+   var clear=new Color(0,0,0,0);
+   if(CurrentFrame==1){ var w=new Color(.97f,.96f,.93f,1f); // polaroid
+    Edge212(0,new Vector2(0,1),Vector2.one,new Vector2(0,-26),Vector2.zero,w);
+    Edge212(1,Vector2.zero,new Vector2(1,0),Vector2.zero,new Vector2(0,96),w);
+    Edge212(2,Vector2.zero,new Vector2(0,1),Vector2.zero,new Vector2(26,0),w);
+    Edge212(3,new Vector2(1,0),Vector2.one,new Vector2(-26,0),Vector2.zero,w);
+    if(frameCaption) frameCaption.gameObject.SetActive(true);
+   } else if(CurrentFrame==2){ var k=new Color(0,0,0,.96f); // film
+    Edge212(0,new Vector2(0,1),Vector2.one,new Vector2(0,-72),Vector2.zero,k);
+    Edge212(1,Vector2.zero,new Vector2(1,0),Vector2.zero,new Vector2(0,72),k);
+    Edge212(2,Vector2.zero,new Vector2(0,1),Vector2.zero,Vector2.zero,clear);
+    Edge212(3,new Vector2(1,0),Vector2.one,Vector2.zero,Vector2.zero,clear);
+    if(frameCaption) frameCaption.gameObject.SetActive(false);
+   } else if(CurrentFrame==3){ var g=new Color(.85f,.62f,.18f,1f); // gold
+    Edge212(0,new Vector2(0,1),Vector2.one,new Vector2(0,-10),Vector2.zero,g);
+    Edge212(1,Vector2.zero,new Vector2(1,0),Vector2.zero,new Vector2(0,10),g);
+    Edge212(2,Vector2.zero,new Vector2(0,1),Vector2.zero,new Vector2(10,0),g);
+    Edge212(3,new Vector2(1,0),Vector2.one,new Vector2(-10,0),Vector2.zero,g);
+    if(frameCaption) frameCaption.gameObject.SetActive(false);
+   }
+  }
+  public void CycleFrame(){
+   CurrentFrame=(CurrentFrame+1)%FrameNames.Length; RefreshFrame(); }
+  public void SetFrame(int index){
+   CurrentFrame=((index%FrameNames.Length)+FrameNames.Length)%FrameNames.Length;
+   RefreshFrame(); }
   static void Click(){ if(AudioManager.I) AudioManager.I.Click(); }
   void RefreshFilter(){
    if(tint) tint.color=FilterTints[CurrentFilter];
@@ -96,11 +176,13 @@ namespace OjolEgypt.Systems {
    hidden.Clear(); hiddenWasActive.Clear();
    foreach(Transform child in root){
     if(child.gameObject==bar||child.gameObject==tintGo||
+       child.gameObject==frameGo||child.gameObject==gridGo||
        (hintLabel&&child.gameObject==hintLabel.gameObject)) continue;
     hidden.Add(child.gameObject); hiddenWasActive.Add(child.gameObject.activeSelf);
     child.gameObject.SetActive(false);
    }
    tintGo.SetActive(true); bar.SetActive(true); bar.transform.SetAsLastSibling();
+   RefreshFrame(); // p212 frame+grid on
    if(hintLabel){ hintLabel.gameObject.SetActive(true);
     hintLabel.transform.SetAsLastSibling(); }
   }
@@ -109,6 +191,8 @@ namespace OjolEgypt.Systems {
    RestoreCanvas();
    if(bar) bar.SetActive(false);
    if(tintGo) tintGo.SetActive(false);
+   if(frameGo) frameGo.SetActive(false);
+   if(gridGo) gridGo.SetActive(false);
    if(hintLabel) hintLabel.gameObject.SetActive(false);
   }
   void RestoreCanvas(){
@@ -164,6 +248,7 @@ namespace OjolEgypt.Systems {
   IEnumerator CaptureRoutine(){
    capturing=true;
    if(bar) bar.SetActive(false);
+   if(gridGo) gridGo.SetActive(false); // grid guides, frame+filter bake in
    if(hintLabel) hintLabel.gameObject.SetActive(false);
    if(Toast.I&&Toast.I.label) Toast.I.label.gameObject.SetActive(false); // no UI in shot
    yield return new WaitForEndOfFrame(); // tint stays: the filter is in the shot
@@ -188,7 +273,7 @@ namespace OjolEgypt.Systems {
    }finally{
     if(shot) Destroy(shot);
     if(PanelActive){ if(bar) bar.SetActive(true);
-     if(hintLabel) hintLabel.gameObject.SetActive(true); }
+     if(hintLabel) hintLabel.gameObject.SetActive(true); RefreshFrame(); }
     capturing=false;
    }
   }

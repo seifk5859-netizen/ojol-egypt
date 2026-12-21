@@ -32,6 +32,7 @@ namespace OjolEgypt.Player {
   public Vector3 Velocity=>Riding&&bike?bike.Velocity
                             :cc?cc.velocity:Vector3.zero;
 
+  bool lookBackSrc; // p212
   float kbSteer, kbThrottle;          // exp-damped digital axes (phase 15B)
   float leanSm; Vector2 footMoveSm;   // smoothed lean / on-foot velocity
   Vector2 orbitPrev;                  // previous drag delta (phase19C 2-frame avg)
@@ -88,6 +89,11 @@ namespace OjolEgypt.Player {
       if(kb.spaceKey.wasPressedThisFrame&&!Riding) Jump();
       if(kb.eKey.wasPressedThisFrame&&!Riding) TouchControls.QueueInteract();
       if(kb.hKey.wasPressedThisFrame&&bike) bike.Honk();
+      // p212 hold B to look back over your shoulder (edge-triggered so
+      // other callers/tests can also drive Rig.SetLookBack directly)
+      bool lbSrc=kb.bKey.isPressed||TouchControls.LookBackHeld||
+        (pad!=null&&pad.dpad.down.isPressed);
+      if(Rig&&lbSrc!=lookBackSrc){ lookBackSrc=lbSrc; Rig.SetLookBack(lbSrc); }
       if(kb.lKey.wasPressedThisFrame&&bike) bike.ToggleLights();
       bool photo=PhotoMode.I&&PhotoMode.I.PanelActive;
       if(!photo){
