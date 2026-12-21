@@ -5,6 +5,10 @@ namespace OjolEgypt.Core {
   public int jobsDone=0; public float fuel=100f; public float stamina=100f; public float bikeHealth=100f;
   public int bikeTier=0; public int houseTier=0; public int outfit=0; public string riderName="كابتن";
   public int bikeClass=1; public int ownedBikes=3; // p230 garage: bit0 old, bit1 delivery, bit2 sport
+  // p231 home edit: owned furniture bitmask + placed layout "id:x:z:rot;..."
+  // (empty layout = starter set), wall/floor paint index + owned paint masks.
+  public int homeOwned=0; public string homeLayout="";
+  public int homeWall=0, homeFloor=0, homeWallOwned=1, homeFloorOwned=1;
   public float dayTime=8f; public int day=1;
   // Phase5 stats (defaults keep old saves valid; JsonUtility leaves missing fields at these)
   public List<string> achievements=new List<string>();
@@ -69,6 +73,13 @@ namespace OjolEgypt.Core {
    d.bikeTier=Mathf.Clamp(d.bikeTier,0,4); d.houseTier=Mathf.Clamp(d.houseTier,0,3); d.outfit=Mathf.Clamp(d.outfit,0,5);
    d.bikeClass=Mathf.Clamp(d.bikeClass,0,2); d.ownedBikes=(d.ownedBikes&7)|3; // p230 old+delivery always owned
    if((d.ownedBikes&(1<<d.bikeClass))==0) d.bikeClass=1;
+   d.homeOwned&=0xFF; // p231 8 furniture pieces
+   d.homeWall=Mathf.Clamp(d.homeWall,0,4); d.homeFloor=Mathf.Clamp(d.homeFloor,0,4);
+   d.homeWallOwned=(d.homeWallOwned&0x1F)|1; d.homeFloorOwned=(d.homeFloorOwned&0x1F)|1;
+   if((d.homeWallOwned&(1<<d.homeWall))==0) d.homeWall=0;
+   if((d.homeFloorOwned&(1<<d.homeFloor))==0) d.homeFloor=0;
+   if(d.homeLayout==null) d.homeLayout="";
+   if(d.homeLayout.Length>400) d.homeLayout=d.homeLayout.Substring(0,400);
    if(string.IsNullOrWhiteSpace(d.riderName)) d.riderName="كابتن";
    d.riderName=d.riderName.Trim();
    if(d.riderName.Length>24) d.riderName=d.riderName.Substring(0,24); // p222 UI overflow

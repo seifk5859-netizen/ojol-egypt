@@ -76,14 +76,16 @@ namespace OjolEgypt.UI {
        var lrt2=lab.AddComponent<RectTransform>();
        lrt2.anchorMin=lrt2.anchorMax=new Vector2(.5f,.5f);
        lrt2.pivot=new Vector2(.5f,.5f);
-       lrt2.sizeDelta=new Vector2(54f,17f);
+       lrt2.sizeDelta=new Vector2(66f,18f); // p231 EN labels fit
        var limg2=lab.AddComponent<Image>();
        limg2.sprite=Bootstrap.RoundedSprite; limg2.type=Image.Type.Sliced;
        var ac=Districts.Accent[i]; limg2.color=new Color(ac.r,ac.g,ac.b,.92f);
        limg2.raycastTarget=false;
        var lt=Bootstrap.Txt(lab.transform,Districts.Short[i],11,
          new Vector2(.5f,.5f),Vector2.zero,Color.white);
-       lt.rectTransform.sizeDelta=new Vector2(54f,17f);
+       lt.rectTransform.sizeDelta=new Vector2(64f,18f);
+       lt.horizontalOverflow=HorizontalWrapMode.Wrap;
+       lt.resizeTextForBestFit=true; lt.resizeTextMinSize=7; lt.resizeTextMaxSize=11;
        lt.raycastTarget=false;
        districtLabels[i]=lrt2; } }
    var arrowText=playerArrow.GetComponent<Text>();
@@ -191,8 +193,8 @@ namespace OjolEgypt.UI {
       Vector2 rel=Districts.MapAnchor[i]
         -new Vector2(player.position.x,player.position.z);
       Vector2 p=rel/worldRadius*(mapPixels/2f);
-      p.x=Mathf.Clamp(p.x,-mapPixels/2f+29f,mapPixels/2f-29f);
-      p.y=Mathf.Clamp(p.y,-mapPixels/2f+11f,mapPixels/2f-11f);
+      p.x=Mathf.Clamp(p.x,-mapPixels/2f+33f,mapPixels/2f-33f); // 66px label inside 120 frame
+      p.y=Mathf.Clamp(p.y,-mapPixels/2f+10f,mapPixels/2f-10f);
       lab.anchoredPosition=p; }
     // p206 story marker follows next NPC (edge-clamped = that way)
     if(storyMarker){ var sd206=OjolEgypt.Systems.StoryDialogue.I;

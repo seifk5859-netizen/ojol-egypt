@@ -20,7 +20,7 @@ namespace OjolEgypt.UI {
    rt=panel.AddComponent<RectTransform>();
    rt.anchorMin=rt.anchorMax=new Vector2(.5f,1f);
    rt.pivot=new Vector2(.5f,.5f);
-   rt.anchoredPosition=new Vector2(0f,-230f);
+   rt.anchoredPosition=new Vector2(0f,-262f); // p231 below top priority stack
    rt.sizeDelta=new Vector2(430f,66f);
    var img=panel.AddComponent<Image>();
    img.sprite=Bootstrap.RoundedSprite; img.type=Image.Type.Sliced;
@@ -37,10 +37,14 @@ namespace OjolEgypt.UI {
    title=Bootstrap.Txt(panel.transform,"",30,new Vector2(.5f,.5f),
      new Vector2(-6f,13f),Color.white);
    title.rectTransform.sizeDelta=new Vector2(400f,40f);
+   title.horizontalOverflow=HorizontalWrapMode.Wrap;
+   title.resizeTextForBestFit=true; title.resizeTextMinSize=18; title.resizeTextMaxSize=30;
    title.raycastTarget=false;
    tagline=Bootstrap.Txt(panel.transform,"",17,new Vector2(.5f,.5f),
      new Vector2(-6f,-17f),new Color(.96f,.90f,.76f));
    tagline.rectTransform.sizeDelta=new Vector2(400f,26f);
+   tagline.horizontalOverflow=HorizontalWrapMode.Wrap;
+   tagline.resizeTextForBestFit=true; tagline.resizeTextMinSize=11; tagline.resizeTextMaxSize=17;
    tagline.raycastTarget=false;
    panel.SetActive(false);
    for(int i=0;i<lastShown.Length;i++) lastShown[i]=-100f;
@@ -65,7 +69,7 @@ namespace OjolEgypt.UI {
     float a=age<0.35f?age/0.35f:Time.time>hideAt
       ?Mathf.Max(0f,1f-(Time.time-hideAt)/0.6f):1f;
     group.alpha=a;
-    rt.anchoredPosition=new Vector2(0f,-230f+(1f-Mathf.Min(1f,age/0.35f))*26f);
+    rt.anchoredPosition=new Vector2(0f,-262f+(1f-Mathf.Min(1f,age/0.35f))*26f);
     if(Time.time>hideAt+0.6f) panel.SetActive(false);
    }
   }

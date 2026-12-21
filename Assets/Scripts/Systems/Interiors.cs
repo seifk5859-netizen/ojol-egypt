@@ -115,6 +115,8 @@ namespace OjolEgypt.Systems {
    Door(new Vector3(14f,0,12.5f),KosharyAt+new Vector3(0,0.2f,-1.2f),"ادخل محل الكشري 🍲");
    Door(KosharyAt+new Vector3(0,0,-4.6f),new Vector3(14f,0.2f,8.5f),"اخرج للشارع 🚪");
    Point(HomeAt+new Vector3(-3.6f,0,3.2f),"نام على السرير 🛏️",Sleep);
+   Point(HomeAt+new Vector3(2.2f,0,-3.6f),"رتّب بيتك 🏠",()=>{
+    if(HomeEdit.I)HomeEdit.I.Open(); }); // p231 home edit mode
    Point(HomeAt+new Vector3(3.4f,0,2.6f),"ريّح على الكنبة 🛋️",()=>{
     var d=SaveSystem.Data; d.stamina=Mathf.Min(100f,d.stamina+35f); SaveSystem.Save();
     if(UI.Toast.I) UI.Toast.I.Show("ريّحت شوية، طاقتك زادت 🛋️"); });

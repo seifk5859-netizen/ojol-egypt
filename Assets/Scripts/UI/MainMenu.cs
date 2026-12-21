@@ -92,7 +92,7 @@ namespace OjolEgypt.UI {
    pimg.type=Image.Type.Sliced; pimg.color=Bootstrap.BrandNavy;
    Bootstrap.PanelOutline(panel); Bootstrap.AccentStrip(panel.transform,9f);
    Bootstrap.ArtBanner(panel.transform,"menu-hero-banner",new Vector2(.5f,1),new Vector2(0,-86),new Vector2(800,172),.92f); // p218
-   LogoArt(panel.transform,new Vector2(.5f,1),new Vector2(318,-86),138f);
+   LogoArt(panel.transform,new Vector2(.5f,1),new Vector2(352,-80),104f); // p231 clear of title
    T(panel.transform,"وصّلها",92,new Vector2(.5f,1),new Vector2(-60,-88),
      Bootstrap.BrandCream,640f,112f).font=Bootstrap.DisplayFont;
    T(panel.transform,"دليفري الحتة • وصّل، اكسب، وكبّر شغلك",28,
@@ -210,13 +210,15 @@ namespace OjolEgypt.UI {
    var rt=banner.AddComponent<RectTransform>();
    rt.anchorMin=rt.anchorMax=new Vector2(.5f,0); // bottom: top already
    // carries quest pill + event banner (p209 review overlap)
-   rt.anchoredPosition=new Vector2(-30,150); rt.sizeDelta=new Vector2(600,62);
+   rt.anchoredPosition=new Vector2(0,202); rt.sizeDelta=new Vector2(680,56); // p231 bottom stack: toast136 guide202 subtitle268
    var img=banner.AddComponent<Image>(); img.sprite=Bootstrap.RoundedSprite;
    img.type=Image.Type.Sliced; img.color=Bootstrap.BrandNavy;
    img.raycastTarget=false; Bootstrap.PanelOutline(banner);
    label=Bootstrap.Txt(banner.transform,"",23,new Vector2(.5f,.5f),
      Vector2.zero,Bootstrap.BrandCream);
-   label.rectTransform.sizeDelta=new Vector2(575,52);
+   label.rectTransform.sizeDelta=new Vector2(655,50);
+   label.horizontalOverflow=HorizontalWrapMode.Wrap;
+   label.resizeTextForBestFit=true; label.resizeTextMinSize=14; label.resizeTextMaxSize=23;
    label.raycastTarget=false;
    banner.SetActive(false);
   }

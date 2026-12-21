@@ -137,7 +137,8 @@ buildings were) and KayKit props reuse `CityKayKit.png`.
   `menu-hero-banner.png`, `phone-orders-banner.png`,
   `shop-custom-banner.png`, `story-dialogue-banner.png` (phase218),
   `challenge-banner.png` (phase228, challenge/results screens),
-  `garage-banner.png` (phase230, garage screen). Arabic text is
+  `garage-banner.png` (phase230, garage screen),
+  `home-edit-banner.png` (phase231, home edit screen). Arabic text is
   rendered by the game UI, not baked into the images.
 - **OjolKufiDisplay.ttf (phase213)** — display font derivative of
   Noto Kufi Arabic ExtraBold (Google, SIL OFL 1.1) merged with

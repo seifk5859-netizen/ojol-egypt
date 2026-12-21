@@ -218,8 +218,8 @@ namespace OjolEgypt.Systems {
    Box(p,centre,new Vector3(width,1.5f,0.18f),board);
    Box(p,centre+Vector3.up*0.82f,new Vector3(width+0.2f,0.16f,0.22f),trim,true);
    Box(p,centre-Vector3.up*0.82f,new Vector3(width+0.2f,0.16f,0.22f),trim,true);
-   Sign(p,text,centre+new Vector3(0f,0f,-0.16f),0f,1.05f,new Color(1f,.96f,.85f));
-   Sign(p,text,centre+new Vector3(0f,0f,0.16f),180f,1.05f,new Color(1f,.96f,.85f)); }
+   Sign(p,text,centre+new Vector3(0f,0f,-0.16f),0f,0.8f,new Color(1f,.96f,.85f));
+   Sign(p,text,centre+new Vector3(0f,0f,0.16f),180f,0.8f,new Color(1f,.96f,.85f)); }
   void Crowd(Vector3 pos,float yaw,string model){
    var prefab=Resources.Load<GameObject>("Models/"+model); if(!prefab) return;
    var go=Object.Instantiate(prefab); go.name="EventCrowd_"+model;

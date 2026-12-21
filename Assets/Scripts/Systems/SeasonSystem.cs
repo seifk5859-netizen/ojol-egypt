@@ -69,6 +69,7 @@ namespace OjolEgypt.Systems {
    PeriodKind.BackToSchool=>"رجوع المدارس 🎒", PeriodKind.SummerHeat=>"موجة حر 🔥",
    PeriodKind.WinterCold=>"برد الشتا 🧣", _=>SeasonName };
   public string DateText=>$"{Dom} {MonthNames[Month-1]} — {PeriodName}";
+  public string ShortDateText=>$"{Dom}/{Month}"; // p231 HUD status card fits
   public float TemperatureC{ get{ float h=SaveSystem.Data!=null?SaveSystem.Data.dayTime:12f;
    return MonthTemp[Month-1]+5f*Mathf.Sin((h-9f)/24f*Mathf.PI*2f); } }
   // occasions for the calendar UI: name, month, day
@@ -172,9 +173,9 @@ namespace OjolEgypt.Systems {
    if(!signFont) return;
    var go=new GameObject("SeasonSign"); go.transform.SetParent(p,false);
    go.transform.localPosition=pos; go.transform.localRotation=Quaternion.Euler(0f,rotY,0f);
-   go.transform.localScale=new Vector3(-1f,1f,1f); // shaped TextMesh viewed from -Z is mirrored; flip it back
+   go.transform.localScale=Vector3.one; // p231 never negative: mirrored Arabic (city convention)
    var tm=go.AddComponent<TextMesh>(); tm.font=signFont;
-   tm.text=ArabicShaper.ShapeWorld(text); tm.richText=false; // -X flip: words read right-to-left correctly
+   tm.text=ArabicShaper.ShapeWorld(text); tm.richText=false;
    tm.fontSize=64; tm.characterSize=height*8.2f/64f;
    tm.anchor=TextAnchor.MiddleCenter; tm.alignment=TextAlignment.Center;
    tm.color=new Color(1f,.97f,.88f);
@@ -216,10 +217,11 @@ namespace OjolEgypt.Systems {
    return signMat; } }
   void Banner(Transform p,string text,Color board,Color trim){
    var c=new Vector3(0f,6.1f,36f); // over the stall, clear of gateway board z=44
-   Box(p,c,new Vector3(11f,1.5f,0.18f),board);
-   Box(p,c+Vector3.up*0.82f,new Vector3(11.2f,0.16f,0.22f),trim,true);
-   Box(p,c-Vector3.up*0.82f,new Vector3(11.2f,0.16f,0.22f),trim,true);
-   Sign(p,text,c+new Vector3(0f,0f,-0.18f),1.05f); }
+   Box(p,c,new Vector3(11f,1.75f,0.18f),board);
+   Box(p,c+Vector3.up*0.95f,new Vector3(11.2f,0.16f,0.22f),trim,true);
+   Box(p,c-Vector3.up*0.95f,new Vector3(11.2f,0.16f,0.22f),trim,true);
+   Sign(p,text,c+new Vector3(0f,0f,-0.18f),0.8f);
+   Sign(p,text,c+new Vector3(0f,0f,0.18f),0.8f,180f); } // p231 both faces readable
   void Garland(Transform p,float z,Color[] cols,float sag=0.8f){
    Vector3 a=new Vector3(-13f,6.9f,z),b=new Vector3(13f,6.9f,z),prev=a;
    for(int i=1;i<=8;i++){ float t=i/8f;

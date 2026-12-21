@@ -633,8 +633,8 @@ namespace OjolEgypt.Core {
    var drawer=new GameObject("MenuDrawer"); drawer.transform.SetParent(root,false);
    var drt=drawer.AddComponent<RectTransform>();
    drt.anchorMin=drt.anchorMax=new Vector2(0,1);
-   drt.anchoredPosition=new Vector2(122+safe.x,-556-safe.w); // p213 +progress, p228 +challenges, p230 +garage
-   drt.sizeDelta=new Vector2(220,504);
+   drt.anchoredPosition=new Vector2(122+safe.x,-584-safe.w); // p213 +progress, p228 +challenges, p230 +garage, p231 +home
+   drt.sizeDelta=new Vector2(220,560);
    var dimg=drawer.AddComponent<Image>();
    dimg.sprite=RoundedSprite; dimg.type=Image.Type.Sliced;
    dimg.color=BrandNavy; PanelOutline(drawer); AccentStrip(drawer.transform,6f);
@@ -693,6 +693,11 @@ namespace OjolEgypt.Core {
    var garageBtn=MenuBtn(drawer.transform,"◉","جراج",new Vector2(0,-460),menuCol);
    menuBtns.Add(garageBtn);
    garageBtn.onClick.AddListener(()=>{ garage.Toggle(); if(AudioManager.I) AudioManager.I.Click(); });
+   var homeEdit=new GameObject("HomeEdit").AddComponent<HomeEdit>(); // p231 home edit mode
+   homeEdit.Build(root,pc);
+   var homeBtn=MenuBtn(drawer.transform,"⌂","بيتي",new Vector2(0,-516),menuCol);
+   menuBtns.Add(homeBtn);
+   homeBtn.onClick.AddListener(()=>{ homeEdit.Toggle(); if(AudioManager.I) AudioManager.I.Click(); });
    foreach(var mb in menuBtns) mb.onClick.AddListener(()=>drawer.SetActive(false));
    saveBtn.onClick.AddListener(()=>{ saves.Toggle(); if(AudioManager.I) AudioManager.I.Click(); });
    var tutorial=new GameObject("Tutorial").AddComponent<Tutorial>();

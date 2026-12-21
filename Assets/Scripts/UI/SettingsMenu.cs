@@ -172,7 +172,7 @@ namespace OjolEgypt.UI {
    s.onValueChanged.AddListener(v=>onChange(v));
    return s;
   }
-  void RefreshLabels(){ var d=SaveSystem.Data;
+  void RefreshLabels(){ if(panel)HUD.FitPanel(panel); var d=SaveSystem.Data;
    if(musicLabel) musicLabel.text=ArabicShaper.Shape($"الموسيقى {Mathf.RoundToInt(d.musicVolume*100)}%");
    if(sfxLabel) sfxLabel.text=ArabicShaper.Shape($"المؤثرات الصوتية {Mathf.RoundToInt(d.sfxVolume*100)}%");
    if(sensLabel) sensLabel.text=ArabicShaper.Shape($"حساسية الكاميرا {Mathf.RoundToInt(d.sensitivity*100)}%");

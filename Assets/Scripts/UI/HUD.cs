@@ -212,24 +212,24 @@ namespace OjolEgypt.UI {
     // clock/bars/rating unreadable, icons clipped at the card edge).
     // Darker + wider card, rows re-spaced, icons fully inside.
     statusCard=MakePanel(root,"HudStatusCard",new Vector2(0f,1f),
-                       new Vector2(94f,-59f),new Vector2(168f,98f),
+                       new Vector2(94f,-83f),new Vector2(168f,112f),
                        new Color(0.05f,0.09f,0.19f,0.92f)); // p199 brand navy status
     PlaceText(clockText,statusCard.transform,new Vector2(.5f,1f),
-              new Vector2(0f,-14f),new Vector2(132f,22f),15,Color.white,12);
-    PlaceBar(fuelBar,statusCard.transform,-31f,new Color(.95f,.55f,.1f),out fuelFill);
-    PlaceBar(staminaBar,statusCard.transform,-46f,new Color(.3f,.85f,.4f),out staminaFill);
-    PlaceBar(bikeBar,statusCard.transform,-61f,new Color(.4f,.6f,1f),out bikeFill);
+              new Vector2(0f,-17f),new Vector2(152f,24f),15,Color.white,11);
+    PlaceBar(fuelBar,statusCard.transform,-40f,new Color(.95f,.55f,.1f),out fuelFill);
+    PlaceBar(staminaBar,statusCard.transform,-56f,new Color(.3f,.85f,.4f),out staminaFill);
+    PlaceBar(bikeBar,statusCard.transform,-72f,new Color(.4f,.6f,1f),out bikeFill);
     string[] icons={"⛽","♥","🏍"}; // fuel / stamina / bike health
     Color[] iconColors={new Color(.95f,.55f,.1f),new Color(.95f,.45f,.55f),
                         new Color(.4f,.6f,1f)};
     for(int i=0;i<3;i++){
       barIcons[i]=Bootstrap.Txt(statusCard.transform,icons[i],13,
-        new Vector2(.5f,1f),new Vector2(58f,-31f-i*15f),iconColors[i]);
+        new Vector2(.5f,1f),new Vector2(58f,-40f-i*16f),iconColors[i]);
       barIcons[i].rectTransform.sizeDelta=new Vector2(24f,22f);
       barIcons[i].raycastTarget=false;
     }
     PlaceText(ratingText,statusCard.transform,new Vector2(.5f,1f),
-              new Vector2(0f,-79f),new Vector2(132f,20f),13,
+              new Vector2(0f,-94f),new Vector2(152f,22f),13,
               new Color(1f,.9f,.55f),11);
     // ---- objective card: job + quest, never overlapping -----------------
     jobCard=MakePanel(root,"HudJobCard",new Vector2(.5f,1f),
@@ -244,7 +244,7 @@ namespace OjolEgypt.UI {
     // guidance pill under the card: arrow (right, RTL start) rotates
     // toward the target; stage + distance + ETA beside it
     guidePill=MakePanel(root,"HudGuide",new Vector2(.5f,1f),
-                        new Vector2(0f,-92f),new Vector2(320f,36f),Panel);
+                        new Vector2(0f,-112f),new Vector2(360f,44f),Panel);
     guideBg=guidePill.GetComponent<Image>();
     guideArrow=Bootstrap.Txt(guidePill.transform,"▲",22,new Vector2(.5f,.5f),
                              new Vector2(134f,0f),PickupCol);
@@ -252,10 +252,10 @@ namespace OjolEgypt.UI {
     guideArrow.raycastTarget=false;
     guideDist=Bootstrap.Txt(guidePill.transform,"",16,new Vector2(.5f,.5f),
                             new Vector2(-24f,0f),Color.white);
-    guideDist.rectTransform.sizeDelta=new Vector2(268f,34f);
+    guideDist.rectTransform.sizeDelta=new Vector2(300f,40f);
     guideDist.horizontalOverflow=HorizontalWrapMode.Wrap;
     guideDist.resizeTextForBestFit=true;
-    guideDist.resizeTextMinSize=12; guideDist.resizeTextMaxSize=16;
+    guideDist.resizeTextMinSize=10; guideDist.resizeTextMaxSize=16;
     guideDist.raycastTarget=false;
     guidePill.SetActive(false);
     // surge only while live; Update stacks it under the guidance pill
@@ -307,16 +307,16 @@ namespace OjolEgypt.UI {
     // status card (inner rows keep their offsets; widths follow card)
     float sw=portrait?152f:168f; // p26 wider status card
     Place(statusCard.GetComponent<RectTransform>(),new Vector2(0f,1f),
-          new Vector2(22f+sw/2f,-76f),new Vector2(sw,98f)); // p44 22px side/27px top margin, p43 still kissed edges in shot
-    if(clockText) clockText.rectTransform.sizeDelta=new Vector2(sw-16f,22f);
-    if(ratingText) ratingText.rectTransform.sizeDelta=new Vector2(sw-16f,20f);
+          new Vector2(22f+sw/2f,-83f),new Vector2(sw,112f)); // p44 22px side/27px top margin, p43 still kissed edges in shot
+    if(clockText) clockText.rectTransform.sizeDelta=new Vector2(sw-12f,24f);
+    if(ratingText) ratingText.rectTransform.sizeDelta=new Vector2(sw-12f,22f);
     Slider[] bars={fuelBar,staminaBar,bikeBar};
     for(int i=0;i<3;i++){
       if(bars[i]){ var brt=bars[i].GetComponent<RectTransform>();
-        brt.anchoredPosition=new Vector2(-15f,-31f-i*15f);
+        brt.anchoredPosition=new Vector2(-15f,-40f-i*16f);
         brt.sizeDelta=new Vector2(sw-58f,10f); } // p26 thicker bars, icon room
       if(barIcons[i]) barIcons[i].rectTransform.anchoredPosition=
-        new Vector2(sw/2f-19f,-31f-i*15f); } // p26 icon inside card edge
+        new Vector2(sw/2f-19f,-40f-i*16f); } // p26 icon inside card edge
     // objective + guidance + surge. Quest line hides during a job
     // (phase17): card shrinks to one line, stack below rises with it.
     float jw=portrait?W-28f:Mathf.Clamp(W-700f,340f,460f); // p30 wider objective, still clear
@@ -329,25 +329,25 @@ namespace OjolEgypt.UI {
         new Vector2(0f,questShown?10f:0f); }
     if(questText){ questText.rectTransform.sizeDelta=new Vector2(jw-40f,18f);
       questText.rectTransform.anchoredPosition=new Vector2(0f,-15f); }
-    float guideY=-(jobTop+jh+24f); // 6px gap + half the 36px pill
+    float guideY=-(jobTop+jh+28f); // p231 priority stack: 6px gap + half 44px pill
     float gw=portrait?Mathf.Min(320f,W-28f):Mathf.Min(360f,W-28f); // p27 matches card
     Place(guidePill.GetComponent<RectTransform>(),new Vector2(.5f,1f),
-          new Vector2(0f,guideY),new Vector2(gw,36f));
+          new Vector2(0f,guideY),new Vector2(gw,44f));
     if(guideArrow) guideArrow.rectTransform.anchoredPosition=
       new Vector2(gw/2f-26f,0f); // RTL start: arrow first, on the right
     if(guideDist){ guideDist.rectTransform.anchoredPosition=
         new Vector2(-24f,0f);
-      guideDist.rectTransform.sizeDelta=new Vector2(gw-76f,32f); }
+      guideDist.rectTransform.sizeDelta=new Vector2(gw-76f,40f); }
     surgeYFree=guideY;
-    surgeYJob=portrait?-404f:guideY-48f; // p219 banner stack breathing room // portrait: below minimap+menu (ends 380)
+    surgeYJob=portrait?-420f:guideY-48f; // p219 banner stack breathing room // portrait: below minimap+menu (ends 380)
     if(surgePill){ float uw=portrait?Mathf.Min(320f,W-28f):Mathf.Min(360f,W-28f); // p223 Ojol-clean: narrower surge
       Place(surgePill.GetComponent<RectTransform>(),new Vector2(.5f,1f),
-            new Vector2(0f,surgeYFree),new Vector2(uw,34f));
-      if(surgeText) surgeText.rectTransform.sizeDelta=new Vector2(uw-16f,30f); }
+            new Vector2(0f,surgeYFree),new Vector2(uw,40f));
+      if(surgeText) surgeText.rectTransform.sizeDelta=new Vector2(uw-16f,36f); }
     if(eventPill){ float ew=portrait?Mathf.Min(320f,W-28f):Mathf.Min(340f,W-28f); // p223 event = compact chip, was 460 wall
       Place(eventPill.GetComponent<RectTransform>(),new Vector2(.5f,1f),
-            new Vector2(0f,surgeYFree-42f),new Vector2(ew,28f));
-      if(eventText) eventText.rectTransform.sizeDelta=new Vector2(ew-16f,30f); }
+            new Vector2(0f,surgeYFree-42f),new Vector2(ew,32f));
+      if(eventText) eventText.rectTransform.sizeDelta=new Vector2(ew-16f,28f); }
     // money + phone (phone button is Bootstrap's; find it incl. inactive)
     float mw=portrait?140f:148f;
     Place(moneyPill.GetComponent<RectTransform>(),new Vector2(1f,1f),
@@ -634,7 +634,7 @@ namespace OjolEgypt.UI {
     }
     if(clockText){ int h=(int)d.dayTime, m=(int)((d.dayTime-h)*60);
       clockText.text=ArabicShaper.Shape(OjolEgypt.Systems.SeasonSystem.I
-        ?$"◷ {OjolEgypt.Systems.SeasonSystem.I.DateText}  {h:00}:{m:00}  {OjolEgypt.Systems.SeasonSystem.I.TemperatureC:0}°"
+        ?$"◷ {OjolEgypt.Systems.SeasonSystem.I.ShortDateText}  {h:00}:{m:00}  {OjolEgypt.Systems.SeasonSystem.I.TemperatureC:0}°"
         :$"◷ يوم {d.day}  {h:00}:{m:00}"); } // p229 date+temp
     if(fuelBar){ fuelBar.value=d.fuel/100f;
       if(fuelFill) fuelFill.color=BarColor(d.fuel/100f,new Color(.95f,.55f,.1f)); }
@@ -664,7 +664,7 @@ namespace OjolEgypt.UI {
       srt.anchoredPosition=SafePos(new Vector2(.5f,1f),new Vector2(0f,sy)); }
     if(eventPill){ var ert=eventPill.GetComponent<RectTransform>();
       float ey=(js&&js.Active!=null?surgeYJob:surgeYFree)
-        -(js&&js.SurgeActive?48f:0f)-48f; // p219
+        -(js&&js.SurgeActive?52f:0f)-44f; // p231 stack gaps
       ert.anchoredPosition=SafePos(new Vector2(.5f,1f),new Vector2(0f,ey));
       var ev204=OjolEgypt.Systems.EventsSystem.I;
       if(ev204&&eventText){ eventText.text=ArabicShaper.Shape(ev204.BannerText);
@@ -676,8 +676,8 @@ namespace OjolEgypt.UI {
     if(guideDist&&!(js&&js.Active!=null)&&player&&sd206t&&sd206t.NextChapterIndex>=0){
       float sdist=Vector3.Distance(player.transform.position,sd206t.NextTarget);
       guideDist.text=ArabicShaper.Shape(sd206t.NextUnlocked
-        ?$"★ القصة: كلّم {sd206t.NextLabel} • {sdist:0} م"
-        :$"★ القصة: {sd206t.NextLabel} بعد {sd206t.NextJobsLeft} طلب • {sdist:0} م");
+        ?$"★ كلّم {sd206t.NextLabel} • {sdist:0} م"
+        :$"★ {sd206t.NextLabel} بعد {sd206t.NextJobsLeft} طلب • {sdist:0} م");
       guideDist.color=new Color(1f,.88f,.55f); }
     if(guideDist&&js&&js.Active!=null&&player){
       var a0=js.Active;
