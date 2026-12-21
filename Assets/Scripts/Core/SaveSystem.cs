@@ -9,6 +9,7 @@ namespace OjolEgypt.Core {
   public List<string> achievements=new List<string>();
   public float distanceKm=0f, rainKm=0f, topSpeedKmh=0f;
   public int fines=0, mealsEaten=0, sleeps=0;
+  public int unpaidFines=0; // p227 tickets owed, paid at قسم الشرطة
   // Phase7 settings/tutorial (defaults keep old saves valid)
   public bool tutorialDone=false;
   public float musicVolume=0.8f, sfxVolume=0.9f, sensitivity=1f; public bool muted=false; // p207 // sensitivity 0.3..2.5
@@ -69,7 +70,7 @@ namespace OjolEgypt.Core {
    if(d.riderName.Length>24) d.riderName=d.riderName.Substring(0,24); // p222 UI overflow
    d.dayTime=float.IsNaN(d.dayTime)?8f:Mathf.Repeat(d.dayTime,24f); d.day=Mathf.Max(1,d.day);
    d.distanceKm=NonNeg(d.distanceKm); d.rainKm=NonNeg(d.rainKm); d.topSpeedKmh=NonNeg(d.topSpeedKmh);
-   d.fines=Mathf.Max(0,d.fines); d.mealsEaten=Mathf.Max(0,d.mealsEaten); d.sleeps=Mathf.Max(0,d.sleeps);
+   d.fines=Mathf.Max(0,d.fines); d.unpaidFines=Mathf.Clamp(d.unpaidFines,0,600); d.mealsEaten=Mathf.Max(0,d.mealsEaten); d.sleeps=Mathf.Max(0,d.sleeps);
    d.musicVolume=float.IsNaN(d.musicVolume)?0.8f:Mathf.Clamp01(d.musicVolume);
    d.sfxVolume=float.IsNaN(d.sfxVolume)?0.9f:Mathf.Clamp01(d.sfxVolume);
    d.sensitivity=float.IsNaN(d.sensitivity)?1f:Mathf.Clamp(d.sensitivity,0.3f,2.5f);

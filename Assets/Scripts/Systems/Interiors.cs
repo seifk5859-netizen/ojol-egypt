@@ -37,10 +37,13 @@ namespace OjolEgypt.Systems {
     // house/bike upgrades are big spends: explicit interact points in
     // Interiors handle them, never this auto-trigger.
     case "house": msg="اقف عند العلامة واضغط E عشان تكبّر البيت 🏠"; break;
+    case "police": // p227 pay tickets at the station (partial ok)
+     if(PoliceSystem.I) PoliceSystem.I.PayFinesAtStation();
+     msg=""; break;
    }
    SaveSystem.Save(); Debug.Log(placeName+": "+msg);
    if(AudioManager.I){ if(ok) AudioManager.I.Click(); else AudioManager.I.Decline(); }
-   if(UI.Toast.I) UI.Toast.I.Show(placeName+" — "+msg);
+   if(UI.Toast.I&&msg.Length>0) UI.Toast.I.Show(placeName+" — "+msg);
   }
  }
  // One interactable spot (door / bed / counter...): press E nearby, or just stand

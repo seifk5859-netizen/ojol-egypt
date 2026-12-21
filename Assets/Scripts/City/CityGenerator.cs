@@ -2857,7 +2857,8 @@ namespace OjolEgypt.City {
     ("مطعم البرنس","food",new Vector3(20.5f,0,9.15f),0f,ShopSign[0]),
     ("بيتك","rest",new Vector3(-24,0,-9.15f),180f,ShopSign[4]),
     ("محل هدوم","customize",new Vector3(46,0,-9.15f),180f,ShopSign[1]),
-    ("سمسار البيوت","house",new Vector3(-46,0,-9.15f),180f,ShopSign[2])};
+    ("سمسار البيوت","house",new Vector3(-46,0,-9.15f),180f,ShopSign[2]),
+    ("قسم الشرطة","police",new Vector3(24,0,-9.15f),180f,new Color(.10f,.18f,.42f))}; // p227
    foreach(var d in defs){
     var go=new GameObject("Place_"+d.svc); go.transform.SetParent(transform,false);
     go.transform.localRotation=Quaternion.Euler(0f,d.yaw,0f);
@@ -2960,6 +2961,15 @@ namespace OjolEgypt.City {
        .transform.localRotation=Quaternion.Euler(0f,0f,45f);
      Sph("KeyRing",new Vector3(-1.15f,1.75f,-1.72f),Vector3.one*0.34f,Gold,t);
      Beam("KeyShaft",new Vector3(-1.15f,1.6f,-1.72f),new Vector3(-1.15f,0.95f,-1.72f),0.09f,Gold,t);
+    } else if(d.svc=="police"){ // p227 shield board + red/blue lamps
+     Box("ShieldBoard",new Vector3(-2.3f,1.55f,-1.7f),new Vector3(1.15f,1.6f,0.09f),HWhite,t,false);
+     Box("Shield",new Vector3(-2.3f,1.62f,-1.78f),new Vector3(0.78f,0.95f,0.04f),d.c,t,false);
+     Box("ShieldStar",new Vector3(-2.3f,1.78f,-1.82f),new Vector3(0.42f,0.42f,0.03f),Gold,t,false)
+       .transform.localRotation=Quaternion.Euler(0f,0f,45f);
+     Box("ShieldBar",new Vector3(-2.3f,1.18f,-1.82f),new Vector3(0.6f,0.14f,0.03f),Gold,t,false);
+     Sph("LampRed",new Vector3(-1.15f,2.5f,-1.72f),Vector3.one*0.34f,new Color(.9f,.15f,.15f),t);
+     Sph("LampBlue",new Vector3(-0.72f,2.5f,-1.72f),Vector3.one*0.34f,new Color(.15f,.3f,.95f),t);
+     Beam("LampBar",new Vector3(-1.35f,2.28f,-1.72f),new Vector3(-0.52f,2.28f,-1.72f),0.07f,HMetal,t);
     } else { // rest: doorstep planters + welcome mat
      foreach(float px in new[]{-2.35f,1.15f}){
       Cyl("DoorPot",new Vector3(px,0.32f,-1.7f),0.62f,0.30f,HWoodD,t);
