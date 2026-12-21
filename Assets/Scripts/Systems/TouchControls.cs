@@ -103,7 +103,7 @@ namespace OjolEgypt.Systems {
   GameObject ridingGroup, footGroup, joystickGroup, steerGroup, wheelGroup, tiltGroup;
   RectTransform wheelRt; Text tiltLabel;
   Text toggleLabel; bool lastRiding=true, lastJoystick=true; int lastScheme=-1;
-  GameObject toggleGo, lightsGo; bool drawerWired; float wireWait;
+  GameObject toggleGo, lightsGo; System.Collections.Generic.List<GameObject> utility244; bool drawerWired; float wireWait;
   bool gasHeld, revHeld, leftHeld, rightHeld; // ramped in Update
   Vector2 lastCanvas=Vector2.zero;
   readonly Dictionary<string,RectTransform> btns=
@@ -394,7 +394,7 @@ namespace OjolEgypt.Systems {
     mount.onClick.AddListener(()=>{ pc.ToggleRide();
       if(AudioManager.I) AudioManager.I.Click(); });
     var toggle=tc.Big(root,"JoystickToggleBtn","",19);
-    tc.toggleGo=toggle.gameObject;
+    tc.toggleGo=toggle.gameObject; tc.utility244=new System.Collections.Generic.List<GameObject>();
     tc.toggleLabel=toggle.GetComponentInChildren<Text>();
     toggle.gameObject.SetActive(false); // shown once parked in the drawer
     toggle.onClick.AddListener(()=>{ Scheme=(Scheme+1)%4;
@@ -406,18 +406,18 @@ namespace OjolEgypt.Systems {
     foreach(var cb in new[]{wheelie,stoppie}){
       cb.GetComponent<Image>().sprite=Bootstrap.CircleSprite;
       cb.GetComponent<Image>().type=Image.Type.Simple; }
-    var camBtn=tc.Big(root,"CameraBtn","◉",24);
+    var camBtn=tc.Big(root,"CameraBtn","◉",24); tc.utility244.Add(camBtn.gameObject);
     camBtn.GetComponent<Image>().sprite=Bootstrap.CircleSprite;
     camBtn.GetComponent<Image>().type=Image.Type.Simple;
     Tint(camBtn,new Color(.05f,.09f,.19f,.92f)); // p199 brand navy camera
     camBtn.onClick.AddListener(()=>{ pc.CycleCamera();
       if(AudioManager.I) AudioManager.I.Click(); });
-    var horn=tc.Big(root,"HornBtn","♪",24);
+    var horn=tc.Big(root,"HornBtn","♪",24); tc.utility244.Add(horn.gameObject);
     horn.GetComponent<Image>().sprite=Bootstrap.CircleSprite;
     horn.GetComponent<Image>().type=Image.Type.Simple;
     Tint(horn,new Color(.96f,.45f,.08f,.95f)); // p199 brand orange horn
     horn.onClick.AddListener(()=>{ if(bike) bike.Honk(); });
-    var eye=tc.Big(root,"LookBackBtn","ورا",19); // p212 hold to look behind
+    var eye=tc.Big(root,"LookBackBtn","ورا",19); tc.utility244.Add(eye.gameObject); // p212 hold to look behind
     eye.GetComponent<Image>().sprite=Bootstrap.CircleSprite;
     eye.GetComponent<Image>().type=Image.Type.Simple;
     Tint(eye,new Color(.05f,.09f,.19f,.92f));
@@ -472,6 +472,7 @@ namespace OjolEgypt.Systems {
     if(steerGroup) steerGroup.SetActive(show&&riding&&Scheme==0);
     if(wheelGroup) wheelGroup.SetActive(show&&riding&&Scheme==1);
     if(tiltGroup) tiltGroup.SetActive(show&&riding&&Scheme==3);
+    if(utility244!=null) foreach(var u244 in utility244) if(u244)u244.SetActive(show); // p244 utility row yields to panels
     string[] schemeNames={"أزرار","دريكسيون","عصاية","ميل الموبايل"};
     if(toggleLabel) toggleLabel.text=ArabicShaper.Shape("التحكم: "+schemeNames[Scheme]);
     // never leave a held input stuck on after a group swap

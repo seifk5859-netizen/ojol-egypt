@@ -173,12 +173,22 @@ namespace OjolEgypt.UI {
       if(t.name==name) return t.gameObject;
     return null; }
   bool ScanModal238(){ // p238: any modal panel open -> hide centre banner stack
+    // p244: dialogue/photo/tutorial report themselves directly --
+    // name search missed them (panels built outside HUD subtree).
+    if(OjolEgypt.Systems.StoryDialogue.I&&OjolEgypt.Systems.StoryDialogue.I.PanelActive||OjolEgypt.Systems.StoryDialogue.I.IntroActive) return true;
+    if(OjolEgypt.Systems.PhotoMode.I&&OjolEgypt.Systems.PhotoMode.I.PanelActive) return true;
+    if(Tutorial.I&&Tutorial.I.PanelActive) return true;
     if(modalPanels238==null){ var l=new System.Collections.Generic.List<GameObject>();
-      foreach(var pn in new[]{"ProgressPanel","ChallengePanel","GaragePanel",
+      var names244=new System.Collections.Generic.HashSet<string>{"ProgressPanel","ChallengePanel","GaragePanel",
           "ProfilePanel","PhonePanel","SettingsPanel","AccessPanel",
-          "CustomizationPanel","HomeEditPanel","SaveSlotsPanel","StoryPanel"})
-        { var g=FindDeep(transform.root,pn); if(g) l.Add(g); } // p238 root is a sub-panel, panels are canvas siblings
-      if(l.Count>=11) modalPanels238=l.ToArray(); else { foreach(var g in l) if(g&&g.activeInHierarchy) return true; return false; } } // p238 panels built after HUD: keep rescanning until all found
+          "CustomizationPanel","HomeEditPanel","SaveSlotsPanel","StoryPanel",
+          "TutorialPanel","ChapterCard","PhotoBar","CustomerReview"};
+      // p244: collect EVERY match -- a duplicate inactive StoryPanel/
+      // PhotoBar shadowed the live one in FindDeep, so dialogue/photo
+      // never isolated. Panels are canvas siblings of HUD root.
+      foreach(var t in transform.root.GetComponentsInChildren<Transform>(true))
+        if(names244.Contains(t.name)) l.Add(t.gameObject);
+      if(l.Count>=15) modalPanels238=l.ToArray(); else { foreach(var g in l) if(g&&g.activeInHierarchy) return true; return false; } }
     foreach(var g in modalPanels238) if(g&&g.activeInHierarchy) return true;
     return false; }
   static void Place(RectTransform rt,Vector2 anchor,Vector2 pos,Vector2 size){
@@ -618,7 +628,7 @@ namespace OjolEgypt.UI {
     OjolEgypt.Systems.TouchControls.SetModalSuppressed240(ModalOpen238);
     if(statusCard&&statusCard.activeSelf==ModalOpen238) statusCard.SetActive(!ModalOpen238);
     if(moneyPill&&moneyPill.activeSelf==ModalOpen238) moneyPill.SetActive(!ModalOpen238);
-    foreach(var nm240 in new[]{"Minimap","MenuToggleBtn","PhoneBtn"})
+    foreach(var nm240 in new[]{"Minimap","MenuToggleBtn","PhoneBtn","FirstJobGuideBanner"}) // p244 guide yields to tutorial
       { var g240=FindDeep(root,nm240); if(g240&&g240.activeSelf==ModalOpen238) g240.SetActive(!ModalOpen238); }
     if(ModalOpen238){ if(guidePill&&guidePill.activeSelf)guidePill.SetActive(false);
       if(eventPill&&eventPill.activeSelf)eventPill.SetActive(false);

@@ -59,7 +59,7 @@ namespace OjolEgypt.UI {
    ("بتلعب دلوقتي في خانة","Now playing in slot"),
    ("خانة حفظ","Save slot"),("خانة","Slot"),("الحالية","current"),
    ("بتلعب هنا","Playing here"),("العب هنا","Play here"),("فاضية","Empty"),("تالفة","Corrupt"),
-   ("ابدأ اللعب","Start playing"),("كمّل اللعب","Continue"),("ابدأ الحوار","Start dialogue"),
+   ("ابدأ اللعب","Start playing"),("كمّل اللعب","Continue"),("كمّل","Continue"),("ابدأ الحوار","Start dialogue"),
    ("إعادة شرح البداية","Replay tutorial"),("شرح البداية","Tutorial"),
    ("استئناف","Resume"),("الإعدادات","Settings"),("إعدادات","Settings"),
    ("القائمة","Menu"),("اقفل","Close"),("إلغاء الطلب","Cancel job"),("إلغاء","Cancel"),

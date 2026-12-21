@@ -239,6 +239,7 @@ namespace OjolEgypt.UI {
   }
   public void RefreshNow(){
    if(!Active) return;
+   if((Tutorial.I&&Tutorial.I.PanelActive)||(OjolEgypt.Systems.StoryDialogue.I&&OjolEgypt.Systems.StoryDialogue.I.PanelActive)||(OjolEgypt.Systems.PhotoMode.I&&OjolEgypt.Systems.PhotoMode.I.PanelActive)){ if(banner)banner.SetActive(false); return; } // p244 guide yields to dialogue/photo/tutorial
    var jobs=JobSystem.I; var a=jobs?jobs.Active:null;
    int step=a==null?(SaveSystem.Data.jobsDone>0?4:0)
      :a.stage==JobStage.ToPickup?1
@@ -251,6 +252,10 @@ namespace OjolEgypt.UI {
   }
   void Update(){
    if(!Active) return;
+   // p244: guide banner yields while tutorial card is up (was
+   // overlapping its Skip/Next buttons); RefreshNow re-showed it.
+   if((Tutorial.I&&Tutorial.I.PanelActive)||(OjolEgypt.Systems.StoryDialogue.I&&OjolEgypt.Systems.StoryDialogue.I.PanelActive)||(OjolEgypt.Systems.PhotoMode.I&&OjolEgypt.Systems.PhotoMode.I.PanelActive)){ if(banner)banner.SetActive(false); return; }
+   if(banner&&!banner.activeSelf) RefreshNow(); // p244 re-show same frame tutorial closes
    poll+=Time.unscaledDeltaTime;
    if(poll>=0.25f){ poll=0f; RefreshNow(); }
    if(Step>=4){ doneT+=Time.unscaledDeltaTime;

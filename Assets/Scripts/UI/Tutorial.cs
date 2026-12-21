@@ -58,6 +58,7 @@ namespace OjolEgypt.UI {
   void Finish(){
    SaveSystem.Data.tutorialDone=true; SaveSystem.Save();
    if(panel) panel.SetActive(false);
+   if(FirstJobGuide.I) FirstJobGuide.I.RefreshNow(); // p244 guide returns same frame
   }
  }
 }

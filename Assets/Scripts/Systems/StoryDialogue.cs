@@ -209,11 +209,11 @@ namespace OjolEgypt.Systems {
    // portrait (RTL start = right): ring, coat disc, face, hat/hijab, initial
    portraitRoot=new GameObject("StoryPortrait"); portraitRoot.transform.SetParent(panel.transform,false);
    var prt=portraitRoot.AddComponent<RectTransform>(); prt.anchorMin=prt.anchorMax=new Vector2(.5f,.5f);
-   prt.anchoredPosition=new Vector2(408,42); prt.sizeDelta=new Vector2(176,176);
+   prt.anchoredPosition=new Vector2(432,48); prt.sizeDelta=new Vector2(140,140); // p244 portrait no longer covers line text
    portraitRing=Img(portraitRoot.transform,"PortraitRing",new Vector2(.5f,.5f),Vector2.zero,
-    new Vector2(176,176),Bootstrap.BrandOrange,true);
+    new Vector2(140,140),Bootstrap.BrandOrange,true);
    portraitBg=Img(portraitRoot.transform,"PortraitBg",new Vector2(.5f,.5f),Vector2.zero,
-    new Vector2(160,160),new Color(.45f,.30f,.18f),true);
+    new Vector2(128,128),new Color(.45f,.30f,.18f),true);
    portraitFace=Img(portraitRoot.transform,"PortraitFace",new Vector2(.5f,.5f),new Vector2(0,2),
     new Vector2(88,96),new Color(.88f,.66f,.50f),true);
    portraitHat=Img(portraitRoot.transform,"PortraitHat",new Vector2(.5f,.5f),new Vector2(0,50),
@@ -234,12 +234,14 @@ namespace OjolEgypt.Systems {
     new Vector2(0,-58),Color.white);
    portraitInitial.rectTransform.sizeDelta=new Vector2(80,44); portraitInitial.raycastTarget=false;
    // name plate + role under portrait
-   Img(panel.transform,"NamePlate",new Vector2(.5f,.5f),new Vector2(408,-66),
+   var plate244=Img(panel.transform,"NamePlate",new Vector2(.5f,.5f),new Vector2(432,-42),
     new Vector2(216,48),Bootstrap.BrandOrange);
-   speakerText=Bootstrap.Txt(panel.transform,"",25,new Vector2(.5f,.5f),new Vector2(408,-66),
+   // p244: name/role parented to the plate -- EN mirroring moved the
+   // texts to the opposite side, leaving a blank orange plate.
+   speakerText=Bootstrap.Txt(plate244.transform,"",25,new Vector2(.5f,.5f),Vector2.zero,
     new Color(.05f,.09f,.19f));
    speakerText.rectTransform.sizeDelta=new Vector2(208,44); speakerText.raycastTarget=false;
-   roleText=Bootstrap.Txt(panel.transform,"",19,new Vector2(.5f,.5f),new Vector2(408,-102),
+   roleText=Bootstrap.Txt(plate244.transform,"",19,new Vector2(.5f,.5f),new Vector2(0,-38),
     Bootstrap.BrandMuted);
    roleText.rectTransform.sizeDelta=new Vector2(216,30); roleText.raycastTarget=false;
    // title + reward chip + chapter nav
@@ -251,26 +253,26 @@ namespace OjolEgypt.Systems {
    rewardText=Bootstrap.Txt(panel.transform,"",19,new Vector2(.5f,1),new Vector2(-292,-36),
     new Color(.65f,1f,.75f));
    rewardText.rectTransform.sizeDelta=new Vector2(198,38); rewardText.raycastTarget=false;
-   lineText=Bootstrap.Txt(panel.transform,"",32,new Vector2(.5f,.5f),new Vector2(-105,38),Color.white);
-   lineText.rectTransform.sizeDelta=new Vector2(720,140);
+   lineText=Bootstrap.Txt(panel.transform,"",30,new Vector2(.5f,.5f),new Vector2(-185,42),Color.white);
+   lineText.rectTransform.sizeDelta=new Vector2(550,130); // p244 clear of portrait
    lineText.verticalOverflow=VerticalWrapMode.Truncate /*p235 best-fit shrinks, never spills*/; lineText.raycastTarget=false;
-   reactText=Bootstrap.Txt(panel.transform,"",19,new Vector2(.5f,.5f),new Vector2(-105,-38),
+   reactText=Bootstrap.Txt(panel.transform,"",19,new Vector2(.5f,.5f),new Vector2(-150,-30),
     Bootstrap.BrandOrangeSoft);
-   reactText.rectTransform.sizeDelta=new Vector2(720,30); reactText.raycastTarget=false;
+   reactText.rectTransform.sizeDelta=new Vector2(620,30); reactText.raycastTarget=false;
    for(int i=0;i<dots.Length;i++)
     dots[i]=Img(panel.transform,"StoryDot"+i,new Vector2(.5f,.5f),
-     new Vector2(-105+(i-2.5f)*34f,-74f),new Vector2(15,15),
+     new Vector2(-150+(i-2.5f)*34f,-66f),new Vector2(15,15),
      new Color(1,1,1,.28f),true);
    // reply choices (first player line)
    choiceRow=new GameObject("StoryChoices"); choiceRow.transform.SetParent(panel.transform,false);
    var crt=choiceRow.AddComponent<RectTransform>(); crt.anchorMin=crt.anchorMax=new Vector2(.5f,.5f);
-   crt.anchoredPosition=new Vector2(-105,-74); crt.sizeDelta=new Vector2(720,56);
+   crt.anchoredPosition=new Vector2(-150,-66); crt.sizeDelta=new Vector2(620,56);
    choiceA=Bootstrap.Btn(choiceRow.transform,"أنا قدّها ★",new Vector2(.5f,.5f),
-    new Vector2(178,0),new Vector2(330,54),Bootstrap.BrandOrange);
+    new Vector2(158,0),new Vector2(300,54),Bootstrap.BrandOrange);
    choiceA.gameObject.name="StoryChoiceA";
    choiceA.onClick.AddListener(()=>ChooseReply(0));
    choiceB=Bootstrap.Btn(choiceRow.transform,"علّمني أكتر",new Vector2(.5f,.5f),
-    new Vector2(-178,0),new Vector2(330,54),Bootstrap.BrandNavySoft);
+    new Vector2(-158,0),new Vector2(300,54),Bootstrap.BrandNavySoft);
    choiceB.gameObject.name="StoryChoiceB";
    choiceB.onClick.AddListener(()=>ChooseReply(1));
    choiceRow.SetActive(false);

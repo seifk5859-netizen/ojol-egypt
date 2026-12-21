@@ -741,7 +741,7 @@ namespace OjolEgypt.Core {
    foreach(var pn in new[]{"ProgressPanel","ChallengePanel","GaragePanel",
        "ProfilePanel","PhonePanel","SettingsPanel","AccessPanel",
        "CustomizationPanel","HomeEditPanel","SaveSlotsPanel","StoryPanel",
-       "CustomerReview"})
+       "CustomerReview","TutorialPanel","ChapterCard","PhotoBar"}) // p244
      { var pg=HUD.FindDeep(root,pn); PanelCanvas(pg,50);
        if(pg&&!pg.GetComponent<OjolEgypt.UI.ModalIsolation238>())
          pg.AddComponent<OjolEgypt.UI.ModalIsolation238>(); } // p238
