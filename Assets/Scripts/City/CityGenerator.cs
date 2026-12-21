@@ -156,7 +156,7 @@ namespace OjolEgypt.City {
  public static int Phase193Alley,Phase193Market,Phase193Corniche;
  public static int Phase201Landmarks; // p201 landmark hero pass counter
  public static int Phase220Market,Phase220Corniche,Phase220Trees; // p220 ugly fix: boards/paving/trees
- public static int Phase241Market,Phase241Corniche; // p241 market beige board/orange awning + sail
+ public static int Phase241Market,Phase241Corniche,Phase242Market,Phase242Corniche; // p241 market beige board/orange awning + sail
   static readonly Dictionary<Color,Material> Mats=new Dictionary<Color,Material>();
   static Material Mat(Color c){ if(!Mats.TryGetValue(c,out var m)){
     m=new Material(Shader.Find("Universal Render Pipeline/Lit")??Shader.Find("Standard")); m.color=c;
@@ -1223,16 +1223,20 @@ namespace OjolEgypt.City {
        for(int pl2=0;pl2<2;pl2++) Box("PriceLine",new Vector3(side-sgn220*2.40f,1.66f-pl2*0.11f,z-1.1f),
            new Vector3(0.02f,0.035f,0.58f-pl2*0.16f),Canvas,parent,false); }
      Phase185Market++; Phase121Market++; // p185 stall-end fix: p184 end board still broad flat coloured slab facing lane; smaller board/lines/garlic, same colours/geometry. Was p121 stall end wall
-     Box("StallEndBoard",new Vector3(side,1.58f,z-1.79f),new Vector3(1.45f,0.78f,0.06f),
+     Phase242Market++; // p242 stall ends signed BOTH ends: p241 cart cam saw blank mint board backs
+     foreach(float ez242 in new[]{-1.79f,1.79f}){
+      Box("StallEndBoard",new Vector3(side,1.58f,z+ez242),new Vector3(1.45f,0.78f,0.06f),
          Cloth[(s+(side>0?1:4))%Cloth.Length],parent,false);
-     for(int el=0;el<3;el++) Box("StallEndLine",new Vector3(side-0.15f+el*0.12f,1.82f-el*0.24f,z-1.83f),
-         new Vector3(1.25f-el*0.28f,0.07f,0.03f),Canvas,parent,false);
+      for(int el=0;el<3;el++) Box("StallEndLine",new Vector3(side-0.15f+el*0.12f,1.82f-el*0.24f,z+ez242+Mathf.Sign(ez242)*0.04f),
+         new Vector3(1.25f-el*0.28f,0.07f,0.03f),Canvas,parent,false); }
      // p220 stall-end menu art: end boards were flat colour slabs with
      // white bars. Arabic offer text on the lane-facing end.
      Phase220Market++;
      { string[] offer220={"عرض اليوم","طازة يا بلدي","أسعار زمان","من المزرعة","حلو ومرخص"};
        SignText(parent,offer220[(s+(side>0?2:0))%offer220.Length],
-           new Vector3(side,1.60f,z-1.88f),0f,0.34f,1.35f); }
+           new Vector3(side,1.60f,z-1.88f),0f,0.34f,1.35f);
+       SignText(parent,offer220[(s+(side>0?2:0)+3)%offer220.Length],
+           new Vector3(side,1.60f,z+1.88f),180f,0.34f,1.35f); } // p242 far end too
      Phase174Market++; Phase124Market++; // p174 balance fix: p173 hanging scale pans/beam prominent over stall front; smaller beam/pans/weights, same colours/geometry. Was p124 hanging balance
      { float scx=side-Mathf.Sign(side)*2.48f, scz=z+1.15f;
        Beam("ScaleChain",new Vector3(scx,2.72f,scz),new Vector3(scx,2.42f,scz),0.032f,HBlack,parent);
@@ -1609,7 +1613,7 @@ namespace OjolEgypt.City {
    }
    // shade cloth strips strung over the lane between the light strings
    for(int s2=0;s2<4;s2++){ float z=-16f+s2*16f;
-    for(int st=0;st<2;st++){ // p240 fewer/narrower: phase239-cart overhead was a cluttered ceiling of blank boards
+    for(int st=0;st<1;st++){ Phase242Market++; // p242 one shade strip, p241 ceiling still busy // p240 fewer/narrower: phase239-cart overhead was a cluttered ceiling of blank boards
      Phase241Market++; Phase220Market++;
      for(int seg220=0;seg220<8;seg220++){
       var cloth=Box("ShadeCloth",new Vector3(-5.69f+seg220*1.625f,8.35f,z-2.4f+st*4.8f), // p241 higher/narrower striped, no beige board
@@ -1618,7 +1622,7 @@ namespace OjolEgypt.City {
       cloth.transform.localRotation=Quaternion.Euler(st%2==0?5f:-5f,0f,0f); } } }
    // laundry strung across the lane between the corner buildings (17A:
    // the souk lane gets the hawari treatment overhead, not just flags)
-   foreach(float lz in new[]{-10f,10f}){
+   foreach(float lz in new float[0]){ Phase242Market++; // p242 lane laundry removed: blank hanging panels cluttered cart frame top (Seif declutter)
     Vector3 la=new Vector3(-14.5f,8.5f,lz), lb=new Vector3(14.5f,8.2f,lz); // p241 raised out of frame top
     Vector3 lm=(la+lb)/2f+Vector3.down*0.45f;
     HBeam("LaneLaundryLine",la,lm,0.045f,HBlack,parent);
@@ -2134,8 +2138,8 @@ namespace OjolEgypt.City {
        wp%2==0?new Color(.486f,.450f,.398f):new Color(.478f,.443f,.391f),parent); // p118 wear nearer tile + half scale: p117 grey octagon slab
     wear.transform.localScale=new Vector3(0.30f+(float)rng.NextDouble()*0.38f,0.015f,0.24f+(float)rng.NextDouble()*0.30f);
     wear.transform.localRotation=Quaternion.Euler(0f,(wp*37)%70,0f); }
-   for(int lf=0;lf<40;lf++){ var leaf=Box("FallenLeaf",new Vector3(-37f+(float)rng.NextDouble()*74f,
-       0.215f,-14.5f+(float)rng.NextDouble()*12f),new Vector3(0.16f,0.015f,0.11f), // p51 leaves smaller, p50 read as paper scraps
+   for(int lf=0;lf<16;lf++){ Phase242Corniche++; var leaf=Box("FallenLeaf",new Vector3(-37f+(float)rng.NextDouble()*74f,
+       0.215f,-14.5f+(float)rng.NextDouble()*12f),new Vector3(0.11f,0.015f,0.08f), // p242 fewer/smaller, p241 read as scattered planks // p51 leaves smaller, p50 read as paper scraps
        lf%3==0?new Color(.55f,.42f,.20f):lf%3==1?new Color(.35f,.45f,.22f):new Color(.62f,.50f,.28f),parent,false);
     leaf.transform.localRotation=Quaternion.Euler(0f,(float)rng.NextDouble()*180f,0f); }
    for(int g=0;g<4;g++){ float gx=-29.25f+g*19.5f; // grass + flower beds
