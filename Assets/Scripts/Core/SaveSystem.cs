@@ -33,7 +33,12 @@ namespace OjolEgypt.Core {
    }catch{ return "تالفة"; } }
   public static void SwitchSlot(int slot){ Save(); ActiveSlot=slot; loaded=false; Load(); }
   public static string ExportJson()=>JsonUtility.ToJson(Data,true); // cloud-ready payload
-  public static bool ImportJson(string json){ try{ var d=JsonUtility.FromJson<PlayerData>(json);
+  public static bool ImportJson(string json){ try{
+    // p222: "{}"/"null"/random clipboard text used to "succeed" and
+    // wipe progress to defaults; require a real save-shaped payload.
+    if(string.IsNullOrWhiteSpace(json)||!json.Contains("\"money\"")
+       ||!json.Contains("\"level\"")) return false;
+    var d=JsonUtility.FromJson<PlayerData>(json);
     if(d==null) return false; Data=d; Sanitize(); Save(); return true; }catch{ return false; } }
   public static void Save(){ // atomic: write temp then swap, so a crash/kill mid-write can't corrupt the save
    try{ string tmp=PathFile+".tmp"; File.WriteAllText(tmp, JsonUtility.ToJson(Data,true));
@@ -47,12 +52,17 @@ namespace OjolEgypt.Core {
   public static void EnsureLoaded(){ if(!loaded) Load(); }
   // Clamp/repair anything a corrupt, hand-edited or old-version save could contain.
   static void Sanitize(){ var d=Data; if(d==null){ Data=new PlayerData(); return; }
-   d.money=Mathf.Max(0,d.money); d.gems=Mathf.Max(0,d.gems);
+   // p222 caps: hand-edited saves with int.MaxValue money/level broke
+   // UI formatting and XP loops; clamp to generous-but-sane ceilings.
+   d.money=Mathf.Clamp(d.money,0,9999999); d.gems=Mathf.Clamp(d.gems,0,999999);
    d.rating=float.IsNaN(d.rating)?5f:Mathf.Clamp(d.rating,0f,5f);
-   d.level=Mathf.Max(1,d.level); d.xp=Mathf.Max(0,d.xp); d.jobsDone=Mathf.Max(0,d.jobsDone);
+   d.level=Mathf.Clamp(d.level,1,999); d.xp=Mathf.Clamp(d.xp,0,999999);
+   d.jobsDone=Mathf.Clamp(d.jobsDone,0,9999999);
    d.fuel=Clamp100(d.fuel); d.stamina=Clamp100(d.stamina); d.bikeHealth=Clamp100(d.bikeHealth);
    d.bikeTier=Mathf.Clamp(d.bikeTier,0,4); d.houseTier=Mathf.Clamp(d.houseTier,0,3); d.outfit=Mathf.Clamp(d.outfit,0,5);
-   if(string.IsNullOrEmpty(d.riderName)) d.riderName="كابتن";
+   if(string.IsNullOrWhiteSpace(d.riderName)) d.riderName="كابتن";
+   d.riderName=d.riderName.Trim();
+   if(d.riderName.Length>24) d.riderName=d.riderName.Substring(0,24); // p222 UI overflow
    d.dayTime=float.IsNaN(d.dayTime)?8f:Mathf.Repeat(d.dayTime,24f); d.day=Mathf.Max(1,d.day);
    d.distanceKm=NonNeg(d.distanceKm); d.rainKm=NonNeg(d.rainKm); d.topSpeedKmh=NonNeg(d.topSpeedKmh);
    d.fines=Mathf.Max(0,d.fines); d.mealsEaten=Mathf.Max(0,d.mealsEaten); d.sleeps=Mathf.Max(0,d.sleeps);

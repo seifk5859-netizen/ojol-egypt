@@ -177,13 +177,13 @@ namespace OjolEgypt.Systems {
   public void Open(){ if(panel==null) return;
    PreviewPaintIndex=CurrentPaint; PreviewOutfitIndex=CurrentOutfit;
    RefreshPanel(); panel.SetActive(true); panel.transform.SetAsLastSibling();
-   if(GameManager.I) GameManager.I.SetState(GameState.Paused); else Time.timeScale=0f; }
+   if(GameManager.I) GameManager.I.PushPause(this); else Time.timeScale=0f; }
   public void Close(){ // cancel any unpaid preview
    if(PreviewPaintIndex!=CurrentPaint) ApplyPaint(CurrentPaint,false);
    if(PreviewOutfitIndex!=CurrentOutfit) ApplyOutfit(CurrentOutfit,false);
    PreviewPaintIndex=CurrentPaint; PreviewOutfitIndex=CurrentOutfit;
    if(panel) panel.SetActive(false);
-   if(GameManager.I) GameManager.I.SetState(GameState.Playing); else Time.timeScale=1f; }
+   if(GameManager.I) GameManager.I.PopPause(this); else Time.timeScale=1f; }
   public void PreviewPaint(int index){ PreviewPaintIndex=Wrap(index,Paints.Length);
    ApplyPaint(PreviewPaintIndex,false); RefreshPanel(); }
   public void PreviewOutfit(int index){ PreviewOutfitIndex=Wrap(index,OutfitNames.Length);

@@ -92,6 +92,13 @@ namespace OjolEgypt.UI {
   // (ScaleWithScreenSize, ref 1280x720, matchWidthOrHeight 0.65; read
   // from the live scaler so the big-text option stays consistent).
   internal static Vector2 CanvasSize(Transform any){
+    // p222: the live canvas rect IS the effective size in UI units
+    // (overlay or world-space); Screen math disagreed in portrait /
+    // split-screen and FitPanel let panels spill off both sides.
+    var cv=any?any.GetComponentInParent<Canvas>():null;
+    if(cv){ var crt=cv.GetComponent<RectTransform>();
+      if(crt&&crt.rect.width>10f&&crt.rect.height>10f)
+        return new Vector2(crt.rect.width,crt.rect.height); }
     Vector2 refRes=new Vector2(1280f,720f); float match=0.65f;
     var scaler=any?any.GetComponentInParent<CanvasScaler>():null;
     if(scaler){ refRes=scaler.referenceResolution;

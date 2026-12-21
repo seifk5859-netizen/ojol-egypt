@@ -21,7 +21,7 @@ namespace OjolEgypt.UI {
  // never passes through the Arabic shaper.
  public class PhoneUI : MonoBehaviour {
   public GameObject panel; public Transform listRoot; public GameObject offerPrefab;
-  Text subHeader; GameObject headerArt; // p218
+  Text subHeader; GameObject headerArt; Button cancelBtn; // p218/p222
   float panelW=600f, panelH=640f;
   void OnEnable(){ Refresh(); }
   public void Toggle(){ if(!panel) return; panel.SetActive(!panel.activeSelf); if(panel.activeSelf) panel.transform.SetAsLastSibling(); // p199 phone above HUD cards
@@ -62,11 +62,32 @@ namespace OjolEgypt.UI {
       subHeader.raycastTarget=false; }
     subHeader.rectTransform.anchoredPosition=new Vector2(0f,-64f);
     subHeader.rectTransform.sizeDelta=new Vector2(panelW-32f,22f);
+    // p222 cancel-active-job button (AbandonActive existed with no UI):
+    // created once, shown only while a job is running.
+    if(!cancelBtn){
+      cancelBtn=Bootstrap.Btn(panel.transform,"إلغاء الطلب ✖",
+        new Vector2(.5f,0f),new Vector2(-150f,29f),new Vector2(170f,46f),
+        new Color(.62f,.16f,.16f,1f));
+      cancelBtn.name="CancelJobBtn";
+      var clbl=cancelBtn.GetComponentInChildren<Text>();
+      if(clbl){ clbl.fontSize=19; clbl.resizeTextForBestFit=true;
+        clbl.resizeTextMinSize=13; clbl.resizeTextMaxSize=19;
+        clbl.rectTransform.sizeDelta=new Vector2(170f,46f); }
+      cancelBtn.onClick.AddListener(()=>{
+        if(JobSystem.I) JobSystem.I.AbandonActive();
+        if(AudioManager.I) AudioManager.I.Decline();
+        Refresh(); }); }
+    cancelBtn.gameObject.SetActive(JobSystem.I&&JobSystem.I.Active!=null);
+    var crt2=cancelBtn.GetComponent<RectTransform>();
+    crt2.anchorMin=crt2.anchorMax=new Vector2(.5f,0f);
+    crt2.anchoredPosition=new Vector2(-Mathf.Min(150f,panelW/2f-95f),29f);
+    crt2.sizeDelta=new Vector2(170f,46f);
     foreach(var b in panel.GetComponentsInChildren<Button>(true)){
-      if(b.transform.parent!=panel.transform) continue; // close button
+      if(b.transform.parent!=panel.transform||b==cancelBtn) continue; // close button
       var brt=b.GetComponent<RectTransform>();
       brt.anchorMin=brt.anchorMax=new Vector2(.5f,0f);
-      brt.anchoredPosition=new Vector2(0f,29f);
+      brt.anchoredPosition=new Vector2( // p222 make room for cancel
+        JobSystem.I&&JobSystem.I.Active!=null?105f:0f,29f);
       brt.sizeDelta=new Vector2(184f,46f);
       var bl=b.GetComponentInChildren<Text>();
       if(bl){ bl.fontSize=20; bl.rectTransform.sizeDelta=new Vector2(184f,46f); } }
@@ -83,7 +104,9 @@ namespace OjolEgypt.UI {
   public void Refresh(){
     if(!listRoot||!offerPrefab) return;
     Layout();
-    foreach(Transform c in listRoot) Destroy(c.gameObject);
+    var stale=new List<GameObject>();
+    foreach(Transform c in listRoot) stale.Add(c.gameObject);
+    foreach(var g in stale) DestroyImmediate(g); // p222 deferred Destroy left ghost cards; collect first (hierarchy mutates)
     if(JobSystem.I==null) return;
     var offers=new List<Job>(JobSystem.I.Offers);
     offers.Sort((a,b)=>{

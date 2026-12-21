@@ -141,10 +141,10 @@ namespace OjolEgypt.UI {
    RefreshControls();
    HUD.FitPanel(panel); // portrait phones: shrink to fit
    panel.SetActive(true);
-   if(GameManager.I) GameManager.I.SetState(GameState.Paused); else Time.timeScale=0f;
+   if(GameManager.I) GameManager.I.PushPause(this); else Time.timeScale=0f;
   }
   public void Close(){ if(panel) panel.SetActive(false); SaveSystem.Save();
-   if(GameManager.I) GameManager.I.SetState(GameState.Playing); else Time.timeScale=1f;
+   if(GameManager.I) GameManager.I.PopPause(this); else Time.timeScale=1f;
   }
  }
 }

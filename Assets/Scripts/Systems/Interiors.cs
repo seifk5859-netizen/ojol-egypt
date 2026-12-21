@@ -16,10 +16,18 @@ namespace OjolEgypt.Systems {
     case "fuel": { int cost=EconomySystem.FuelRefillCost(d.fuel);
       if(d.fuel>97f){ msg="التانك مليان أصلاً ⛽"; }
       else if(EconomySystem.Spend(cost)){ d.fuel=100f; msg=$"فوّلت بنزين ⛽ -{cost} ج.م"; }
+      else if(d.money>0){ // p222 partial refill: buy what you can afford
+        int spend=d.money; float units=spend/EconomySystem.FuelPricePerUnit;
+        EconomySystem.Spend(spend); d.fuel=Mathf.Min(100f,d.fuel+units);
+        msg=$"فوّلت على قد فلوسك ⛽ -{spend} ج.م"; }
       else { ok=false; msg=$"معكش {cost} ج.م للبنزين 😅"; } break; }
     case "repair": { int rc=EconomySystem.RepairCost(100f-d.bikeHealth);
       if(d.bikeHealth>97f){ msg="الموتوسيكل سليم، مش محتاج تصليح 🔧"; }
       else if(EconomySystem.Spend(rc)){ d.bikeHealth=100f; msg=$"الموتوسيكل اتصلح 🔧 -{rc} ج.م"; }
+      else if(d.money>0&&rc>0){ int spend=d.money; // p222 partial repair
+        EconomySystem.Spend(spend);
+        d.bikeHealth=Mathf.Min(100f,d.bikeHealth+(100f-d.bikeHealth)*spend/rc);
+        msg=$"صلّحت على قد فلوسك 🔧 -{spend} ج.م"; }
       else { ok=false; msg=$"معكش {rc} ج.م للتصليح 😅"; } break; }
     case "food": if(d.stamina>97f){ msg="شبعان وطاقتك كاملة 🍲"; }
       else if(EconomySystem.Spend(EconomySystem.FoodCost)){ d.stamina=100f; d.mealsEaten++; msg="أكلت وشربت، طاقتك كاملة 🍲"; }

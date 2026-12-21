@@ -93,9 +93,9 @@ namespace OjolEgypt.Jobs {
       offerTimer=EconomySystem.IsRushHour(hour)?UnityEngine.Random.Range(2.5f,5f)
                : EconomySystem.IsNightShift(hour)?UnityEngine.Random.Range(6f,11f)
                : UnityEngine.Random.Range(4f,8f); }
+    EmergencyFuel(); // p222: was Active-only; dry tank + no job = stranded
     if(Active==null) return;
     bumpCooldown-=dt; hintCooldown-=dt;
-    EmergencyFuel();
     if(Active.stage==JobStage.WaitingPickup){ // shop is preparing; timer paused (fair)
       prevSpeed=SpeedMs;
       if(player&&FlatDist(player.position,Active.pickup)>14f){
@@ -136,10 +136,21 @@ namespace OjolEgypt.Jobs {
   // Once per in-game day a fellow rider passes you a jerrycan instead.
   void EmergencyFuel(){
     var d=SaveSystem.Data;
-    if(d.fuel>0.5f||emergencyFuelDay==d.day) return;
+    if(d.fuel>0.5f) return;
+    // p222: once a day free; after that only if the player truly
+    // cannot afford a refill (soft-lock), never as a free-fuel farm.
+    bool broke=d.money<EconomySystem.FuelRefillCost(d.fuel);
+    if(emergencyFuelDay==d.day&&!broke) return;
+    if(Core.GameManager.I&&Core.GameManager.I.State!=Core.GameState.Playing) return;
     emergencyFuelDay=d.day; d.fuel=18f; SaveSystem.Save();
     Say("⛽ البنزين خلص! عدّى عليك زميلك وادّاك جركن صغير، كمّل يا كابتن");
   }
+  // p222: slot switch / import replaces PlayerData; a live job from the
+  // old slot must not complete into (and pay) the new slot.
+  public void ClearForSlotSwitch(){
+    if(Active!=null) Active.stage=JobStage.Failed;
+    Active=null; Offers.Clear(); PendingChain=null;
+    Streak=0; ChainCount=0; offerTimer=1f; }
 
   // Surge zones: demand pricing rotates around districts near the player
   // so it's always reachable; rush hour makes surges stronger/more often.

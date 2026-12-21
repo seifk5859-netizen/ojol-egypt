@@ -139,7 +139,7 @@ namespace OjolEgypt.UI {
   }
   public void SelectSlot(int slot){
    if(slot==SaveSystem.ActiveSlot){ RefreshMenu(); return; }
-   SaveSystem.SwitchSlot(slot); RefreshMenu();
+   SaveSystem.SwitchSlot(slot); if(Jobs.JobSystem.I) Jobs.JobSystem.I.ClearForSlotSwitch(); RefreshMenu();
    if(Toast.I) Toast.I.Show($"بتلعب دلوقتي في خانة {slot} — {SaveSystem.SlotSummary(slot)}");
   }
   public void ShowLoading(float progress){

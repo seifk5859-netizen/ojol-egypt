@@ -83,13 +83,13 @@ namespace OjolEgypt.UI {
    SaveSystem.EnsureLoaded(); Refresh();
    HUD.FitPanel(panel); // 1120px panel must fit portrait too
    panel.SetActive(true);
-   if(GameManager.I) GameManager.I.SetState(GameState.Paused); else Time.timeScale=0f;
+   if(GameManager.I) GameManager.I.PushPause(this); else Time.timeScale=0f;
   }
   public void Close(){
    bool was=PanelActive;
    if(panel) panel.SetActive(false);
    if(!was) return; // defensive Close() must not unpause someone else's panel
-   if(GameManager.I) GameManager.I.SetState(GameState.Playing); else Time.timeScale=1f;
+   if(GameManager.I) GameManager.I.PopPause(this); else Time.timeScale=1f;
   }
   void Refresh(){
    var d=SaveSystem.Data;

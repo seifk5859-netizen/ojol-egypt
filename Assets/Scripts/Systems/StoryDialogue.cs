@@ -423,7 +423,7 @@ namespace OjolEgypt.Systems {
     introNpc.text=ArabicShaper.Shape($"{ch.npc} — {ch.role}");
     introPlace.text=ArabicShaper.Shape(Places[i]);
     introReward.text=ArabicShaper.Shape("المكافأة: "+RewardOf(i)); }
-   if(GameManager.I) GameManager.I.SetState(GameState.Paused); else Time.timeScale=0f;
+   if(GameManager.I) GameManager.I.PushPause(this); else Time.timeScale=0f;
    return true;
   }
   void ShowLine(){
@@ -482,7 +482,7 @@ namespace OjolEgypt.Systems {
    if(panel) panel.SetActive(false);
    cooldown=2f; dwell=0f; prompted=false; armed=false; // dwell won't reopen instantly
    if(!was) return; // defensive Close() must not unpause someone else's panel
-   if(GameManager.I) GameManager.I.SetState(GameState.Playing); else Time.timeScale=1f;
+   if(GameManager.I) GameManager.I.PopPause(this); else Time.timeScale=1f;
   }
   void Update(){
    if(panel==null||player==null) return;

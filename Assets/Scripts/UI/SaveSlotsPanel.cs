@@ -39,7 +39,7 @@ namespace OjolEgypt.UI {
      new Vector2(320,60),new Color(.55f,.35f,.15f));
    imp.onClick.AddListener(()=>{ Click();
      bool ok=SaveSystem.ImportJson(GUIUtility.systemCopyBuffer);
-     SetStatus(ok?"تم الاستيراد بنجاح ✅":"النسخة مش صالحة ❌"); Refresh(); ApplyAccessibility(); });
+     if(ok&&Jobs.JobSystem.I) Jobs.JobSystem.I.ClearForSlotSwitch(); SetStatus(ok?"تم الاستيراد بنجاح ✅":"النسخة مش صالحة ❌"); Refresh(); ApplyAccessibility(); });
    ToggleRow(-455,"نص كبير 🔠",()=>SaveSystem.Data.bigText,v=>SaveSystem.Data.bigText=v);
    ToggleRow(-520,"ألوان آمنة لعمى الألوان 🎨",()=>SaveSystem.Data.colorblindSafe,v=>SaveSystem.Data.colorblindSafe=v);
    ToggleRow(-585,"تقليل الوميض ✨",()=>SaveSystem.Data.reduceFlashing,v=>SaveSystem.Data.reduceFlashing=v);
@@ -56,7 +56,7 @@ namespace OjolEgypt.UI {
    float scale=d.uiScale*(d.bigText?1.18f:1f);
    if(scaler) scaler.referenceResolution=new Vector2(1280f/scale,720f/scale); }
   public void SwitchTo(int slot){ if(slot==SaveSystem.ActiveSlot){ SetStatus("إنت بتلعب في الخانة دي أصلاً ✅"); return; }
-   SaveSystem.SwitchSlot(slot); ApplyAccessibility(); Refresh();
+   SaveSystem.SwitchSlot(slot); if(Jobs.JobSystem.I) Jobs.JobSystem.I.ClearForSlotSwitch(); ApplyAccessibility(); Refresh();
    SetStatus($"بقيت في خانة {slot} 💾"); if(Toast.I) Toast.I.Show($"خانة حفظ {slot} — {SaveSystem.SlotSummary(slot)}"); }
   void Refresh(){ for(int i=0;i<3;i++){ bool active=SaveSystem.ActiveSlot==i+1;
    if(slotLabels[i]) slotLabels[i].text=ArabicShaper.Shape(
@@ -69,8 +69,8 @@ namespace OjolEgypt.UI {
   public void Toggle(){ if(PanelActive) Close(); else Open(); }
   public void Open(){ if(!panel) return; Refresh(); HUD.FitPanel(panel);
    panel.SetActive(true);
-   if(GameManager.I) GameManager.I.SetState(GameState.Paused); else Time.timeScale=0f; }
+   if(GameManager.I) GameManager.I.PushPause(this); else Time.timeScale=0f; }
   public void Close(){ if(panel) panel.SetActive(false); SaveSystem.Save();
-   if(GameManager.I) GameManager.I.SetState(GameState.Playing); else Time.timeScale=1f; }
+   if(GameManager.I) GameManager.I.PopPause(this); else Time.timeScale=1f; }
  }
 }

@@ -77,10 +77,10 @@ namespace OjolEgypt.UI {
    if(panel==null) return;
    SaveSystem.EnsureLoaded(); if(QuestSystem.I) QuestSystem.I.Refresh();
    HUD.FitPanel(panel); panel.SetActive(true); ShowTab(t);
-   if(GameManager.I) GameManager.I.SetState(GameState.Paused); else Time.timeScale=0f; }
+   if(GameManager.I) GameManager.I.PushPause(this); else Time.timeScale=0f; }
   public void Close(){
    bool was=PanelActive; if(panel) panel.SetActive(false); if(!was) return;
-   if(GameManager.I) GameManager.I.SetState(GameState.Playing); else Time.timeScale=1f; }
+   if(GameManager.I) GameManager.I.PopPause(this); else Time.timeScale=1f; }
   public void ShowTab(int t){
    tab=Mathf.Clamp(t,0,2);
    var bg=panel.GetComponent<Image>();
