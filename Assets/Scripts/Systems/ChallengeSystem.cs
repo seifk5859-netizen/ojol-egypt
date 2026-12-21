@@ -37,6 +37,7 @@ namespace OjolEgypt.Systems {
   public event Action<ChallengeResult> OnFinished;
   float streakWindow, lastNearMissCheck; int nearMissSeen;
   GameObject markerRoot; Transform markerRing, markerBall; Material markerMat;
+  public static bool RingIsAnnulus{get;private set;} // p246 test hook
 
   // ---- definitions -------------------------------------------------------
   static Vector3 P(float x,float z)=>new Vector3(x,0f,z);
@@ -176,7 +177,7 @@ namespace OjolEgypt.Systems {
          $"بوابة {Checkpoint}/{Active.route.Length} ✓ اللي بعدها {TargetDistance:0} م"); }
      if(markerRoot){ markerRoot.transform.position=new Vector3(t.x,0f,t.z);
        float pulse=1f+Mathf.Sin(Time.time*4f)*0.08f;
-       if(markerRing) markerRing.localScale=new Vector3(9f*pulse,0.08f,9f*pulse);
+       if(markerRing) markerRing.localScale=new Vector3(4.5f*pulse,1f,4.5f*pulse); // p246 annulus outer r=4.5m
        if(markerBall) markerBall.localPosition=
          new Vector3(0f,3.6f+Mathf.Sin(Time.time*3f)*0.4f,0f); } }
    if(IsCombo(Active)&&Elapsed>=Active.duration) Finish(true);
@@ -225,7 +226,7 @@ namespace OjolEgypt.Systems {
    markerMat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
    markerMat.EnableKeyword("_ALPHABLEND_ON");
    markerMat.renderQueue=(int)UnityEngine.Rendering.RenderQueue.Transparent;
-   markerMat.color=new Color(1f,0.78f,0.15f,0.55f); // gold gate
+   markerMat.color=new Color(1f,0.78f,0.15f,0.85f); // gold gate ring
    GameObject Part(string n,PrimitiveType t,Vector3 pos,Vector3 sc){
      var go=GameObject.CreatePrimitive(t); go.name=n;
      Destroy(go.GetComponent<Collider>());
@@ -234,10 +235,22 @@ namespace OjolEgypt.Systems {
      var rr=go.GetComponent<Renderer>(); rr.sharedMaterial=markerMat;
      rr.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
      rr.receiveShadows=false; return go; }
-   Part("ChallengeBeam",PrimitiveType.Cylinder,new Vector3(0f,11f,0f),
-        new Vector3(1.1f,11f,1.1f));
-   markerRing=Part("ChallengeRing",PrimitiveType.Cylinder,
-        new Vector3(0f,0.07f,0f),new Vector3(9f,0.08f,9f)).transform;
+   // p246: beam gets its own faint material; the old shared 0.55-alpha
+   // solid cylinder ring read as a giant yellow pancake sealing the
+   // market lane (phase245-cart). Ring is now a flat annulus like the
+   // job marker (p235), road/produce visible inside it.
+   var beamMat=new Material(markerMat); beamMat.color=new Color(1f,0.78f,0.15f,0.20f);
+   var beamGo=Part("ChallengeBeam",PrimitiveType.Cylinder,new Vector3(0f,11f,0f),
+        new Vector3(0.7f,11f,0.7f));
+   beamGo.GetComponent<Renderer>().sharedMaterial=beamMat;
+   var ringGo=new GameObject("ChallengeRing");
+   ringGo.transform.SetParent(markerRoot.transform,false);
+   ringGo.transform.localPosition=new Vector3(0f,0.07f,0f);
+   ringGo.transform.localScale=new Vector3(4.5f,1f,4.5f);
+   ringGo.AddComponent<MeshFilter>().sharedMesh=OjolEgypt.Jobs.JobMarker.AnnulusMesh();
+   var rrr=ringGo.AddComponent<MeshRenderer>(); rrr.sharedMaterial=markerMat;
+   rrr.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
+   rrr.receiveShadows=false; markerRing=ringGo.transform; RingIsAnnulus=true;
    var ball=Part("ChallengeBall",PrimitiveType.Sphere,
         new Vector3(0f,3.6f,0f),new Vector3(1.1f,1.1f,1.1f));
    ball.transform.localRotation=Quaternion.Euler(45f,45f,0f);

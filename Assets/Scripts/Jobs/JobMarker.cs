@@ -13,7 +13,7 @@ namespace OjolEgypt.Jobs {
   // cylinder read as a giant yellow pancake sealing the street
   // (phase234-en-hud/traffic). A ring marks the arrive radius and
   // leaves the road, zebra and traffic visible inside it.
-  static Mesh AnnulusMesh(){
+  public static Mesh AnnulusMesh(){ // p246 shared with challenge/event rings
    const int seg=48; var verts=new Vector3[seg*2]; var tris=new int[seg*6];
    for(int i=0;i<seg;i++){ float a=i/(float)seg*Mathf.PI*2f;
      verts[i*2]=new Vector3(Mathf.Cos(a),0f,Mathf.Sin(a));

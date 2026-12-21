@@ -128,17 +128,22 @@ namespace OjolEgypt.Systems {
    pos=new Vector3(3.2f,0f,0f); fwd=Vector3.forward; }
   void StartMini(){ Got=0; Need=Kind==EventKind.Ramadan?8:Kind==EventKind.Wedding?6:10;
    TimeLeft=Need*45f; MiniActive=true; PlaceRing(); }
-  void PlaceRing(){ if(!ring){ ring=GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-     ring.name="EventRing"; Destroy(ring.GetComponent<Collider>());
-     ring.transform.localScale=new Vector3(7f,0.25f,7f);
-     var m=Mat(new Color(1f,.75f,.15f),true); ring.GetComponent<Renderer>().sharedMaterial=m; glowMats.Add(m); }
+  public static bool RingIsAnnulus{get;private set;} // p246 test hook
+  void PlaceRing(){ if(!ring){ // p246 flat annulus, was a solid 7m gold pancake
+     ring=new GameObject("EventRing");
+     ring.transform.localScale=new Vector3(3.5f,1f,3.5f);
+     ring.AddComponent<MeshFilter>().sharedMesh=OjolEgypt.Jobs.JobMarker.AnnulusMesh();
+     var rr=ring.AddComponent<MeshRenderer>();
+     var m=Mat(new Color(1f,.75f,.15f),true); rr.sharedMaterial=m; glowMats.Add(m);
+     rr.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
+     rr.receiveShadows=false; RingIsAnnulus=true; }
    ring.SetActive(true);
    Vector3 c=player?player.position:Vector3.zero;
    float a=Random.Range(0f,Mathf.PI*2f), r=Random.Range(60f,180f);
    Vector3 p=Kind==EventKind.MarketRush
      ? new Vector3(39f+Random.Range(-5f,5f),0.4f,Random.Range(-120f,120f))
      : c+new Vector3(Mathf.Cos(a)*r,0f,Mathf.Sin(a)*r);
-   ring.transform.position=new Vector3(Mathf.Clamp(p.x,-400f,400f),0.4f,Mathf.Clamp(p.z,-400f,400f)); }
+   ring.transform.position=new Vector3(Mathf.Clamp(p.x,-400f,400f),0.07f,Mathf.Clamp(p.z,-400f,400f)); }
   public void Collect(){ if(!MiniActive) return; Got++;
    if(Kind==EventKind.Ramadan){ SaveSystem.Data.lanternsLit++; }
    if(AudioManager.I) AudioManager.I.Pickup();
@@ -218,8 +223,12 @@ namespace OjolEgypt.Systems {
    Box(p,centre,new Vector3(width,1.5f,0.18f),board);
    Box(p,centre+Vector3.up*0.82f,new Vector3(width+0.2f,0.16f,0.22f),trim,true);
    Box(p,centre-Vector3.up*0.82f,new Vector3(width+0.2f,0.16f,0.22f),trim,true);
-   Sign(p,text,centre+new Vector3(0f,0f,-0.16f),180f,0.62f,new Color(1f,.96f,.85f));
-   Sign(p,text,centre+new Vector3(0f,0f,0.16f),0f,0.62f,new Color(1f,.96f,.85f)); }
+   // p246: city convention (CityGenerator) — TextMesh reads from local
+   // -Z, so the south face (-Z side, reader looking +Z) is rot0 and the
+   // north face rot180. These were swapped: both faces were back-culled
+   // and every event banner read as a blank board (phase245-market-rush).
+   Sign(p,text,centre+new Vector3(0f,0f,-0.16f),0f,0.62f,new Color(1f,.96f,.85f));
+   Sign(p,text,centre+new Vector3(0f,0f,0.16f),180f,0.62f,new Color(1f,.96f,.85f)); }
   void Crowd(Vector3 pos,float yaw,string model){
    var prefab=Resources.Load<GameObject>("Models/"+model); if(!prefab) return;
    var go=Object.Instantiate(prefab); go.name="EventCrowd_"+model;
