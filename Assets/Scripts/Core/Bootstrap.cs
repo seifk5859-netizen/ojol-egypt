@@ -169,6 +169,7 @@ namespace OjolEgypt.Core {
     var extra=new GameObject("ExtraInteriors").AddComponent<ExtraInteriors>(); extra.player=pc;
     var metroRide=new GameObject("MetroRide").AddComponent<MetroRide>(); metroRide.player=pc; // p251 rideable metro
     var feluccaRide=new GameObject("FeluccaRide").AddComponent<FeluccaRide>(); feluccaRide.player=pc; // p252 rideable felucca
+    var tukMode=new GameObject("TukTukMode").AddComponent<TukTukMode>(); tukMode.player=pc; // p253 drivable tuk-tuk
     var riderAnim=visual.AddComponent<RiderAnimator>(); riderAnim.bike=bike; riderAnim.player=pc; riderAnim.footBody=footBody;
     riderAnim.Init(riderModel?riderModel.transform:null);
     visual.AddComponent<PassengerView>();

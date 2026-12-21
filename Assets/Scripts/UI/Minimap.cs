@@ -22,6 +22,7 @@ namespace OjolEgypt.UI {
   RectTransform[] districtLabels; // p211 district name pills
   RectTransform metroMarker, metroMarker2; // p250/p251 metro M markers
   RectTransform feluccaMarker, islandMarker; // p252 felucca dock + island
+  RectTransform tukMarker, tukTargetMarker; // p253 tuk-tuk + passenger target
   Vector2 lastCanvas=Vector2.zero;
   void Start(){
    if(!playerArrow) return;
@@ -153,6 +154,18 @@ namespace OjolEgypt.UI {
      var ft=Bootstrap.Txt(fm.transform,"ف",11,new Vector2(.5f,.5f),Vector2.zero,Color.white);
      ft.rectTransform.sizeDelta=new Vector2(18f,18f); ft.raycastTarget=false;
      if(nm252=="FeluccaMapMarker") feluccaMarker=frt; else islandMarker=frt; } }
+   // p253 tuk markers: yellow ت = your tuk, green ز = passenger/destination
+   if(frame){ foreach(var (nm253,col253,txt253) in new[]{
+       ("TukMapMarker",new Color(.95f,.75f,.10f,.98f),"T"),
+       ("TukTargetMapMarker",new Color(.20f,.75f,.35f,.98f),"P")}){
+     var tm=new GameObject(nm253); tm.transform.SetParent(frame,false);
+     var trt=tm.AddComponent<RectTransform>();
+     trt.anchorMin=trt.anchorMax=new Vector2(.5f,.5f); trt.sizeDelta=new Vector2(18f,18f);
+     var timg=tm.AddComponent<Image>(); timg.sprite=Bootstrap.CircleSprite;
+     timg.color=col253; timg.raycastTarget=false;
+     var tt=Bootstrap.Txt(tm.transform,txt253,11,new Vector2(.5f,.5f),Vector2.zero,Color.white);
+     tt.rectTransform.sizeDelta=new Vector2(18f,18f); tt.raycastTarget=false;
+     if(nm253=="TukMapMarker") tukMarker=trt; else tukTargetMarker=trt; } }
    if(jobMarker) jobMarker.SetAsLastSibling();
    if(playerArrow) playerArrow.SetAsLastSibling();
    playerArrow.sizeDelta=new Vector2(30f,30f);
@@ -277,6 +290,17 @@ namespace OjolEgypt.UI {
       Vector2 pi=new Vector2(relI.x,relI.z)/worldRadius*(mapPixels/2f);
       pi=Vector2.ClampMagnitude(pi,mapPixels/2f-9f);
       islandMarker.anchoredPosition=pi; islandMarker.SetAsLastSibling(); }
+    { var tuk253=OjolEgypt.Systems.TukTukMode.I;
+      if(tukMarker){ tukMarker.gameObject.SetActive(tuk253!=null&&!tuk253.Driving);
+        if(tuk253){ Vector3 relT=tuk253.TukPos-player.position; relT.y=0;
+          Vector2 pt=new Vector2(relT.x,relT.z)/worldRadius*(mapPixels/2f);
+          pt=Vector2.ClampMagnitude(pt,mapPixels/2f-9f);
+          tukMarker.anchoredPosition=pt; tukMarker.SetAsLastSibling(); } }
+      if(tukTargetMarker){ tukTargetMarker.gameObject.SetActive(tuk253!=null&&tuk253.Driving);
+        if(tuk253&&tuk253.Driving){ Vector3 relT2=tuk253.TargetPos-player.position; relT2.y=0;
+          Vector2 pt2=new Vector2(relT2.x,relT2.z)/worldRadius*(mapPixels/2f);
+          pt2=Vector2.ClampMagnitude(pt2,mapPixels/2f-9f);
+          tukTargetMarker.anchoredPosition=pt2; tukTargetMarker.SetAsLastSibling(); } } }
     var job=JobSystem.I?.Active;
     if(jobMarker){
       jobMarker.gameObject.SetActive(job!=null);

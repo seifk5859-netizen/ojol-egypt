@@ -26,6 +26,7 @@ namespace OjolEgypt.Core {
   public bool reduceShake=false, soundSubtitles=false, leftHand=false, autoAccelerate=false;
   public float steeringAssist=0f; // 0..1 gentle pull toward job target
   public int eventWins=0, lanternsLit=0;
+  public bool tukOwned=false; public int tukRentedDay=-1; public float tukFuel=80f; public int tukTrips=0, tukEarned=0; // p253 drivable tuk-tuk
   public int language=0; // p226 0 Arabic RTL, 1 English LTR (PlayerPrefs ojol.lang is authority)
  }
  public static class SaveSystem {

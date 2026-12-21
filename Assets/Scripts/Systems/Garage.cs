@@ -163,25 +163,26 @@ namespace OjolEgypt.Systems {
      24,new Vector2(0,-100),Bootstrap.BrandCream,new Vector2(1000,40));
    Txt(content.transform,$"معاك {d.money} ج.م  •  مستوى التطوير {d.bikeTier+1}",
      22,new Vector2(0,-136),Gold,new Vector2(700,36));
-   for(int c=0;c<3;c++) Card(c,new Vector2((1-c)*385f,-400f),near);
+   for(int c=0;c<3;c++) Card(c,new Vector2((1.5f-c)*292f,-400f),near);
+   TukCard(new Vector2(-438f,-400f),near); // p253 tuk-tuk 4th card
   }
   void StatBar(Transform card,string label,float pct,float y,Color col){
-   var t=Txt(card,label,18,new Vector2(95,y),Bootstrap.BrandCream,
-     new Vector2(150,30));
+   var t=Txt(card,label,17,new Vector2(72,y),Bootstrap.BrandCream,
+     new Vector2(112,30));
    t.alignment=Loc.English?TextAnchor.MiddleLeft:TextAnchor.MiddleRight;
-   Box(card,new Vector2(-62,y),new Vector2(170,16),new Color(0,0,0,.45f));
-   float w=170f*Mathf.Clamp01(pct);
-   Box(card,new Vector2(-62f-(170f-w)/2f,y),new Vector2(Mathf.Max(8f,w),16),col);
+   Box(card,new Vector2(-58,y),new Vector2(132,16),new Color(0,0,0,.45f));
+   float w=132f*Mathf.Clamp01(pct);
+   Box(card,new Vector2(-58f-(132f-w)/2f,y),new Vector2(Mathf.Max(8f,w),16),col);
   }
   void Card(int c,Vector2 pos,bool near){
    var d=SaveSystem.Data;
    bool owned=BikeClasses.Owns(c), current=d.bikeClass==c&&!TestRideActive;
-   var card=Box(content.transform,pos,new Vector2(360,470),CardCols[c]);
+   var card=Box(content.transform,pos,new Vector2(275,470),CardCols[c]);
    Bootstrap.PanelOutline(card,current?Gold:new Color(1f,.62f,.22f,.4f));
    Txt(card.transform,BikeClasses.Names[c],30,new Vector2(0,-38),
-     current?Gold:Color.white,new Vector2(340,46),true);
+     current?Gold:Color.white,new Vector2(262,46),true);
    var blurb=Txt(card.transform,BikeClasses.Blurbs[c],18,new Vector2(0,-92),
-     Bootstrap.BrandCream,new Vector2(330,58));
+     Bootstrap.BrandCream,new Vector2(258,58));
    blurb.horizontalOverflow=HorizontalWrapMode.Wrap;
    StatBar(card.transform,"السرعة",BikeClasses.TopMul[c]/1.25f,-148f,
      Bootstrap.BrandOrange);
@@ -192,23 +193,23 @@ namespace OjolEgypt.Systems {
    StatBar(card.transform,"توفير بنزين",1.15f-BikeClasses.FuelMul[c]*0.55f,-262f,
      new Color(.95f,.8f,.3f));
    Txt(card.transform,$"أقصى سرعة {BikeClasses.TopKmh(c,d.bikeTier)} كم/س",
-     20,new Vector2(0,-300),Color.white,new Vector2(330,34));
+     20,new Vector2(0,-300),Color.white,new Vector2(258,34));
    string state=current?"راكبها دلوقتي ✓"
      :owned?"عندك في الجراج":$"{BikeClasses.Prices[c]} ج.م";
    Txt(card.transform,state,22,new Vector2(0,-338),
-     current?Gold:Bootstrap.BrandCream,new Vector2(330,36),true);
+     current?Gold:Bootstrap.BrandCream,new Vector2(258,36),true);
    if(!current){
     var btn=Bootstrap.Btn(card.transform,owned?"اركبها":"اشتريها",
-      new Vector2(.5f,1f),new Vector2(owned?0f:82f,-408f),
-      new Vector2(owned?240f:170f,56),Bootstrap.BrandOrange);
+      new Vector2(.5f,1f),new Vector2(owned?0f:66f,-408f),
+      new Vector2(owned?220f:128f,56),Bootstrap.BrandOrange);
     btn.gameObject.name="GarageMain_"+c;
     btn.interactable=near;
     int cc=c;
     btn.onClick.AddListener(()=>{ Click(); if(BuyOrSwitch(cc)) Refresh(); });
     if(!owned){
      var test=Bootstrap.Btn(card.transform,"جرّبها دقيقة",
-       new Vector2(.5f,1f),new Vector2(-92f,-408f),
-       new Vector2(170,56),Bootstrap.BrandNavySoft);
+       new Vector2(.5f,1f),new Vector2(-70f,-408f),
+       new Vector2(128,56),Bootstrap.BrandNavySoft);
      test.gameObject.name="GarageTest_"+c;
      test.interactable=near&&!TestRideActive;
      test.onClick.AddListener(()=>{ Click(); StartTestRide(cc); });
@@ -216,6 +217,51 @@ namespace OjolEgypt.Systems {
    }
   }
 
+  // p253: tuk-tuk card — rent for the day / buy / refuel / drive
+  void TukCard(Vector2 pos,bool near){
+   var d=SaveSystem.Data; var tuk=TukTukMode.I;
+   bool owned=d.tukOwned, rented=tuk&&tuk.RentedToday;
+   var card=Box(content.transform,pos,new Vector2(275,470),
+     new Color(.05f,.34f,.36f,.97f));
+   Bootstrap.PanelOutline(card,owned||rented?Gold:new Color(1f,.62f,.22f,.4f));
+   Txt(card.transform,"توكتوك الحارة 🛺",28,new Vector2(0,-38),
+     owned||rented?Gold:Color.white,new Vector2(262,46),true);
+   var blurb=Txt(card.transform,"شغل ركاب في الحواري: زباين وأجرة وبقشيش",
+     18,new Vector2(0,-92),Bootstrap.BrandCream,new Vector2(258,58));
+   blurb.horizontalOverflow=HorizontalWrapMode.Wrap;
+   StatBar(card.transform,"السرعة",0.55f,-148f,Bootstrap.BrandOrange);
+   StatBar(card.transform,"المناورة",0.95f,-186f,new Color(.3f,.8f,.45f));
+   StatBar(card.transform,"الحمولة",0.8f,-224f,new Color(.35f,.65f,.95f));
+   StatBar(card.transform,"توفير بنزين",0.85f,-262f,new Color(.95f,.8f,.3f));
+   Txt(card.transform,$"بنزين {Mathf.RoundToInt(d.tukFuel)}% • مشاوير {d.tukTrips}",
+     19,new Vector2(0,-300),Color.white,new Vector2(258,34));
+   Txt(card.transform,owned?"بتاعك ✓":rented?"مأجره النهاردة ✓"
+     :$"إيجار {TukTukMode.RentPrice} / شراء {TukTukMode.BuyPrice} ج.م",
+     20,new Vector2(0,-338),owned||rented?Gold:Bootstrap.BrandCream,
+     new Vector2(258,36),true);
+   if(owned||rented){
+    var drive=Bootstrap.Btn(card.transform,"سوقه 🛺",new Vector2(.5f,1f),
+      new Vector2(66f,-408f),new Vector2(128,56),Bootstrap.BrandOrange);
+    drive.gameObject.name="GarageTukDrive"; drive.interactable=near&&tuk!=null;
+    drive.onClick.AddListener(()=>{ Click(); Close();
+      if(player&&player.Riding)player.ToggleRide();
+      if(player)player.transform.position=TukTukMode.Bay+new Vector3(-1.6f,0.3f,0);
+      if(tuk)tuk.TryEnter(); });
+    var fuel=Bootstrap.Btn(card.transform,"فوّل ⛽",new Vector2(.5f,1f),
+      new Vector2(-70f,-408f),new Vector2(128,56),Bootstrap.BrandNavySoft);
+    fuel.gameObject.name="GarageTukFuel"; fuel.interactable=near&&tuk!=null;
+    fuel.onClick.AddListener(()=>{ Click(); if(tuk&&tuk.Refuel())Refresh(); });
+   } else {
+    var rent=Bootstrap.Btn(card.transform,"أجّر اليوم",new Vector2(.5f,1f),
+      new Vector2(66f,-408f),new Vector2(128,56),Bootstrap.BrandOrange);
+    rent.gameObject.name="GarageTukRent"; rent.interactable=near&&tuk!=null;
+    rent.onClick.AddListener(()=>{ Click(); if(tuk&&tuk.Rent())Refresh(); });
+    var buy=Bootstrap.Btn(card.transform,"اشتريه",new Vector2(.5f,1f),
+      new Vector2(-70f,-408f),new Vector2(128,56),Bootstrap.BrandNavySoft);
+    buy.gameObject.name="GarageTukBuy"; buy.interactable=near&&tuk!=null;
+    buy.onClick.AddListener(()=>{ Click(); if(tuk&&tuk.Buy())Refresh(); });
+   }
+  }
   // ---- actions ----------------------------------------------------------
   public bool BuyOrSwitch(int c){
    c=BikeClasses.Clamp(c); var d=SaveSystem.Data;
