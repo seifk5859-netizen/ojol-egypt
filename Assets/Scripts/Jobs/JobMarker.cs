@@ -1,4 +1,4 @@
-using UnityEngine;
+using UnityEngine; using OjolEgypt.Core;
 namespace OjolEgypt.Jobs {
  // Guidance at the current job target (phase 15C): a THIN translucent
  // beam (was a 2.2m-wide opaque-looking cylinder — the material never
@@ -7,7 +7,7 @@ namespace OjolEgypt.Jobs {
  // Colour matches the HUD arrow + minimap marker: amber = go pick up,
  // green = go deliver. Works with the HUD guidance pill for bearing.
  public class JobMarker : MonoBehaviour {
-  GameObject root; Transform chevron, ring, beam;
+  GameObject root; Transform chevron, ring, beam; GameObject dropBall; // p225 shape cue
   Material beamMat, solidMat;
   static readonly Color PickupCol=new Color(1f,0.72f,0.12f);
   static readonly Color DropCol=new Color(0.35f,1f,0.45f);
@@ -47,6 +47,9 @@ namespace OjolEgypt.Jobs {
                new Vector3(0f,3.4f,0f),new Vector3(0.85f,0.85f,0.85f),solidMat);
    ch.transform.localRotation=Quaternion.Euler(45f,45f,0f);
    chevron=ch.transform;
+   dropBall=Part(root.transform,"JobDropBall",PrimitiveType.Sphere,
+             new Vector3(0f,3.4f,0f),new Vector3(0.95f,0.95f,0.95f),solidMat);
+   dropBall.SetActive(false);
    root.SetActive(false); }
   void Update(){
    var j=JobSystem.I?.Active;
@@ -54,11 +57,12 @@ namespace OjolEgypt.Jobs {
    root.SetActive(true);
    Vector3 t=JobSystem.TargetOf(j);
    root.transform.position=new Vector3(t.x,0f,t.z);
-   Color c=JobSystem.IsPickupStage(j)?PickupCol:DropCol;
-   // p210 urgent: beam/chevron flash red when the clock is dying
-   if(j.late||j.timeLeft<25f)
-     c=Color.Lerp(c,new Color(1f,0.22f,0.18f),
-                  0.55f+0.45f*Mathf.Sin(Time.time*8f));
+   bool pickup=JobSystem.IsPickupStage(j);
+   // p225 colourblind palette + steady urgent colour under reduce-flash
+   Color c=Accessibility.MarkerColor(pickup,j.late||j.timeLeft<25f,Time.time);
+   if(dropBall){ dropBall.SetActive(!pickup);
+     dropBall.transform.localPosition=new Vector3(0f,3.4f+Mathf.Sin(Time.time*3f)*0.35f,0f); }
+   if(chevron) chevron.gameObject.SetActive(pickup);
    // phase19C: beam fades/shortens as you arrive (it filled the view at
    // the door) and stays tall+visible from across the district; the
    // ring now matches the 4m arrive radius exactly (8m across)

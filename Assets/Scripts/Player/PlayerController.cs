@@ -1,5 +1,5 @@
 using UnityEngine; using UnityEngine.InputSystem; using UnityEngine.EventSystems;
-using OjolEgypt.Core; using OjolEgypt.Systems; using OjolEgypt.Vehicle;
+using OjolEgypt.Core; using OjolEgypt.Systems; using OjolEgypt.Vehicle; using OjolEgypt.Jobs;
 namespace OjolEgypt.Player {
  // Phase 11 player: one input abstraction for keyboard (analog-ramped),
  // touch (joystick/buttons via TouchControls) and gamepad (sticks/triggers/
@@ -163,6 +163,17 @@ namespace OjolEgypt.Player {
     wheelie|=TouchControls.Wheelie; stoppie|=TouchControls.Stoppie;
     run|=TouchControls.Run;
 
+    // p225 accessibility driving aids
+    if(Riding&&Accessibility.AutoAccelerate&&!brake&&!handbrake&&v<0.65f) v=0.65f;
+    if(Riding&&Accessibility.SteeringAssist>0f&&bike&&JobSystem.I&&JobSystem.I.Active!=null){
+      Vector3 tgt=JobSystem.TargetOf(JobSystem.I.Active);
+      Vector3 to=tgt-bike.transform.position; to.y=0f;
+      if(to.sqrMagnitude>16f){
+        float ang=Vector3.SignedAngle(bike.transform.forward,to.normalized,Vector3.up);
+        float desired=Mathf.Clamp(ang/38f,-1f,1f);
+        // assist fills in, never fights a deliberate strong input
+        float w=Accessibility.SteeringAssist*0.6f*(1f-Mathf.Abs(h)*0.7f);
+        h=Mathf.Clamp(Mathf.Lerp(h,desired,w),-1f,1f); } }
     if(PhotoMode.I&&PhotoMode.I.PanelActive){ h=v=lean=0f;
       brake=Riding; handbrake=wheelie=stoppie=false; }
 

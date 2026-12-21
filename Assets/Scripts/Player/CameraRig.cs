@@ -157,7 +157,7 @@ namespace OjolEgypt.Player {
   public void Zoom(float steps) => // scroll/pinch, orbit modes (not hood/FP);
     distScaleT = Mathf.Clamp(distScaleT - steps * 0.10f, 0.55f, 1.45f); // damped in Tick
   public void AddShake(float amount) =>
-    shake = Mathf.Min(0.6f, shake + amount);
+    shake = Mathf.Min(0.6f, shake + amount * Accessibility.ShakeScale); // p225
   public void Snap() { frac = 1f; blendT = 1f; manualTimer = 0f;
     distScale = distScaleT = 1f; fovVel = 0f; fwdKmhSm = 0f; shoulderSm = 0f;
     rollSm = 0f; alleySm = 0f; nightSm = 0f; alleyCentreSm = 0f;
@@ -365,7 +365,7 @@ namespace OjolEgypt.Player {
       camT.rotation = Quaternion.Slerp(blendRot, camT.rotation, e);
     }
     // p202: whisper of speed vibration (road buzz), far below impact shake
-    float buzz = riding && bike ? Mathf.Pow(Mathf.Clamp01(fwdKmhSm / 115f), 2f) * 0.012f : 0f;
+    float buzz = riding && bike ? Mathf.Pow(Mathf.Clamp01(fwdKmhSm / 115f), 2f) * 0.012f * Accessibility.ShakeScale : 0f; // p225
     if (buzz > 0.001f)
       camT.position += new Vector3(Mathf.Sin(Time.time * 47f),
         Mathf.Cos(Time.time * 59f), 0f) * buzz;

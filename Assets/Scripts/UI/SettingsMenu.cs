@@ -11,6 +11,8 @@ namespace OjolEgypt.UI {
   GameObject panel; Slider musicSlider, sfxSlider, sensSlider, steerSlider, sizeSlider, opacitySlider;
   Text steerLabel,sizeLabel,opacityLabel; Button[] schemeBtns=new Button[4]; Button mirrorBtn,calibBtn;
   Text musicLabel, sfxLabel, sensLabel; Button[] qualityBtns=new Button[3];
+  GameObject accessPanel; readonly System.Collections.Generic.List<(Button,System.Func<bool>)> accessToggles=new();
+  Slider textSlider, assistSlider; Text textLabel, assistLabel; public bool AccessActive=>accessPanel&&accessPanel.activeSelf;
   public bool PanelActive=>panel!=null&&panel.activeSelf;
   void Awake(){ I=this; }
   void OnDestroy(){ if(I==this) I=null; }
@@ -75,8 +77,67 @@ namespace OjolEgypt.UI {
    calibBtn.gameObject.name="CalibrateTiltBtn";
    calibBtn.onClick.AddListener(()=>{ if(TouchControls.I)TouchControls.I.CalibrateTilt(TouchControls.I.ReadAccelX());
      if(AudioManager.I)AudioManager.I.Click(); });
+   var accessBtn=Bootstrap.Btn(panel.transform,"♿ إمكانية الوصول",new Vector2(.5f,1),new Vector2(0,-660),new Vector2(360,56),Bootstrap.BrandOrange);
+   accessBtn.gameObject.name="AccessBtn";
+   accessBtn.onClick.AddListener(()=>{ if(AudioManager.I)AudioManager.I.Click(); OpenAccess(); });
+   BuildAccess(root);
    panel.SetActive(false);
   }
+  // p225 accessibility page: every toggle/slider applies live + persists.
+  void BuildAccess(Transform root){
+   accessPanel=new GameObject("AccessPanel"); accessPanel.transform.SetParent(root,false);
+   var rt=accessPanel.AddComponent<RectTransform>(); rt.anchorMin=rt.anchorMax=new Vector2(.5f,.5f);
+   rt.sizeDelta=new Vector2(1020,700); rt.anchoredPosition=Vector2.zero;
+   var img=accessPanel.AddComponent<Image>(); img.sprite=Bootstrap.RoundedSprite; img.type=Image.Type.Sliced;
+   img.color=Bootstrap.BrandNavy; Bootstrap.PanelOutline(accessPanel); Bootstrap.AccentStrip(accessPanel.transform,8f);
+   Bootstrap.ArtBanner(accessPanel.transform,"menu-hero-banner",new Vector2(.5f,1),new Vector2(0,-44),new Vector2(1020,88),.85f);
+   var title=Bootstrap.Txt(accessPanel.transform,"♿ إمكانية الوصول",42,new Vector2(.5f,1),new Vector2(0,-46),Bootstrap.BrandCream);
+   Bootstrap.Heading(title);
+   (string,System.Func<bool>,System.Action<bool>)[] toggles={
+    ("🎨 ألوان عمى الألوان",()=>SaveSystem.Data.colorblindSafe,v=>SaveSystem.Data.colorblindSafe=v),
+    ("📳 تقليل الاهتزاز",()=>SaveSystem.Data.reduceShake,v=>SaveSystem.Data.reduceShake=v),
+    ("✨ تقليل الوميض",()=>SaveSystem.Data.reduceFlashing,v=>SaveSystem.Data.reduceFlashing=v),
+    ("💬 ترجمة الأصوات",()=>SaveSystem.Data.soundSubtitles,v=>{SaveSystem.Data.soundSubtitles=v;
+       if(v) Accessibility.Subtitle("💬 ترجمة الأصوات شغالة");}),
+    ("✋ وضع اليد الشمال",()=>SaveSystem.Data.leftHand,v=>{SaveSystem.Data.leftHand=v; TouchControls.MirrorLayout=v;}),
+    ("🚀 تسارع تلقائي",()=>SaveSystem.Data.autoAccelerate,v=>SaveSystem.Data.autoAccelerate=v),
+    ("🔤 نص كبير زيادة",()=>SaveSystem.Data.bigText,v=>{float o=Accessibility.TextScale; SaveSystem.Data.bigText=v;
+       Accessibility.RescaleTexts(root,o,Accessibility.TextScale);}),
+   };
+   for(int i=0;i<toggles.Length;i++){ var (label,get,set)=toggles[i];
+     float x=i%2==0?255f:-255f, y=-150f-(i/2)*84f;
+     var b=Bootstrap.Btn(accessPanel.transform,label,new Vector2(.5f,1),new Vector2(x,y),new Vector2(450,68),Bootstrap.BrandNavySoft);
+     b.gameObject.name="AccessToggle"+i;
+     accessToggles.Add((b,get));
+     b.onClick.AddListener(()=>{ set(!get()); SaveSystem.Save(); RefreshAccess();
+       if(AudioManager.I)AudioManager.I.Click(); }); }
+   textLabel=Bootstrap.Txt(accessPanel.transform,"",27,new Vector2(.5f,1),new Vector2(255,-500),Color.white);
+   assistLabel=Bootstrap.Txt(accessPanel.transform,"",27,new Vector2(.5f,1),new Vector2(-255,-500),Color.white);
+   // sliders reuse panel-parented builder by temporarily swapping panel ref
+   var mainPanel=panel; panel=accessPanel;
+   textSlider=MakeSlider(-540,0.85f,1.4f,v=>{ float o=Accessibility.TextScale;
+     SaveSystem.Data.uiScale=v; Accessibility.RescaleTexts(root,o,Accessibility.TextScale);
+     RefreshAccess(); },255);
+   textSlider.gameObject.name="TextSizeSlider";
+   assistSlider=MakeSlider(-540,0f,1f,v=>{ SaveSystem.Data.steeringAssist=v; RefreshAccess(); },-255);
+   assistSlider.gameObject.name="SteeringAssistSlider";
+   panel=mainPanel;
+   var back=Bootstrap.Btn(accessPanel.transform,"رجوع ▶",new Vector2(.5f,1),new Vector2(0,-640),new Vector2(300,62),Bootstrap.BrandOrange);
+   back.gameObject.name="AccessBackBtn";
+   back.onClick.AddListener(()=>{ if(AudioManager.I)AudioManager.I.Click(); CloseAccess(); if(panel)panel.SetActive(true); });
+   accessPanel.SetActive(false);
+  }
+  void RefreshAccess(){
+   foreach(var (b,get) in accessToggles) if(b)
+     b.GetComponent<Image>().color=get()?Bootstrap.BrandOrange:Bootstrap.BrandNavySoft;
+   if(textLabel) textLabel.text=ArabicShaper.Shape($"حجم النص {Mathf.RoundToInt(Accessibility.TextScale*100)}%");
+   if(assistLabel) assistLabel.text=ArabicShaper.Shape($"مساعدة التوجيه {Mathf.RoundToInt(SaveSystem.Data.steeringAssist*100)}%");
+  }
+  public void OpenAccess(){ if(!accessPanel) return;
+   if(textSlider) textSlider.SetValueWithoutNotify(SaveSystem.Data.uiScale);
+   if(assistSlider) assistSlider.SetValueWithoutNotify(SaveSystem.Data.steeringAssist);
+   RefreshAccess(); HUD.FitPanel(accessPanel); if(panel)panel.SetActive(false); accessPanel.SetActive(true); }
+  public void CloseAccess(){ if(accessPanel) accessPanel.SetActive(false); SaveSystem.Save(); } // p225 back btn reopens main below
   Text RowLabel(float y,float x=-255)=>Bootstrap.Txt(panel.transform,"",27,new Vector2(.5f,1),new Vector2(x,y),Color.white);
   // RTL slider (fills right-to-left) mirroring the default Unity slider hierarchy.
   Slider MakeSlider(float y,float min,float max,System.Action<float> onChange,float x=-255){
@@ -143,7 +204,7 @@ namespace OjolEgypt.UI {
    panel.SetActive(true);
    if(GameManager.I) GameManager.I.PushPause(this); else Time.timeScale=0f;
   }
-  public void Close(){ if(panel) panel.SetActive(false); SaveSystem.Save();
+  public void Close(){ if(panel) panel.SetActive(false); CloseAccess(); SaveSystem.Save();
    if(GameManager.I) GameManager.I.PopPause(this); else Time.timeScale=1f;
   }
  }

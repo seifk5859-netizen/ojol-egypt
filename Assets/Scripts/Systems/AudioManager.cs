@@ -220,6 +220,7 @@ namespace OjolEgypt.Systems {
    s.transform.position=pos; s.clip=c; s.pitch=pitch;
    s.volume=vol*SaveSystem.Data.sfxVolume; s.Play(); }
   public void TrafficHorn(Vector3 pos,VehicleKind kind){
+   Accessibility.Subtitle("📯 كلاكس عربية قريبة");
    if(Application.isBatchMode) return;
    string clip; float vol,pitch;
    switch(kind){
@@ -246,9 +247,9 @@ namespace OjolEgypt.Systems {
   public void Click(){ PlayPitch("ui_click",0.9f,Random.Range(0.95f,1.06f)); }
   public void Accept(){ Play("ui_accept"); PlayProc("accept_layer",0.4f,1.005f); }
   public void Decline(){ PlayPitch("ui_decline",0.85f,Random.Range(0.96f,1.02f)); }
-  public void OfferPing(){ Play("offer_ping",0.8f); PlayProc("ping_layer",0.3f,1.01f); }
-  public void Pickup(){ Play("pickup_chime"); PlayProc("pickup_layer",0.5f,0.995f); }
-  public void Cash(){ if(Application.isBatchMode) return;
+  public void OfferPing(){ Accessibility.Subtitle("🔔 عرض طلب جديد"); Play("offer_ping",0.8f); PlayProc("ping_layer",0.3f,1.01f); }
+  public void Pickup(){ Accessibility.Subtitle("📦 استلمت الطلب"); Play("pickup_chime"); PlayProc("pickup_layer",0.5f,0.995f); }
+  public void Cash(){ Accessibility.Subtitle("💰 وصلت! فلوس دخلت"); if(Application.isBatchMode) return;
                       // staggered: success chord first, coins land on top
                       Play("cash",0.9f); Play("delivery_success",0.85f);
                       delayed.Add((Time.time+0.14f,Vector3.zero,"coins",0.55f,1f,false)); }

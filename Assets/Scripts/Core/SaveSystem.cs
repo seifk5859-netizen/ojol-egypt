@@ -15,6 +15,9 @@ namespace OjolEgypt.Core {
   public int graphicsQuality=1; // 0 Low, 1 Medium, 2 High (PerformanceManager)
   // Phase9 accessibility + events (defaults keep old saves valid)
   public float uiScale=1f; public bool colorblindSafe=false, reduceFlashing=false, bigText=false;
+  // p225 accessibility depth
+  public bool reduceShake=false, soundSubtitles=false, leftHand=false, autoAccelerate=false;
+  public float steeringAssist=0f; // 0..1 gentle pull toward job target
   public int eventWins=0, lanternsLit=0;
  }
  public static class SaveSystem {
@@ -70,7 +73,8 @@ namespace OjolEgypt.Core {
    d.sfxVolume=float.IsNaN(d.sfxVolume)?0.9f:Mathf.Clamp01(d.sfxVolume);
    d.sensitivity=float.IsNaN(d.sensitivity)?1f:Mathf.Clamp(d.sensitivity,0.3f,2.5f);
    d.graphicsQuality=Mathf.Clamp(d.graphicsQuality,0,2);
-   d.uiScale=float.IsNaN(d.uiScale)?1f:Mathf.Clamp(d.uiScale,0.8f,1.4f);
+   d.uiScale=float.IsNaN(d.uiScale)?1f:Mathf.Clamp(d.uiScale,0.85f,1.4f);
+   d.steeringAssist=float.IsNaN(d.steeringAssist)?0f:Mathf.Clamp01(d.steeringAssist);
    d.eventWins=Mathf.Max(0,d.eventWins); d.lanternsLit=Mathf.Max(0,d.lanternsLit);
    if(d.achievements==null) d.achievements=new List<string>();
    d.achievements.RemoveAll(a=>string.IsNullOrEmpty(a));

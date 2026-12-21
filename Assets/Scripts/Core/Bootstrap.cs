@@ -433,7 +433,7 @@ namespace OjolEgypt.Core {
    ol.effectDistance=new Vector2(1.6f,-1.6f); }
   internal static Text Txt(Transform parent,string text,int size,Vector2 anchor,Vector2 pos,Color color){
    var go=new GameObject("Text"); go.transform.SetParent(parent,false);
-   var t=go.AddComponent<Text>(); t.text=ArabicShaper.Shape(text); t.fontSize=size; t.color=color;
+   var t=go.AddComponent<Text>(); t.text=ArabicShaper.Shape(text); t.fontSize=Mathf.Max(10,Mathf.RoundToInt(size*Accessibility.TextScale)); // p225 t.color=color;
    t.font=UiFont;
    t.alignment=TextAnchor.MiddleCenter; t.horizontalOverflow=HorizontalWrapMode.Overflow;
    t.verticalOverflow=VerticalWrapMode.Overflow; // Arabic font line-height > label rect at font>=28: Truncate hid whole labels
@@ -537,6 +537,7 @@ namespace OjolEgypt.Core {
    hud.bikeBar=Bar(root,new Vector2(0,1),new Vector2(150,-146),new Color(.4f,.6f,1f));
    var questText=Txt(root,"",20,new Vector2(.5f,1),new Vector2(0,-112),new Color(1f,.9f,.6f));
    hud.questText=questText; // HUD re-lays it inside the objective card
+   var subs=new GameObject("SoundSubtitles").AddComponent<SoundSubtitles>(); subs.Build(root); // p225
    var toast=new GameObject("Toast").AddComponent<Toast>();
    var toastPanel=new GameObject("ToastPanel"); toastPanel.transform.SetParent(root,false);
    var tprt=toastPanel.AddComponent<RectTransform>();

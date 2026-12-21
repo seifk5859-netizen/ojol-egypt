@@ -221,7 +221,7 @@ namespace OjolEgypt.UI {
           string icon=JobSystem.StageIcon(job);
           if(markerText.text!=icon) markerText.text=icon;
           markerText.color=JobSystem.IsPickupStage(job)
-            ?new Color(1f,.75f,.15f):new Color(.45f,1f,.55f); } }
+            ?Accessibility.MarkerColor(true,false,0f):Accessibility.MarkerColor(false,false,0f); } } // p225
     }
     // p210 stop dots: done = grey, current = green, future = blue
     if(stopDots!=null) for(int i=0;i<stopDots.Length;i++){
