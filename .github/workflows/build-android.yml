@@ -1,9 +1,26 @@
 name: Build Android APK
 on: { workflow_dispatch: {} } # manual only until UNITY_* secrets are set by owner in repo settings
+concurrency: { group: android-build, cancel-in-progress: false }
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 90
     steps:
+      - name: Check Unity secrets are set (values never printed)
+        env:
+          HAS_LICENSE: ${{ secrets.UNITY_LICENSE != '' }}
+          HAS_EMAIL: ${{ secrets.UNITY_EMAIL != '' }}
+          HAS_PASSWORD: ${{ secrets.UNITY_PASSWORD != '' }}
+        run: |
+          missing=""
+          [ "$HAS_LICENSE" = "true" ] || missing="$missing UNITY_LICENSE"
+          [ "$HAS_EMAIL" = "true" ] || missing="$missing UNITY_EMAIL"
+          [ "$HAS_PASSWORD" = "true" ] || missing="$missing UNITY_PASSWORD"
+          if [ -n "$missing" ]; then
+            echo "::error::Missing repo secrets:$missing — add them in Settings > Secrets and variables > Actions (owner only)."
+            exit 1
+          fi
+          echo "Unity secrets present."
       - uses: actions/checkout@v4
         with: { lfs: true }
       - uses: actions/cache@v4
