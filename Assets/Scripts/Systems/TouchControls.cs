@@ -1,6 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine; using UnityEngine.UI; using UnityEngine.EventSystems;
-using OjolEgypt.Core; using OjolEgypt.Player; using OjolEgypt.UI; using OjolEgypt.Vehicle;
+using UnityEngine.InputSystem; using OjolEgypt.Core; using OjolEgypt.Player; using OjolEgypt.UI; using OjolEgypt.Vehicle;
 namespace OjolEgypt.Systems {
  // Phase 16C touch layout (phase15-hud.png: right edge was a stacked
  // wall of clipped pills, bottom-centre buttons touched the camera
@@ -58,6 +58,34 @@ namespace OjolEgypt.Systems {
   public static bool UseJoystick{
     get=>PlayerPrefs.GetInt("ojol.joystick",1)==1;
     set{ PlayerPrefs.SetInt("ojol.joystick",value?1:0); PlayerPrefs.Save(); } }
+  // p217 HUGE LEAP 23 control schemes: 0 buttons 1 wheel 2 joystick 3 tilt
+  public static TouchControls I{get;private set;}
+  public static int Scheme{get=>PlayerPrefs.GetInt("ojol.scheme",UseJoystick?2:0);
+    set{PlayerPrefs.SetInt("ojol.scheme",Mathf.Clamp(value,0,3));PlayerPrefs.Save();
+      if(I)I.Refresh(true);}}
+  public static float SteerSensitivity{get=>PlayerPrefs.GetFloat("ojol.steersens",1f);
+    set{PlayerPrefs.SetFloat("ojol.steersens",Mathf.Clamp(value,.4f,2f));PlayerPrefs.Save();}}
+  public static float ButtonSize{get=>PlayerPrefs.GetFloat("ojol.btnsize",1f);
+    set{PlayerPrefs.SetFloat("ojol.btnsize",Mathf.Clamp(value,.8f,1.3f));PlayerPrefs.Save();
+      if(I)I.ApplyLayout(true);}}
+  public static float ButtonOpacity{get=>PlayerPrefs.GetFloat("ojol.btnopacity",1f);
+    set{PlayerPrefs.SetFloat("ojol.btnopacity",Mathf.Clamp(value,.35f,1f));PlayerPrefs.Save();
+      if(I)I.ApplyOpacity();}}
+  public static bool MirrorLayout{get=>PlayerPrefs.GetInt("ojol.mirror",0)==1;
+    set{PlayerPrefs.SetInt("ojol.mirror",value?1:0);PlayerPrefs.Save();
+      if(I)I.ApplyLayout(true);}}
+  public static float TiltNeutral{get=>PlayerPrefs.GetFloat("ojol.tiltneutral",0f);
+    set{PlayerPrefs.SetFloat("ojol.tiltneutral",value);PlayerPrefs.Save();}}
+  public static float WheelAngle{get;private set;} public static float TiltSteer{get;private set;}
+  public static float MapTilt(float accelX){ float d=accelX-TiltNeutral;
+    float dz=.06f; if(Mathf.Abs(d)<dz)return 0f;
+    return Mathf.Clamp(Mathf.Sign(d)*(Mathf.Abs(d)-dz)/.34f,-1f,1f)*SteerSensitivity; }
+  public static float MapWheel(float deg)=>Mathf.Clamp(deg/120f,-1f,1f)*SteerSensitivity;
+  public void SimulateWheel(float deg){WheelAngle=Mathf.Clamp(deg,-140f,140f);
+    if(wheelRt)wheelRt.localRotation=Quaternion.Euler(0,0,-WheelAngle);
+    Steer=Mathf.Clamp(MapWheel(WheelAngle),-1f,1f);}
+  public void SimulateTilt(float accelX){TiltSteer=Mathf.Clamp(MapTilt(accelX),-1f,1f);Steer=TiltSteer;}
+  public void CalibrateTilt(float accelX){TiltNeutral=accelX;SimulateTilt(accelX);}
 
   // Legacy binder kept for any caller still wiring plain Buttons.
   public static void Bind(Button b,System.Action down,System.Action up){
@@ -69,8 +97,9 @@ namespace OjolEgypt.Systems {
 
   PlayerController pc;
   Transform root;
-  GameObject ridingGroup, footGroup, joystickGroup, steerGroup;
-  Text toggleLabel; bool lastRiding=true, lastJoystick=true;
+  GameObject ridingGroup, footGroup, joystickGroup, steerGroup, wheelGroup, tiltGroup;
+  RectTransform wheelRt; Text tiltLabel;
+  Text toggleLabel; bool lastRiding=true, lastJoystick=true; int lastScheme=-1;
   GameObject toggleGo, lightsGo; bool drawerWired; float wireWait;
   bool gasHeld, revHeld, leftHeld, rightHeld; // ramped in Update
   Vector2 lastCanvas=Vector2.zero;
@@ -106,6 +135,8 @@ namespace OjolEgypt.Systems {
     var img=b.GetComponent<Image>(); if(img) img.color=c; }
   void Place(string name,Vector2 anchor,Vector2 pos,Vector2 size){
     if(!btns.TryGetValue(name,out var rt)||!rt) return;
+    if(MirrorLayout&&(anchor.x==0f||anchor.x==1f)){anchor.x=1f-anchor.x;pos.x=-pos.x;}
+    if(anchor.y==0f){float k=ButtonSize;size*=k;pos.x*=k;pos.y*=k;}
     rt.anchorMin=rt.anchorMax=anchor; rt.pivot=new Vector2(.5f,.5f);
     rt.anchoredPosition=SafePos(anchor,pos); rt.sizeDelta=size;
     var txt=rt.GetComponentInChildren<Text>();
@@ -145,11 +176,23 @@ namespace OjolEgypt.Systems {
     PlaceLocal("JoystickToggleBtn",new Vector2(0,-404),new Vector2(196,48));
   }
 
+  void ApplyOpacity(){ foreach(var g in new[]{ridingGroup,footGroup,joystickGroup,steerGroup,wheelGroup,tiltGroup})
+      if(g){var cg=g.GetComponent<CanvasGroup>(); if(!cg)cg=g.AddComponent<CanvasGroup>(); cg.alpha=ButtonOpacity;} }
   // All coordinates are pre-safe-area, centre-based. Landscape ref
   // 1280x720; portrait ref ~532 wide. Rows/columns share edges with
   // the HUD stacks (money/phone column, mount row, speed pill) so the
   // whole screen reads as a grid, with >=6px gaps everywhere.
-  void ApplyLayout(bool force=false){
+  void PlaceLeft(RectTransform rt,float c,float size){ if(!rt)return;
+    Vector2 a=MirrorLayout?new Vector2(1,0):new Vector2(0,0); float k=ButtonSize;
+    rt.anchorMin=rt.anchorMax=a;
+    rt.anchoredPosition=SafePos(a,new Vector2((MirrorLayout?-c:c)*k,c*k));
+    rt.sizeDelta=new Vector2(size*k,size*k); }
+  void PlaceTilt(){ var go=HUD.FindDeep(root,"TiltBadge"); if(!go)return;
+    var rt=go.GetComponent<RectTransform>(); Vector2 a=MirrorLayout?new Vector2(1,0):new Vector2(0,0);
+    rt.anchorMin=rt.anchorMax=a;
+    rt.anchoredPosition=SafePos(a,new Vector2((MirrorLayout?-92:92)*ButtonSize,66*ButtonSize));
+    rt.sizeDelta=new Vector2(168,92)*ButtonSize; }
+  public void ApplyLayout(bool force=false){
     if(!root) return;
     Vector2 s=HUD.CanvasSize(root);
     if(!force&&(s-lastCanvas).sqrMagnitude<4f) return;
@@ -175,9 +218,7 @@ namespace OjolEgypt.Systems {
       Place("StoppieBtn",br,new Vector2(-114,210),new Vector2(56,56));
       Place("InteractBtn",br,new Vector2(-157,144),new Vector2(272,44));
       // left thumb
-      if(joyRt){ joyRt.anchorMin=joyRt.anchorMax=bl;
-        joyRt.anchoredPosition=SafePos(bl,new Vector2(86,86)); // p44 inset
-        joyRt.sizeDelta=new Vector2(128,128); }
+      PlaceLeft(joyRt,86,128); PlaceLeft(wheelRt,100,168); PlaceTilt();
       if(joy) joy.radius=42f;
       Place("SteerLeftBtn",bl,new Vector2(66,76),new Vector2(88,88));
       Place("SteerRightBtn",bl,new Vector2(162,76),new Vector2(88,88));
@@ -203,9 +244,7 @@ namespace OjolEgypt.Systems {
       Place("WheelieBtn",br,new Vector2(-46,200),new Vector2(52,52));
       Place("StoppieBtn",br,new Vector2(-108,200),new Vector2(52,52));
       Place("InteractBtn",br,new Vector2(-130,140),new Vector2(224,44));
-      if(joyRt){ joyRt.anchorMin=joyRt.anchorMax=bl;
-        joyRt.anchoredPosition=SafePos(bl,new Vector2(80,82)); // p44 inset
-        joyRt.sizeDelta=new Vector2(120,120); }
+      PlaceLeft(joyRt,80,120); PlaceLeft(wheelRt,94,156); PlaceTilt();
       if(joy) joy.radius=40f;
       Place("SteerLeftBtn",bl,new Vector2(54,66),new Vector2(84,84));
       Place("SteerRightBtn",bl,new Vector2(146,66),new Vector2(84,84));
@@ -219,11 +258,12 @@ namespace OjolEgypt.Systems {
   public static TouchControls BuildLayout(Transform root,PlayerController pc,
                                           MotorbikeController bike){
     var tc=new GameObject("TouchControls").AddComponent<TouchControls>();
-    tc.pc=pc; tc.root=root;
+    tc.pc=pc; tc.root=root; I=tc;
     tc.ridingGroup=Group(root,"TouchRiding");
     tc.footGroup=Group(root,"TouchOnFoot");
     tc.joystickGroup=Group(root,"TouchJoystick");
     tc.steerGroup=Group(root,"TouchSteerButtons");
+    tc.wheelGroup=Group(root,"TouchWheel"); tc.tiltGroup=Group(root,"TouchTilt");
 
     // ---- right thumb: riding ---------------------------------------------
     var gas=tc.Big(tc.ridingGroup.transform,"GasBtn","بنزين ▲",27);
@@ -311,6 +351,40 @@ namespace OjolEgypt.Systems {
     right.GetComponent<Image>().type=Image.Type.Simple;
     Hold(right,h=>tc.rightHeld=h);
 
+    // ---- p217 steering wheel (drag rotate) + tilt badge -------------------
+    var wheelBase=new GameObject("SteeringWheel");
+    wheelBase.transform.SetParent(tc.wheelGroup.transform,false);
+    var wrt=wheelBase.AddComponent<RectTransform>(); wrt.anchorMin=wrt.anchorMax=new Vector2(0,0);
+    wrt.anchoredPosition=new Vector2(92,92); wrt.sizeDelta=new Vector2(168,168); tc.wheelRt=wrt;
+    var wimg=wheelBase.AddComponent<Image>(); wimg.sprite=Bootstrap.CircleSprite;
+    wimg.color=new Color(.96f,.45f,.08f,.95f); // rim ring
+    var inner=new GameObject("WheelInner"); inner.transform.SetParent(wheelBase.transform,false);
+    var irt=inner.AddComponent<RectTransform>(); irt.anchorMin=irt.anchorMax=new Vector2(.5f,.5f);
+    irt.sizeDelta=new Vector2(146,146);
+    var iimg=inner.AddComponent<Image>(); iimg.sprite=Bootstrap.CircleSprite;
+    iimg.color=new Color(.05f,.09f,.19f,.55f); iimg.raycastTarget=false;
+    for(int i=0;i<3;i++){ var spoke=new GameObject("WheelSpoke"+i);
+      spoke.transform.SetParent(wheelBase.transform,false);
+      var srt=spoke.AddComponent<RectTransform>(); srt.anchorMin=srt.anchorMax=new Vector2(.5f,.5f);
+      srt.sizeDelta=new Vector2(134,14); srt.localRotation=Quaternion.Euler(0,0,i*60f);
+      var simg=spoke.AddComponent<Image>(); simg.sprite=Bootstrap.RoundedSprite; simg.type=Image.Type.Sliced;
+      simg.color=new Color(.10f,.14f,.22f,.92f); simg.raycastTarget=false; }
+    var hub=new GameObject("WheelHub"); hub.transform.SetParent(wheelBase.transform,false);
+    var hrt=hub.AddComponent<RectTransform>(); hrt.anchorMin=hrt.anchorMax=new Vector2(.5f,.5f);
+    hrt.sizeDelta=new Vector2(50,50);
+    var himg=hub.AddComponent<Image>(); himg.sprite=Bootstrap.CircleSprite;
+    himg.color=new Color(.96f,.45f,.08f,.96f); himg.raycastTarget=false;
+    var htxt=Bootstrap.Txt(hub.transform,"وصّلها",17,new Vector2(.5f,.5f),Vector2.zero,Color.white);
+    htxt.rectTransform.sizeDelta=new Vector2(56,30); htxt.raycastTarget=false;
+    var topMark=Bootstrap.Txt(wheelBase.transform,"▲",24,new Vector2(.5f,.5f),new Vector2(0,68),
+      new Color(.96f,.45f,.08f,1f));
+    topMark.rectTransform.sizeDelta=new Vector2(30,30); topMark.raycastTarget=false;
+    wheelBase.AddComponent<SteeringWheel>().owner=tc;
+    var tiltBadge=tc.Big(tc.tiltGroup.transform,"TiltBadge","ميل الموبايل ◀ ▶",20);
+    Tint(tiltBadge,new Color(.05f,.09f,.19f,.88f)); tc.tiltLabel=tiltBadge.GetComponentInChildren<Text>();
+    tiltBadge.onClick.AddListener(()=>{ tc.CalibrateTilt(tc.ReadAccelX());
+      if(AudioManager.I)AudioManager.I.Click(); });
+
     // ---- centre: mount + control-scheme toggle ----------------------------
     var mount=tc.Big(root,"MountBtn","انزل/اركب",20);
     Tint(mount,new Color(.05f,.09f,.19f,.92f)); // p199 brand navy mount
@@ -320,9 +394,8 @@ namespace OjolEgypt.Systems {
     tc.toggleGo=toggle.gameObject;
     tc.toggleLabel=toggle.GetComponentInChildren<Text>();
     toggle.gameObject.SetActive(false); // shown once parked in the drawer
-    toggle.onClick.AddListener(()=>{ UseJoystick=!UseJoystick;
+    toggle.onClick.AddListener(()=>{ Scheme=(Scheme+1)%4;
       Steer=0f; if(!pc.Riding) Throttle=0f; JoystickActive=false;
-      tc.Refresh(true);
       if(AudioManager.I) AudioManager.I.Click(); });
 
     // ---- utility row: camera / horn (lights lives in the menu) -----------
@@ -353,7 +426,7 @@ namespace OjolEgypt.Systems {
       if(AudioManager.I) AudioManager.I.Click(); });
 
     tc.ApplyLayout(true);
-    tc.Refresh(true);
+    tc.Refresh(true); tc.ApplyOpacity();
     return tc;
   }
   static float Ramp(float cur,float target,float attack,float release,
@@ -365,32 +438,43 @@ namespace OjolEgypt.Systems {
   void Update(){
     ApplyLayout(); // rotation / resize
     WireDrawer(); // park lights/toggle in the menu once it exists
-    if(pc&&(pc.Riding!=lastRiding||UseJoystick!=lastJoystick))
-      Refresh(false);
+    if(pc&&(pc.Riding!=lastRiding||Scheme!=lastScheme)) Refresh(false);
+    if(Scheme==3&&pc&&pc.Riding) SimulateTilt(ReadAccelX());
+    if(Scheme==1&&!SteeringWheel.Held&&Mathf.Abs(WheelAngle)>0.1f)
+      SimulateWheel(Mathf.Lerp(WheelAngle,0f,1f-Mathf.Exp(-7f*Mathf.Min(Time.deltaTime,.05f))));
     // Button axes ramp like the keyboard's (phase17): full lock/full
     // throttle still reached in ~0.15s, release is faster, reversal
     // fastest. The joystick owns the axes while deflected.
-    if(!JoystickActive){
+    if(!JoystickActive&&Scheme!=1&&Scheme!=3){
       float dt=Mathf.Min(Time.deltaTime,0.05f);
       float steerT=(rightHeld?1f:0f)-(leftHeld?1f:0f);
       float thrT=(gasHeld?1f:0f)-(revHeld?1f:0f);
-      Steer=Ramp(Steer,steerT,14f,18f,dt);
+      Steer=Ramp(Steer,Mathf.Clamp(steerT*SteerSensitivity,-1f,1f),14f,18f,dt);
       Throttle=Ramp(Throttle,thrT,8f,12f,dt);
     } }
+  public float ReadAccelX(){ var a=Accelerometer.current;
+    if(a==null)return TiltNeutral; if(!a.enabled)InputSystem.EnableDevice(a);
+    Vector3 g=a.acceleration.ReadValue();
+    // landscape: roll axis is y in device space; portrait x. Sign: tilt right = steer right.
+    return Screen.width>=Screen.height?-g.y:g.x; }
   public void Refresh(bool force){
     bool riding=!pc||pc.Riding;
-    if(!force&&riding==lastRiding&&UseJoystick==lastJoystick) return;
-    lastRiding=riding; lastJoystick=UseJoystick;
+    if(!force&&riding==lastRiding&&Scheme==lastScheme) return;
+    lastRiding=riding; lastScheme=Scheme; lastJoystick=Scheme==2;
     if(ridingGroup) ridingGroup.SetActive(riding);
     if(footGroup) footGroup.SetActive(!riding);
-    if(joystickGroup) joystickGroup.SetActive(UseJoystick);
-    if(steerGroup) steerGroup.SetActive(!UseJoystick);
-    if(toggleLabel) toggleLabel.text=ArabicShaper.Shape(
-      UseJoystick?"التحكم: عصاية":"التحكم: أزرار");
+    // on foot always joystick (wheel/tilt are riding schemes)
+    if(joystickGroup) joystickGroup.SetActive(!riding||Scheme==2);
+    if(steerGroup) steerGroup.SetActive(riding&&Scheme==0);
+    if(wheelGroup) wheelGroup.SetActive(riding&&Scheme==1);
+    if(tiltGroup) tiltGroup.SetActive(riding&&Scheme==3);
+    string[] schemeNames={"أزرار","دريكسيون","عصاية","ميل الموبايل"};
+    if(toggleLabel) toggleLabel.text=ArabicShaper.Shape("التحكم: "+schemeNames[Scheme]);
     // never leave a held input stuck on after a group swap
     Brake=Handbrake=Wheelie=Stoppie=Run=false;
     gasHeld=revHeld=leftHeld=rightHeld=false;
-    if(!UseJoystick) JoystickActive=false;
+    if(Scheme!=2) JoystickActive=false; Steer=0f; WheelAngle=0f;
+    if(wheelRt)wheelRt.localRotation=Quaternion.identity; ApplyOpacity();
   }
  }
 
@@ -434,7 +518,7 @@ namespace OjolEgypt.Systems {
     // phase19C per-axis feel: steer gets a finer centre (small tilts =
     // small corrections, full tilt still full lock), throttle stays
     // near-linear so the bike answers the thumb
-    TouchControls.Steer=Mathf.Sign(Value.x)*Mathf.Pow(Mathf.Abs(Value.x),1.25f);
+    TouchControls.Steer=Mathf.Clamp(Mathf.Sign(Value.x)*Mathf.Pow(Mathf.Abs(Value.x),1.25f)*TouchControls.SteerSensitivity,-1f,1f);
     TouchControls.Throttle=Mathf.Sign(Value.y)*Mathf.Pow(Mathf.Abs(Value.y),1.05f);
     TouchControls.JoystickActive=m>=0.09f;
   }
@@ -450,5 +534,21 @@ namespace OjolEgypt.Systems {
     TouchControls.Steer=0f; TouchControls.Throttle=0f;
     TouchControls.JoystickActive=false; } Value=Vector2.zero;
     if(knob) knob.anchoredPosition=Vector2.zero; }
+ }
+
+ // p217 drag-rotate steering wheel: angle delta around centre, spring return.
+ public class SteeringWheel : MonoBehaviour, IPointerDownHandler, IDragHandler, IPointerUpHandler {
+  public TouchControls owner; public static bool Held{get;private set;}
+  RectTransform rt; float lastAng;
+  void Awake()=>rt=GetComponent<RectTransform>();
+  float Angle(PointerEventData e){
+    RectTransformUtility.ScreenPointToLocalPointInRectangle(rt,e.position,e.pressEventCamera,out Vector2 l);
+    return Mathf.Atan2(l.y,l.x)*Mathf.Rad2Deg; }
+  public void OnPointerDown(PointerEventData e){Held=true;lastAng=Angle(e);}
+  public void OnDrag(PointerEventData e){ float a=Angle(e);
+    float d=Mathf.DeltaAngle(lastAng,a); lastAng=a;
+    if(owner)owner.SimulateWheel(TouchControls.WheelAngle-d); } // drag top right = clockwise = steer right
+  public void OnPointerUp(PointerEventData e)=>Held=false;
+  void OnDisable()=>Held=false;
  }
 }
