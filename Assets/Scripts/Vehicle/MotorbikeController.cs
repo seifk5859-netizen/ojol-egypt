@@ -100,8 +100,8 @@ namespace OjolEgypt.Vehicle {
   // p197 grounding: two-tone contact disc under hero (batch screenshots
   // have no sun shadows; on phone it deepens the real one)
   void BuildContactShadow(){
-   foreach(var (dia,len,col,y) in new[]{(0.82f,1.95f,new Color(.22f,.22f,.23f),0.012f),
-                                        (0.62f,1.75f,new Color(.12f,.12f,.13f),0.020f)}){
+   foreach(var (dia,len,col,y) in new[]{(0.74f,1.80f,new Color(.10f,.10f,.11f,.30f),0.012f),
+                                        (0.56f,1.62f,new Color(.05f,.05f,.06f,.42f),0.020f)}){
     var go=GameObject.CreatePrimitive(PrimitiveType.Cylinder);
     go.name="HeroContactShadow"; Destroy(go.GetComponent<Collider>());
     go.transform.SetParent(transform,false);
@@ -109,6 +109,14 @@ namespace OjolEgypt.Vehicle {
     go.transform.localScale=new Vector3(dia,0.003f,len);
     var m=new Material(Shader.Find("Universal Render Pipeline/Lit")??Shader.Find("Standard"));
     m.color=col; if(m.HasProperty("_Glossiness")) m.SetFloat("_Glossiness",0.05f);
+    // p219: alpha-blend the disc (opaque read as a grey dinner plate)
+    if(m.HasProperty("_Surface")) m.SetFloat("_Surface",1f);
+    if(m.HasProperty("_Mode")) m.SetFloat("_Mode",3f);
+    m.SetInt("_SrcBlend",(int)UnityEngine.Rendering.BlendMode.SrcAlpha);
+    m.SetInt("_DstBlend",(int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+    m.SetInt("_ZWrite",0); m.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+    m.EnableKeyword("_ALPHABLEND_ON");
+    m.renderQueue=(int)UnityEngine.Rendering.RenderQueue.Transparent;
     var r=go.GetComponent<Renderer>(); r.sharedMaterial=m;
     r.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off; r.receiveShadows=false; } }
   // Phase 59 bike merging: hero FBX + close-up detail was 385 enabled
@@ -980,6 +988,14 @@ namespace OjolEgypt.Vehicle {
 
   void FixedUpdate(){
     float dt=Time.fixedDeltaTime;
+    // p219 ugly-audit: external teleports (interiors/respawn/tests) moved
+    // only the Transform; physics snapped the bike back and the camera
+    // ended up inside walls (phase218 night/golden/ramadan all the same
+    // green wall). A >2.5m transform/rigidbody split can only be a
+    // teleport, so the body follows it.
+    if(rb&&(transform.position-rb.position).sqrMagnitude>6.25f){
+      rb.position=transform.position; rb.rotation=transform.rotation;
+      rb.linearVelocity=Vector3.zero; rb.angularVelocity=Vector3.zero; }
     if(Mathf.Abs(throttleT)>0.05f||braking||handbrake) rb.WakeUp(); // p216
     int tier=Mathf.Clamp(SaveSystem.Data.bikeTier,0,4);
     var d=SaveSystem.Data;

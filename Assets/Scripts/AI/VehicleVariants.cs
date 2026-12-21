@@ -238,10 +238,18 @@ namespace OjolEgypt.AI {
   // ground at local y~-0.7), so hero and primitive fallback both work.
   static readonly Dictionary<string,Material> DetailMats=new Dictionary<string,Material>();
   static Material DetailMat(Color c,float smooth=0.4f){
-   string key=c.r.ToString("F2")+","+c.g.ToString("F2")+","+c.b.ToString("F2")+"|"+smooth.ToString("F2");
+   string key=c.r.ToString("F2")+","+c.g.ToString("F2")+","+c.b.ToString("F2")+","+c.a.ToString("F2")+"|"+smooth.ToString("F2"); // p219 alpha in key
    if(!DetailMats.TryGetValue(key,out var m)){
     m=new Material(Shader.Find("Universal Render Pipeline/Lit")??Shader.Find("Standard"));
     m.color=c;
+    if(c.a<0.999f){ // p219 transparent detail (contact shadows)
+      if(m.HasProperty("_Surface")) m.SetFloat("_Surface",1f);
+      if(m.HasProperty("_Mode")) m.SetFloat("_Mode",3f);
+      m.SetInt("_SrcBlend",(int)UnityEngine.Rendering.BlendMode.SrcAlpha);
+      m.SetInt("_DstBlend",(int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+      m.SetInt("_ZWrite",0); m.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+      m.EnableKeyword("_ALPHABLEND_ON");
+      m.renderQueue=(int)UnityEngine.Rendering.RenderQueue.Transparent; }
     // phase32: _Glossiness is live in built-in RP; chrome-like smoothness
     // means real metal, mid gloss is paint, low gloss stays dielectric
     SetFinish(m,smooth,smooth>=0.7f?0.9f:smooth>=0.55f?0.35f:smooth*0.3f);
@@ -906,15 +914,15 @@ namespace OjolEgypt.AI {
    // pickup gets a ribbed bed floor/inner walls/tailgate panel, cars a
    // recessed grille + lens blocks, everyone an exhaust + fuel flap.
    var b23=new DetailBatch();
-   var shadowMat=DetailMat(new Color(.07f,.07f,.08f),0.05f); // p197 deep core
-   var shadowHalo=DetailMat(new Color(.24f,.24f,.25f),0.05f); // p197 soft halo
+   var shadowMat=DetailMat(new Color(.05f,.05f,.06f,.45f),0.05f); // p219 alpha core, not a plate
+   var shadowHalo=DetailMat(new Color(.08f,.08f,.09f,.28f),0.05f); // p219 alpha halo
    var clad23=DetailMat(new Color(.46f,.47f,.50f),0.35f); // p60
    b23.Add(shadowHalo,PrimitiveType.Cylinder,
      new Vector3(0f,ground+0.012f,0f),
-     new Vector3(bodyHalf*2.34f,0.008f,halfL*2.14f));
+     new Vector3(bodyHalf*2.18f,0.008f,halfL*2.02f));
    b23.Add(shadowMat,PrimitiveType.Cylinder,
      new Vector3(0f,ground+0.020f,0f),
-     new Vector3(bodyHalf*2.10f,0.010f,halfL*1.96f));
+     new Vector3(bodyHalf*1.96f,0.010f,halfL*1.86f));
    if(kind!=VehicleKind.TukTuk) foreach(float sx in new[]{-1f,1f}){
     float creaseY=kind==VehicleKind.Microbus?ground+1.14f
       :kind==VehicleKind.Pickup?ground+0.82f:ground+0.74f;

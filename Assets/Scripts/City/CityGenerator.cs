@@ -1692,18 +1692,18 @@ namespace OjolEgypt.City {
     var acc=Districts.Accent[d];
     var post=Box("DistrictPost",pos+Vector3.up*1.7f,new Vector3(.28f,3.4f,.28f),HMetal,root.transform,true);
     post.transform.localRotation=Quaternion.Euler(0f,rotY,0f);
-    var board=Box("DistrictBoard",pos+Vector3.up*3.55f,new Vector3(4.8f,1.25f,.18f),acc,root.transform,false);
+    var board=Box("DistrictBoard",pos+Vector3.up*3.35f,new Vector3(3.6f,1.0f,.16f),acc,root.transform,false); // p219 was a wall in the camera
     board.transform.localRotation=Quaternion.Euler(0f,rotY,0f);
-    var trim=Box("DistrictBoardTrim",pos+Vector3.up*4.24f,new Vector3(4.95f,.14f,.24f),HWhite,root.transform,false);
+    var trim=Box("DistrictBoardTrim",pos+Vector3.up*3.92f,new Vector3(3.75f,.12f,.22f),HWhite,root.transform,false);
     trim.transform.localRotation=Quaternion.Euler(0f,rotY,0f);
     Vector3 n=new Vector3(Mathf.Sin(rotY*Mathf.Deg2Rad),0f,Mathf.Cos(rotY*Mathf.Deg2Rad));
-    SignText(root.transform,Districts.Names[d],pos+Vector3.up*3.55f+n*0.13f,rotY+180f,0.72f,4.4f);
-    SignText(root.transform,Districts.Names[d],pos+Vector3.up*3.55f-n*0.13f,rotY,0.72f,4.4f);
+    SignText(root.transform,Districts.Names[d],pos+Vector3.up*3.35f+n*0.12f,rotY+180f,0.60f,3.3f);
+    SignText(root.transform,Districts.Names[d],pos+Vector3.up*3.35f-n*0.12f,rotY,0.60f,3.3f);
    }
-   Totem(0,new Vector3(-10.5f,0f,-10.5f),45f);   // حارة النور SW corner
-   Totem(2,new Vector3(-10.5f,0f,10.5f),135f);   // كورنيش النيل NW corner
-   Totem(1,new Vector3(10.5f,0f,-10.5f),-45f);   // سوق البركة SE of centre
-   Totem(3,new Vector3(88.5f,0f,10.5f),-135f);   // الحي الجديد east of market strip
+   Totem(0,new Vector3(-12.5f,0f,-12.5f),45f);   // حارة النور SW corner
+   Totem(2,new Vector3(-12.5f,0f,12.5f),135f);   // كورنيش النيل NW corner
+   Totem(1,new Vector3(12.5f,0f,-12.5f),-45f);   // سوق البركة SE of centre
+   Totem(3,new Vector3(90.5f,0f,12.5f),-135f);   // الحي الجديد east of market strip
    EndBatch();
   }
 

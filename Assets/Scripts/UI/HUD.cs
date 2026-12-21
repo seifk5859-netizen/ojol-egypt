@@ -332,14 +332,14 @@ namespace OjolEgypt.UI {
         new Vector2(-24f,0f);
       guideDist.rectTransform.sizeDelta=new Vector2(gw-76f,32f); }
     surgeYFree=guideY;
-    surgeYJob=portrait?-404f:guideY-43f; // portrait: below minimap+menu (ends 380)
+    surgeYJob=portrait?-404f:guideY-48f; // p219 banner stack breathing room // portrait: below minimap+menu (ends 380)
     if(surgePill){ float uw=portrait?Mathf.Min(320f,W-28f):Mathf.Min(400f,W-28f);
       Place(surgePill.GetComponent<RectTransform>(),new Vector2(.5f,1f),
             new Vector2(0f,surgeYFree),new Vector2(uw,34f));
       if(surgeText) surgeText.rectTransform.sizeDelta=new Vector2(uw-16f,30f); }
     if(eventPill){ float ew=portrait?Mathf.Min(340f,W-28f):Mathf.Min(460f,W-28f);
       Place(eventPill.GetComponent<RectTransform>(),new Vector2(.5f,1f),
-            new Vector2(0f,surgeYFree-43f),new Vector2(ew,34f));
+            new Vector2(0f,surgeYFree-48f),new Vector2(ew,34f));
       if(eventText) eventText.rectTransform.sizeDelta=new Vector2(ew-16f,30f); }
     // money + phone (phone button is Bootstrap's; find it incl. inactive)
     float mw=portrait?140f:148f;
@@ -654,7 +654,7 @@ namespace OjolEgypt.UI {
       srt.anchoredPosition=SafePos(new Vector2(.5f,1f),new Vector2(0f,sy)); }
     if(eventPill){ var ert=eventPill.GetComponent<RectTransform>();
       float ey=(js&&js.Active!=null?surgeYJob:surgeYFree)
-        -(js&&js.SurgeActive?43f:0f)-43f;
+        -(js&&js.SurgeActive?48f:0f)-48f; // p219
       ert.anchoredPosition=SafePos(new Vector2(.5f,1f),new Vector2(0f,ey));
       var ev204=OjolEgypt.Systems.EventsSystem.I;
       if(ev204&&eventText){ eventText.text=ArabicShaper.Shape(ev204.BannerText);
@@ -686,9 +686,8 @@ namespace OjolEgypt.UI {
         float dist=player?Vector3.Distance(player.transform.position,
                                            js.SurgeCenter):0f;
         surgeText.text=ArabicShaper.Shape(
-          $"⚡ طلب عالي في {js.SurgeName} ×{js.SurgeMul:0.0} — " +
-          $"{Mathf.Max(0,(int)js.SurgeTimeLeft)} ث" +
-          (dist>js.SurgeRadius?$"  •  على بعد {dist:0} م":"  •  إنت جواها! ★"));
+          $"⚡ {js.SurgeName} ×{js.SurgeMul:0.0} • {Mathf.Max(0,(int)js.SurgeTimeLeft)} ث" +
+          (dist>js.SurgeRadius?$" • {dist:0} م":" • إنت جواها ★")); // p219 one line, was wrapping/clipping
         if(pillGo) pillGo.SetActive(true);
         surgeText.gameObject.SetActive(true);
       } else { if(pillGo) pillGo.SetActive(false);

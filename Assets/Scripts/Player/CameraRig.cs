@@ -278,7 +278,7 @@ namespace OjolEgypt.Player {
       // instead of the wall behind. In fast, out slower.
       if (Mode != CameraMode.Top) ProbeAlley(dt);
       float alleyT = Mode != CameraMode.Top ? AlleyTarget() : 0f;
-      alleySm = Damp(alleySm, alleyT, alleyT > alleySm ? 4.5f : 2.2f, dt);
+      alleySm = Damp(alleySm, alleyT, alleyT > alleySm ? 7f : 2.2f, dt); // p219 engage before wall fills frame
       d *= 1f - alleySm * 0.30f;
       float centreT = alleyL < 3f && alleyR < 3f
         ? Mathf.Clamp((alleyR - alleyL) * 0.5f, -0.8f, 0.8f) * alleySm : 0f;
