@@ -26,6 +26,7 @@ namespace OjolEgypt.Core {
   public bool reduceShake=false, soundSubtitles=false, leftHand=false, autoAccelerate=false;
   public float steeringAssist=0f; // 0..1 gentle pull toward job target
   public int eventWins=0, lanternsLit=0;
+  public int footballWins=0, footballGoals=0, footballPens=0; // p254 shaabi pitch
   public bool tukOwned=false; public int tukRentedDay=-1; public float tukFuel=80f; public int tukTrips=0, tukEarned=0; // p253 drivable tuk-tuk
   public int language=0; // p226 0 Arabic RTL, 1 English LTR (PlayerPrefs ojol.lang is authority)
  }
@@ -94,6 +95,7 @@ namespace OjolEgypt.Core {
    d.uiScale=float.IsNaN(d.uiScale)?1f:Mathf.Clamp(d.uiScale,0.85f,1.4f);
    d.steeringAssist=float.IsNaN(d.steeringAssist)?0f:Mathf.Clamp01(d.steeringAssist);
    d.language=Mathf.Clamp(d.language,0,1);
+   d.footballWins=Mathf.Max(0,d.footballWins); d.footballGoals=Mathf.Max(0,d.footballGoals); d.footballPens=Mathf.Max(0,d.footballPens);
    d.eventWins=Mathf.Max(0,d.eventWins); d.lanternsLit=Mathf.Max(0,d.lanternsLit);
    if(d.challengeRecords==null) d.challengeRecords=new List<string>();
    d.challengeRecords.RemoveAll(r=>string.IsNullOrEmpty(r)||r.Split('|').Length!=3);

@@ -23,6 +23,7 @@ namespace OjolEgypt.UI {
   RectTransform metroMarker, metroMarker2; // p250/p251 metro M markers
   RectTransform feluccaMarker, islandMarker; // p252 felucca dock + island
   RectTransform tukMarker, tukTargetMarker; // p253 tuk-tuk + passenger target
+  RectTransform footballMarker; // p254 shaabi pitch
   Vector2 lastCanvas=Vector2.zero;
   void Start(){
    if(!playerArrow) return;
@@ -166,6 +167,15 @@ namespace OjolEgypt.UI {
      var tt=Bootstrap.Txt(tm.transform,txt253,11,new Vector2(.5f,.5f),Vector2.zero,Color.white);
      tt.rectTransform.sizeDelta=new Vector2(18f,18f); tt.raycastTarget=false;
      if(nm253=="TukMapMarker") tukMarker=trt; else tukTargetMarker=trt; } }
+   // p254 football pitch marker: green ball disc at the gate (-117,-330)
+   if(frame){ var fm=new GameObject("FootballMapMarker"); fm.transform.SetParent(frame,false);
+     footballMarker=fm.AddComponent<RectTransform>();
+     footballMarker.anchorMin=footballMarker.anchorMax=new Vector2(.5f,.5f);
+     footballMarker.sizeDelta=new Vector2(18f,18f);
+     var fimg=fm.AddComponent<Image>(); fimg.sprite=Bootstrap.CircleSprite;
+     fimg.color=new Color(.16f,.62f,.24f,.98f); fimg.raycastTarget=false;
+     var ft=Bootstrap.Txt(fm.transform,"⚽",11,new Vector2(.5f,.5f),Vector2.zero,Color.white);
+     ft.rectTransform.sizeDelta=new Vector2(18f,18f); ft.raycastTarget=false; }
    if(jobMarker) jobMarker.SetAsLastSibling();
    if(playerArrow) playerArrow.SetAsLastSibling();
    playerArrow.sizeDelta=new Vector2(30f,30f);
@@ -301,6 +311,10 @@ namespace OjolEgypt.UI {
           Vector2 pt2=new Vector2(relT2.x,relT2.z)/worldRadius*(mapPixels/2f);
           pt2=Vector2.ClampMagnitude(pt2,mapPixels/2f-9f);
           tukTargetMarker.anchoredPosition=pt2; tukTargetMarker.SetAsLastSibling(); } } }
+    if(footballMarker){ Vector3 relB=new Vector3(-117f,0f,-330f)-player.position; relB.y=0;
+      Vector2 pb=new Vector2(relB.x,relB.z)/worldRadius*(mapPixels/2f);
+      pb=Vector2.ClampMagnitude(pb,mapPixels/2f-9f);
+      footballMarker.anchoredPosition=pb; footballMarker.SetAsLastSibling(); }
     var job=JobSystem.I?.Active;
     if(jobMarker){
       jobMarker.gameObject.SetActive(job!=null);

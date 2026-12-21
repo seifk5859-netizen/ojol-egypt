@@ -46,6 +46,10 @@ namespace OjolEgypt.UI {
     "Watch fuel and bike condition, do not hit cars or people. Police watch speed and red lights!"),
    ("كل طلب بيكسبك فلوس وخبرة. طوّر الموتوسيكل والبيت واللبس، وخلّص مهام وإنجازات عشان توصل لمستويات أعلى. يلا بينا!",
     "Every job earns money and XP. Upgrade bike, home and outfit, finish quests and achievements to level up. Let's go!"),
+   ("ضربات جزاء — شوطة","Penalties — kick"),("من ٥ • سجلت","of 5 • scored"),
+   ("صوّب A/D وشوط مسافة","Aim A/D, shoot Space"),("الحارة","Hara"),
+   ("الضيوف","Guests"),("ثانية • مسافة شوط K تمريرة","sec • Space shoot, K pass"),
+   ("شوط","Shoot"),("تمريرة","Pass"),("تصويب","Aim"),("خروج","Exit"),
    ("أهلاً بيك يا كابتن!","Welcome, Captain!"),
    ("أهلاً بيك يا كابتن","Welcome, Captain"),("أهلاً يا كابتن","Welcome, Captain"), // p233 welcome line no-! variant
    ("بنبني المدينة والحارات…","Building the city and alleys…"),
