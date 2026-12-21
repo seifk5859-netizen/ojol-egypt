@@ -157,7 +157,40 @@ namespace OjolEgypt.Systems {
    Vector3 mid=(a+b)*0.5f, dir=b-a; float len=dir.magnitude;
    var g=Box(p,mid,new Vector3(thick,thick,len),c,glow);
    if(len>0.01f) g.transform.localRotation=Quaternion.LookRotation(dir.normalized); }
-  static Font signFont; static bool signTried;
+  static Font signFont; static bool signTried; static Material signMat219;
+  // p219: legacy font material is Cull Off + ZTest Always, so the mirrored
+  // back face drew through the board over the correct face (رمضان كريم
+  // read mirrored). Same depth-tested back-culled unlit atlas as city signs.
+  static Material SignMat219{ get{ if(!signMat219&&signFont){
+    var charset=new System.Text.StringBuilder();
+    for(int ch=0x20;ch<=0x7E;ch++) charset.Append((char)ch);
+    for(int ch=0xFB50;ch<=0xFBFF;ch++) charset.Append((char)ch);
+    for(int ch=0xFE70;ch<=0xFEFF;ch++) charset.Append((char)ch);
+    signFont.RequestCharactersInTexture(charset.ToString(),64);
+    var sh=Shader.Find("Universal Render Pipeline/Unlit")??Shader.Find("Unlit/Transparent");
+    signMat219=new Material(sh);
+    var src=signFont.material.mainTexture; Texture atlas=src;
+    if(src){ var rt=RenderTexture.GetTemporary(src.width,src.height,0,RenderTextureFormat.ARGB32);
+     Graphics.Blit(src,rt); var prev=RenderTexture.active; RenderTexture.active=rt;
+     var copy=new Texture2D(src.width,src.height,TextureFormat.RGBA32,true);
+     copy.ReadPixels(new Rect(0,0,src.width,src.height),0,0);
+     RenderTexture.active=prev; RenderTexture.ReleaseTemporary(rt);
+     var px=copy.GetPixels32();
+     for(int i=0;i<px.Length;i++){ px[i].r=255; px[i].g=255; px[i].b=255; }
+     copy.SetPixels32(px); copy.Apply(true,false); atlas=copy; }
+    if(signMat219.HasProperty("_BaseMap")) signMat219.SetTexture("_BaseMap",atlas);
+    if(signMat219.HasProperty("_MainTex")) signMat219.SetTexture("_MainTex",atlas);
+    if(signMat219.HasProperty("_BaseColor")) signMat219.SetColor("_BaseColor",new Color(1f,.96f,.85f,1f));
+    if(signMat219.HasProperty("_Color")) signMat219.SetColor("_Color",new Color(1f,.96f,.85f,1f));
+    if(signMat219.HasProperty("_Surface")) signMat219.SetFloat("_Surface",1f);
+    if(signMat219.HasProperty("_SrcBlend")) signMat219.SetFloat("_SrcBlend",(float)UnityEngine.Rendering.BlendMode.SrcAlpha);
+    if(signMat219.HasProperty("_DstBlend")) signMat219.SetFloat("_DstBlend",(float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+    if(signMat219.HasProperty("_ZWrite")) signMat219.SetFloat("_ZWrite",0f);
+    if(signMat219.HasProperty("_ZTest")) signMat219.SetFloat("_ZTest",(float)UnityEngine.Rendering.CompareFunction.LessEqual);
+    if(signMat219.HasProperty("_Cull")) signMat219.SetFloat("_Cull",(float)UnityEngine.Rendering.CullMode.Back);
+    signMat219.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+    signMat219.renderQueue=(int)UnityEngine.Rendering.RenderQueue.Transparent; }
+   return signMat219; } }
   void Sign(Transform p,string text,Vector3 pos,float rotY,float height,Color col){
    if(!signTried){ signTried=true;
     signFont=Resources.Load<Font>("Fonts/OjolArabicUI-Bold")
@@ -169,15 +202,15 @@ namespace OjolEgypt.Systems {
    tm.text=ArabicShaper.Shape(text); tm.richText=false;
    tm.fontSize=64; tm.characterSize=height*8.2f/64f;
    tm.anchor=TextAnchor.MiddleCenter; tm.alignment=TextAlignment.Center; tm.color=col;
-   var r=go.GetComponent<Renderer>(); r.sharedMaterial=signFont.material;
+   var r=go.GetComponent<Renderer>(); r.sharedMaterial=SignMat219??signFont.material;
    r.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
    DecorPieces++; }
   void Banner(Transform p,Vector3 centre,float width,string text,Color board,Color trim){
    Box(p,centre,new Vector3(width,1.5f,0.18f),board);
    Box(p,centre+Vector3.up*0.82f,new Vector3(width+0.2f,0.16f,0.22f),trim,true);
    Box(p,centre-Vector3.up*0.82f,new Vector3(width+0.2f,0.16f,0.22f),trim,true);
-   Sign(p,text,centre+new Vector3(0f,0f,-0.16f),180f,1.05f,new Color(1f,.96f,.85f));
-   Sign(p,text,centre+new Vector3(0f,0f,0.16f),0f,1.05f,new Color(1f,.96f,.85f)); }
+   Sign(p,text,centre+new Vector3(0f,0f,-0.16f),0f,1.05f,new Color(1f,.96f,.85f));
+   Sign(p,text,centre+new Vector3(0f,0f,0.16f),180f,1.05f,new Color(1f,.96f,.85f)); }
   void Crowd(Vector3 pos,float yaw,string model){
    var prefab=Resources.Load<GameObject>("Models/"+model); if(!prefab) return;
    var go=Object.Instantiate(prefab); go.name="EventCrowd_"+model;
