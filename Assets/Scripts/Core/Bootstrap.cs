@@ -132,6 +132,7 @@ namespace OjolEgypt.Core {
     var audio=new GameObject("Audio").AddComponent<AudioManager>(); audio.bike=bike; audio.player=playerGo.transform;
     new GameObject("Quests").AddComponent<QuestSystem>();
     new GameObject("JobMarker").AddComponent<JobMarker>();
+    new GameObject("JobVisuals").AddComponent<JobVisuals>(); // p210 cargo/customer/stops
     var feedback=new GameObject("DeliveryFeedback").AddComponent<DeliveryFeedback>(); // p202 juice
     jobs.OnCompleted+=j=>{ if(AudioManager.I) AudioManager.I.Cash(); if(Toast.I) Toast.I.ShowCash($"خلصت الطلب! +{j.pay} ج.م ★");
       feedback.Burst(bikeGo.transform.position,true); };

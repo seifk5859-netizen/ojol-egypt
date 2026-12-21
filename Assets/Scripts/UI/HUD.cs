@@ -415,7 +415,7 @@ namespace OjolEgypt.UI {
     reviewTitle.rectTransform.sizeDelta=new Vector2(560,52);
     reviewTitle.horizontalOverflow=HorizontalWrapMode.Wrap;
     reviewBody=Bootstrap.Txt(reviewPanel.transform,"",25,
-      new Vector2(.5f,.5f),new Vector2(0,-14),Color.white);
+      new Vector2(.5f,.5f),new Vector2(0,8),Color.white); // p210 body clear of reply buttons
     reviewBody.horizontalOverflow=HorizontalWrapMode.Wrap;
     reviewBody.verticalOverflow=VerticalWrapMode.Overflow;
     reviewBody.rectTransform.sizeDelta=new Vector2(540,132);
@@ -641,8 +641,14 @@ namespace OjolEgypt.UI {
           :a.stage==JobStage.WaitingPickup
             ?$"بيجهز في: {a.pickupName}"
             :$"وصّل: {a.customerName} - {a.dropoffName}";
-        string stops=a.StopsTotal>1&&a.stage==JobStage.ToDropoff
-          ?$"  |  محطة {a.stopIndex+1}/{a.StopsTotal}":"";
+        string stops="";
+        if(a.StopsTotal>1&&a.stage==JobStage.ToDropoff){
+          string pills=""; // p210 route pills: done ● current ◉ next ○
+          for(int si=0;si<a.StopsTotal;si++)
+            pills+=si<a.stopIndex?"●":si==a.stopIndex?"◉":"○";
+          stops=$"  |  محطة {a.stopIndex+1}/{a.StopsTotal} {pills}"; }
+        if(a.stage==JobStage.ToDropoff&&a.fragile) stops+="  |  📦 حمولة قابلة للكسر";
+        else if(a.stage==JobStage.ToDropoff&&a.heavy) stops+="  |  🏋 حمولة تقيلة";
         string fragile=a.fragile&&a.stage==JobStage.ToDropoff
           ?(a.fragileDamaged?"  |  📦 اتبهدلت!"
              :$"  |  📦 سلامة {JobSystem.FormatClock(a.fragileTimeLeft)}" +

@@ -55,6 +55,10 @@ namespace OjolEgypt.Jobs {
    Vector3 t=JobSystem.TargetOf(j);
    root.transform.position=new Vector3(t.x,0f,t.z);
    Color c=JobSystem.IsPickupStage(j)?PickupCol:DropCol;
+   // p210 urgent: beam/chevron flash red when the clock is dying
+   if(j.late||j.timeLeft<25f)
+     c=Color.Lerp(c,new Color(1f,0.22f,0.18f),
+                  0.55f+0.45f*Mathf.Sin(Time.time*8f));
    // phase19C: beam fades/shortens as you arrive (it filled the view at
    // the door) and stays tall+visible from across the district; the
    // ring now matches the 4m arrive radius exactly (8m across)

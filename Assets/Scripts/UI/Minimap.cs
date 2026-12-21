@@ -14,6 +14,7 @@ namespace OjolEgypt.UI {
   public Transform player; public RectTransform playerArrow, jobMarker;
   public float worldRadius=142f, mapPixels=120f; // p82 finer plan, p81 crude blocks // p63 wider view: p62 radius82 showed only 4 brown blocks
   Text markerText; RectTransform storyMarker; Text storyMarkerText; // p206
+  RectTransform[] stopDots; Text[] stopDotTexts; // p210 numbered route stops
   RectTransform frame;
   RectTransform[] roadLines; // phase22 street grid under the markers
   RectTransform[] blockFills; // p55 city blocks between the roads
@@ -83,6 +84,20 @@ namespace OjolEgypt.UI {
        Vector2.zero,new Color(.05f,.09f,.19f));
      storyMarkerText.rectTransform.sizeDelta=new Vector2(22f,22f);
      storyMarkerText.raycastTarget=false; }
+   // p210: numbered dots for every stop of a multi-stop route
+   if(frame){ stopDots=new RectTransform[3]; stopDotTexts=new Text[3];
+     for(int i=0;i<3;i++){ var sd=new GameObject("StopDot"+(i+1));
+       sd.transform.SetParent(frame,false);
+       var srt=sd.AddComponent<RectTransform>();
+       srt.anchorMin=srt.anchorMax=new Vector2(.5f,.5f);
+       srt.sizeDelta=new Vector2(18f,18f);
+       var simg2=sd.AddComponent<Image>(); simg2.sprite=Bootstrap.CircleSprite;
+       simg2.color=new Color(.30f,.55f,1f,.95f); simg2.raycastTarget=false;
+       stopDotTexts[i]=Bootstrap.Txt(sd.transform,(i+1).ToString(),12,
+         new Vector2(.5f,.5f),Vector2.zero,Color.white);
+       stopDotTexts[i].rectTransform.sizeDelta=new Vector2(18f,18f);
+       stopDotTexts[i].raycastTarget=false;
+       stopDots[i]=srt; sd.SetActive(false); } }
    if(jobMarker) jobMarker.SetAsLastSibling();
    if(playerArrow) playerArrow.SetAsLastSibling();
    playerArrow.sizeDelta=new Vector2(30f,30f);
@@ -170,6 +185,22 @@ namespace OjolEgypt.UI {
           markerText.color=JobSystem.IsPickupStage(job)
             ?new Color(1f,.75f,.15f):new Color(.45f,1f,.55f); } }
     }
+    // p210 stop dots: done = grey, current = green, future = blue
+    if(stopDots!=null) for(int i=0;i<stopDots.Length;i++){
+      bool show=job!=null&&job.stage==JobStage.ToDropoff
+                &&job.StopsTotal>1&&i<job.StopsTotal;
+      stopDots[i].gameObject.SetActive(show);
+      if(!show) continue;
+      Vector3 rel=job.stops[i]-player.position; rel.y=0;
+      Vector2 p=new Vector2(rel.x,rel.z)/worldRadius*(mapPixels/2f);
+      p=Vector2.ClampMagnitude(p,mapPixels/2f-9f);
+      stopDots[i].anchoredPosition=p;
+      var img=stopDots[i].GetComponent<Image>();
+      if(img) img.color=i<job.stopIndex?new Color(.55f,.55f,.55f,.9f)
+        :i==job.stopIndex?new Color(.25f,.85f,.40f,.98f)
+        :new Color(.30f,.55f,1f,.95f);
+      stopDots[i].SetAsLastSibling(); }
+    if(playerArrow) playerArrow.SetAsLastSibling();
   }
  }
 }

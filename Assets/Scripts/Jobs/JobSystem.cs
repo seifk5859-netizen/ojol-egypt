@@ -738,7 +738,9 @@ namespace OjolEgypt.Jobs {
         :$"◷ بيجهز في {j.pickupName}… باقي {Mathf.CeilToInt(waitLeft)} ث";
     string verb=IsPickupStage(j)?$"◉ استلم من {j.pickupName}"
       :j.StopsTotal>1
-        ?$"★ محطة {j.stopIndex+1}/{j.StopsTotal}: {j.dropoffName}"
+        ?$"★ محطة {j.stopIndex+1}/{j.StopsTotal} {j.dropoffName}"+
+         (j.stopIndex<j.StopsTotal-1
+           ?$" • باقي {j.StopsTotal-1-j.stopIndex}":" • الأخيرة!")
         :$"★ وصّل لـ {j.customerName} - {j.dropoffName}";
     if(distM<18f) return verb+" • وصلت! هدّي واقف عند العلامة";
     if(distM<45f) return verb+$" • قرّبت، {DistanceText(distM)}، هدّي";

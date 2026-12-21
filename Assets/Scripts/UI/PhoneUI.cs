@@ -125,11 +125,24 @@ namespace OjolEgypt.UI {
         System.Func<string,int,string> Tr=(v,n)=>v!=null&&v.Length>n?v.Substring(0,n-1)+"…":v;
         string line1=$"{JobSystem.IconFor(j.type)} {JobSystem.TypeLabel(j.type)} • " +
                      $"{Tr(j.pickupName,12)} ← {Tr(j.customerName,10)}{best}";
-        string line2=$"لـ {Tr(j.dropoffName,12)}  •  استلام {Dist(j.pickupKm)}  •  " +
-                     $"توصيل {Dist(j.distanceKm)}  •  الكل {Dist(j.pickupKm+j.distanceKm)}{stops}";
+        // p210 route chain + warning tags: the whole job at a glance
+        string route=j.StopsTotal>1
+          ?string.Join("←",j.stopNames.Take(3).Select((s,ix)=>
+              $"{ix+1}{Tr(s,7)}"))
+          :Tr(j.dropoffName,14);
+        string tags=(j.fragile?"📦 قابل للكسر  ":"")
+          +(j.heavy?"🏋 تقيل  ":"")+(j.vip?"⭐ VIP  ":"")
+          +(j.surgeMul>1f?$"⚡×{j.surgeMul:0.0}  ":"")
+          +(j.isChain?"🔗 متسلسل  ":"")
+          +(j.rush?"🔥 ذروة  ":j.night?"🌙 ليل  ":"");
+        string line2=j.StopsTotal>1
+          ?$"لـ {route}  •  استلام {Dist(j.pickupKm)}  •  توصيل {Dist(j.distanceKm)}{stops}"
+          :$"لـ {route}  •  استلام {Dist(j.pickupKm)}  •  " +
+           $"توصيل {Dist(j.distanceKm)}  •  الكل {Dist(j.pickupKm+j.distanceKm)}";
         string line3=$"★ {j.pay} ج.م  •  صافي ~{net}  •  " +
                      $"{JobSystem.OfferNetPerKm(j):0} ج/كم  •  ⏱ {JobSystem.FormatClock(j.timeLimit)}  •  " +
-                     $"انتظار ~{j.waitSeconds:0} ث{expiry}";
+                     (tags.Length>0?"  •  "+tags.TrimEnd()
+                       :$"  •  انتظار ~{j.waitSeconds:0} ث{expiry}");
         txt.text="<size=18>"+ArabicShaper.Shape(line1)+"</size>\n"+
                  ArabicShaper.Shape(line2)+"\n"+
                  ArabicShaper.Shape(line3);
