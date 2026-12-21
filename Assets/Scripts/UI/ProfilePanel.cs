@@ -49,7 +49,7 @@ namespace OjolEgypt.UI {
    statsText=Bootstrap.Txt(panel.transform,"",25,new Vector2(.5f,1),new Vector2(330,-300),
     Color.white);
    statsText.rectTransform.sizeDelta=new Vector2(400,300);
-   statsText.verticalOverflow=VerticalWrapMode.Overflow;
+   statsText.verticalOverflow=VerticalWrapMode.Truncate /*p235 best-fit shrinks, never spills*/;
    Bootstrap.Txt(panel.transform,"🏆 لوحة الشرف — كباتن الحتة",27,new Vector2(.5f,1),
     new Vector2(-300,-140),new Color(1f,.85f,.25f));
    boardRows=new Text[LeaderboardRows]; boardBg=new Image[LeaderboardRows];

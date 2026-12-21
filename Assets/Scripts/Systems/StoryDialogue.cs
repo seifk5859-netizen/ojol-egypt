@@ -253,7 +253,7 @@ namespace OjolEgypt.Systems {
    rewardText.rectTransform.sizeDelta=new Vector2(198,38); rewardText.raycastTarget=false;
    lineText=Bootstrap.Txt(panel.transform,"",32,new Vector2(.5f,.5f),new Vector2(-105,38),Color.white);
    lineText.rectTransform.sizeDelta=new Vector2(720,140);
-   lineText.verticalOverflow=VerticalWrapMode.Overflow; lineText.raycastTarget=false;
+   lineText.verticalOverflow=VerticalWrapMode.Truncate /*p235 best-fit shrinks, never spills*/; lineText.raycastTarget=false;
    reactText=Bootstrap.Txt(panel.transform,"",19,new Vector2(.5f,.5f),new Vector2(-105,-38),
     Bootstrap.BrandOrangeSoft);
    reactText.rectTransform.sizeDelta=new Vector2(720,30); reactText.raycastTarget=false;

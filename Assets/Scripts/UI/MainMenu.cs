@@ -141,8 +141,11 @@ namespace OjolEgypt.UI {
    for(int i=0;i<3;i++){ int slot=i+1; bool active=SaveSystem.ActiveSlot==slot;
     if(slotBtns[i]) slotBtns[i].GetComponent<Image>().color=
       active?Bootstrap.BrandOrange:Bootstrap.BrandNavySoft;
-    if(slotLabels[i]) slotLabels[i].text=ArabicShaper.Shape(
-      $"خانة {slot}{(active?" ★ الحالية":"")}\n{SaveSystem.SlotSummary(slot)}"); }
+    if(slotLabels[i]){ string sum=SaveSystem.SlotSummary(slot);
+      int cut=sum.IndexOf(" • ",sum.IndexOf(" • ")+1); // p235 break after 2nd field: no orphan wrap
+      if(cut>0) sum=sum.Substring(0,cut)+"\n"+sum.Substring(cut+3);
+      slotLabels[i].text=ArabicShaper.Shape(
+        $"خانة {slot}{(active?" ★ الحالية":"")}\n{sum}"); } }
   }
   public void SelectSlot(int slot){
    if(slot==SaveSystem.ActiveSlot){ RefreshMenu(); return; }

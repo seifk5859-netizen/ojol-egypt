@@ -34,7 +34,7 @@ namespace OjolEgypt.UI {
    Bootstrap.ArtBanner(panel.transform,"menu-hero-banner",new Vector2(.5f,1),new Vector2(0,-52),new Vector2(680,104),.9f); // p218
    titleText=Bootstrap.Txt(panel.transform,"",36,new Vector2(.5f,1),new Vector2(0,-55),Bootstrap.BrandCream); Bootstrap.Heading(titleText);
    bodyText=Bootstrap.Txt(panel.transform,"",27,new Vector2(.5f,.5f),new Vector2(0,25),Color.white);
-   bodyText.horizontalOverflow=HorizontalWrapMode.Wrap; bodyText.verticalOverflow=VerticalWrapMode.Overflow;
+   bodyText.horizontalOverflow=HorizontalWrapMode.Wrap; bodyText.verticalOverflow=VerticalWrapMode.Truncate /*p235 best-fit shrinks, never spills*/;
    bodyText.rectTransform.sizeDelta=new Vector2(600,190);
    progressText=Bootstrap.Txt(panel.transform,"",22,new Vector2(.5f,0),new Vector2(0,95),new Color(.75f,.8f,.9f));
    nextBtn=Bootstrap.Btn(panel.transform,"التالي ▶",new Vector2(.5f,0),new Vector2(-140,42),new Vector2(240,64),Bootstrap.BrandOrange);

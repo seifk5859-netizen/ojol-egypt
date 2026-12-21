@@ -11,17 +11,35 @@ namespace OjolEgypt.UI {
   GameObject panel; Slider musicSlider, sfxSlider, sensSlider, steerSlider, sizeSlider, opacitySlider;
   Text steerLabel,sizeLabel,opacityLabel; Button[] schemeBtns=new Button[4]; Button mirrorBtn,calibBtn;
   Text musicLabel, sfxLabel, sensLabel; Button[] qualityBtns=new Button[3];
-  GameObject accessPanel; readonly System.Collections.Generic.List<(Button,System.Func<bool>)> accessToggles=new();
+  GameObject accessPanel, backdrop; // p235 dim behind modal
+  readonly System.Collections.Generic.List<(Button,System.Func<bool>)> accessToggles=new();
   Slider textSlider, assistSlider; Text textLabel, assistLabel; public bool AccessActive=>accessPanel&&accessPanel.activeSelf;
   public bool PanelActive=>panel!=null&&panel.activeSelf;
   void Awake(){ I=this; }
   void OnDestroy(){ if(I==this) I=null; }
   void Start(){ SaveSystem.EnsureLoaded(); }
   void Update(){
+   // p235: dim the live HUD behind the modal (was EGP/Jobs/menu
+   // clipped half-visible at the panel edges, phase234-menu).
+   bool modal=PanelActive||AccessActive;
+   if(backdrop&&backdrop.activeSelf!=modal){
+     backdrop.SetActive(modal);
+     if(modal){ // above live HUD, below the modal panel itself
+       var top=AccessActive?accessPanel:panel;
+       if(top) top.transform.SetAsLastSibling();
+       backdrop.transform.SetSiblingIndex(
+         Mathf.Max(0,backdrop.transform.parent.childCount-2)); } }
    var kb=Keyboard.current;
    if(kb!=null&&(kb.escapeKey.wasPressedThisFrame||kb.pKey.wasPressedThisFrame)) Toggle();
   }
   public void Build(Transform root){
+   backdrop=new GameObject("SettingsBackdrop"); backdrop.transform.SetParent(root,false);
+   var brt=backdrop.AddComponent<RectTransform>();
+   brt.anchorMin=Vector2.zero; brt.anchorMax=Vector2.one;
+   brt.offsetMin=brt.offsetMax=Vector2.zero;
+   var bimg=backdrop.AddComponent<Image>();
+   bimg.color=new Color(.02f,.04f,.10f,.62f); // p235 modal dim
+   backdrop.SetActive(false);
    panel=new GameObject("SettingsPanel"); panel.transform.SetParent(root,false);
    var rt=panel.AddComponent<RectTransform>(); rt.anchorMin=rt.anchorMax=new Vector2(.5f,.5f);
    rt.sizeDelta=new Vector2(1020,700); rt.anchoredPosition=Vector2.zero;
@@ -207,9 +225,11 @@ namespace OjolEgypt.UI {
    RefreshControls();
    HUD.FitPanel(panel); // portrait phones: shrink to fit
    panel.SetActive(true);
+   if(backdrop){ backdrop.SetActive(true); panel.transform.SetAsLastSibling(); // p235 dim from frame one
+     backdrop.transform.SetSiblingIndex(Mathf.Max(0,backdrop.transform.parent.childCount-2)); }
    if(GameManager.I) GameManager.I.PushPause(this); else Time.timeScale=0f;
   }
-  public void Close(){ if(panel) panel.SetActive(false); CloseAccess(); SaveSystem.Save();
+  public void Close(){ if(panel) panel.SetActive(false); if(backdrop) backdrop.SetActive(false); CloseAccess(); SaveSystem.Save(); // p235
    if(GameManager.I) GameManager.I.PopPause(this); else Time.timeScale=1f;
   }
  }

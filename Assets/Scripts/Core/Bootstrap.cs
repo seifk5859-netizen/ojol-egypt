@@ -500,10 +500,14 @@ namespace OjolEgypt.Core {
    var t=Txt(go.transform,label,30,new Vector2(.5f,.5f),Vector2.zero,Color.white);
    // label rect = button rect (was Txt's 520x60 overflow box, which stole
    // touches/camera-drags far outside the visible button) and never blocks
-   t.rectTransform.sizeDelta=new Vector2(Mathf.Max(20f,size.x-14f),Mathf.Max(20f,size.y-6f)); t.raycastTarget=false;
+   t.rectTransform.sizeDelta=new Vector2(Mathf.Max(20f,size.x-14f),Mathf.Max(20f,size.y)); t.raycastTarget=false;
    t.horizontalOverflow=HorizontalWrapMode.Wrap; t.resizeTextForBestFit=true;
    t.resizeTextMinSize=10; t.resizeTextMaxSize=t.fontSize; // p232 button labels fit at 140%
-   t.verticalOverflow=VerticalWrapMode.Overflow; // Arabic line-height > rect: Truncate hid labels
+   // p235: Overflow let a wrapped 2nd line spill over neighbours
+   // (Steering/wheel over Controls+Tilt, Layout/normal over العربية
+   // in phase234-settings). Truncate+best-fit shrinks to one line
+   // inside the button; full-height rect keeps Arabic line-height in.
+   t.verticalOverflow=VerticalWrapMode.Truncate;
    return b; }
   // Drawer menu button (phase 14): the five menu entries live in a drawer
   // under the minimap instead of a permanent wall down the left edge.
@@ -568,7 +572,7 @@ namespace OjolEgypt.Core {
    toast.label=Txt(toastPanel.transform,"",27,new Vector2(.5f,.5f),Vector2.zero,Color.white);
    toast.label.rectTransform.sizeDelta=new Vector2(576,50);
    toast.label.horizontalOverflow=HorizontalWrapMode.Wrap;
-   toast.label.verticalOverflow=VerticalWrapMode.Overflow;
+   toast.label.verticalOverflow=VerticalWrapMode.Truncate /*p235 best-fit shrinks, never spills*/;
    toast.label.raycastTarget=false;
    toast.label.gameObject.SetActive(false); toastPanel.SetActive(false);
    hud.toastPanel=toastPanel; hud.toastLabel=toast.label; // HUD syncs panel<->label

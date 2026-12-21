@@ -31,7 +31,12 @@ namespace OjolEgypt.UI {
     if(!panel||!listRoot) return;
     Vector2 s=HUD.CanvasSize(panel.transform);
     panelW=Mathf.Min(600f,s.x-16f);
-    panelH=Mathf.Min(640f,s.y-32f);
+    // p235: panel height follows the offers (was fixed 640: one offer
+    // left a huge empty navy slab, phase234-phone). 0=art+line, else
+    // header 106 + cards + close row 58.
+    int nOffers=JobSystem.I?JobSystem.I.Offers.Count:0;
+    float wantH=nOffers==0?430f:180f+nOffers*132f+(nOffers-1)*8f;
+    panelH=Mathf.Min(Mathf.Min(640f,wantH),s.y-32f);
     var prt=panel.GetComponent<RectTransform>();
     prt.anchorMin=prt.anchorMax=new Vector2(.5f,.5f);
     prt.sizeDelta=new Vector2(panelW,panelH);
@@ -128,7 +133,7 @@ namespace OjolEgypt.UI {
     // fit, fewer offers get taller, more readable cards
     float listH=panelH-106f-58f; // p218
     float cardH=Mathf.Clamp((listH-(offers.Count-1)*8f)/offers.Count,
-                            72f,104f);
+                            72f,132f); // p235 fewer offers = taller readable cards
     float cardW=panelW-28f;
     float textW=cardW-126f; // p199 wider text // 112px button column + padding
     for(int i=0;i<offers.Count;i++){
@@ -146,20 +151,22 @@ namespace OjolEgypt.UI {
       if(i==0) Bootstrap.AccentStrip(go.transform,6f);
       int net=JobSystem.EstimatedNet(j);
       float expireIn=(j.isChain?110f:80f)-j.offerAge;
-      string best=i==0&&offers.Count>1&&!j.isChain?"  ★ أحسن قيمة":"";
+      string best=i==0&&offers.Count>1&&!j.isChain?"  ★ الأفضل":""; // p235 short: was wrapping line1
       string expiry=expireIn<25f?$"  •  بينتهي كمان {Mathf.Max(0,(int)expireIn)} ث":"";
       string stops=j.StopsTotal>1?$"  •  {j.StopsTotal} محطات":"";
       var txt=go.GetComponentInChildren<Text>();
       if(txt){
         // p199: short lines, never wrap into a 4th overlapping line
         System.Func<string,int,string> Tr=(v,n)=>v!=null&&v.Length>n?v.Substring(0,n-1)+"…":v;
+        // p235: truncating names BEFORE translation broke the phrase
+        // match, leaking reversed Arabic into EN cards (phase234-phone
+        // "…محمّد"). Keep whole names; best-fit shrinks the line.
         string line1=$"{JobSystem.IconFor(j.type)} {JobSystem.TypeLabel(j.type)} • " +
-                     $"{Tr(j.pickupName,12)} ← {Tr(j.customerName,10)}{best}";
+                     $"{Tr(j.pickupName,20)} ← {Tr(j.customerName,18)}{best}";
         // p210 route chain + warning tags: the whole job at a glance
         string route=j.StopsTotal>1
-          ?string.Join("←",j.stopNames.Take(3).Select((s,ix)=>
-              $"{ix+1}{Tr(s,7)}"))
-          :Tr(j.dropoffName,14);
+          ?$"{j.stopNames[0]} ← +{j.StopsTotal-1}" // p235 truncated stop names leaked Arabic + wrapped distance
+          :Tr(j.dropoffName,26);
         string tags=(j.fragile?"📦 قابل للكسر  ":"")
           +(j.heavy?"🏋 تقيل  ":"")+(j.vip?"⭐ VIP  ":"")
           +(j.surgeMul>1f?$"⚡×{j.surgeMul:0.0}  ":"")
@@ -168,7 +175,7 @@ namespace OjolEgypt.UI {
         string line2=j.StopsTotal>1
           ?$"لـ {route}  •  استلام {Dist(j.pickupKm)}  •  توصيل {Dist(j.distanceKm)}{stops}"
           :$"لـ {route}  •  استلام {Dist(j.pickupKm)}  •  " +
-           $"توصيل {Dist(j.distanceKm)}  •  الكل {Dist(j.pickupKm+j.distanceKm)}";
+           $"توصيل {Dist(j.distanceKm)}"; // p235 total dropped: distance orphan-wrapped
         string line3=$"★ {j.pay} ج.م  •  صافي ~{net}  •  " +
                      $"{JobSystem.OfferNetPerKm(j):0} ج/كم  •  ⏱ {JobSystem.FormatClock(j.timeLimit)}  •  " +
                      (tags.Length>0?"  •  "+tags.TrimEnd()
@@ -177,13 +184,17 @@ namespace OjolEgypt.UI {
                  ArabicShaper.Shape(line2)+"\n"+
                  ArabicShaper.Shape(line3);
         var trt=txt.rectTransform;
-        trt.anchorMin=trt.anchorMax=new Vector2(1f,.5f);
+        // p235 EN mirrors the card: text left-aligned, buttons right
+        // (was RTL layout with EN text ragged against the right edge).
+        bool en=Loc.English;
+        trt.anchorMin=trt.anchorMax=new Vector2(en?0f:1f,.5f);
         trt.pivot=new Vector2(.5f,.5f);
-        trt.anchoredPosition=new Vector2(-(textW/2f+10f),0f);
+        trt.anchoredPosition=new Vector2((en?1f:-1f)*(textW/2f+10f),0f);
         trt.sizeDelta=new Vector2(textW,cardH-6f);
-        txt.fontSize=15; txt.lineSpacing=0.82f; txt.color=new Color(.07f,.11f,.22f); txt.alignment=TextAnchor.MiddleRight; // p199 navy on cream
+        txt.fontSize=15; txt.lineSpacing=0.82f; txt.color=new Color(.07f,.11f,.22f);
+        txt.alignment=en?TextAnchor.MiddleLeft:TextAnchor.MiddleRight; // p199 navy on cream
         txt.horizontalOverflow=HorizontalWrapMode.Wrap;
-        txt.verticalOverflow=VerticalWrapMode.Overflow;
+        txt.verticalOverflow=VerticalWrapMode.Truncate; // p235 3 lines shrink, never spill
         txt.resizeTextForBestFit=true;
         txt.resizeTextMinSize=11; txt.resizeTextMaxSize=15;
         txt.raycastTarget=false; }
@@ -191,9 +202,9 @@ namespace OjolEgypt.UI {
       float bh=Mathf.Clamp((cardH-10f)/2f,34f,44f);
       for(int b=0;b<btns.Length&&b<2;b++){
         var brt=btns[b].GetComponent<RectTransform>();
-        brt.anchorMin=brt.anchorMax=new Vector2(0f,.5f);
+        brt.anchorMin=brt.anchorMax=new Vector2(Loc.English?1f:0f,.5f); // p235 mirror
         brt.pivot=new Vector2(.5f,.5f);
-        brt.anchoredPosition=new Vector2(64f,b==0?bh/2f+3f:-(bh/2f+3f));
+        brt.anchoredPosition=new Vector2((Loc.English?-64f:64f),b==0?bh/2f+3f:-(bh/2f+3f));
         brt.sizeDelta=new Vector2(112f,bh);
         var blbl=btns[b].GetComponentInChildren<Text>();
         var bimg=btns[b].GetComponent<Image>();
@@ -202,6 +213,7 @@ namespace OjolEgypt.UI {
         if(blbl){ blbl.color=Color.white; blbl.fontSize=b==0?20:17;
           blbl.rectTransform.sizeDelta=new Vector2(112f,bh);
           blbl.resizeTextForBestFit=true;
+          blbl.verticalOverflow=VerticalWrapMode.Truncate; // p235
           blbl.resizeTextMinSize=13;
           blbl.resizeTextMaxSize=b==0?19:17; } }
       if(btns.Length>0){

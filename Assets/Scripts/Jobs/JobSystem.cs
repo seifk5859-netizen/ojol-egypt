@@ -478,7 +478,7 @@ namespace OjolEgypt.Jobs {
     if(j.stops==null||j.stops.Count==0){ j.stops=new List<Vector3>{j.dropoff};
       j.stopNames=new List<string>{j.dropoffName}; }
     prevSpeed=SpeedMs; OnStageChanged?.Invoke(j);
-    Say($"✅ قبلت الطلب: استلم من {j.pickupName} • الأجر {j.pay} ج.م (صافي ~{EstimatedNet(j)}) • التوصيل لـ {j.dropoffName}");
+    Say($"✅ قبلت الطلب: استلم من {j.pickupName} • الأجر {j.pay} ج.م (صافي ~{EstimatedNet(j)})"); // p235 dropoff in objective; long toast truncated/leaked
     Say($"💬 {j.customerName}: {AcceptLine(j.type)}"); }
   public void Decline(Job j){ Offers.Remove(j); declinesSinceAccept++; // no penalty, ever
     if(PendingChain==j){ PendingChain=null; ChainCount=0; } }

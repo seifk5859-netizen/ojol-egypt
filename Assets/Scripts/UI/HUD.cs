@@ -176,12 +176,22 @@ namespace OjolEgypt.UI {
     t.transform.SetParent(parent,false);
     var rt=t.rectTransform;
     rt.anchorMin=rt.anchorMax=anchor; rt.pivot=new Vector2(.5f,.5f);
-    rt.anchoredPosition=pos; rt.sizeDelta=size;
+    rt.anchoredPosition=pos;
+    // p235: UI font line-height is 2.218x font size; a rect shorter
+    // than that + Truncate hides the whole label when best-fit min
+    // cannot shrink enough (empty objective bar, missing rating/clock
+    // in phase235-hud). Rect taller than the pill is fine: no mask,
+    // glyphs stay centred in the pill.
+    rt.sizeDelta=new Vector2(size.x,Mathf.Max(size.y,font*2.3f));
     t.fontSize=font; t.color=color; t.alignment=TextAnchor.MiddleCenter;
     t.horizontalOverflow=HorizontalWrapMode.Wrap;
-    t.verticalOverflow=VerticalWrapMode.Overflow; // Arabic line-height > rect: Truncate hides whole labels
-    if(minFont>0){ t.resizeTextForBestFit=true; // long lines shrink, never clip
-      t.resizeTextMinSize=minFont; t.resizeTextMaxSize=font; }
+    // p235: Overflow wrapped money/speed to 2 lines spilling over the
+    // Jobs/Handbrake buttons (phase234-phone/filter). Every PlaceText
+    // label is single-line: Truncate+best-fit always, shrink to fit.
+    t.verticalOverflow=VerticalWrapMode.Truncate;
+    t.resizeTextForBestFit=true;
+    t.resizeTextMinSize=minFont>0?Mathf.Min(minFont,Mathf.Max(8,font/2)):Mathf.Max(8,font*55/100); // p235 min must fit rect height
+    t.resizeTextMaxSize=font;
     t.raycastTarget=false; }
   static GameObject Pill(Text t,Vector2 anchor,Vector2 pos,Vector2 size,
                          int font,Color color){
@@ -317,8 +327,8 @@ namespace OjolEgypt.UI {
     float sw=portrait?152f:168f; // p26 wider status card
     Place(statusCard.GetComponent<RectTransform>(),new Vector2(0f,1f),
           new Vector2(22f+sw/2f,-83f),new Vector2(sw,112f)); // p44 22px side/27px top margin, p43 still kissed edges in shot
-    if(clockText) clockText.rectTransform.sizeDelta=new Vector2(sw-12f,24f);
-    if(ratingText) ratingText.rectTransform.sizeDelta=new Vector2(sw-12f,22f);
+    if(clockText) clockText.rectTransform.sizeDelta=new Vector2(sw-12f,36f); // p235 line-height
+    if(ratingText) ratingText.rectTransform.sizeDelta=new Vector2(sw-12f,32f); // p235 line-height
     Slider[] bars={fuelBar,staminaBar,bikeBar};
     for(int i=0;i<3;i++){
       if(bars[i]){ var brt=bars[i].GetComponent<RectTransform>();
@@ -333,10 +343,10 @@ namespace OjolEgypt.UI {
     float jobTop=portrait?128f:30f; // p44 clear of top edge + notch // top edge stays put, card grows down
     Place(jobCard.GetComponent<RectTransform>(),new Vector2(.5f,1f),
           new Vector2(0f,-(jobTop+jh/2f)),new Vector2(jw,jh));
-    if(jobText){ jobText.rectTransform.sizeDelta=new Vector2(jw-40f,26f);
+    if(jobText){ jobText.rectTransform.sizeDelta=new Vector2(jw-40f,38f); // p235 line-height
       jobText.rectTransform.anchoredPosition=
         new Vector2(0f,questShown?10f:0f); }
-    if(questText){ questText.rectTransform.sizeDelta=new Vector2(jw-40f,18f);
+    if(questText){ questText.rectTransform.sizeDelta=new Vector2(jw-40f,30f); // p235 line-height
       questText.rectTransform.anchoredPosition=new Vector2(0f,-15f); }
     float guideY=-(jobTop+jh+28f); // p231 priority stack: 6px gap + half 44px pill
     float gw=portrait?Mathf.Min(320f,W-28f):Mathf.Min(360f,W-28f); // p27 matches card
@@ -352,16 +362,16 @@ namespace OjolEgypt.UI {
     if(surgePill){ float uw=portrait?Mathf.Min(320f,W-28f):Mathf.Min(360f,W-28f); // p223 Ojol-clean: narrower surge
       Place(surgePill.GetComponent<RectTransform>(),new Vector2(.5f,1f),
             new Vector2(0f,surgeYFree),new Vector2(uw,40f));
-      if(surgeText) surgeText.rectTransform.sizeDelta=new Vector2(uw-16f,36f); }
+      if(surgeText) surgeText.rectTransform.sizeDelta=new Vector2(uw-16f,40f); } // p235 line-height
     if(eventPill){ float ew=portrait?Mathf.Min(320f,W-28f):Mathf.Min(340f,W-28f); // p223 event = compact chip, was 460 wall
       Place(eventPill.GetComponent<RectTransform>(),new Vector2(.5f,1f),
             new Vector2(0f,surgeYFree-42f),new Vector2(ew,32f));
-      if(eventText) eventText.rectTransform.sizeDelta=new Vector2(ew-16f,28f); }
+      if(eventText) eventText.rectTransform.sizeDelta=new Vector2(ew-16f,36f); } // p235 line-height
     // money + phone (phone button is Bootstrap's; find it incl. inactive)
     float mw=portrait?140f:148f;
     Place(moneyPill.GetComponent<RectTransform>(),new Vector2(1f,1f),
           new Vector2(-(22f+mw/2f),-44f),new Vector2(mw,36f)); // p44 money inset from corner
-    if(moneyText) moneyText.rectTransform.sizeDelta=new Vector2(mw-16f,32f);
+    if(moneyText) moneyText.rectTransform.sizeDelta=new Vector2(mw-16f,50f); // p235 line-height
     var phoneBtn=FindDeep(root,"PhoneBtn");
     if(phoneBtn){ Place(phoneBtn.GetComponent<RectTransform>(),
         new Vector2(1f,1f),new Vector2(-(22f+mw/2f),-92f), // p44 follows money, gap below
@@ -438,7 +448,7 @@ namespace OjolEgypt.UI {
     reviewBody=Bootstrap.Txt(reviewPanel.transform,"",25,
       new Vector2(.5f,.5f),new Vector2(0,8),Color.white); // p210 body clear of reply buttons
     reviewBody.horizontalOverflow=HorizontalWrapMode.Wrap;
-    reviewBody.verticalOverflow=VerticalWrapMode.Overflow;
+    reviewBody.verticalOverflow=VerticalWrapMode.Truncate /*p235 best-fit shrinks, never spills*/;
     reviewBody.rectTransform.sizeDelta=new Vector2(540,132);
     string[] labels={"شكرًا يا فندم ♡","آسف، هتحسن","أوعدك بالأحسن"};
     replyBtns=new Button[3];

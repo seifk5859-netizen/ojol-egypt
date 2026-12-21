@@ -128,7 +128,8 @@ namespace OjolEgypt.UI {
    ("اقبله من الموبايل وكمل السلسلة!","accept it on the phone and keep the chain!"),
    ("طلب متسلسل ×","Chained job ×"),("الاستلام قريب منك!","pickup is near you!"),
    ("متسلسل","Chained"),("وقت ذروة","Rush hour"),("ذروة","Rush"),
-   ("طلب عالي","High demand"),("مشوار سريع","Express trip"),
+   ("طلب عالي","High demand"),("على بعد","in"),("لفترة قصيرة، الحق!","for a short time, hurry!"),
+   ("الأجرة","pay"),("م)!","m)!"),("في ","in "),("مشوار سريع","Express trip"), // p235 surge toast leak (phase235-hud)
    ("مشوار طويل","Long trip"),("مشوار استلام +","Pickup trip +"),
    ("زبون مستعجل","Urgent customer"),("زبونك الدائم","Your regular customer"),
    ("بدل مطر","Rain bonus"),("بدل تراب","Dust bonus"),
@@ -599,7 +600,7 @@ namespace OjolEgypt.UI {
    ("يوم جديد يا كابتن","a new day, Captain"),("يوم جديد","new day"),
    ("كشري بالدقة والشطة","Koshary with dakka and chilli"),
    ("طاقتك كاملة","energy full"),("للكشري","for koshary"),
-   ("خلّصت فصل","Chapter done:"),("خلصت فصل","Chapter done:"),
+   ("فصل جديد خلص!","Chapter done!"),("خلّصت فصل","Chapter done:"),("خلصت فصل","Chapter done:"), // p235 toast order
    ("بقيت في خانة","Now in slot"),("بقيت في","Now in"),
    ("موسم جديد يا كابتن!","new season, Captain!"),("موسم جديد","new season"),
    ("يناير","January"),("فبراير","February"),("مارس","March"),
@@ -611,7 +612,12 @@ namespace OjolEgypt.UI {
    ("عيد الأضحى","Eid al-Adha"),("شم النسيم","Sham el-Nessim"),
    ("رجوع المدارس","Back to school"),("موجة حر","Heat wave"),
    ("برد الشتا","Winter cold"),
-   ("بعد ","in "),("طلب •","jobs •"),
+   ("بعد ","in "),("طلب •","jobs •"),("←","→"), // p235 EN route arrow points forward
+   // p235 job-board names that leaked Arabic into EN cards
+   ("مائدة الرحمن","Ramadan iftar table"),("جنب المدرسة","By the school"),
+   ("عند القهوة","By the ahwa"),("جنب الحلاق","By the barber"),
+   ("، شارع ",", street "),("شارع ","street "),
+   ("التوصيل لـ","deliver to"),("لـ ","to "),("(أحسن","(best"),(" كم"," km"),("الأفضل","Best"), // p235 leaks: offer/quests/profile
   };
   public static string Translate(string s){
    if(string.IsNullOrEmpty(s)||!HasArabic(s)) return s;

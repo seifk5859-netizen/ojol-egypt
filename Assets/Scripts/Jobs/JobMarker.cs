@@ -8,6 +8,22 @@ namespace OjolEgypt.Jobs {
  // green = go deliver. Works with the HUD guidance pill for bearing.
  public class JobMarker : MonoBehaviour {
   GameObject root; Transform chevron, ring, beam; GameObject dropBall; // p225 shape cue
+  public static bool RingIsAnnulus{get;private set;} // p235 test hook
+  // p235: flat annulus (outer r=1, inner r=.82) — the old solid 8m
+  // cylinder read as a giant yellow pancake sealing the street
+  // (phase234-en-hud/traffic). A ring marks the arrive radius and
+  // leaves the road, zebra and traffic visible inside it.
+  static Mesh AnnulusMesh(){
+   const int seg=48; var verts=new Vector3[seg*2]; var tris=new int[seg*6];
+   for(int i=0;i<seg;i++){ float a=i/(float)seg*Mathf.PI*2f;
+     verts[i*2]=new Vector3(Mathf.Cos(a),0f,Mathf.Sin(a));
+     verts[i*2+1]=new Vector3(Mathf.Cos(a)*.82f,0f,Mathf.Sin(a)*.82f);
+     int n=(i+1)%seg, o=i*6;
+     // winding faces +Y (visible from above; reversed = culled)
+     tris[o]=i*2; tris[o+1]=i*2+1; tris[o+2]=n*2;
+     tris[o+3]=n*2; tris[o+4]=i*2+1; tris[o+5]=n*2+1; }
+   var m=new Mesh{vertices=verts,triangles=tris};
+   m.RecalculateNormals(); m.RecalculateBounds(); return m; }
   Material beamMat, solidMat;
   static readonly Color PickupCol=new Color(1f,0.72f,0.12f);
   static readonly Color DropCol=new Color(0.35f,1f,0.45f);
@@ -39,9 +55,14 @@ namespace OjolEgypt.Jobs {
    root=new GameObject("JobMarker");
    beamMat=MakeMat(0.30f); solidMat=MakeMat(0.85f);
    beam=Part(root.transform,"JobBeam",PrimitiveType.Cylinder,
-        new Vector3(0f,9f,0f),new Vector3(0.9f,9f,0.9f),beamMat).transform;
-   ring=Part(root.transform,"JobRing",PrimitiveType.Cylinder,
-             new Vector3(0f,0.06f,0f),new Vector3(8f,0.06f,8f),beamMat).transform;
+        new Vector3(0f,9f,0f),new Vector3(0.55f,9f,0.55f),beamMat).transform; // p235 slimmer beam
+   var ringGo=new GameObject("JobRing"); ringGo.transform.SetParent(root.transform,false);
+   ringGo.transform.localPosition=new Vector3(0f,0.07f,0f);
+   ringGo.transform.localScale=new Vector3(4f,1f,4f); // outer r=4m = arrive radius
+   ringGo.AddComponent<MeshFilter>().sharedMesh=AnnulusMesh();
+   var rr=ringGo.AddComponent<MeshRenderer>(); rr.sharedMaterial=solidMat;
+   rr.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
+   rr.receiveShadows=false; ring=ringGo.transform; RingIsAnnulus=true;
    // chevron: flattened cube on its corner reads as a floating diamond
    var ch=Part(root.transform,"JobChevron",PrimitiveType.Cube,
                new Vector3(0f,3.4f,0f),new Vector3(0.85f,0.85f,0.85f),solidMat);
@@ -73,13 +94,13 @@ namespace OjolEgypt.Jobs {
    beamMat.color=new Color(c.r,c.g,c.b,Mathf.Lerp(0.10f,0.32f,near));
    solidMat.color=new Color(c.r,c.g,c.b,0.85f);
    if(beam){ float h=Mathf.Lerp(3.5f,9f,near);
-     beam.localScale=new Vector3(0.9f,h,0.9f);
+     beam.localScale=new Vector3(0.55f,h,0.55f); // p235
      beam.localPosition=new Vector3(0f,h,0f); }
    if(chevron){
      chevron.localPosition=new Vector3(0f,3.4f+Mathf.Sin(Time.time*3f)*0.35f,0f);
      chevron.localRotation=Quaternion.Euler(45f,45f+Time.time*90f,0f); }
-   if(ring){ float s=8f+Mathf.Sin(Time.time*4f)*0.5f; // breathe at arrive radius
-     ring.localScale=new Vector3(s,0.06f,s); }
+   if(ring){ float s=4f+Mathf.Sin(Time.time*4f)*0.25f; // breathe at arrive radius
+     ring.localScale=new Vector3(s,1f,s); }
   }
  }
 }
