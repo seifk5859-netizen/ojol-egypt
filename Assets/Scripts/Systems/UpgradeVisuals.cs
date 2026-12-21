@@ -1,7 +1,9 @@
 using System.Collections.Generic; using UnityEngine;
 using OjolEgypt.Core;
 namespace OjolEgypt.Systems {
- // Phase 9 + 205 BIG LEAP 11: bike/house upgrades you can SEE, now with
+ // Phase 214 HUGE LEAP 20: tier parts slimmed to real proportions
+ // (p213 rear view: spoiler wing + orange pannier slabs + ball mirrors
+ // hid the rider). Phase 9 + 205 BIG LEAP 11: bike/house upgrades you can SEE, now with
  // shaped parts (oval mirrors, glass windshield, panniers with lids/straps/
  // reflectors, chrome exhaust, crash bars, gold pinstripe, neon side strips;
  // home rug medallion, leafy plants, TV scene+stand, AC vents, book rows,
@@ -72,8 +74,8 @@ namespace OjolEgypt.Systems {
     foreach(float sd in new[]{-1f,1f}){
      var stem=Cyl(t,new Vector3(sd*0.40f,1.28f,0.70f),0.022f,0.34f,black);
      stem.transform.localRotation=Quaternion.Euler(0,0,sd*-18f);
-     Sph(t,new Vector3(sd*0.44f,1.38f,0.70f),new Vector3(0.22f,0.15f,0.05f),black);
-     Sph(t,new Vector3(sd*0.44f,1.38f,0.73f),new Vector3(0.18f,0.11f,0.03f),chromeC)
+     Sph(t,new Vector3(sd*0.42f,1.34f,0.70f),new Vector3(0.16f,0.11f,0.04f),black);
+     Sph(t,new Vector3(sd*0.42f,1.34f,0.725f),new Vector3(0.13f,0.08f,0.025f),chromeC)
        .GetComponent<Renderer>().sharedMaterial=Mat(chromeC,false,true);
      // crash bar loop each side
      var bar=Cyl(t,new Vector3(sd*0.34f,0.42f,0.28f),0.028f,0.62f,black);
@@ -81,23 +83,24 @@ namespace OjolEgypt.Systems {
      Cyl(t,new Vector3(sd*0.34f,0.42f,0.58f),0.028f,0.30f,black);
      Cyl(t,new Vector3(sd*0.34f,0.42f,-0.02f),0.028f,0.30f,black);
     }
-    Box(t,new Vector3(0,0.64f,-1.16f),new Vector3(0.72f,0.05f,0.52f),dark);
+    Box(t,new Vector3(0,0.62f,-1.12f),new Vector3(0.56f,0.04f,0.42f),dark);
     foreach(float sd in new[]{-1f,1f})
-     Box(t,new Vector3(sd*0.34f,0.72f,-1.16f),new Vector3(0.04f,0.12f,0.52f),black);
-    Box(t,new Vector3(0,0.72f,-1.40f),new Vector3(0.72f,0.12f,0.04f),black);
+     Box(t,new Vector3(sd*0.27f,0.68f,-1.12f),new Vector3(0.03f,0.09f,0.42f),black);
+    Box(t,new Vector3(0,0.68f,-1.32f),new Vector3(0.56f,0.09f,0.035f),black);
     Box(t,new Vector3(0,0.60f,-1.43f),new Vector3(0.30f,0.09f,0.03f),new Color(.85f,.12f,.12f),true);
    }
    if(tier>=2){ // tinted windshield + frame, panniers, chrome exhaust
     var ws=Part(t,PrimitiveType.Cube,new Vector3(0,1.28f,0.94f),
-      new Vector3(0.60f,0.62f,0.03f),new Color(.65f,.82f,.95f,.38f),false,false,true);
+      new Vector3(0.50f,0.46f,0.025f),new Color(.65f,.82f,.95f,.38f),false,false,true);
     ws.transform.localRotation=Quaternion.Euler(-18f,0,0);
     var wf=Box(t,new Vector3(0,0.99f,1.03f),new Vector3(0.64f,0.06f,0.06f),black);
     wf.transform.localRotation=Quaternion.Euler(-18f,0,0);
     foreach(float sd in new[]{-1f,1f}){
-     Box(t,new Vector3(sd*0.47f,0.56f,-0.86f),new Vector3(0.27f,0.42f,0.68f),dark);
-     Box(t,new Vector3(sd*0.47f,0.80f,-0.86f),new Vector3(0.30f,0.07f,0.72f),orange);
-     Box(t,new Vector3(sd*0.615f,0.56f,-0.86f),new Vector3(0.02f,0.30f,0.10f),black);
-     Box(t,new Vector3(sd*0.615f,0.44f,-1.16f),new Vector3(0.02f,0.10f,0.16f),
+     Box(t,new Vector3(sd*0.40f,0.54f,-0.84f),new Vector3(0.21f,0.34f,0.56f),dark);
+     Box(t,new Vector3(sd*0.40f,0.73f,-0.84f),new Vector3(0.23f,0.045f,0.58f),dark);
+     Box(t,new Vector3(sd*0.505f,0.68f,-0.84f),new Vector3(0.015f,0.05f,0.50f),orange);
+     Box(t,new Vector3(sd*0.51f,0.54f,-0.84f),new Vector3(0.015f,0.24f,0.08f),black);
+     Box(t,new Vector3(sd*0.51f,0.44f,-1.08f),new Vector3(0.015f,0.08f,0.13f),
          new Color(.9f,.15f,.12f),true);
     }
     var muff=Cyl(t,new Vector3(0.30f,0.34f,-0.72f),0.085f,0.72f,chromeC,true);
@@ -119,17 +122,17 @@ namespace OjolEgypt.Systems {
     Box(t,new Vector3(0,0.86f,-0.42f),new Vector3(0.34f,0.025f,0.05f),gold);
     Box(t,new Vector3(0,0.86f,-0.72f),new Vector3(0.34f,0.025f,0.05f),gold);
    }
-   if(tier>=4){ // neon side strips + underglow + spoiler with end plates
-    var neon=new Color(.06f,.55f,.65f);
+   if(tier>=4){ // p214: NO spoiler wing (read as a table over the box);
+    // slim teal pinstripes + low grab rail + tail cowl instead
+    var neon=new Color(.08f,.42f,.50f);
     foreach(float sd in new[]{-1f,1f}){
-     Box(t,new Vector3(sd*0.28f,0.18f,-0.05f),new Vector3(0.03f,0.035f,1.45f),neon,true);
-     Box(t,new Vector3(sd*0.44f,1.30f,-1.28f),new Vector3(0.04f,0.20f,0.38f),black);
-     Cyl(t,new Vector3(sd*0.28f,1.08f,-1.24f),0.032f,0.38f,black);
+     Box(t,new Vector3(sd*0.26f,0.22f,-0.05f),new Vector3(0.018f,0.025f,1.30f),neon,true);
+     var rail=Cyl(t,new Vector3(sd*0.20f,0.78f,-1.22f),0.022f,0.30f,black);
+     rail.transform.localRotation=Quaternion.Euler(90f,0,0);
     }
-    Box(t,new Vector3(0,0.09f,-0.05f),new Vector3(0.40f,0.03f,1.45f),neon,true);
-    var wing=Box(t,new Vector3(0,1.32f,-1.28f),new Vector3(0.90f,0.05f,0.36f),dark);
-    wing.transform.localRotation=Quaternion.Euler(10f,0,0);
-    Box(t,new Vector3(0,1.36f,-1.42f),new Vector3(0.90f,0.04f,0.05f),orange);
+    Box(t,new Vector3(0,0.80f,-1.34f),new Vector3(0.42f,0.045f,0.05f),black);
+    Box(t,new Vector3(0,0.74f,-1.30f),new Vector3(0.40f,0.10f,0.22f),dark);
+    Box(t,new Vector3(0,0.80f,-1.40f),new Vector3(0.30f,0.035f,0.03f),orange,true);
    }
    StaticCombiner.Combine(t,"P205BikeMerged");
   }

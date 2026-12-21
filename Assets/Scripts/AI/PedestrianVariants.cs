@@ -29,7 +29,7 @@ namespace OjolEgypt.AI {
     m.color=c;
     if(m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness",0.18f); if(m.HasProperty("_Glossiness")) m.SetFloat("_Glossiness",0.18f); // p59 built-in RP live prop // cloth, not plastic
     Mats[c]=m; } return m; }
-  static readonly Color[] Skin={ new Color(.92f,.74f,.58f),new Color(.85f,.65f,.48f),
+  static readonly Color[] Skin={ new Color(.82f,.62f,.46f),new Color(.78f,.57f,.41f), // p214 no ghost-pale skin
     new Color(.76f,.55f,.40f),new Color(.66f,.45f,.32f),new Color(.55f,.37f,.26f),new Color(.45f,.30f,.21f) };
   static readonly Color[] Shirt={ new Color(.75f,.25f,.22f),new Color(.20f,.40f,.70f),
     new Color(.25f,.55f,.35f),new Color(.92f,.88f,.80f),new Color(.85f,.60f,.20f),
@@ -39,7 +39,7 @@ namespace OjolEgypt.AI {
   static readonly Color[] Pants={ new Color(.18f,.22f,.38f),new Color(.25f,.25f,.28f),
     new Color(.45f,.38f,.28f),new Color(.35f,.30f,.22f),new Color(.15f,.15f,.18f),
     new Color(.30f,.38f,.55f) }; // last = faded jeans
-  static readonly Color[] Galabeya={ Color.white,new Color(.88f,.84f,.74f),
+  static readonly Color[] Galabeya={ new Color(.82f,.79f,.70f),new Color(.76f,.72f,.62f), // p214 no statue white
     new Color(.55f,.58f,.62f),new Color(.40f,.45f,.50f),new Color(.70f,.62f,.48f),
     new Color(.35f,.42f,.48f) };
   static readonly Color[] Hijab={ new Color(.85f,.45f,.55f),new Color(.35f,.50f,.75f),

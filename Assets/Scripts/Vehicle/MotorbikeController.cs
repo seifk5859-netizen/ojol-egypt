@@ -513,9 +513,9 @@ namespace OjolEgypt.Vehicle {
       Detail(v,"MirrorStalk",PrimitiveType.Cylinder,new Vector3(sx*.36f,.82f,.52f),
              new Vector3(.035f,.15f,.035f),dark,new Vector3(0,0,-sx*18f));
       mirrorParts.Add(Detail(v,"MirrorHousing",PrimitiveType.Sphere,new Vector3(sx*.45f,.98f,.50f),
-             new Vector3(.21f,.14f,.055f),dark));
+             new Vector3(.17f,.11f,.045f),dark));
       mirrorParts.Add(Detail(v,"MirrorGlass",PrimitiveType.Sphere,new Vector3(sx*.45f,.98f,.472f),
-             new Vector3(.175f,.105f,.02f),new Color(.65f,.78f,.88f),default,0.9f));
+             new Vector3(.14f,.08f,.018f),new Color(.65f,.78f,.88f),default,0.9f));
       Detail(v,"Grip",PrimitiveType.Capsule,new Vector3(sx*.37f,.70f,.48f),
              new Vector3(.075f,.055f,.075f),dark,new Vector3(0,0,90f));
       Detail(v,"BarEnd",PrimitiveType.Sphere,new Vector3(sx*.465f,.70f,.48f),
@@ -533,7 +533,7 @@ namespace OjolEgypt.Vehicle {
              new Vector3(.10f,.05f,.02f),new Color(.85f,.12f,.10f),default,0.6f);
     }
     Detail(v,"Flyscreen",PrimitiveType.Cube,new Vector3(0,.70f,.84f),
-           new Vector3(.34f,.30f,.02f),new Color(.12f,.14f,.18f),
+           new Vector3(.28f,.24f,.018f),new Color(.12f,.14f,.18f),
            new Vector3(-22f,0,0),0.85f);
     Detail(v,"FrontFenderStripe",PrimitiveType.Cube,new Vector3(0,.10f,.85f),
            new Vector3(.16f,.03f,.42f),orange,new Vector3(-8f,0,0));
@@ -710,8 +710,8 @@ namespace OjolEgypt.Vehicle {
     if(box.localScale.magnitude>2f||box.GetComponentInChildren<Renderer>()){
       var pre=box.GetComponentInChildren<Renderer>();
       float preHy=pre?pre.bounds.size.y*0.5f:0.23f;
-      ScaleAlongAxes(box,0.88f,0.90f,0.89f);
-      box.position+=v.up*(-preHy*0.10f)+v.forward*0.025f; }
+      ScaleAlongAxes(box,0.80f,0.84f,0.82f); // p214 slimmer box, rider visible
+      box.position+=v.up*(-preHy*0.16f)+v.forward*0.04f; }
     var rend=box.GetComponentInChildren<Renderer>(); if(!rend) return;
     Bounds b=rend.bounds;
     Vector3 c=v.InverseTransformPoint(b.center);

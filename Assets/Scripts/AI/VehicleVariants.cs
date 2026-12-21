@@ -18,7 +18,7 @@ namespace OjolEgypt.AI {
  // p197 BIG LEAP 3: deeper saturated Egyptian fleet (p196 cars washed pale)
  static readonly Color[] CarColors={ new Color(.78f,.80f,.82f),new Color(.42f,.50f,.60f),
    new Color(.55f,.16f,.14f),new Color(.68f,.28f,.24f),new Color(.14f,.26f,.48f),
-   new Color(.16f,.42f,.44f),new Color(.16f,.48f,.28f),new Color(.74f,.50f,.30f),
+   new Color(.16f,.42f,.44f),new Color(.22f,.42f,.30f),new Color(.74f,.50f,.30f), // p214 de-neon green
    new Color(.82f,.64f,.30f),new Color(.30f,.12f,.18f),new Color(.20f,.24f,.34f),
    new Color(.62f,.52f,.38f) };
   static readonly Color Glass=new Color(.18f,.24f,.33f), Tyre=new Color(.14f,.14f,.15f), // p60 fallback glass/tyre lifted
@@ -156,7 +156,7 @@ namespace OjolEgypt.AI {
     case "tyre": SetFinish(pooled,0.18f,0f);
      // p60: authored tyre colour near 0.05 x tread multiplier read as
      // solid black blobs; floor it at dark grey so tread/shoulder show
-     if(pooled.color.maxColorComponent<0.18f){ var tc=new Color(.11f,.11f,.12f);
+     if(pooled.color.maxColorComponent<0.24f){ var tc=new Color(.17f,.17f,.18f); // p214 tyre shoulder reads
       pooled.color=tc; if(pooled.HasProperty("_Color")) pooled.SetColor("_Color",tc); }
      ApplyTex(pooled,treadTex,treadNorm,10f,2f,0.8f); break;
     case "headlens": SetFinish(pooled,0.90f,0.20f);
@@ -195,8 +195,8 @@ namespace OjolEgypt.AI {
    // now white 45% / silver 41% / charcoal 14% of that branch, so
    // charcoal is ~11% of the fleet and pure black is gone entirely.
    float pick=Random.value;
-   Color c=Random.value<0.34f?(pick<0.50f?Color.white
-     :pick<0.85f?new Color(.80f,.82f,.85f):new Color(.38f,.50f,.66f))
+   Color c=Random.value<0.20f?(pick<0.32f?new Color(.88f,.89f,.90f) // p214 less washed white fleet
+     :pick<0.78f?new Color(.66f,.70f,.75f):new Color(.34f,.46f,.62f))
      :CarColors[Random.Range(0,CarColors.Length)]; // p197 colour majority
    float gloss=Random.value; // one finish per vehicle, not per panel
    int glossBucket=gloss<0.18f?0:gloss<0.65f?1:2;

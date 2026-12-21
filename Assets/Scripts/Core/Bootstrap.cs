@@ -41,7 +41,7 @@ namespace OjolEgypt.Core {
     // seated hero rider. No primitive bike/rider fallback.
     var bikeModel=LoadModel("DeliveryMotorbike",visual.transform,new Vector3(0,-0.3f,0),Quaternion.Euler(-90f,0,0));
     var riderModel=LoadCharacter("HeroRiderSeated",visual.transform,new Vector3(0,-0.3f,-0.05f));
-    if(riderModel) riderModel.name="Rider";
+    if(riderModel){ riderModel.name="Rider"; riderModel.transform.localScale=Vector3.one*1.07f; } // p214 rider reads over box
     Transform FindWheel(string n){ foreach(var t in visual.GetComponentsInChildren<Transform>(true)) if(t.name==n)return t; return null; }
     var bike=bikeGo.AddComponent<MotorbikeController>(); bike.visual=visual.transform;
     bike.frontWheel=FindWheel("FrontWheel"); bike.rearWheel=FindWheel("RearWheel");
