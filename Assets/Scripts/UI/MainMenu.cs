@@ -103,7 +103,7 @@ namespace OjolEgypt.UI {
    var play=Bootstrap.Btn(panel.transform,"ابدأ اللعب ▶",new Vector2(.5f,1),
      new Vector2(0,-282),new Vector2(440,86),Bootstrap.BrandOrange);
    play.gameObject.name="MainMenuPlayBtn";
-   playLabel=play.GetComponentInChildren<Text>(); playLabel.fontSize=40;
+   playLabel=play.GetComponentInChildren<Text>(); Bootstrap.SetLabelSize(playLabel,40);
    play.onClick.AddListener(()=>{ Click(); Play(); });
    var setBtn=Bootstrap.Btn(panel.transform,"⚙ الإعدادات",new Vector2(.5f,1),
      new Vector2(168,-378),new Vector2(312,64),Bootstrap.BrandNavySoft);
@@ -119,7 +119,9 @@ namespace OjolEgypt.UI {
       new Vector2((1-i)*262f,-530),new Vector2(248,106),Bootstrap.BrandNavySoft);
     slotBtns[i].gameObject.name="MainMenuSlot"+slot;
     slotLabels[i]=slotBtns[i].GetComponentInChildren<Text>();
-    slotLabels[i].fontSize=18;
+    Bootstrap.SetLabelSize(slotLabels[i],19); // p234 cap follows: was spilling over Settings/lang
+    slotLabels[i].verticalOverflow=VerticalWrapMode.Truncate;
+    slotLabels[i].lineSpacing=0.95f;
     slotBtns[i].onClick.AddListener(()=>{ Click(); SelectSlot(slot); }); }
    var langBtn=Bootstrap.Btn(panel.transform,Loc.English?"🌐 العربية":"🌐 English",
      new Vector2(.5f,1),new Vector2(300,-612),new Vector2(190,52),Bootstrap.BrandOrange);

@@ -90,7 +90,7 @@ namespace OjolEgypt.UI {
         JobSystem.I&&JobSystem.I.Active!=null?105f:0f,29f);
       brt.sizeDelta=new Vector2(184f,46f);
       var bl=b.GetComponentInChildren<Text>();
-      if(bl){ bl.fontSize=20; bl.rectTransform.sizeDelta=new Vector2(184f,46f); } }
+      if(bl){ Bootstrap.SetLabelSize(bl,20); bl.rectTransform.sizeDelta=new Vector2(184f,46f); } }
   }
   static string Dist(float km)=>km<1f?$"{km*1000f:0} م":$"{km:0.00} كم";
   // note = "tag — tag — customer flavour"; show tags, keep flavour only

@@ -286,11 +286,11 @@ namespace OjolEgypt.Systems {
    close.onClick.AddListener(()=>{ if(AudioManager.I) AudioManager.I.Click(); Close(); });
    var prev=Bootstrap.Btn(panel.transform,"‹ قبل",new Vector2(0,1),new Vector2(64,-36),
     new Vector2(112,44),Bootstrap.BrandNavySoft);
-   prev.GetComponentInChildren<Text>().fontSize=20;
+   Bootstrap.SetLabelSize(prev.GetComponentInChildren<Text>(),20);
    prev.onClick.AddListener(()=>{ if(AudioManager.I) AudioManager.I.Click(); OpenChapter(chapter-1); });
    var nxt=Bootstrap.Btn(panel.transform,"بعد ›",new Vector2(1,1),new Vector2(-64,-36),
     new Vector2(112,44),Bootstrap.BrandNavySoft);
-   nxt.GetComponentInChildren<Text>().fontSize=20;
+   Bootstrap.SetLabelSize(nxt.GetComponentInChildren<Text>(),20);
    nxt.onClick.AddListener(()=>{ if(AudioManager.I) AudioManager.I.Click(); OpenChapter(chapter+1); });
    panel.SetActive(false);
    BuildIntro(root);

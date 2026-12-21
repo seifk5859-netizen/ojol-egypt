@@ -76,14 +76,14 @@ namespace OjolEgypt.UI {
        var lrt2=lab.AddComponent<RectTransform>();
        lrt2.anchorMin=lrt2.anchorMax=new Vector2(.5f,.5f);
        lrt2.pivot=new Vector2(.5f,.5f);
-       lrt2.sizeDelta=new Vector2(66f,18f); // p231 EN labels fit
+       lrt2.sizeDelta=new Vector2(54f,16f); // p234 smaller: 66px chips overlapped in 120px frame
        var limg2=lab.AddComponent<Image>();
        limg2.sprite=Bootstrap.RoundedSprite; limg2.type=Image.Type.Sliced;
        var ac=Districts.Accent[i]; limg2.color=new Color(ac.r,ac.g,ac.b,.92f);
        limg2.raycastTarget=false;
        var lt=Bootstrap.Txt(lab.transform,Districts.Short[i],11,
          new Vector2(.5f,.5f),Vector2.zero,Color.white);
-       lt.rectTransform.sizeDelta=new Vector2(64f,18f);
+       lt.rectTransform.sizeDelta=new Vector2(52f,16f);
        lt.horizontalOverflow=HorizontalWrapMode.Wrap;
        lt.resizeTextForBestFit=true; lt.resizeTextMinSize=7; lt.resizeTextMaxSize=11;
        lt.raycastTarget=false;
@@ -193,9 +193,29 @@ namespace OjolEgypt.UI {
       Vector2 rel=Districts.MapAnchor[i]
         -new Vector2(player.position.x,player.position.z);
       Vector2 p=rel/worldRadius*(mapPixels/2f);
-      p.x=Mathf.Clamp(p.x,-mapPixels/2f+33f,mapPixels/2f-33f); // 66px label inside 120 frame
-      p.y=Mathf.Clamp(p.y,-mapPixels/2f+10f,mapPixels/2f-10f);
+      p.x=Mathf.Clamp(p.x,-mapPixels/2f+27f,mapPixels/2f-27f);
+      p.y=Mathf.Clamp(p.y,-mapPixels/2f+9f,mapPixels/2f-9f);
       lab.anchoredPosition=p; }
+    // p234 de-overlap: edge-clamped chips stacked on each other
+    // (phase233-summer Corniche/New, Alley/Market). Greedy lane
+    // assignment: any chip colliding with an already-placed one
+    // moves to the nearest free horizontal lane inside the frame.
+    if(districtLabels!=null){
+     var placed=new System.Collections.Generic.List<Vector2>();
+     foreach(var lab in districtLabels){ if(!lab) continue;
+      Vector2 p=lab.anchoredPosition;
+      bool Hit(Vector2 q){ foreach(var r in placed)
+        if(Mathf.Abs(q.x-r.x)<54f&&Mathf.Abs(q.y-r.y)<17f) return true;
+       return false; }
+      if(Hit(p)){
+       float bestY=p.y,bestD=999f;
+       for(float ly=-51f;ly<=51f;ly+=17f){
+        var q=new Vector2(p.x,ly);
+        if(!Hit(q)&&Mathf.Abs(ly-p.y)<bestD){ bestD=Mathf.Abs(ly-p.y); bestY=ly; } }
+       p.y=bestY;
+       if(Hit(p)) p.x=p.x<0f?33f:-33f; // last resort: opposite edge
+      }
+      lab.anchoredPosition=p; placed.Add(p); } }
     // p206 story marker follows next NPC (edge-clamped = that way)
     if(storyMarker){ var sd206=OjolEgypt.Systems.StoryDialogue.I;
       bool show=sd206&&sd206.NextChapterIndex>=0;

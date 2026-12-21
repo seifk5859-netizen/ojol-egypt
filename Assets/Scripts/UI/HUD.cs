@@ -369,7 +369,7 @@ namespace OjolEgypt.UI {
       var pimg=phoneBtn.GetComponent<Image>();
       if(pimg){ pimg.color=new Color(.96f,.45f,.08f,.97f); } // p199
       var plbl=phoneBtn.GetComponentInChildren<Text>();
-      if(plbl){ plbl.fontSize=19;
+      if(plbl){ Bootstrap.SetLabelSize(plbl,19);
         plbl.rectTransform.sizeDelta=new Vector2(mw,40f); } }
     // menu toggle: compact pill (was the huge 72x138 wall in phase15).
     // Landscape beside the minimap, portrait under it; drawer below.
@@ -447,7 +447,7 @@ namespace OjolEgypt.UI {
         new Vector2(-196+i*196,46),new Vector2(184,60),
         new Color(.10f,.16f,.30f,.97f));
       b.gameObject.name="ReviewReply"+i;
-      var t=b.GetComponentInChildren<Text>(); if(t) t.fontSize=22;
+      var t=b.GetComponentInChildren<Text>(); Bootstrap.SetLabelSize(t,22);
       b.onClick.AddListener(()=>Reply(c)); replyBtns[i]=b; }
     reviewPanel.SetActive(false);
     var js=jobs?jobs:JobSystem.I;
@@ -679,7 +679,7 @@ namespace OjolEgypt.UI {
       if(ev204&&eventText){ eventText.text=ArabicShaper.Shape(ev204.BannerText);
         var eimg=eventPill.GetComponent<Image>();
         if(eimg) eimg.color=ev204.BannerColor;
-        bool evShow=!(js&&js.SurgeActive); // p223 priority: surge wins, event info stays on offer cards
+        bool evShow=!(js&&js.SurgeActive)&&!(OjolEgypt.Systems.ChallengeSystem.I&&OjolEgypt.Systems.ChallengeSystem.I.Active!=null); // p223 surge wins; p234 challenge pill owns the slot
         eventPill.SetActive(evShow); eventText.gameObject.SetActive(evShow); } }
     var sd206t=OjolEgypt.Systems.StoryDialogue.I;
     if(guideDist&&!(js&&js.Active!=null)&&player&&sd206t&&sd206t.NextChapterIndex>=0){
@@ -702,7 +702,7 @@ namespace OjolEgypt.UI {
     if(surgeText){
       // surge pill visibility follows the label (Pill reparented it)
       var pillGo=surgeText.transform.parent?surgeText.transform.parent.gameObject:null;
-      if(js&&js.SurgeActive){
+      if(js&&js.SurgeActive&&!(OjolEgypt.Systems.ChallengeSystem.I&&OjolEgypt.Systems.ChallengeSystem.I.Active!=null)){
         float dist=player?Vector3.Distance(player.transform.position,
                                            js.SurgeCenter):0f;
         surgeText.text=ArabicShaper.Shape(

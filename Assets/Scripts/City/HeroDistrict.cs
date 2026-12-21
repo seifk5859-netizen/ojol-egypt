@@ -878,8 +878,8 @@ namespace OjolEgypt.City {
    // soft highlight instead of a knife edge, and costs fewer verts);
    // the alley corner keeps its drainpipe.
    foreach(var q in new[]{new Vector2(nx,nz),new Vector2(nx,-nz),new Vector2(-nx,nz)})
-    HCyl("CornerColumn",new Vector3(s.x+q.x*(s.w/2f-0.06f),h/2f,s.z+q.y*(s.d/2f-0.06f)),
-        0.72f,h/2f,s.trim,parent);
+    HCyl("CornerColumn",new Vector3(s.x+q.x*(s.w/2f-0.16f),h/2f,s.z+q.y*(s.d/2f-0.16f)),
+        0.44f,h/2f,s.trim,parent); // p234 was 0.72 dia proud of wall: walled chase cam in new district
    // dark dirt skirt at the foot (phase 16 contact grounding: the wall/
    // pavement seam was a clean bright line, buildings read pasted on)
    Box("BaseSkirt",c+Vector3.up*0.17f,new Vector3(s.w+0.75f,0.34f,s.d+0.75f),HSoil,parent,false);

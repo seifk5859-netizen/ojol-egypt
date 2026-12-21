@@ -32,7 +32,7 @@ namespace OjolEgypt.UI {
    // live HUD pill, top-centre under the objective line
    pill=new GameObject("ChallengePill"); pill.transform.SetParent(root,false);
    var prt=pill.AddComponent<RectTransform>(); prt.anchorMin=prt.anchorMax=new Vector2(.5f,1f);
-   prt.anchoredPosition=new Vector2(0,-118); prt.sizeDelta=new Vector2(560,52);
+   prt.anchoredPosition=new Vector2(0,-168); prt.sizeDelta=new Vector2(560,52); // p234 below guide pill, was overlapping guide+surge
    var pimg=pill.AddComponent<Image>(); pimg.sprite=Bootstrap.RoundedSprite;
    pimg.type=Image.Type.Sliced; pimg.color=new Color(.35f,.2f,.02f,.92f);
    pimg.raycastTarget=false; Bootstrap.PanelOutline(pill,Gold);
@@ -100,7 +100,7 @@ namespace OjolEgypt.UI {
    var btn=Bootstrap.Btn(card.transform,"العب ▶",new Vector2(.5f,1f),
      new Vector2(222,-138),new Vector2(120,44),Bootstrap.BrandOrange);
    btn.gameObject.name="ChallengePlay_"+d.id;
-   var bl=btn.GetComponentInChildren<Text>(); if(bl) bl.fontSize=22;
+   var bl=btn.GetComponentInChildren<Text>(); Bootstrap.SetLabelSize(bl,22);
    btn.onClick.AddListener(()=>{ if(AudioManager.I)AudioManager.I.Click();
      Close();
      if(ChallengeSystem.I) ChallengeSystem.I.StartChallenge(d); }); }
@@ -166,6 +166,12 @@ namespace OjolEgypt.UI {
    bool on=cs!=null&&cs.Active!=null;
    if(pill) pill.SetActive(on);
    if(!on||!pillText) return;
+   // p234: sit under the HUD guide stack in both orientations
+   var prt=pill.GetComponent<RectTransform>();
+   bool port=Screen.height>Screen.width;
+   prt.anchoredPosition=new Vector2(0,port?-272f:-168f);
+   prt.sizeDelta=new Vector2(port?520f:560f,52f);
+   pillText.rectTransform.sizeDelta=new Vector2(port?500f:540f,48f);
    var d=cs.Active;
    string s;
    if(ChallengeSystem.IsCombo(d))

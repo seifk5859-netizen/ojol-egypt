@@ -429,6 +429,15 @@ namespace OjolEgypt.Core {
    img.color=new Color(1f,1f,1f,alpha); img.preserveAspect=false;
    img.raycastTarget=false; return go; }
   internal static void Heading(Text t){ if(t) t.font=DisplayFont; }
+  // p234: resizing a label AFTER Btn/Txt left resizeTextMaxSize at the
+  // creation cap (30*scale), so best-fit grew slot labels back to 42px
+  // at 140% and they spilled over neighbours (phase233-mainmenu).
+  // Always set font+cap together, scaled.
+  internal static void SetLabelSize(Text t,int baseSize){
+   if(!t) return;
+   t.fontSize=Mathf.Max(10,Mathf.RoundToInt(baseSize*Accessibility.TextScale));
+   t.resizeTextForBestFit=true; t.resizeTextMinSize=10;
+   t.resizeTextMaxSize=t.fontSize; }
   internal static void PanelOutline(GameObject go,Color? col=null){
    if(!go||go.GetComponent<Outline>())return;
    var ol=go.AddComponent<Outline>();
@@ -617,7 +626,7 @@ namespace OjolEgypt.Core {
      new Vector2(-122-HUD.SafeInsets().z,-94-HUD.SafeInsets().w),
      new Vector2(220,52),new Color(.96f,.45f,.08f,.96f)); // ☎ is in the UI font, 📱 was not
    phoneBtn.gameObject.name="PhoneBtn";
-   var phoneLbl=phoneBtn.GetComponentInChildren<Text>(); if(phoneLbl) phoneLbl.fontSize=25;
+   var phoneLbl=phoneBtn.GetComponentInChildren<Text>(); SetLabelSize(phoneLbl,25);
    phoneBtn.onClick.AddListener(()=>{ phone.Toggle(); if(AudioManager.I) AudioManager.I.Click(); });
    var closeBtn=Btn(phonePanel.transform,"اقفل ✕",new Vector2(.5f,0),new Vector2(0,35),new Vector2(200,52),BrandNavySoft);
    closeBtn.onClick.AddListener(()=>{ phone.Toggle(); if(AudioManager.I) AudioManager.I.Click(); });
@@ -652,7 +661,7 @@ namespace OjolEgypt.Core {
      new Color(.05f,.09f,.19f,.92f));
    menuToggle.gameObject.name="MenuToggleBtn";
    var mtLbl=menuToggle.GetComponentInChildren<Text>();
-   if(mtLbl) mtLbl.fontSize=15;
+   SetLabelSize(mtLbl,15);
    menuToggle.onClick.AddListener(()=>{ drawer.SetActive(!drawer.activeSelf);
      if(drawer.activeSelf) drawer.transform.SetAsLastSibling();
      if(AudioManager.I) AudioManager.I.Click(); });
