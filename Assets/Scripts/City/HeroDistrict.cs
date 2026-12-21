@@ -721,6 +721,57 @@ namespace OjolEgypt.City {
    // merges into the chunk, so no new renderers.
    ReadySideFace(parent,rng,s,faceX);
    ReadySideFace(parent,rng,s,!faceX);
+   // p243: the two party faces (-nx/-nz) were still blank atlas walls --
+   // the plain green wall and blank facades seen above/ beside the
+   // market lane. Dress them as Egyptian back elevations (windows,
+   // shutters, AC, pipe, back door), no shopfront, no lane clutter.
+   ReadyPartyFace(parent,rng,s,new Vector3(-nx,0f,0f));
+   ReadyPartyFace(parent,rng,s,new Vector3(0f,0f,-nz));
+  }
+  void ReadyPartyFace(Transform parent,System.Random rng,HeroSpec s,Vector3 n){
+   Phase243Facades++;
+   var c=new Vector3(s.x,0f,s.z);
+   bool zFace=Mathf.Abs(n.z)>0.5f;
+   float faceLen=zFace?s.w:s.d, half=zFace?s.d/2f:s.w/2f;
+   float h=s.floors*s.floorH;
+   // ground: back door + barred windows, stone plinth band
+   FBox(parent,c,n,0f,0.45f,half+0.05f,faceLen*0.92f,0.9f,0.10f,HStoneD);
+   FBox(parent,c,n,-faceLen*0.28f,1.35f,half+0.10f,1.15f,2.55f,0.12f,HWoodD);
+   FBox(parent,c,n,-faceLen*0.28f,2.15f,half+0.18f,0.70f,0.60f,0.06f,HGlassL);
+   foreach(float bu in new[]{0.02f,0.30f}){
+    float u=bu*faceLen;
+    FBox(parent,c,n,u,1.85f,half+0.08f,1.30f,1.55f,0.12f,s.trim);
+    FBox(parent,c,n,u,1.85f,half+0.15f,1.02f,1.28f,0.09f,HGlass);
+    for(int bar=0;bar<4;bar++)
+     FBox(parent,c,n,u-0.36f+bar*0.24f,1.85f,half+0.21f,0.05f,1.28f,0.05f,HMetal);
+   }
+   // upper floors: three shuttered bays + floor band, AC on some bays
+   for(int f=1;f<s.floors;f++){
+    float y=0.65f+f*s.floorH;
+    if(y>h-0.8f) break;
+    FBox(parent,c,n,0f,y-1.02f,half+0.05f,faceLen*0.86f,0.13f,0.10f,s.trim);
+    foreach(float bu in new[]{-0.32f,0f,0.32f}){
+     float u=bu*faceLen;
+     FBox(parent,c,n,u,y,half+0.08f,1.60f,1.95f,0.13f,s.trim);
+     FBox(parent,c,n,u,y,half+0.16f,1.28f,1.68f,0.10f,
+         (f+(bu>0?1:0))%3==0?HLit:HGlass);
+     FBox(parent,c,n,u,y,half+0.23f,0.08f,1.68f,0.07f,HMetal);
+     Color shut=PickShut(s,rng);
+     FBox(parent,c,n,u-0.95f,y,half+0.13f,0.48f,1.82f,0.10f,shut);
+     if((f+(bu<0?1:0))%2==0)
+      FBox(parent,c,n,u+0.95f,y,half+0.13f,0.48f,1.82f,0.10f,shut);
+     if(rng.NextDouble()<0.45){
+      FBox(parent,c,n,u+1.10f,y-0.72f,half+0.32f,0.88f,0.64f,0.52f,HMetalL);
+      FBox(parent,c,n,u+1.10f,y-0.72f,half+0.60f,0.64f,0.42f,0.05f,HMetal);
+     }
+    }
+   }
+   // soil pipe + cable break the remaining flat wall
+   var t=new Vector3(n.z,0f,-n.x);
+   var pipeBase=c+t*(faceLen*0.43f)+n*(half+0.26f);
+   HCyl("ReadyPartyPipe",pipeBase+Vector3.up*(h/2f),0.20f,h/2f,HMetal,parent);
+   HBeam("ReadyPartyCable",pipeBase+Vector3.up*(h-0.7f),
+       c-t*(faceLen*0.36f)+n*(half+0.50f)+Vector3.up*(h-2.1f),0.045f,HBlack,parent);
   }
   // Phase 72: Kenney commercial models are detailed on their front but
   // almost blank on the side street face (phase71 left building). Dress
@@ -2345,9 +2396,14 @@ namespace OjolEgypt.City {
       var fp=Vector3.Lerp(poles[0],poles[2],t)
              +Vector3.up*(7.3f-Mathf.Sin(t*Mathf.PI)*1.0f-0.55f);
       int fci=(clothOff+f)%Cloth.Length; if(fci==4)fci=0; // p241 no cream blank board
-      var flag=Box("CornerFlag",fp+Vector3.up*0.35f,new Vector3(0.52f,0.68f,0.06f),
-          Cloth[fci],parent,false);
-      flag.transform.localRotation=Quaternion.Euler(0f,sx*sz*45f,10f);
+      // p243: single faded panels read as blank boards above the market.
+      // Smaller two-tone split pennants with a hem stripe instead.
+      Phase243Facades++;
+      for(int fs=0;fs<2;fs++){
+       var flag=Box("CornerFlag",fp+Vector3.up*(0.42f-fs*0.30f),
+           new Vector3(0.42f,0.30f,0.05f),
+           fs==0?Cloth[fci]:Cloth[(fci+3)%Cloth.Length],parent,false);
+       flag.transform.localRotation=Quaternion.Euler(0f,sx*sz*45f,10f); }
      }
     }
    }

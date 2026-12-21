@@ -157,6 +157,7 @@ namespace OjolEgypt.City {
  public static int Phase201Landmarks; // p201 landmark hero pass counter
  public static int Phase220Market,Phase220Corniche,Phase220Trees; // p220 ugly fix: boards/paving/trees
  public static int Phase241Market,Phase241Corniche,Phase242Market,Phase242Corniche; // p241 market beige board/orange awning + sail
+ public static int Phase243Facades; // p243 ready-building party faces dressed (blank facades above market / plain green wall)
   static readonly Dictionary<Color,Material> Mats=new Dictionary<Color,Material>();
   static Material Mat(Color c){ if(!Mats.TryGetValue(c,out var m)){
     m=new Material(Shader.Find("Universal Render Pipeline/Lit")??Shader.Find("Standard")); m.color=c;
@@ -2914,6 +2915,18 @@ namespace OjolEgypt.City {
      Box("KioskPosterArt",new Vector3(sx*2.89f,2.2f,-0.1f),new Vector3(0.05f,0.95f,0.88f),awnC,t,false);
      Box("KioskPosterBar",new Vector3(sx*2.89f,1.42f,-0.1f),new Vector3(0.05f,0.3f,0.88f),HLit,t,false);
     }
+    // p243: kiosk back was a plain mint/green wall from the market lane.
+    // Dress it: inset panel, barred window, back door, colour stripes,
+    // and the service name readable from behind too.
+    Phase243Facades++;
+    Box("KioskBackPanel",new Vector3(-0.45f,1.85f,0.87f),new Vector3(4.1f,2.3f,0.10f),HWhite,t,false);
+    Box("KioskBackWindow",new Vector3(-1.35f,2.05f,0.94f),new Vector3(1.5f,1.25f,0.08f),HGlass,t,false);
+    foreach(float bx in new[]{-1.85f,-1.35f,-0.85f})
+     Box("KioskBackBar",new Vector3(bx,2.05f,0.99f),new Vector3(0.06f,1.25f,0.05f),HMetal,t,false);
+    Box("KioskBackDoor",new Vector3(1.55f,1.45f,0.90f),new Vector3(1.05f,2.5f,0.10f),HWoodD,t,false);
+    Box("KioskBackDoorGlass",new Vector3(1.55f,1.95f,0.97f),new Vector3(0.68f,0.95f,0.05f),HLit,t,false);
+    Box("KioskBackStripe",new Vector3(-0.45f,0.72f,0.94f),new Vector3(4.1f,0.34f,0.06f),d.c,t,false);
+    SignText(t,d.name,new Vector3(-0.45f,3.02f,0.96f),180f,0.42f,3.8f);
     // bordered Arabic sign board on roof struts, lit underline
     foreach(float sx in new[]{-2.2f,2.2f})
      Beam("KioskSignStrut",new Vector3(sx,3.55f,-0.5f),new Vector3(sx,4.15f,-0.95f),0.08f,HMetal,t);
@@ -2932,6 +2945,14 @@ namespace OjolEgypt.City {
     Box("TotemMark",new Vector3(-3.35f,5.95f,-2.20f),new Vector3(0.75f,0.75f,0.05f),d.c,t,false)
       .transform.localRotation=Quaternion.Euler(0f,0f,45f);
     Box("TotemBar",new Vector3(-3.35f,5.12f,-2.20f),new Vector3(0.85f,0.18f,0.05f),Gold,t,false);
+    // p243 totem + roof-sign backs dressed (blank beige boards over market)
+    Box("TotemInsetBack",new Vector3(-3.35f,5.65f,-1.95f),new Vector3(1.15f,1.5f,0.06f),HWhite,t,false);
+    Box("TotemMarkBack",new Vector3(-3.35f,5.95f,-1.90f),new Vector3(0.75f,0.75f,0.05f),d.c,t,false)
+      .transform.localRotation=Quaternion.Euler(0f,0f,45f);
+    Box("TotemBarBack",new Vector3(-3.35f,5.12f,-1.90f),new Vector3(0.85f,0.18f,0.05f),Gold,t,false);
+    Box("SignInsetBack",new Vector3(0,4.02f,-0.83f),new Vector3(5.6f,0.7f,0.06f),HWhite,t,false);
+    Box("SignPanelBack",new Vector3(0,4.02f,-0.79f),new Vector3(5.3f,0.52f,0.05f),d.c,t,false);
+    SignText(t,d.name,new Vector3(0,4.02f,-0.74f),180f,0.54f,5.0f);
     Sph("TotemLamp",new Vector3(-3.35f,6.78f,-2.05f),Vector3.one*0.4f,HLit,t);
     Box("FasciaBand",new Vector3(0,3.28f,-0.92f),new Vector3(5.75f,0.34f,0.10f),d.c,t,false);
     Box("FasciaGlow",new Vector3(0,3.06f,-0.95f),new Vector3(5.75f,0.08f,0.06f),HLit,t,false);
