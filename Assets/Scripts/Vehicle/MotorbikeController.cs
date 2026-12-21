@@ -31,7 +31,11 @@ namespace OjolEgypt.Vehicle {
  public float DriftAmount{get;private set;}   // p202 lateral slip 0..1
  public string SurfaceName{get;private set;}="asphalt"; // p216 physics leap
  public float SurfaceGrip{get;private set;}=1f;
- public float LoadFactor{get;private set;}=1f;      // >1 passenger/heavy cargo
+ public float LoadFactor{get;private set;}=1f;
+ public int BikeClass=>BikeClasses.Effective; // p230 garage class
+ public int ClassTopKmh=>BikeClasses.TopKmh(BikeClass,SaveSystem.Data.bikeTier);
+ public void SetWheels(Transform f,Transform r){ if(f)frontWheel=f; if(r)rearWheel=r;
+  wheelRadiusF=MeasureWheel(frontWheel); wheelRadiusR=MeasureWheel(rearWheel); }      // >1 passenger/heavy cargo
  public float SlopeDegrees{get;private set;}
  public float AirTime{get;private set;}
  public float LastLandingImpact{get;private set;}
@@ -140,6 +144,8 @@ namespace OjolEgypt.Vehicle {
     "headlamp","taillight","indicator","plate","puff"};
    OjolEgypt.Systems.StaticCombiner.Combine(visual,"P59Bike",t=>{
     if(keep.Contains(t)||!t.gameObject.activeSelf) return true;
+    for(var p230=t;p230;p230=p230.parent) // p230 garage variants merge never
+     if(p230.name=="OldScooterBike"||p230.name=="SportBike") return true;
     string n=t.name.ToLowerInvariant();
     foreach(var k in keepNames) if(n.Contains(k)) return true;
     return n=="body"; });
@@ -922,7 +928,8 @@ namespace OjolEgypt.Vehicle {
     float speedK=Mathf.Clamp01(Mathf.Abs(fsVis)/12f);
     // roll builds a touch faster than it recovers: the settle back
     // to upright is where steppiness showed in close chase
-    float leanTarget=Mathf.Clamp(-steerVis*leanMax*speedK-leanVis*18f,-42f,42f);
+    float leanCap=BikeClasses.LeanMax[BikeClass];
+    float leanTarget=Mathf.Clamp(-steerVis*leanCap*speedK-leanVis*18f,-leanCap-4f,leanCap+4f); // p230
     leanDegSm=DampF(leanDegSm,leanTarget,
       Mathf.Abs(leanTarget)>Mathf.Abs(leanDegSm)?9f:6f,dt);
     LeanDegrees=leanDegSm;
@@ -1059,7 +1066,8 @@ namespace OjolEgypt.Vehicle {
           ||job216.type==OjolEgypt.Jobs.JobType.VipPassenger
           ||job216.type==OjolEgypt.Jobs.JobType.SchoolRun)?1.22f
         :job216.type==OjolEgypt.Jobs.JobType.Catering?1.18f
-        :job216.fragile?1.06f:1.04f; }
+        :job216.fragile?1.06f:1.04f;
+      LoadFactor=1f+(LoadFactor-1f)*BikeClasses.LoadMul[BikeClass]; } // p230 sport hates cargo
     // p216 landing: air time + impact scrub/damage/suspension kick
     if(!Grounded){ airTimer+=dt; AirTime=airTimer; }
     else if(!wasGrounded216){
@@ -1098,14 +1106,14 @@ namespace OjolEgypt.Vehicle {
       float wet216=WeatherSystem.I?WeatherSystem.I.Wetness:0f;
       bool propelling=false;
       if(d.fuel>0f){
-        float topNow=topSpeeds[tier]*(1f-(LoadFactor-1f)*0.10f)*healthF;
+        float topNow=topSpeeds[tier]*BikeClasses.TopMul[BikeClass]*(1f-(LoadFactor-1f)*0.10f)*healthF; // p230
         if(throttle>0f&&fs<topNow){ propelling=true;
           // torque curve: strong launch, tapers near top speed; p216
           // wheelspin cap on wet/low-grip surfaces, load/health aware
           float curve=1f-Mathf.Clamp01(fs/topNow)*0.55f;
           float boost=1f+WheelieAmount*0.15f;
           float spinCap=Mathf.Clamp01(SurfaceGrip*(1f-0.35f*wet216)+0.25f);
-          rb.AddForce(driveDir*throttle*accelerations[tier]*curve*boost
+          rb.AddForce(driveDir*throttle*accelerations[tier]*BikeClasses.AccelMul[BikeClass]*curve*boost
             *loadAccel*spinCap*mass*0.55f);
         } else if(throttle<0f){
           if(fs>1.2f) // rolling forward: S is the brake first
@@ -1113,11 +1121,12 @@ namespace OjolEgypt.Vehicle {
               *(SurfaceGrip*(1f-0.25f*wet216))/Mathf.Sqrt(LoadFactor));
           else if(fs>-reverseTopSpeed){ // then reverse, capped
             propelling=true;
-            rb.AddForce(driveDir*throttle*accelerations[tier]*0.45f*loadAccel*mass*0.55f); }
+            rb.AddForce(driveDir*throttle*accelerations[tier]*BikeClasses.AccelMul[BikeClass]*0.45f*loadAccel*mass*0.55f); }
         }
         if(propelling)
           d.fuel=Mathf.Max(0f,d.fuel-Mathf.Abs(throttle)*dt
             *OjolEgypt.Economy.EconomySystem.FuelDrainPerSecond
+            *BikeClasses.FuelMul[BikeClass] // p230 old sips, sport drinks
             *(throttle<0f?0.5f:1f)); // slow drain, anti-grind
       }
       // p216 ABS: on wet/low-grip, brake force pulses instead of
@@ -1127,10 +1136,10 @@ namespace OjolEgypt.Vehicle {
       AbsActive=braking&&Mathf.Abs(fs)>6f&&brakeGrip<0.82f;
       float absPulse=AbsActive?0.72f+0.28f*Mathf.Sin(Time.time*28f):1f;
       if(braking&&vel.magnitude>0.3f)
-        rb.AddForce(-vel.normalized*brakeForce*mass*0.4f*brakeGrip
+        rb.AddForce(-vel.normalized*brakeForce*BikeClasses.BrakeMul[BikeClass]*mass*0.4f*brakeGrip
           *absPulse*(1f+StoppieAmount*0.18f)/Mathf.Sqrt(LoadFactor));
       if(handbrake&&vel.magnitude>0.3f)
-        rb.AddForce(-vel.normalized*handbrakeForce*mass*0.4f
+        rb.AddForce(-vel.normalized*handbrakeForce*BikeClasses.BrakeMul[BikeClass]*mass*0.4f
           *Mathf.Clamp01(brakeGrip+0.25f)/Mathf.Sqrt(LoadFactor));
       if((braking||handbrake)&&Mathf.Abs(throttle)<0.05f){
         // smooth hold under ~7 km/h so stops/parked bike don't creep
@@ -1165,7 +1174,7 @@ namespace OjolEgypt.Vehicle {
 
       // lateral grip: kill sideways slide; handbrake cuts it (drift),
       // rain/dust scale it via WeatherSystem.
-      float gripNow=grip*SurfaceGrip*(1f-0.28f*wet216)
+      float gripNow=grip*BikeClasses.GripMul[BikeClass]*SurfaceGrip*(1f-0.28f*wet216) // p230
                     *(WeatherSystem.I?WeatherSystem.I.GripMultiplier:1f)
                     *(handbrake?0.16f:1f)*(1f-WheelieAmount*0.3f)
                     *(1f+StoppieAmount*0.10f)/Mathf.Sqrt(LoadFactor);

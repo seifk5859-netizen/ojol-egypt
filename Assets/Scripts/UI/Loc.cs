@@ -534,6 +534,13 @@ namespace OjolEgypt.UI {
    ("جرب تاني يا كابتن، الميدالية مستنياك","Try again, Captain — the medal is waiting"),
    ("مكافأة النهاردة اتاخدت قبل كده — الميدالية بس","Today's reward already claimed — medal only"),
    ("فيه تحدي شغال دلوقتي:","A challenge is running:"),
+   ("جراج الكابتن","Captain's Garage"),("جراج","Garage"),
+   ("الفيسبا القديمة","Old Vespa"),("وصّلها دليفري","Wasselha Delivery"),
+   ("الرياضي الأحمر","Red Sport"),("اركبها","Ride it"),("اشتريها","Buy it"),
+   ("جرّبها دقيقة","Test 1 min"),("راكبها دلوقتي","Riding it now"),
+   ("عندك في الجراج","In your garage"),("أقصى سرعة","Top speed"),
+   ("السرعة","Speed"),("التسارع","Accel"),("الثبات","Grip"),
+   ("توفير بنزين","Fuel saving"),
    ("وصّلها","Wasselha"),
   };
   public static string Translate(string s){

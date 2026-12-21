@@ -83,6 +83,7 @@ namespace OjolEgypt.Systems {
    Point(PharmacyAt+new Vector3(0,0,3.2f),"اشتري دوا ومنشط (٣٠ ج.م) 💊",Medicine);
    Point(WorkshopAt+new Vector3(-2.6f,0,2.8f),"صلّح الموتوسيكل بنص التمن 🔧",Repair);
    Point(WorkshopAt+new Vector3(3.8f,0,-1.6f),"طوّر الموتوسيكل عند عم حسن 🔧",UpgradeBike);
+   Point(WorkshopAt+new Vector3(0.6f,0,3.2f),"الجراج: اشتري وبدّل موتوسيكلات 🏍️",OpenGarage); // p230
    StaticCombiner.Combine(transform,"P58Interior",t=>t.name=="FanRotor"); // p58
   }
 
@@ -118,6 +119,7 @@ namespace OjolEgypt.Systems {
    if(EconomySystem.TryUpgradeBike()){
      Toast2($"موتوسيكل جديد! مستوى {d.bikeTier+1} 🏍️ -{cost} ج.م"); Cash(); }
    else { Toast2($"التطوير بـ{cost} ج.م، كمّل شوية طلبات وارجع 💪"); Decline(); } }
+  void OpenGarage(){ if(Garage.I) Garage.I.Open(); }
   static void Toast2(string msg){ if(Toast.I) Toast.I.Show(msg); }
   static void Cash(){ if(AudioManager.I) AudioManager.I.Cash(); }
   static void Decline(){ if(AudioManager.I) AudioManager.I.Decline(); }

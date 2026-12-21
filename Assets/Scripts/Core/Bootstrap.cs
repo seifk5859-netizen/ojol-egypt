@@ -633,8 +633,8 @@ namespace OjolEgypt.Core {
    var drawer=new GameObject("MenuDrawer"); drawer.transform.SetParent(root,false);
    var drt=drawer.AddComponent<RectTransform>();
    drt.anchorMin=drt.anchorMax=new Vector2(0,1);
-   drt.anchoredPosition=new Vector2(122+safe.x,-528-safe.w); // p213 +progress, p228 +challenges
-   drt.sizeDelta=new Vector2(220,448);
+   drt.anchoredPosition=new Vector2(122+safe.x,-556-safe.w); // p213 +progress, p228 +challenges, p230 +garage
+   drt.sizeDelta=new Vector2(220,504);
    var dimg=drawer.AddComponent<Image>();
    dimg.sprite=RoundedSprite; dimg.type=Image.Type.Sliced;
    dimg.color=BrandNavy; PanelOutline(drawer); AccentStrip(drawer.transform,6f);
@@ -688,6 +688,11 @@ namespace OjolEgypt.Core {
    var challengeBtn=MenuBtn(drawer.transform,"⚡","تحديات",new Vector2(0,-404),menuCol);
    menuBtns.Add(challengeBtn);
    challengeBtn.onClick.AddListener(()=>{ challengePanel.Toggle(); if(AudioManager.I) AudioManager.I.Click(); });
+   var garage=new GameObject("Garage").AddComponent<Garage>(); // p230 bike classes
+   garage.Build(root,visualT,bike,pc);
+   var garageBtn=MenuBtn(drawer.transform,"◉","جراج",new Vector2(0,-460),menuCol);
+   menuBtns.Add(garageBtn);
+   garageBtn.onClick.AddListener(()=>{ garage.Toggle(); if(AudioManager.I) AudioManager.I.Click(); });
    foreach(var mb in menuBtns) mb.onClick.AddListener(()=>drawer.SetActive(false));
    saveBtn.onClick.AddListener(()=>{ saves.Toggle(); if(AudioManager.I) AudioManager.I.Click(); });
    var tutorial=new GameObject("Tutorial").AddComponent<Tutorial>();

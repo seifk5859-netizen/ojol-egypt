@@ -4,6 +4,7 @@ namespace OjolEgypt.Core {
   public int money=250; public int gems=0; public float rating=5f; public int level=1; public int xp=0;
   public int jobsDone=0; public float fuel=100f; public float stamina=100f; public float bikeHealth=100f;
   public int bikeTier=0; public int houseTier=0; public int outfit=0; public string riderName="كابتن";
+  public int bikeClass=1; public int ownedBikes=3; // p230 garage: bit0 old, bit1 delivery, bit2 sport
   public float dayTime=8f; public int day=1;
   // Phase5 stats (defaults keep old saves valid; JsonUtility leaves missing fields at these)
   public List<string> achievements=new List<string>();
@@ -66,6 +67,8 @@ namespace OjolEgypt.Core {
    d.jobsDone=Mathf.Clamp(d.jobsDone,0,9999999);
    d.fuel=Clamp100(d.fuel); d.stamina=Clamp100(d.stamina); d.bikeHealth=Clamp100(d.bikeHealth);
    d.bikeTier=Mathf.Clamp(d.bikeTier,0,4); d.houseTier=Mathf.Clamp(d.houseTier,0,3); d.outfit=Mathf.Clamp(d.outfit,0,5);
+   d.bikeClass=Mathf.Clamp(d.bikeClass,0,2); d.ownedBikes=(d.ownedBikes&7)|3; // p230 old+delivery always owned
+   if((d.ownedBikes&(1<<d.bikeClass))==0) d.bikeClass=1;
    if(string.IsNullOrWhiteSpace(d.riderName)) d.riderName="كابتن";
    d.riderName=d.riderName.Trim();
    if(d.riderName.Length>24) d.riderName=d.riderName.Substring(0,24); // p222 UI overflow
