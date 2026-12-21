@@ -20,6 +20,7 @@ namespace OjolEgypt.UI {
   RectTransform[] blockFills; // p55 city blocks between the roads
   Image[] blockImgs; // p211 tinted by district
   RectTransform[] districtLabels; // p211 district name pills
+  RectTransform metroMarker; // p250 metro M marker
   Vector2 lastCanvas=Vector2.zero;
   void Start(){
    if(!playerArrow) return;
@@ -121,6 +122,16 @@ namespace OjolEgypt.UI {
        stopDotTexts[i].rectTransform.sizeDelta=new Vector2(18f,18f);
        stopDotTexts[i].raycastTarget=false;
        stopDots[i]=srt; sd.SetActive(false); } }
+   // p250 metro station marker: red M disc at the entrance (86.5,-39)
+   if(frame){ var mm=new GameObject("MetroMapMarker"); mm.transform.SetParent(frame,false);
+     metroMarker=mm.AddComponent<RectTransform>();
+     metroMarker.anchorMin=metroMarker.anchorMax=new Vector2(.5f,.5f);
+     metroMarker.sizeDelta=new Vector2(18f,18f);
+     var mimg=mm.AddComponent<Image>(); mimg.sprite=Bootstrap.CircleSprite;
+     mimg.color=new Color(.78f,.10f,.12f,.98f); mimg.raycastTarget=false;
+     var mt=Bootstrap.Txt(mm.transform,"M",11,new Vector2(.5f,.5f),
+       Vector2.zero,Color.white);
+     mt.rectTransform.sizeDelta=new Vector2(18f,18f); mt.raycastTarget=false; }
    if(jobMarker) jobMarker.SetAsLastSibling();
    if(playerArrow) playerArrow.SetAsLastSibling();
    playerArrow.sizeDelta=new Vector2(30f,30f);
@@ -229,6 +240,10 @@ namespace OjolEgypt.UI {
         if(storyMarkerText) storyMarkerText.text=sd206.NextUnlocked?"!":"?";
         storyMarker.SetAsLastSibling();
         if(playerArrow) playerArrow.SetAsLastSibling(); } }
+    if(metroMarker){ Vector3 relM=new Vector3(86.5f,0f,-39f)-player.position; relM.y=0;
+      Vector2 pm=new Vector2(relM.x,relM.z)/worldRadius*(mapPixels/2f);
+      pm=Vector2.ClampMagnitude(pm,mapPixels/2f-9f);
+      metroMarker.anchoredPosition=pm; metroMarker.SetAsLastSibling(); }
     var job=JobSystem.I?.Active;
     if(jobMarker){
       jobMarker.gameObject.SetActive(job!=null);

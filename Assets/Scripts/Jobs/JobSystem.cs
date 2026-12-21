@@ -271,6 +271,13 @@ namespace OjolEgypt.Jobs {
     for(int t=0;t<3;t++){ bool dup=false; // same shop twice reads as a bug
       foreach(var o in Offers) if(o.pickupName==j.pickupName) dup=true;
       if(!dup) break; j.pickupName=PickupName(type); }
+    // p250: ~1 in 4 offers touches the metro station (pickup or
+    // dropoff at a real named point), so the new area is in the loop
+    float metroRoll=UnityEngine.Random.value;
+    if(metroRoll<0.13f){ var mp=MetroPoints[UnityEngine.Random.Range(0,MetroPoints.Length)];
+      pickup=mp.pos; j.pickup=mp.pos; j.pickupName=mp.name; MetroOffers++; }
+    else if(metroRoll<0.26f){ var mp=MetroPoints[UnityEngine.Random.Range(0,MetroPoints.Length)];
+      dropoff=mp.pos; j.dropoff=mp.pos; j.dropoffName=mp.name; MetroOffers++; }
     // phase23: pay/timer on ROAD distance, not crow-flight through blocks
     j.pickupKm=RoadDistance(centre,pickup)/1000f;
     j.distanceKm=RoadDistance(pickup,dropoff)/1000f;
@@ -364,6 +371,15 @@ namespace OjolEgypt.Jobs {
       roadX+(p.x>=roadX?8.5f:-8.5f),0f,Along(p.z,roadZ));
     return new Vector3(
       Along(p.x,roadX),0f,roadZ+(p.z>=roadZ?8.5f:-8.5f)); }
+  // p250 metro station delivery points (entrance + plaza kiosks),
+  // all on the x=86.5 sidewalk / plaza edge, never on the roadway
+  public static readonly (Vector3 pos,string name)[] MetroPoints={
+    (new Vector3(86.5f,0f,-39f),"محطة مترو الحارة"),
+    (new Vector3(86.5f,0f,-58f),"عصير قصب المحطة"),
+    (new Vector3(86.5f,0f,-20f),"شحن واكسسوار المحطة"),
+    (new Vector3(99f,0f,-63f),"كشري المحطة"),
+    (new Vector3(99f,0f,-15f),"جرايد المحطة")};
+  public static int MetroOffers;
   static string DropoffName()=>Areas[UnityEngine.Random.Range(0,Areas.Length)]
     +"، شارع "+UnityEngine.Random.Range(1,90);
 

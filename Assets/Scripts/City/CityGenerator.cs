@@ -734,7 +734,7 @@ namespace OjolEgypt.City {
   Phase191Alley=0;Phase191Market=0;Phase191Corniche=0;
   Phase192Alley=0;Phase192Market=0;Phase192Corniche=0;
   Phase193Alley=0;Phase193Market=0;Phase193Corniche=0;
-  Phase247Market=0;Phase247Corniche=0;Phase248Market=0; Phase201Landmarks=0; Phase220Market=0;Phase220Corniche=0;Phase220Trees=0;
+  Phase247Market=0;Phase247Corniche=0;Phase248Market=0;Phase250Metro=0; Phase201Landmarks=0; Phase220Market=0;Phase220Corniche=0;Phase220Trees=0;
    var rng=new System.Random(seed);
    float pitch=blockSize+roadWidth, totalX=blocksX*pitch, totalZ=blocksZ*pitch;
    roadsRoot=new GameObject("Roads").transform; roadsRoot.SetParent(transform,false);
@@ -755,11 +755,13 @@ namespace OjolEgypt.City {
     if(bx==3&&bz==3) HeroBlock(chunk.transform,rng); // hero district, SW of spawn
     else if(bx==3&&bz==5){ Mosque(chunk.transform,rng); // landmark block, west of the market
      HeroSidewalks(chunk.transform,rng,2,0.6f,false); } // curbs/markings round the courtyard
+    else if(bx==5&&bz==3) MetroBlock(chunk.transform,rng); // p250 metro station corner
     else if(bx==blocksX/2) MarketStreet(chunk.transform,rng,bz);
     else DistrictBlock(chunk.transform,district,rng,bx,bz); // hero quality, every district
     EndBatch();
    }
    Landmarks(rng,pitch,totalX,totalZ);
+   MetroViaduct(); // p250 elevated metro over x=78 avenue
    DistrictGateways(); // p211 named totems at district entries
    Places(rng);
    TrafficLightGrid(pitch,totalX,totalZ);
