@@ -2,6 +2,14 @@ using UnityEngine; using UnityEngine.UI;
 using OjolEgypt.Core; using OjolEgypt.Jobs; using OjolEgypt.Player;
 using OjolEgypt.Vehicle;
 namespace OjolEgypt.UI {
+ // p238: attached to modal panels; OnEnable fires same-frame on open,
+ // hiding the centre banner stack before any screenshot/next frame.
+ public class ModalIsolation238 : MonoBehaviour {
+  void OnEnable(){ foreach(var n in new[]{"HudJobCard","HudGuide","HudEventBanner"})
+    { var g=HUD.FindDeep(transform.root,n); if(g) g.SetActive(false); }
+   foreach(var t in transform.root.GetComponentsInChildren<Transform>(true))
+     if(t.name.StartsWith("HudPill_")) t.gameObject.SetActive(false); }
+ }
  // Phase 16C HUD cleanup (phase15-hud.png was still cluttered):
  // Root cause of the huge menu button in that shot: RelayoutExternal
  // used GameObject.Find("MenuDrawer") while the drawer is INACTIVE, so
@@ -74,6 +82,8 @@ namespace OjolEgypt.UI {
   Text[] barIcons=new Text[3];
   Transform root;
   bool laidOut, portrait, questShown=true, externPlaced;
+  public bool ModalOpen238{get;private set;} // p238 centre stack yields to panels
+  float modalScanT; GameObject[] modalPanels238;
   int externTries; // cap the late-widget relayout attempts
   float etaSpeedSm; // smoothed speed feeding the ETA (no jumping estimate)
   Vector2 lastCanvas=Vector2.zero;
@@ -154,6 +164,15 @@ namespace OjolEgypt.UI {
     foreach(var t in root.GetComponentsInChildren<Transform>(true))
       if(t.name==name) return t.gameObject;
     return null; }
+  bool ScanModal238(){ // p238: any modal panel open -> hide centre banner stack
+    if(modalPanels238==null){ var l=new System.Collections.Generic.List<GameObject>();
+      foreach(var pn in new[]{"ProgressPanel","ChallengePanel","GaragePanel",
+          "ProfilePanel","PhonePanel","SettingsPanel","AccessPanel",
+          "CustomizationPanel","HomeEditPanel","SaveSlotsPanel","StoryPanel"})
+        { var g=FindDeep(transform.root,pn); if(g) l.Add(g); } // p238 root is a sub-panel, panels are canvas siblings
+      if(l.Count>=11) modalPanels238=l.ToArray(); else { foreach(var g in l) if(g&&g.activeInHierarchy) return true; return false; } } // p238 panels built after HUD: keep rescanning until all found
+    foreach(var g in modalPanels238) if(g&&g.activeInHierarchy) return true;
+    return false; }
   static void Place(RectTransform rt,Vector2 anchor,Vector2 pos,Vector2 size){
     if(!rt) return;
     rt.anchorMin=rt.anchorMax=anchor; rt.pivot=new Vector2(.5f,.5f);
@@ -583,6 +602,11 @@ namespace OjolEgypt.UI {
       compassText.text=ArabicShaper.Shape($"{dir} {hdg:0}°"); }
   }
   void Update(){
+    ModalOpen238=ScanModal238(); // p238 cached refs: same-frame, no banner leak
+    if(jobCard&&jobCard.activeSelf==ModalOpen238) jobCard.SetActive(!ModalOpen238);
+    if(ModalOpen238){ if(guidePill&&guidePill.activeSelf)guidePill.SetActive(false);
+      if(eventPill&&eventPill.activeSelf)eventPill.SetActive(false);
+      if(surgePill&&surgePill.activeSelf)surgePill.SetActive(false); }
     ApplyLayout(!externPlaced&&externTries++<180); // rotation/resize + late widgets
     UpdateCameraOverlays212(); // p212
     if(reviewPanel&&reviewPanel.activeSelf){
@@ -603,7 +627,7 @@ namespace OjolEgypt.UI {
       // p206: no job -> guide pill points at next story NPC instead
       var sd206=OjolEgypt.Systems.StoryDialogue.I;
       bool storyGuide=!onJob&&player&&sd206&&sd206.NextChapterIndex>=0&&!sd206.PanelActive;
-      if(guidePill.activeSelf!=(onJob||storyGuide)) guidePill.SetActive(onJob||storyGuide);
+      if(guidePill.activeSelf!=((onJob||storyGuide)&&!ModalOpen238)) guidePill.SetActive((onJob||storyGuide)&&!ModalOpen238); // p238
       if(storyGuide&&guideArrow){
         Vector3 rel=sd206.NextTarget-player.transform.position; rel.y=0f;
         float bearing=Mathf.Atan2(rel.x,rel.z)*Mathf.Rad2Deg;
@@ -692,7 +716,7 @@ namespace OjolEgypt.UI {
       if(ev204&&eventText){ eventText.text=ArabicShaper.Shape(ev204.BannerText);
         var eimg=eventPill.GetComponent<Image>();
         if(eimg) eimg.color=ev204.BannerColor;
-        bool evShow=!(js&&js.SurgeActive)&&!(OjolEgypt.Systems.ChallengeSystem.I&&OjolEgypt.Systems.ChallengeSystem.I.Active!=null); // p223 surge wins; p234 challenge pill owns the slot
+        bool evShow=!ModalOpen238&&!(js&&js.SurgeActive)&&!(OjolEgypt.Systems.ChallengeSystem.I&&OjolEgypt.Systems.ChallengeSystem.I.Active!=null); // p223 surge wins; p234 challenge pill owns the slot
         eventPill.SetActive(evShow); eventText.gameObject.SetActive(evShow); } }
     var sd206t=OjolEgypt.Systems.StoryDialogue.I;
     if(guideDist&&!(js&&js.Active!=null)&&player&&sd206t&&sd206t.NextChapterIndex>=0){
@@ -715,7 +739,7 @@ namespace OjolEgypt.UI {
     if(surgeText){
       // surge pill visibility follows the label (Pill reparented it)
       var pillGo=surgeText.transform.parent?surgeText.transform.parent.gameObject:null;
-      if(js&&js.SurgeActive&&!(OjolEgypt.Systems.ChallengeSystem.I&&OjolEgypt.Systems.ChallengeSystem.I.Active!=null)){
+      if(!ModalOpen238&&js&&js.SurgeActive&&!(OjolEgypt.Systems.ChallengeSystem.I&&OjolEgypt.Systems.ChallengeSystem.I.Active!=null)){
         float dist=player?Vector3.Distance(player.transform.position,
                                            js.SurgeCenter):0f;
         surgeText.text=ArabicShaper.Shape(

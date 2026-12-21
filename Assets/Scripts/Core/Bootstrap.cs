@@ -742,7 +742,9 @@ namespace OjolEgypt.Core {
        "ProfilePanel","PhonePanel","SettingsPanel","AccessPanel",
        "CustomizationPanel","HomeEditPanel","SaveSlotsPanel","StoryPanel",
        "CustomerReview"})
-     PanelCanvas(HUD.FindDeep(root,pn),50);
+     { var pg=HUD.FindDeep(root,pn); PanelCanvas(pg,50);
+       if(pg&&!pg.GetComponent<OjolEgypt.UI.ModalIsolation238>())
+         pg.AddComponent<OjolEgypt.UI.ModalIsolation238>(); } // p238
    PanelCanvas(HUD.FindDeep(root,"SettingsBackdrop"),40);
    PanelCanvas(HUD.FindDeep(root,"TutorialPanel"),60);
    PanelCanvas(HUD.FindDeep(root,"LevelUpOverlay"),80);
