@@ -1722,9 +1722,11 @@ namespace OjolEgypt.City {
   // Parked car (phase 16): the bays were painted but always empty, so the
   // 14m streets read wide and vacant vs Ojol Life. ~19 batch items in
   // colours every chunk already carries (district paint, glass, black/
-  // white/metal/lit, brick tail-lights) + one collider box. Parked half
-  // on the pavement Egyptian-style (centre 33.15 local, inner wheels on
-  // the kerb) so the traffic lane at +-3.2 stays visually clear.
+  // white/metal/lit, brick tail-lights) + one collider box. p249 root
+  // fix (Seif: cars on sidewalk in golden shot): centre 33.60 local --
+  // pavement ends 32.40, curb 32.34-32.76, car edges 32.67-34.52 so
+  // wheels/body are fully on asphalt in the bay, clear of the traffic
+  // lane (centre offset 3.2 from road centre 39, vehicle edge 34.90).
   void ParkedCar(Transform parent,Vector3 centre,Vector3 fwd,Color paint,bool taxi){
    var side=new Vector3(fwd.z,0f,-fwd.x);
    float by=centre.y;
@@ -1898,12 +1900,12 @@ namespace OjolEgypt.City {
    // parking bays along two sides (hero: east; district: alternating pair)
    void Bays(bool eastSide,int sd){
     for(int i=0;i<5;i++){ float t=-26f+i*6.4f;
-     Box("BayLine",eastSide?new Vector3(sd*35.4f,0.036f,t):new Vector3(t,0.036f,sd*35.4f),
-         eastSide?new Vector3(3.4f,0.008f,0.28f):new Vector3(0.28f,0.008f,3.4f),HLine,parent,false);
-     if(i==4) Box("BayLine",eastSide?new Vector3(sd*35.4f,0.036f,t+6.4f):new Vector3(t+6.4f,0.036f,sd*35.4f),
-         eastSide?new Vector3(3.4f,0.008f,0.28f):new Vector3(0.28f,0.008f,3.4f),HLine,parent,false);
+     Box("BayLine",eastSide?new Vector3(sd*33.60f,0.036f,t):new Vector3(t,0.036f,sd*33.60f),
+         eastSide?new Vector3(1.95f,0.008f,0.28f):new Vector3(0.28f,0.008f,1.95f),HLine,parent,false);
+     if(i==4) Box("BayLine",eastSide?new Vector3(sd*33.60f,0.036f,t+6.4f):new Vector3(t+6.4f,0.036f,sd*33.60f),
+         eastSide?new Vector3(1.95f,0.008f,0.28f):new Vector3(0.28f,0.008f,1.95f),HLine,parent,false);
     }
-    Box("BayLine",eastSide?new Vector3(sd*37.05f,0.036f,-13.2f):new Vector3(-13.2f,0.036f,sd*37.05f),
+    Box("BayLine",eastSide?new Vector3(sd*34.62f,0.036f,-13.2f):new Vector3(-13.2f,0.036f,sd*34.62f),
         eastSide?new Vector3(0.28f,0.008f,32f):new Vector3(32f,0.008f,0.28f),HLine,parent,false);
    }
    if(hero) Bays(true,1);
@@ -1916,15 +1918,15 @@ namespace OjolEgypt.City {
    if(pavement){
     Color CarPaint(int i)=>DistrictPaint[district][i%3];
     if(hero){
-     ParkedCar(parent,new Vector3(33.15f,0.10f,-20.5f),Vector3.forward,CarPaint(0),false);
-     ParkedCar(parent,new Vector3(33.15f,0.10f,0.5f),Vector3.forward,HWhite,true);
-     ParkedCar(parent,new Vector3(33.15f,0.10f,13f),Vector3.forward,CarPaint(2),false);
-     ParkedCar(parent,new Vector3(-14f,0.10f,33.15f),Vector3.right,CarPaint(1),false);
-     ParkedCar(parent,new Vector3(12.5f,0.10f,33.15f),Vector3.right,CarPaint(0),false);
+     ParkedCar(parent,new Vector3(33.60f,0.10f,-20.5f),Vector3.forward,CarPaint(0),false);
+     ParkedCar(parent,new Vector3(33.60f,0.10f,0.5f),Vector3.forward,HWhite,true);
+     ParkedCar(parent,new Vector3(33.60f,0.10f,13f),Vector3.forward,CarPaint(2),false);
+     ParkedCar(parent,new Vector3(-14f,0.10f,33.60f),Vector3.right,CarPaint(1),false);
+     ParkedCar(parent,new Vector3(12.5f,0.10f,33.60f),Vector3.right,CarPaint(0),false);
      // phase 18 avenue density: one more car on each spawn avenue, clear
      // of the zebra/stop line, so the first view is a lived-in street
-     ParkedCar(parent,new Vector3(33.15f,0.10f,24f),Vector3.forward,CarPaint(1),false);
-     ParkedCar(parent,new Vector3(24f,0.10f,33.15f),Vector3.right,CarPaint(2),true);
+     ParkedCar(parent,new Vector3(33.60f,0.10f,24f),Vector3.forward,CarPaint(1),false);
+     ParkedCar(parent,new Vector3(24f,0.10f,33.60f),Vector3.right,CarPaint(2),true);
     } else {
      int sd=baysEastNorth?1:-1;
      float[] spots={-21f,-6f,8f};
@@ -1933,19 +1935,19 @@ namespace OjolEgypt.City {
      // left only 1 parked car in the opening view (p80 check); the chunk
      // north of hero always parks one in frame, whatever the stream does.
      if(Mathf.Abs(parent.position.x+39f)<1f&&Mathf.Abs(parent.position.z-39f)<1f) t1=-6f;
-     ParkedCar(parent,new Vector3(sd*33.15f,0.10f,t1),
+     ParkedCar(parent,new Vector3(sd*33.60f,0.10f,t1),
          sd>0?Vector3.forward:Vector3.back,CarPaint(rng.Next(3)),rng.NextDouble()<0.25);
      if(district!=3) // new blocks stay neater, but no avenue is one-sided
-      ParkedCar(parent,new Vector3(t2,0.10f,sd*33.15f),
+      ParkedCar(parent,new Vector3(t2,0.10f,sd*33.60f),
           sd>0?Vector3.right:Vector3.left,CarPaint(rng.Next(3)),rng.NextDouble()<0.25);
      // phase 18: opposite kerb car on the east/west avenue (the side the
      // bay pair never dressed read empty from the saddle)
      float t3=t1<-10f?8f:t1<0f?-21f:-6f; // a different bay than t1
-     ParkedCar(parent,new Vector3(-sd*33.15f,0.10f,t3),
+     ParkedCar(parent,new Vector3(-sd*33.60f,0.10f,t3),
          sd>0?Vector3.back:Vector3.forward,CarPaint(rng.Next(3)),
          rng.NextDouble()<0.2);
      if(Mathf.Abs(parent.position.x+39f)<1f&&Mathf.Abs(parent.position.z-39f)<1f)
-      ParkedCar(parent,new Vector3(33.15f,0.10f,-6f),Vector3.forward,CarPaint(1),false); // p99 second spawn-avenue car
+      ParkedCar(parent,new Vector3(33.60f,0.10f,-6f),Vector3.forward,CarPaint(1),false); // p99 second spawn-avenue car
     }
    }
    // drain grate + patched asphalt (+ oil stain on the hero corner)

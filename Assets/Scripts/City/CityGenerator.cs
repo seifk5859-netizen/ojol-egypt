@@ -1488,7 +1488,7 @@ namespace OjolEgypt.City {
      // p98 cart bottom half was empty flat slabs.
      if(true){ // p99b every stall: r1 alternating left cart foreground empty
       Phase99Market++;
-      float mx2=side-Mathf.Sign(side)*5.35f; // inner edge |x|=3.07, channel ~6.1m
+      float mx2=side-Mathf.Sign(side)*4.35f; // p249 front row tucked to stalls, riding channel widened ~2m (was baskets scattered in lane)
       int mat2=(s+2+(side>0?0:3))%Cloth.Length; if(mat2==4)mat2=1;
       Phase102Market++;
       for(int ms=0;ms<8;ms++)
@@ -2140,7 +2140,8 @@ namespace OjolEgypt.City {
        wp%2==0?new Color(.486f,.450f,.398f):new Color(.478f,.443f,.391f),parent); // p118 wear nearer tile + half scale: p117 grey octagon slab
     wear.transform.localScale=new Vector3(0.30f+(float)rng.NextDouble()*0.38f,0.015f,0.24f+(float)rng.NextDouble()*0.30f);
     wear.transform.localRotation=Quaternion.Euler(0f,(wp*37)%70,0f); }
-   for(int lf=0;lf<16;lf++){ Phase242Corniche++; var leaf=Box("FallenLeaf",new Vector3(-37f+(float)rng.NextDouble()*74f,
+   for(int lf=0;lf<6;lf++){ Phase242Corniche++; // p249 fewer fallen leaves
+    var leaf=Box("FallenLeaf",new Vector3(-37f+(float)rng.NextDouble()*74f,
        0.215f,-14.5f+(float)rng.NextDouble()*12f),new Vector3(0.11f,0.015f,0.08f), // p242 fewer/smaller, p241 read as scattered planks // p51 leaves smaller, p50 read as paper scraps
        lf%3==0?new Color(.55f,.42f,.20f):lf%3==1?new Color(.35f,.45f,.22f):new Color(.62f,.50f,.28f),parent,false);
     leaf.transform.localRotation=Quaternion.Euler(0f,(float)rng.NextDouble()*180f,0f); }

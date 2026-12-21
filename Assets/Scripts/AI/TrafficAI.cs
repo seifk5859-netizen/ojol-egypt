@@ -525,7 +525,7 @@ namespace OjolEgypt.AI {
     float wander=Mathf.Sin(Time.time*0.16f+wanderPhase)
       *(kind==VehicleKind.TukTuk?0.34f:0.20f)*lifeFade;
     float effOffset=Mathf.Clamp(laneOffset+laneBiasSm*lifeFade+wander
-                                +svcK*2.15f,2.0f,5.05f); // p215 keep centre filtering gap open
+                                +svcK*0.35f,3.05f,3.85f); // p249 min keeps filtering gap genuinely clear // p249 kerb stop stays on asphalt clear of parked bay (was 5.05 = onto pavement/parked cars)
     Vector3 p=transform.position;
     float laneK=turnActive?0f:1f-Mathf.Exp(-2f*dt);
     if(dirX!=0){ float laneZ=Mathf.Round(p.z/blockPitch)*blockPitch+effOffset*Mathf.Sign(dirX)*-1f; p.z=Mathf.Lerp(p.z,laneZ,laneK); }

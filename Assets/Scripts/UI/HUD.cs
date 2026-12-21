@@ -621,7 +621,8 @@ namespace OjolEgypt.UI {
   }
   void Update(){
     ModalOpen238=ScanModal238(); // p238 cached refs: same-frame, no banner leak
-    if(jobCard&&jobCard.activeSelf==ModalOpen238) jobCard.SetActive(!ModalOpen238);
+    bool challenge249=OjolEgypt.Systems.ChallengeSystem.I&&OjolEgypt.Systems.ChallengeSystem.I.Active!=null; // p249 challenge pill is sole top banner
+    if(jobCard) jobCard.SetActive(!ModalOpen238&&!challenge249);
     // p240 full isolation: phase239-phone still showed status/minimap/
     // money/menu/fines/toast/pedals around the panel. Hide every HUD
     // cluster while a modal is open; restore the always-on ones after.
@@ -656,7 +657,8 @@ namespace OjolEgypt.UI {
       // p206: no job -> guide pill points at next story NPC instead
       var sd206=OjolEgypt.Systems.StoryDialogue.I;
       bool storyGuide=!onJob&&player&&sd206&&sd206.NextChapterIndex>=0&&!sd206.PanelActive;
-      if(guidePill.activeSelf!=((onJob||storyGuide)&&!ModalOpen238)) guidePill.SetActive((onJob||storyGuide)&&!ModalOpen238); // p238
+      bool challenge249b=OjolEgypt.Systems.ChallengeSystem.I&&OjolEgypt.Systems.ChallengeSystem.I.Active!=null;
+      if(guidePill.activeSelf!=((onJob||storyGuide)&&!ModalOpen238&&!challenge249b)) guidePill.SetActive((onJob||storyGuide)&&!ModalOpen238&&!challenge249b); // p249
       if(storyGuide&&guideArrow){
         Vector3 rel=sd206.NextTarget-player.transform.position; rel.y=0f;
         float bearing=Mathf.Atan2(rel.x,rel.z)*Mathf.Rad2Deg;

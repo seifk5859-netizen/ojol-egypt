@@ -239,13 +239,13 @@ namespace OjolEgypt.UI {
   }
   public void RefreshNow(){
    if(!Active) return;
-   if((Tutorial.I&&Tutorial.I.PanelActive)||(OjolEgypt.Systems.StoryDialogue.I&&OjolEgypt.Systems.StoryDialogue.I.PanelActive)||(OjolEgypt.Systems.PhotoMode.I&&OjolEgypt.Systems.PhotoMode.I.PanelActive)){ if(banner)banner.SetActive(false); return; } // p244 guide yields to dialogue/photo/tutorial
    var jobs=JobSystem.I; var a=jobs?jobs.Active:null;
    int step=a==null?(SaveSystem.Data.jobsDone>0?4:0)
      :a.stage==JobStage.ToPickup?1
      :a.stage==JobStage.WaitingPickup?2
      :a.stage==JobStage.ToDropoff?3:0;
-   Step=step;
+   Step=step; // p249 step always tracked, banner alone yields
+   if((Tutorial.I&&Tutorial.I.PanelActive)||(OjolEgypt.Systems.StoryDialogue.I&&OjolEgypt.Systems.StoryDialogue.I.PanelActive)||(OjolEgypt.Systems.PhotoMode.I&&OjolEgypt.Systems.PhotoMode.I.PanelActive)||(OjolEgypt.Systems.ChallengeSystem.I&&OjolEgypt.Systems.ChallengeSystem.I.Active!=null)){ if(banner)banner.SetActive(false); return; }
    if(banner) banner.SetActive(true);
    if(label) label.text=ArabicShaper.Shape(step>=4?Texts[4]
      :$"★ خطوة {step+1} من 4: {Texts[step]}");
@@ -254,7 +254,7 @@ namespace OjolEgypt.UI {
    if(!Active) return;
    // p244: guide banner yields while tutorial card is up (was
    // overlapping its Skip/Next buttons); RefreshNow re-showed it.
-   if((Tutorial.I&&Tutorial.I.PanelActive)||(OjolEgypt.Systems.StoryDialogue.I&&OjolEgypt.Systems.StoryDialogue.I.PanelActive)||(OjolEgypt.Systems.PhotoMode.I&&OjolEgypt.Systems.PhotoMode.I.PanelActive)){ if(banner)banner.SetActive(false); return; }
+   if((Tutorial.I&&Tutorial.I.PanelActive)||(OjolEgypt.Systems.StoryDialogue.I&&OjolEgypt.Systems.StoryDialogue.I.PanelActive)||(OjolEgypt.Systems.PhotoMode.I&&OjolEgypt.Systems.PhotoMode.I.PanelActive)||(OjolEgypt.Systems.ChallengeSystem.I&&OjolEgypt.Systems.ChallengeSystem.I.Active!=null)){ if(banner)banner.SetActive(false); return; } // p249
    if(banner&&!banner.activeSelf) RefreshNow(); // p244 re-show same frame tutorial closes
    poll+=Time.unscaledDeltaTime;
    if(poll>=0.25f){ poll=0f; RefreshNow(); }
