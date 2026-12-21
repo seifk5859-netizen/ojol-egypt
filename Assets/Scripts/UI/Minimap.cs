@@ -1,4 +1,4 @@
-using UnityEngine; using UnityEngine.UI; using OjolEgypt.Core; using OjolEgypt.Jobs;
+using UnityEngine; using UnityEngine.UI; using OjolEgypt.Core; using OjolEgypt.Jobs; using OjolEgypt.City;
 namespace OjolEgypt.UI {
  // Phase 27 minimap: 96px square with a RectMask2D clip (phase26-hud:
  // unclipped road lines/marker spilled past the frame toward the menu
@@ -18,6 +18,8 @@ namespace OjolEgypt.UI {
   RectTransform frame;
   RectTransform[] roadLines; // phase22 street grid under the markers
   RectTransform[] blockFills; // p55 city blocks between the roads
+  Image[] blockImgs; // p211 tinted by district
+  RectTransform[] districtLabels; // p211 district name pills
   Vector2 lastCanvas=Vector2.zero;
   void Start(){
    if(!playerArrow) return;
@@ -41,7 +43,7 @@ namespace OjolEgypt.UI {
      // p55: muted sand/olive/terracotta block fills scrolling with the
      // grid, under the roads -- the map reads as a city plan, not a
      // dark square with two pale lines (phase54-hud)
-     blockFills=new RectTransform[25];
+     blockFills=new RectTransform[25]; blockImgs=new Image[25];
      var blockCols=new[]{new Color(.66f,.61f,.49f,.95f),new Color(.59f,.62f,.48f,.95f),
        new Color(.68f,.58f,.48f,.95f),new Color(.62f,.60f,.53f,.95f)}; // p82 muted // p63 muted city-plan blocks
      for(int i=0;i<blockFills.Length;i++){
@@ -53,7 +55,7 @@ namespace OjolEgypt.UI {
        var bimg=blk.AddComponent<Image>();
        bimg.color=blockCols[(i*7+i/5)%blockCols.Length];
        bimg.raycastTarget=false;
-       blockFills[i]=brt; }
+       blockFills[i]=brt; blockImgs[i]=bimg; }
      roadLines=new RectTransform[10];
      for(int i=0;i<roadLines.Length;i++){
        var line=new GameObject("MapRoad");
@@ -65,6 +67,25 @@ namespace OjolEgypt.UI {
        limg.color=new Color(.16f,.20f,.32f,0.95f); // p199 navy roads
        limg.raycastTarget=false;
        roadLines[i]=lrt; } }
+   // p211 district labels: small accent pills at each district centre,
+   // edge-clamped when far so they double as direction hints
+   if(frame){ districtLabels=new RectTransform[Districts.Count];
+     for(int i=0;i<Districts.Count;i++){
+       var lab=new GameObject("MapDistrict"+i);
+       lab.transform.SetParent(frame,false);
+       var lrt2=lab.AddComponent<RectTransform>();
+       lrt2.anchorMin=lrt2.anchorMax=new Vector2(.5f,.5f);
+       lrt2.pivot=new Vector2(.5f,.5f);
+       lrt2.sizeDelta=new Vector2(54f,17f);
+       var limg2=lab.AddComponent<Image>();
+       limg2.sprite=Bootstrap.RoundedSprite; limg2.type=Image.Type.Sliced;
+       var ac=Districts.Accent[i]; limg2.color=new Color(ac.r,ac.g,ac.b,.92f);
+       limg2.raycastTarget=false;
+       var lt=Bootstrap.Txt(lab.transform,Districts.Short[i],11,
+         new Vector2(.5f,.5f),Vector2.zero,Color.white);
+       lt.rectTransform.sizeDelta=new Vector2(54f,17f);
+       lt.raycastTarget=false;
+       districtLabels[i]=lrt2; } }
    var arrowText=playerArrow.GetComponent<Text>();
    if(arrowText){ arrowText.fontSize=28; // p51 arrow unmissable
      arrowText.color=new Color(.96f,.45f,.08f,.98f); // p199 brand orange arrow
@@ -155,7 +176,24 @@ namespace OjolEgypt.UI {
           b.anchoredPosition=new Vector2(bx,bz);
           b.sizeDelta=new Vector2(step-8f,step-8f); // p82 blocks meet fine roads
           b.gameObject.SetActive(Mathf.Abs(bx)<mapPixels/2f+step/2f&&
-                                 Mathf.Abs(bz)<mapPixels/2f+step/2f); } } }
+                                 Mathf.Abs(bz)<mapPixels/2f+step/2f);
+          // p211: tint by the district the block actually sits in
+          if(blockImgs!=null&&blockImgs[i]){
+            float wx=player.position.x+bx/pxPerM;
+            float wz=player.position.z+bz/pxPerM;
+            var tint=Districts.MapTint[Districts.At(new Vector3(wx,0f,wz))];
+            float vary=0.94f+((i*7+i/5)%4)*0.04f; // keep block variety
+            blockImgs[i].color=new Color(tint.r*vary,tint.g*vary,tint.b*vary,.95f); }
+          } } }
+    // p211 district label pills follow their district centres
+    if(districtLabels!=null) for(int i=0;i<districtLabels.Length;i++){
+      var lab=districtLabels[i]; if(!lab) continue;
+      Vector2 rel=Districts.MapAnchor[i]
+        -new Vector2(player.position.x,player.position.z);
+      Vector2 p=rel/worldRadius*(mapPixels/2f);
+      p.x=Mathf.Clamp(p.x,-mapPixels/2f+29f,mapPixels/2f-29f);
+      p.y=Mathf.Clamp(p.y,-mapPixels/2f+11f,mapPixels/2f-11f);
+      lab.anchoredPosition=p; }
     // p206 story marker follows next NPC (edge-clamped = that way)
     if(storyMarker){ var sd206=OjolEgypt.Systems.StoryDialogue.I;
       bool show=sd206&&sd206.NextChapterIndex>=0;

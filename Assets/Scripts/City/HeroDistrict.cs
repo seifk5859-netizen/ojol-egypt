@@ -57,8 +57,8 @@ namespace OjolEgypt.City {
    new[]{new Color(.68f,.30f,.20f),HGreen,new Color(.82f,.59f,.20f)}, // brick/mustard canvas (=ShopSign)
    new[]{HTeal,new Color(.18f,.32f,.52f),HGreen}, // navy canvas (=ShopSign)
    new[]{new Color(.55f,.58f,.62f),new Color(.25f,.38f,.45f),HTeal}};
-  static readonly int[][] DistrictSignIdx={
-   new[]{7,1,2,3,6}, new[]{0,3,6,7,1}, new[]{1,2,5,4}, new[]{2,5,4,1}};
+  static readonly int[][] DistrictSignIdx={ // p211 tighter subsets
+   new[]{7,1,6,7,1}, new[]{0,3,6,0,3}, new[]{1,5,2,5,1}, new[]{2,5,2,4,5}};
   static readonly string[][] DistrictShops={
    new[]{"كشري الحارة","قهوة النيل","صيدلية الشفا","فرن بلدي","بقالة الأمين","حلاق الشباب",
     "مكتبة النور","ورشة الأمل","عصير قصب","محل موبايلات","خضار وفاكهة","جزارة البلد",
@@ -1724,7 +1724,7 @@ namespace OjolEgypt.City {
   void HeroSidewalks(Transform parent,System.Random rng,int district=0,float detail=1f,
                      bool pavement=true,bool baysEastNorth=true){
    bool hero=detail>=1f;
-   Color band=district==2?HTeal:district==3?new Color(.55f,.58f,.62f):HBrick;
+   Color band=district==1?new Color(.82f,.59f,.20f):district==2?HTeal:district==3?new Color(.42f,.54f,.70f):HBrick; // p211 pavement band = district accent
    if(pavement) foreach(int sd in new[]{-1,1}){
     // pavement slabs; E/W shorter so corners do not overlap (z-fighting)
     Box("Pavement",new Vector3(sd*30.6f,0.14f,0f),new Vector3(3.6f,0.28f,56.8f),HPave,parent,true);
@@ -2305,7 +2305,7 @@ namespace OjolEgypt.City {
    CityProp(parent,"PropKenney_ConstructionCone",P(31f,-8f),0f,0.75f);
    CityProp(parent,district==1?"PropKenney_ParasolB":"PropKayKit_BoxB",
        P(26.5f,30.2f),rng.Next(360),district==1?2.6f:0.8f);
-   Color lampCol=district==3?HMetalL:HMetal;
+   Color lampCol=district==1?HWoodD:district==2?new Color(.16f,.38f,.36f):district==3?HMetalL:HMetal; // p211 lamp paint per district
    foreach(var lp in new[]{P(30.8f,30.8f),P(30.8f,-2f),P(-2f,30.8f)}){
     HCyl("LampPost",lp+Vector3.up*3.1f,0.3f,3.1f,lampCol,parent);
     HCyl("LampBase",lp+Vector3.up*0.45f,0.62f,0.45f,lampCol,parent);
@@ -2356,7 +2356,7 @@ namespace OjolEgypt.City {
    // ahwa corner (shaabi/market) or benches + planters (riverside/new)
    if(district<=1&&rng.NextDouble()<0.5){
     var ac=P(27.5f,27.5f);
-    Umbrella(parent,ac+Vector3.up*3.35f,6.4f,HGreen); // p73 tiered
+    Umbrella(parent,ac+Vector3.up*3.35f,6.4f,district==1?new Color(.82f,.59f,.20f):HGreen); // p211 market mustard ahwa
     HCyl("UmbPole",ac+Vector3.up*1.7f,0.16f,1.7f,HWoodD,parent);
     foreach(var tp in new[]{P(24.8f,27.5f),P(27.5f,24.6f),P(30f,27.8f)}){
      HCyl("AhwaTable",tp+Vector3.up*0.78f,1.25f,0.06f,HMetalL,parent);
@@ -2378,7 +2378,7 @@ namespace OjolEgypt.City {
      foreach(float lx in new[]{-1.2f,1.2f})
       Box("BenchLeg",bp+new Vector3(lx,0.25f,0f),new Vector3(0.16f,0.5f,0.65f),HMetal,parent,false);
      var pl=P(t-4.5f,30.9f);
-     Box("Planter",pl+Vector3.up*0.35f,new Vector3(1.9f,0.7f,0.95f),HBrick,parent,false);
+     Box("Planter",pl+Vector3.up*0.35f,new Vector3(1.9f,0.7f,0.95f),district==2?HTeal:district==3?HStoneD:HBrick,parent,false); // p211 planter paint
      HSph("Shrub",pl+Vector3.up*0.95f,new Vector3(1.7f,0.85f,0.85f),HLeafL,parent);
      HSph("Shrub",pl+new Vector3(0.45f,1.25f,0f),new Vector3(1.0f,0.65f,0.7f),HLeaf,parent);
     }
@@ -2388,7 +2388,7 @@ namespace OjolEgypt.City {
     ContactShadow(parent,tc,3.2f);
     Box("TeaCart",tc+Vector3.up*0.95f,new Vector3(1.35f,1.35f,2.3f),
         Color.Lerp(ShopSign[2],HStone,0.5f),parent,true); // p73 faded
-    Umbrella(parent,tc+new Vector3(-0.2f,3.15f,0f),4.2f,ShopSign[0]); // p73 tiered
+    Umbrella(parent,tc+new Vector3(-0.2f,3.15f,0f),4.2f,DistrictPaint[district][0]); // p211 tea-cart umbrella = district paint
     HCyl("Urn",tc+new Vector3(-0.2f,2.05f,-0.6f),0.62f,0.4f,HMetalL,parent);
     TeaCartDetails(parent,tc);
    }
@@ -2420,9 +2420,9 @@ namespace OjolEgypt.City {
     float bx=(float)(rng.NextDouble()-.5)*30f; var bs=new Vector3(bx,0f,sz*30.2f);
     foreach(float sd in new[]{-2.2f,2.2f})
      Box("BusPost",bs+new Vector3(sd,1.4f,0f),new Vector3(0.16f,2.8f,0.16f),HMetal,parent,false);
-    Box("BusRoof",bs+Vector3.up*2.9f,new Vector3(5.4f,0.14f,1.9f),ShopSign[2],parent,false);
+    Box("BusRoof",bs+Vector3.up*2.9f,new Vector3(5.4f,0.14f,1.9f),DistrictPaint[district][0],parent,false); // p211 bus-stop roof
     Box("BusBench",bs+new Vector3(0f,0.55f,-sz*0.4f),new Vector3(4.4f,0.14f,0.55f),HWood,parent,false);
-    Box("BusSign",bs+new Vector3(3.2f,2.5f,sz*0.6f),new Vector3(0.9f,1.1f,0.1f),ShopSign[2],parent,false);
+    Box("BusSign",bs+new Vector3(3.2f,2.5f,sz*0.6f),new Vector3(0.9f,1.1f,0.1f),DistrictPaint[district][0],parent,false); // p211 bus-stop sign
    }
   }
 

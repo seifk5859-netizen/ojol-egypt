@@ -567,10 +567,10 @@ namespace OjolEgypt.City {
   // Phase 16: warmer + more saturated (Ojol Life reads sun-baked, not pastel
   // grey); riverside/new keep their identity but lose the cold cast.
   static readonly Color[][] DistrictFacade={
-   new[]{new Color(.76f,.62f,.50f),new Color(.62f,.66f,.58f),new Color(.80f,.66f,.56f),new Color(.60f,.64f,.70f)}, // p196 shaabi: sand/sage/rose/blue-grey neighbours, not one beige
-   new[]{new Color(.92f,.70f,.44f),new Color(.88f,.76f,.52f),new Color(.95f,.82f,.58f),new Color(.84f,.62f,.46f)}, // p196 market ochre/cream/terracotta depth
-   new[]{new Color(.62f,.84f,.66f),new Color(.48f,.78f,.62f),new Color(.78f,.86f,.58f),new Color(.52f,.80f,.78f)}, // p61 riverside mint/teal // riverside pale
-   new[]{new Color(.94f,.86f,.72f),new Color(.72f,.82f,.92f),new Color(.96f,.88f,.70f),new Color(.80f,.90f,.74f)}}; // p61 new blocks colour // new blocks (19A warmer)
+   new[]{new Color(.78f,.60f,.46f),new Color(.72f,.52f,.42f),new Color(.82f,.64f,.52f),new Color(.68f,.56f,.48f)}, // p211 shaabi warm brick/sand/rose only (sage/blue-grey diluted identity)
+   new[]{new Color(.94f,.68f,.38f),new Color(.90f,.74f,.44f),new Color(.96f,.80f,.50f),new Color(.86f,.58f,.38f)}, // p211 market saturated ochre/amber/terracotta
+   new[]{new Color(.55f,.84f,.64f),new Color(.40f,.78f,.62f),new Color(.68f,.88f,.60f),new Color(.42f,.80f,.78f)}, // p211 riverside mint/teal/aqua, clearly greenest
+   new[]{new Color(.92f,.90f,.84f),new Color(.68f,.80f,.94f),new Color(.94f,.88f,.78f),new Color(.76f,.86f,.92f)}}; // p211 new pale cream/sky, coolest + cleanest
   // Muted Egyptian canvas palette for awnings/signs/umbrellas (sun-faded, no
   // saturated magenta/purple/primary red): brick red, faded teal, navy,
   // mustard, olive, dusty aqua, terracotta, deep green. Slot order is load-
@@ -756,6 +756,7 @@ namespace OjolEgypt.City {
     EndBatch();
    }
    Landmarks(rng,pitch,totalX,totalZ);
+   DistrictGateways(); // p211 named totems at district entries
    Places(rng);
    TrafficLightGrid(pitch,totalX,totalZ);
    long buildMs=genWatch.ElapsedMilliseconds;
@@ -1677,6 +1678,33 @@ namespace OjolEgypt.City {
    }
    HeroSidewalks(parent,rng,1,0.6f,true,bz%2==0);
    DistrictProps(parent,rng,1,mCloth,mGoods);
+  }
+
+
+  // p211 district gateway totems: accent board + name on both faces at
+  // the four entries a rider actually crosses (centre intersection
+  // corners + east of the market strip). Few merged boxes + 8 sign
+  // texts; no clutter, they replace nothing and block no lane.
+  void DistrictGateways(){
+   var root=new GameObject("DistrictGateways"); root.transform.SetParent(transform,false);
+   chunks.Add(root.transform); BeginBatch(root.transform);
+   void Totem(int d,Vector3 pos,float rotY){
+    var acc=Districts.Accent[d];
+    var post=Box("DistrictPost",pos+Vector3.up*1.7f,new Vector3(.28f,3.4f,.28f),HMetal,root.transform,true);
+    post.transform.localRotation=Quaternion.Euler(0f,rotY,0f);
+    var board=Box("DistrictBoard",pos+Vector3.up*3.55f,new Vector3(4.8f,1.25f,.18f),acc,root.transform,false);
+    board.transform.localRotation=Quaternion.Euler(0f,rotY,0f);
+    var trim=Box("DistrictBoardTrim",pos+Vector3.up*4.24f,new Vector3(4.95f,.14f,.24f),HWhite,root.transform,false);
+    trim.transform.localRotation=Quaternion.Euler(0f,rotY,0f);
+    Vector3 n=new Vector3(Mathf.Sin(rotY*Mathf.Deg2Rad),0f,Mathf.Cos(rotY*Mathf.Deg2Rad));
+    SignText(root.transform,Districts.Names[d],pos+Vector3.up*3.55f+n*0.13f,rotY+180f,0.72f,4.4f);
+    SignText(root.transform,Districts.Names[d],pos+Vector3.up*3.55f-n*0.13f,rotY,0.72f,4.4f);
+   }
+   Totem(0,new Vector3(-10.5f,0f,-10.5f),45f);   // حارة النور SW corner
+   Totem(2,new Vector3(-10.5f,0f,10.5f),135f);   // كورنيش النيل NW corner
+   Totem(1,new Vector3(10.5f,0f,-10.5f),-45f);   // سوق البركة SE of centre
+   Totem(3,new Vector3(88.5f,0f,10.5f),-135f);   // الحي الجديد east of market strip
+   EndBatch();
   }
 
   // ---- landmarks (Phase 7A) ---------------------------------------------------

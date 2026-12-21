@@ -527,6 +527,10 @@ namespace OjolEgypt.Core {
    var minimap=new GameObject("MinimapLogic").AddComponent<Minimap>();
    minimap.player=player; minimap.playerArrow=arrow.rectTransform;
    minimap.jobMarker=marker.rectTransform; minimap.mapPixels=138f;
+   // p211 district entry banner (tracks the bike across district lines)
+   var districtBanner=new GameObject("DistrictBannerLogic")
+     .AddComponent<DistrictBanner>();
+   districtBanner.player=bike.transform;
    // phone panel
    var phonePanel=new GameObject("PhonePanel"); phonePanel.transform.SetParent(root,false);
    var prt=phonePanel.AddComponent<RectTransform>(); prt.anchorMin=prt.anchorMax=new Vector2(.5f,.5f);
