@@ -2717,22 +2717,27 @@ namespace OjolEgypt.City {
                    Color col,string text=null){
    var A=armZ?Vector3.forward:Vector3.right; var C=armZ?Vector3.right:Vector3.forward;
    CityGenerator.Phase193Alley++; CityGenerator.Phase173Alley++; // p193 blade-lantern fix: p192 lantern/cage chunky foreground; smaller/tucked, same colours/geometry. Was p173 blade-sign fix: p172 sign board large over lane; smaller board/inset/text, same colours/geometry
-   var centre=C*(side*(gap/2f-0.78f))+A*t+Vector3.up*2.98f;
-   Box("BladeSign",centre,armZ?new Vector3(1.32f,0.74f,0.09f):new Vector3(0.09f,0.74f,1.32f),
+   // p233: phase232-alley the hero حارة النور blade (1.32m board at
+   // y2.98, inner edge 0.46m off alley centre) walled the right half
+   // of the chase camera. Raised to y3.85, shrunk to 1.05x0.62 and
+   // tucked to the wall (inner edge >=0.85m off centre in the 3.8m
+   // hero alley) so it reads overhead, never in the camera path.
+   var centre=C*(side*(gap/2f-0.55f))+A*t+Vector3.up*3.85f;
+   Box("BladeSign",centre,armZ?new Vector3(1.05f,0.62f,0.09f):new Vector3(0.09f,0.62f,1.05f),
        col,parent,false);
    foreach(float sd in new[]{-1f,1f})
     Box("BladeInset",centre+A*(sd*0.06f),
-        armZ?new Vector3(1.05f,0.50f,0.04f):new Vector3(0.04f,0.50f,1.05f),
+        armZ?new Vector3(0.84f,0.42f,0.04f):new Vector3(0.04f,0.42f,0.84f),
         HWhite,parent,false);
-   HBeam("BladeArm",C*(side*gap/2f)+A*t+Vector3.up*3.5f,
-         centre+Vector3.up*0.42f,0.06f,HMetal,parent);
-   var blp=C*(side*(gap/2f-1.22f))+A*t+Vector3.up*2.48f;
-   HSph("BladeLantern",blp,Vector3.one*0.23f,HLit,parent); LanternCage(parent,blp,0.115f);
+   HBeam("BladeArm",C*(side*gap/2f)+A*t+Vector3.up*4.32f,
+         centre+Vector3.up*0.36f,0.06f,HMetal,parent);
+   var blp=C*(side*(gap/2f-0.60f))+A*t+Vector3.up*3.52f;
+   HSph("BladeLantern",blp,Vector3.one*0.19f,HLit,parent); LanternCage(parent,blp,0.095f);
    if(text!=null){ // 20A text on BOTH faces, each rotated for its own
     // reader (never seen mirrored through the board from behind)
     float rotY=armZ?180f:270f;
-    SignText(parent,text,centre+A*0.09f,rotY,0.46f,1.18f);
-    SignText(parent,text,centre-A*0.09f,rotY+180f,0.46f,1.18f);
+    SignText(parent,text,centre+A*0.09f,rotY,0.40f,0.95f);
+    SignText(parent,text,centre-A*0.09f,rotY+180f,0.40f,0.95f);
    }
   }
 
@@ -2766,9 +2771,16 @@ namespace OjolEgypt.City {
      // only. Brick-course lines + a patched-plaster rectangle per house
      // break the remaining flat read at riding distance.
      Color[] housePaint=DistrictFacade[district]; // district body palette, already in chunk
+     // p233: dressing must stop at the crossing opening. Segment panels/
+     // bands (5.66m long) and the continuous skirting/string courses ran
+     // straight across the perpendicular arm, reading as light wooden
+     // beams/posts framing the camera at eye level (phase232
+     // district-new + alley). Skip segments whose span enters the
+     // crossing; split continuous runs at its edge. No new geometry.
+     float crossHalf=(armZ?gapZ:gapX)/2f+0.15f;
      for(int seg=0;seg<10;seg++){
       float tc=-27f+seg*5.76f+(side>0f?1.44f:-1.44f);
-      if(Mathf.Abs(tc)<3.2f) continue;
+      if(tc-2.83f<crossHalf&&tc+2.83f>-crossHalf) continue;
       WB(0.025f,1.72f,tc,5.66f,2.55f,0.05f,housePaint[(seg+district+(side>0f?1:0))%4]);
       WB(0.025f,4.72f,tc,5.66f,2.95f,0.05f,housePaint[(seg+2+district+(armZ?0:1))%4]);
       for(int course=0;course<1;course++) // p195 // exposed brick courses, ground storey
@@ -3013,10 +3025,14 @@ namespace OjolEgypt.City {
       if(seg%2==0){ HBeam("AlleyWallCable",P(0.12f,3.62f,tc-2.8f),P(0.14f,3.42f,tc),0.035f,HBlack,parent); // p195 cables half
       HBeam("AlleyWallCable",P(0.14f,3.42f,tc),P(0.12f,3.62f,tc+2.8f),0.035f,HBlack,parent); }
      }
-     // continuous skirting + string course (the wall's horizontal read)
-     WB(0.07f,0.32f,0f,57.6f,0.64f,0.14f,district==3?HStoneD:HStreak);
-     WB(0.06f,3.18f,0f,57.6f,0.14f,0.12f,HStoneD); // p31 slimmer string course
-     WB(0.05f,6.05f,0f,57.6f,0.18f,0.10f,HStoneD);
+     // continuous skirting + string course (the wall's horizontal read),
+     // split at the crossing opening (p233: was a beam across the lane)
+     void WBRun(float inset,float y,float sY,float sAcross,Color col){
+      float a=crossHalf-0.05f, len=28.8f-a, c=a+len/2f;
+      WB(inset,y,-c,len,sY,sAcross,col); WB(inset,y,c,len,sY,sAcross,col); }
+     WBRun(0.07f,0.32f,0.64f,0.14f,district==3?HStoneD:HStreak);
+     WBRun(0.06f,3.18f,0.14f,0.12f,HStoneD); // p31 slimmer string course
+     WBRun(0.05f,6.05f,0.18f,0.10f,HStoneD);
      for(int i=0;i<9;i++){
       float t=-24f+i*6f+(side>0f?1.5f:-1.5f);
       if(Mathf.Abs(t)<3.4f) continue; // keep the crossing clear

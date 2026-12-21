@@ -1710,15 +1710,18 @@ namespace OjolEgypt.City {
    chunks.Add(root.transform); BeginBatch(root.transform);
    void Totem(int d,Vector3 pos,float rotY){
     var acc=Districts.Accent[d];
-    var post=Box("DistrictPost",pos+Vector3.up*1.7f,new Vector3(.28f,3.4f,.28f),HMetal,root.transform,true);
+    // p233: board raised+shrunk (3.6x1.0@3.35 -> 2.9x0.85@3.95) so it
+    // reads over the rider's head and never walls the chase camera at
+    // the intersection corners; post slimmer, same palette/count.
+    var post=Box("DistrictPost",pos+Vector3.up*1.95f,new Vector3(.24f,3.9f,.24f),HMetal,root.transform,true);
     post.transform.localRotation=Quaternion.Euler(0f,rotY,0f);
-    var board=Box("DistrictBoard",pos+Vector3.up*3.35f,new Vector3(3.6f,1.0f,.16f),acc,root.transform,false); // p219 was a wall in the camera
+    var board=Box("DistrictBoard",pos+Vector3.up*3.95f,new Vector3(2.9f,.85f,.16f),acc,root.transform,false);
     board.transform.localRotation=Quaternion.Euler(0f,rotY,0f);
-    var trim=Box("DistrictBoardTrim",pos+Vector3.up*3.92f,new Vector3(3.75f,.12f,.22f),HWhite,root.transform,false);
+    var trim=Box("DistrictBoardTrim",pos+Vector3.up*4.43f,new Vector3(3.05f,.12f,.22f),HWhite,root.transform,false);
     trim.transform.localRotation=Quaternion.Euler(0f,rotY,0f);
     Vector3 n=new Vector3(Mathf.Sin(rotY*Mathf.Deg2Rad),0f,Mathf.Cos(rotY*Mathf.Deg2Rad));
-    SignText(root.transform,Districts.Names[d],pos+Vector3.up*3.35f+n*0.12f,rotY+180f,0.60f,3.3f);
-    SignText(root.transform,Districts.Names[d],pos+Vector3.up*3.35f-n*0.12f,rotY,0.60f,3.3f);
+    SignText(root.transform,Districts.Names[d],pos+Vector3.up*3.95f+n*0.12f,rotY+180f,0.52f,2.65f);
+    SignText(root.transform,Districts.Names[d],pos+Vector3.up*3.95f-n*0.12f,rotY,0.52f,2.65f);
    }
    Totem(0,new Vector3(-12.5f,0f,-12.5f),45f);   // حارة النور SW corner
    Totem(2,new Vector3(-12.5f,0f,12.5f),135f);   // كورنيش النيل NW corner

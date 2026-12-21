@@ -47,6 +47,7 @@ namespace OjolEgypt.UI {
    ("كل طلب بيكسبك فلوس وخبرة. طوّر الموتوسيكل والبيت واللبس، وخلّص مهام وإنجازات عشان توصل لمستويات أعلى. يلا بينا!",
     "Every job earns money and XP. Upgrade bike, home and outfit, finish quests and achievements to level up. Let's go!"),
    ("أهلاً بيك يا كابتن!","Welcome, Captain!"),
+   ("أهلاً بيك يا كابتن","Welcome, Captain"),("أهلاً يا كابتن","Welcome, Captain"), // p233 welcome line no-! variant
    ("بنبني المدينة والحارات…","Building the city and alleys…"),
    ("بنجهز المحلات والطلبات…","Preparing shops and jobs…"),
    ("بنظبط الموتوسيكل والمرور…","Tuning bike and traffic…"),
@@ -569,6 +570,48 @@ namespace OjolEgypt.UI {
    ("طبّق","Apply"),("اشتري وطبّق","Buy & apply"),
    // p232 leftover fragments seen in EN HUD/guide/toast
    ("من","of"),("إلى","to"),("شكرًا","thanks"),("يا كابتن","Captain"),
+   // p233 toast audit: و-prefixed conjunctions + interpolated templates
+   // that leaked Arabic into EN (phase232-hud "Paid 50 EGP ولسه you owe")
+   ("ولسه عليك","and you still owe"),("وبقيت نضيف","and you're all clean"),
+   ("ومعكش فلوس… اشتغل وتعالى","and you have no money… work and come back"),
+   ("معكش فلوس","you have no money"),("اشتغل وتعالى","work and come back"),
+   ("جيبك فاضي فسامحوك المرة دي","your pocket is empty, so they let you go this time"),
+   ("جيبك فاضي","your pocket is empty"),
+   ("فسامحوك المرة دي","so they let you go this time"),
+   ("اهرب أو ادفع في القسم","escape or pay at the station"),
+   ("وقّفوك","They stopped you"),("لسه عليك","still owed"),
+   ("مبروك!","Congratulations!"),("بقت بتاعتك","is yours now"),
+   ("ركبت","You're riding"),("معاك دقيقة","you have one minute"),
+   ("التجربة هتخلص بعد ١٠ ثواني","Test ride ends in 10 seconds"),
+   ("خلصت التجربة، رجعت لموتوسيكلك","Test ride over — back on your bike"),
+   ("التجربة","the test ride"),("تجربة","Test ride"),
+   ("انزل من الموتوسيكل الأول","Get off the bike first"),
+   ("ريّحت شوية، طاقتك زادت","You rested a bit — energy up"),
+   ("موتوسيكلك في أعلى مستوى","Your bike is at max level"),
+   ("البيت في أعلى مستوى","Your home is at max level"),
+   ("في أعلى مستوى","at max level"),("أعلى مستوى","max level"),
+   ("موتوسيكل جديد!","New bike!"),("موتوسيكل جديد","New bike"),
+   ("التطوير بـ","Upgrade costs "),("تكبير البيت بـ","Home upgrade costs "),
+   ("كمّل شوية طلبات وارجع","finish a few jobs and come back"),
+   ("كمّل طلبات وارجع","finish jobs and come back"),
+   ("شوية طلبات","a few jobs"),("وارجع","and come back"),
+   ("نمت وصحيت فايق","You slept and woke fresh"),
+   ("يوم جديد يا كابتن","a new day, Captain"),("يوم جديد","new day"),
+   ("كشري بالدقة والشطة","Koshary with dakka and chilli"),
+   ("طاقتك كاملة","energy full"),("للكشري","for koshary"),
+   ("خلّصت فصل","Chapter done:"),("خلصت فصل","Chapter done:"),
+   ("بقيت في خانة","Now in slot"),("بقيت في","Now in"),
+   ("موسم جديد يا كابتن!","new season, Captain!"),("موسم جديد","new season"),
+   ("يناير","January"),("فبراير","February"),("مارس","March"),
+   ("أبريل","April"),("مايو","May"),("يونيو","June"),("يوليو","July"),
+   ("أغسطس","August"),("سبتمبر","September"),("أكتوبر","October"),
+   ("نوفمبر","November"),("ديسمبر","December"),
+   ("الشتا","Winter"),("الربيع","Spring"),("الصيف","Summer"),
+   ("الخريف","Autumn"),("عيد الفطر","Eid al-Fitr"),
+   ("عيد الأضحى","Eid al-Adha"),("شم النسيم","Sham el-Nessim"),
+   ("رجوع المدارس","Back to school"),("موجة حر","Heat wave"),
+   ("برد الشتا","Winter cold"),
+   ("بعد ","in "),("طلب •","jobs •"),
   };
   public static string Translate(string s){
    if(string.IsNullOrEmpty(s)||!HasArabic(s)) return s;
@@ -588,9 +631,17 @@ namespace OjolEgypt.UI {
    int i=0; var sb=new System.Text.StringBuilder();
    while(true){ int j=s.IndexOf(ar,i,System.StringComparison.Ordinal);
     if(j<0){ sb.Append(s,i,s.Length-i); break; }
-    bool leftOk=j==0||!Ar(s[j-1]);
-    int e=j+ar.Length; bool rightOk=e>=s.Length||!Ar(s[e]);
-    if(leftOk&&rightOk){ sb.Append(s,i,j-i); sb.Append(en); i=e; }
+    // p233: boundary only matters on an Arabic-letter edge (phrases
+    // starting "، " never matched after an Arabic word), and an attached
+    // conjunction و ("ولسه عليك", "ومعكش") is consumed as "and " instead
+    // of leaking into the English toast.
+    bool leftOk=!Ar(ar[0])||j==0||!Ar(s[j-1]);
+    bool wa=false;
+    if(!leftOk&&s[j-1]=='\u0648'&&(j<2||!Ar(s[j-2]))){ leftOk=true; wa=true; }
+    int e=j+ar.Length;
+    bool rightOk=!Ar(ar[ar.Length-1])||e>=s.Length||!Ar(s[e]);
+    if(leftOk&&rightOk){ sb.Append(s,i,(wa?j-1:j)-i);
+      if(wa) sb.Append("and "); sb.Append(en); i=e; }
     else { sb.Append(s,i,j-i+1); i=j+1; } }
    return sb.ToString(); }
   static (string,string)[] sorted;
