@@ -157,7 +157,8 @@ namespace OjolEgypt.City {
  public static int Phase201Landmarks; // p201 landmark hero pass counter
  public static int Phase220Market,Phase220Corniche,Phase220Trees; // p220 ugly fix: boards/paving/trees
  public static int Phase241Market,Phase241Corniche,Phase242Market,Phase242Corniche; // p241 market beige board/orange awning + sail
- public static int Phase243Facades; // p243 ready-building party faces dressed (blank facades above market / plain green wall)
+ public static int Phase243Facades;
+ public static int Phase247Market,Phase247Corniche; // p247 overhead declutter + calmer corniche/Nile // p243 ready-building party faces dressed (blank facades above market / plain green wall)
   static readonly Dictionary<Color,Material> Mats=new Dictionary<Color,Material>();
   static Material Mat(Color c){ if(!Mats.TryGetValue(c,out var m)){
     m=new Material(Shader.Find("Universal Render Pipeline/Lit")??Shader.Find("Standard")); m.color=c;
@@ -733,7 +734,7 @@ namespace OjolEgypt.City {
   Phase191Alley=0;Phase191Market=0;Phase191Corniche=0;
   Phase192Alley=0;Phase192Market=0;Phase192Corniche=0;
   Phase193Alley=0;Phase193Market=0;Phase193Corniche=0;
-  Phase201Landmarks=0; Phase220Market=0;Phase220Corniche=0;Phase220Trees=0;
+  Phase247Market=0;Phase247Corniche=0; Phase201Landmarks=0; Phase220Market=0;Phase220Corniche=0;Phase220Trees=0;
    var rng=new System.Random(seed);
    float pitch=blockSize+roadWidth, totalX=blocksX*pitch, totalZ=blocksZ*pitch;
    roadsRoot=new GameObject("Roads").transform; roadsRoot.SetParent(transform,false);
@@ -1590,18 +1591,18 @@ namespace OjolEgypt.City {
     for(int b=0;b<7;b++) Sph("Bulb",new Vector3(-8.4f+b*2.8f,5.18f,z),Vector3.one*0.13f,
         Cloth[b%Cloth.Length],parent);
     for(int f=0;f<5;f++) for(int fs=0;fs<2;fs++){ // p94 faded split pennants, was flat saturated slabs
-     var flag=Box("Flag",new Vector3(-6f+f*3f-0.16f+fs*0.32f,4.90f-fs*0.07f,z+4f+(fs%2)*0.04f),
-        new Vector3(0.30f,0.62f-fs*0.13f,0.04f),
+     var flag=Box("Flag",new Vector3(-6f+f*3f-0.16f+fs*0.32f,5.15f-fs*0.07f,z+4f+(fs%2)*0.04f),
+        new Vector3(0.26f,0.50f-fs*0.11f,0.04f),
         Color.Lerp(Cloth[(f+s)%Cloth.Length],Canvas,0.32f),parent,false);
      flag.transform.localRotation=Quaternion.Euler(0f,0f,10f+(fs%2)*6f); }
    }
    // p99 lower pennant strings between the light strings so the market
    // ceiling reads in the foreground too (p98 flags sat high/far)
-   for(int s3=0;s3<5;s3++){ float z=-24.8f+s3*12.4f; Phase188Market++; // p188 pennant fix: p187 lower market pennants still flat slabs overhead; smaller pennants, same colours/geometry
-    Box("PennantWire",new Vector3(0,4.35f,z),new Vector3(15f,0.035f,0.035f),new Color(.12f,.12f,.12f),parent,false);
-    for(int f2=0;f2<9;f2++){
-     float fx2=-6.4f+f2*1.6f, sag=4.28f-Mathf.Sin((f2+0.5f)/9f*Mathf.PI)*0.28f;
-     var pf=Box("Pennant",new Vector3(fx2,sag-0.22f,z),new Vector3(0.29f,0.44f,0.035f),
+   for(int s3=0;s3<3;s3++){ float z=-24.8f+s3*24.8f; Phase188Market++; Phase247Market++; // p247 3 strings not 5, ceiling declutter // p188 pennant fix: p187 lower market pennants still flat slabs overhead; smaller pennants, same colours/geometry
+    Box("PennantWire",new Vector3(0,4.95f,z),new Vector3(15f,0.035f,0.035f),new Color(.12f,.12f,.12f),parent,false);
+    for(int f2=0;f2<7;f2++){
+     float fx2=-6.4f+f2*2.13f, sag=4.88f-Mathf.Sin((f2+0.5f)/7f*Mathf.PI)*0.24f;
+     var pf=Box("Pennant",new Vector3(fx2,sag-0.22f,z),new Vector3(0.26f,0.38f,0.035f),
         Color.Lerp(Cloth[(f2+s3)%Cloth.Length],Canvas,0.32f),parent,false);
      pf.transform.localRotation=Quaternion.Euler(0f,0f,(f2%2==0?7f:-7f)); } }
    // handcarts (عربية يد) parked in the lane, loaded with produce
@@ -1948,7 +1949,7 @@ namespace OjolEgypt.City {
    // one flat blue sheet read as a swimming pool in the p35 shot
    Box("WaterBand",new Vector3(0,0.055f,14f),new Vector3(78f,0.02f,26f),new Color(.008f,.13f,.17f),parent,false); // p198
    Box("WaterBand",new Vector3(0,0.06f,46f),new Vector3(78f,0.02f,38f),new Color(.015f,.20f,.23f),parent,false); // p198
-   Box("WaterBand",new Vector3(0,0.065f,80f),new Vector3(78f,0.02f,30f),new Color(.03f,.26f,.27f),parent,false); // p198 pale far shore
+   Box("WaterBand",new Vector3(0,0.065f,80f),new Vector3(78f,0.02f,30f),new Color(.022f,.22f,.235f),parent,false); // p247 far band closer to mid
    // p78 broken band edges: staggered overlap strips so the three depth
    // bands stop reading as three flat rectangles with ruler-straight seams
    for(int s=0;s<16;s++){ float bx=-36f+s*4.8f+(float)(rng.NextDouble()-.5)*2f;
@@ -1956,14 +1957,14 @@ namespace OjolEgypt.City {
         new Vector3(3.4f+(float)rng.NextDouble()*2.4f,0.02f,2.6f),new Color(.015f,.20f,.23f),parent,false); // p198
     Box("WaterBandEdge",new Vector3(bx+2f,0.068f,65f+(float)(rng.NextDouble()-.5)*3f),
         new Vector3(3.4f+(float)rng.NextDouble()*2.4f,0.02f,2.6f),new Color(.03f,.26f,.27f),parent,false); } // p198
-   for(int s=0;s<90;s++) Box("Current",new Vector3((float)(rng.NextDouble()-.5)*72f,0.08f,
-       5f+(float)rng.NextDouble()*82f),new Vector3(0.6f+(float)rng.NextDouble()*1.5f,0.025f,0.13f),WaterL,parent,false);
+   for(int s=0;s<55;s++){ Phase247Corniche++; Box("Current",new Vector3((float)(rng.NextDouble()-.5)*72f,0.08f,
+       5f+(float)rng.NextDouble()*82f),new Vector3(0.5f+(float)rng.NextDouble()*1.1f,0.025f,0.11f),WaterL,parent,false); }
    // p78 dark current lanes: depth variation the pale streaks alone lacked
    for(int s=0;s<22;s++) Box("CurrentDark",new Vector3((float)(rng.NextDouble()-.5)*70f,0.078f,
        6f+(float)rng.NextDouble()*80f),new Vector3(1.6f+(float)rng.NextDouble()*3.2f,0.02f,0.5f),
        new Color(.01f,.09f,.11f),parent,false);
    for(int s=0;s<10;s++) Box("Foam",new Vector3(-35f+s*7.8f+(float)(rng.NextDouble()-.5)*2f,0.085f,2.6f),
-       new Vector3(2.6f+(float)rng.NextDouble()*2.2f,0.025f,0.34f),new Color(.72f,.84f,.80f),parent,false); // p198 foam edge
+       new Vector3(2.6f+(float)rng.NextDouble()*2.2f,0.025f,0.34f),new Color(.55f,.68f,.64f),parent,false); // p247 foam softer, was white planks
    for(int s=0;s<7;s++) Box("Reflection",new Vector3(-30f+s*10f+(float)(rng.NextDouble()-.5)*3f,0.075f,84f),
        new Vector3(0.7f,0.025f,9f),new Color(.30f,.44f,.40f),parent,false); // p78 far-bank reflection darker
    // p55 sun-glitter lane: short bright dashes along a diagonal band
@@ -2067,7 +2068,7 @@ namespace OjolEgypt.City {
     float ptone=(((tx/5)*13+(tz/2)*29)%7-3)*0.0045f+((tx*17+tz*31)%5-2)*0.0016f+(((tx/2)+(tz))%2)*0.006f; // p220 visible stone rhythm, was washed-out wide tile
     Phase104Corniche++; // p104 concrete grain at world scale, was flat colour
     Box("Promenade",new Vector3(-38.2f+tx*0.8125f,0.09f,-15f+tz*1f),
-        new Vector3(0.8125f,0.18f,1f),new Color(.492f+ptone,.456f+ptone,.404f+ptone*0.8f),parent,false,
+        new Vector3(0.8125f,0.18f,1f),new Color(.462f+ptone,.430f+ptone,.382f+ptone*0.8f),parent,false, // p247 deeper, was washed pale
         GroundMat(true,(tx*11+tz*5)%4)); }
    for(int tx=0;tx<48;tx++) foreach(float wz in new[]{-8.8f,-7.2f}) // p92 two checker rows, was one 3.2m pink band
     Box("WalkStrip",new Vector3(-38.2f+tx*1.625f,0.20f,wz),

@@ -67,7 +67,7 @@ namespace OjolEgypt.World {
    var dVel=dust.velocityOverLifetime;
    dVel.x=new ParticleSystem.MinMaxCurve(10f+7f*gust);
    SetFlat(puddleMat,new Color(.13f,.17f,.23f,1f)*Wetness);
-   SetFlat(poolMat,new Color(1f,.70f,.36f,1f)*(0.10f*LampAmount*(1f+0.7f*Wetness)));
+   SetFlat(poolMat,new Color(1f,.70f,.36f,1f)*(0.07f*LampAmount*(1f+0.7f*Wetness))); // p247 softer pools
   }
   void LateUpdate(){ // fog distances blended (DayCycle owns fog colour)
    float start=120f,end=470f;
@@ -118,7 +118,7 @@ namespace OjolEgypt.World {
    var verts=new List<Vector3>(); var uvs=new List<Vector2>(); var tris=new List<int>();
    for(int cx=cell.x-2;cx<=cell.x+2;cx++)for(int cz=cell.y-2;cz<=cell.y+2;cz++){
     if((cx+cz)%2!=0) continue;
-    Quad(verts,uvs,tris,new Vector3(cx*39f,0.045f,cz*39f),7f,7f,0f); }
+    Quad(verts,uvs,tris,new Vector3(cx*39f,0.045f,cz*39f),5.5f,5.5f,0f); } // p247 smaller pools
    poolMesh.Clear(); poolMesh.SetVertices(verts); poolMesh.SetUVs(0,uvs);
    poolMesh.SetTriangles(tris,0); poolMesh.RecalculateBounds(); }
   static void SetFlat(Material m,Color c){ if(!m)return; m.color=c;

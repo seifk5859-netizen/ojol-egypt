@@ -196,8 +196,8 @@ namespace OjolEgypt.World {
     if(!headlight){ var go=GameObject.Find("Headlight");
      if(go) headlight=go.GetComponent<Light>(); }
     if(headlight&&headlight.intensity>8.5f){ // p67 clamp keeps the two-layer beam shape
-     headlight.intensity=2.90f; headlight.range=46f; // p198 // p96 match MotorbikeController beam
-     headlight.spotAngle=92f; headlight.innerSpotAngle=12f; } // p82 edge out of frame
+     headlight.intensity=2.45f; headlight.range=46f; // p247 // p198 // p96 match MotorbikeController beam
+     headlight.spotAngle=84f; headlight.innerSpotAngle=34f; } // p247 // p82 edge out of frame
   }
   public bool IsNight => Hour<5.5f||Hour>19f;
   public float DemandMultiplier => (Hour>=12&&Hour<=15)||(Hour>=19&&Hour<=23) ? 1.6f : 1f;
