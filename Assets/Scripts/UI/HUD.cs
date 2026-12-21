@@ -95,7 +95,10 @@ namespace OjolEgypt.UI {
     // p222: the live canvas rect IS the effective size in UI units
     // (overlay or world-space); Screen math disagreed in portrait /
     // split-screen and FitPanel let panels spill off both sides.
-    var cv=any?any.GetComponentInParent<Canvas>():null;
+    // p236: panels carry a nested override-sorting canvas whose rect
+    // is the panel itself; the effective screen size is the ROOT canvas.
+    Canvas cv=null;
+    if(any) foreach(var c in any.GetComponentsInParent<Canvas>()) cv=c;
     if(cv){ var crt=cv.GetComponent<RectTransform>();
       if(crt&&crt.rect.width>10f&&crt.rect.height>10f)
         return new Vector2(crt.rect.width,crt.rect.height); }
@@ -654,7 +657,7 @@ namespace OjolEgypt.UI {
     if(clockText){ int h=(int)d.dayTime, m=(int)((d.dayTime-h)*60);
       clockText.text=ArabicShaper.Shape(OjolEgypt.Systems.SeasonSystem.I
         ?$"◷ {OjolEgypt.Systems.SeasonSystem.I.ShortDateText}  {h:00}:{m:00}  {OjolEgypt.Systems.SeasonSystem.I.TemperatureC:0}°"
-        :$"◷ يوم {d.day}  {h:00}:{m:00}"); } // p229 date+temp
+        :$"◷ اليوم {d.day}  {h:00}:{m:00}"); } // p229 date+temp
     if(fuelBar){ fuelBar.value=d.fuel/100f;
       if(fuelFill) fuelFill.color=BarColor(d.fuel/100f,new Color(.95f,.55f,.1f)); }
     if(staminaBar){ staminaBar.value=d.stamina/100f;

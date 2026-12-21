@@ -6,7 +6,7 @@ namespace OjolEgypt.UI {
  // streak/integrity + next-gate distance) while a challenge runs.
  public class ChallengePanel : MonoBehaviour {
   public static ChallengePanel I { get; private set; }
-  GameObject panel, content, pill; Text pillText;
+  GameObject panel, content, pill, logoGo; Text pillText, titleText, closeText; Button closeBtn; // p236 chrome
   public bool PanelActive=>panel!=null&&panel.activeSelf;
   static readonly Color Gold=new Color(1f,.8f,.2f), Silver=new Color(.85f,.88f,.92f),
     Bronze=new Color(.85f,.55f,.3f);
@@ -47,12 +47,14 @@ namespace OjolEgypt.UI {
    img.type=Image.Type.Simple; img.color=new Color(.3f,.34f,.52f,.98f);
    img.preserveAspect=false; // AI banner darkened behind opaque cards
    Bootstrap.PanelOutline(panel); Bootstrap.AccentStrip(panel.transform,7f);
-   Bootstrap.ArtBanner(panel.transform,"wasselha-logo",new Vector2(.5f,1f),
+   logoGo=Bootstrap.ArtBanner(panel.transform,"wasselha-logo",new Vector2(.5f,1f),
      new Vector2(505,-52),new Vector2(92,92),1f,0f);
-   Txt(panel.transform,"تحديات الكابتن",42,new Vector2(0,-44),Gold,null,true);
-   var close=Bootstrap.Btn(panel.transform,"اقفل ✕",new Vector2(0,1),new Vector2(125,-44),
+   titleText=Txt(panel.transform,"تحديات الكابتن",42,new Vector2(0,-44),Gold,null,true);
+   closeBtn=Bootstrap.Btn(panel.transform,"اقفل ✕",new Vector2(0,1),new Vector2(125,-44),
      new Vector2(220,56),new Color(.15f,.65f,.3f));
-   close.onClick.AddListener(()=>{ if(AudioManager.I)AudioManager.I.Click(); Close(); });
+   closeBtn.gameObject.name="ChallengeClose";
+   closeText=closeBtn.GetComponentInChildren<Text>();
+   closeBtn.onClick.AddListener(()=>{ if(AudioManager.I)AudioManager.I.Click(); Close(); });
    content=new GameObject("ChallengeContent"); content.transform.SetParent(panel.transform,false);
    var crt=content.AddComponent<RectTransform>(); crt.anchorMin=crt.anchorMax=new Vector2(.5f,1f);
    crt.pivot=new Vector2(.5f,1f); crt.anchoredPosition=Vector2.zero;
@@ -60,11 +62,20 @@ namespace OjolEgypt.UI {
    panel.SetActive(false); }
 
   void Clear(){ for(int i=content.transform.childCount-1;i>=0;i--)
-    Destroy(content.transform.GetChild(i).gameObject); }
+    DestroyImmediate(content.transform.GetChild(i).gameObject); } // p236 no ghost cards
   public void Toggle(){ if(PanelActive) Close(); else Open(); }
+  void RefreshChrome(){ // p236 current-language chrome on Open
+   bool en=Loc.English;
+   if(titleText) titleText.text=ArabicShaper.Shape("تحديات الكابتن");
+   if(closeText) closeText.text=ArabicShaper.Shape("اقفل ✕");
+   if(closeBtn){ var crt=closeBtn.GetComponent<RectTransform>();
+     crt.anchorMin=crt.anchorMax=new Vector2(en?1f:0f,1f);
+     crt.anchoredPosition=new Vector2(en?-125f:125f,-44); }
+   if(logoGo) logoGo.GetComponent<RectTransform>().anchoredPosition=
+     new Vector2(en?-505f:505f,-52); }
   public void Open(){ if(panel==null) return;
-   SaveSystem.EnsureLoaded(); HUD.FitPanel(panel);
-   panel.SetActive(true); panel.transform.SetAsLastSibling();
+   SaveSystem.EnsureLoaded(); RefreshChrome(); HUD.FitPanel(panel);
+   panel.SetActive(true); Bootstrap.PanelCanvas(panel); panel.transform.SetAsLastSibling();
    if(DistrictBanner.I) DistrictBanner.I.Hide(); BuildSelect();
    if(GameManager.I) GameManager.I.PushPause(this); else Time.timeScale=0f; }
   public void Close(){ bool was=PanelActive; if(panel) panel.SetActive(false);
@@ -89,7 +100,7 @@ namespace OjolEgypt.UI {
    string par=ChallengeSystem.IsCombo(d)
      ?$"دهب {d.parGold:0} • فضة {d.parSilver:0} • برونز {d.parBronze:0} نقطة"
      :$"دهب {ChallengeSystem.FmtTime(d.parGold)} • فضة {ChallengeSystem.FmtTime(d.parSilver)} • برونز {ChallengeSystem.FmtTime(d.parBronze)}";
-   var parT=Txt(card.transform,par,16,new Vector2(0,-140),Gold,new Vector2(290,30));
+   var parT=Txt(card.transform,par,16,new Vector2(-60,-140),Gold,new Vector2(300,30)); // p236 clear of Play btn
    parT.alignment=Loc.English?TextAnchor.MiddleLeft:TextAnchor.MiddleRight;
    string rec=medal>0
      ?MedalBadge(medal)+(best>0?(ChallengeSystem.IsCombo(d)
@@ -98,7 +109,7 @@ namespace OjolEgypt.UI {
    var recT=Txt(card.transform,rec,17,new Vector2(-200,-30),MedalCol(medal),
      new Vector2(160,32));
    var btn=Bootstrap.Btn(card.transform,"العب ▶",new Vector2(.5f,1f),
-     new Vector2(222,-138),new Vector2(120,44),Bootstrap.BrandOrange);
+     new Vector2(200,-138),new Vector2(120,44),Bootstrap.BrandOrange); // p236 inset: was 222, protruding past card edge
    btn.gameObject.name="ChallengePlay_"+d.id;
    var bl=btn.GetComponentInChildren<Text>(); Bootstrap.SetLabelSize(bl,22);
    btn.onClick.AddListener(()=>{ if(AudioManager.I)AudioManager.I.Click();

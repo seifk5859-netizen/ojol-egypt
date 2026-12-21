@@ -24,7 +24,8 @@ namespace OjolEgypt.UI {
   Text subHeader; GameObject headerArt; Button cancelBtn; // p218/p222
   float panelW=600f, panelH=640f;
   void OnEnable(){ Refresh(); }
-  public void Toggle(){ if(!panel) return; panel.SetActive(!panel.activeSelf); if(panel.activeSelf) panel.transform.SetAsLastSibling(); // p199 phone above HUD cards
+  public void Toggle(){ if(!panel) return; Bootstrap.PanelCanvas(panel);
+    panel.SetActive(!panel.activeSelf); if(panel.activeSelf) panel.transform.SetAsLastSibling(); // p199 phone above HUD cards
     if(panel.activeSelf) Refresh(); }
 
   void Layout(){
@@ -35,7 +36,7 @@ namespace OjolEgypt.UI {
     // left a huge empty navy slab, phase234-phone). 0=art+line, else
     // header 106 + cards + close row 58.
     int nOffers=JobSystem.I?JobSystem.I.Offers.Count:0;
-    float wantH=nOffers==0?430f:180f+nOffers*132f+(nOffers-1)*8f;
+    float wantH=nOffers==0?430f:180f+nOffers*150f+(nOffers-1)*8f; // p236 4-line cards
     panelH=Mathf.Min(Mathf.Min(640f,wantH),s.y-32f);
     var prt=panel.GetComponent<RectTransform>();
     prt.anchorMin=prt.anchorMax=new Vector2(.5f,.5f);
@@ -133,9 +134,9 @@ namespace OjolEgypt.UI {
     // fit, fewer offers get taller, more readable cards
     float listH=panelH-106f-58f; // p218
     float cardH=Mathf.Clamp((listH-(offers.Count-1)*8f)/offers.Count,
-                            72f,132f); // p235 fewer offers = taller readable cards
+                            84f,150f); // p236 4 short lines, never an orphan wrap
     float cardW=panelW-28f;
-    float textW=cardW-126f; // p199 wider text // 112px button column + padding
+    float textW=cardW-136f; // p236 text rect clear of 112px button column
     for(int i=0;i<offers.Count;i++){
       var j=offers[i];
       var go=Instantiate(offerPrefab,listRoot); go.SetActive(true);
@@ -152,46 +153,53 @@ namespace OjolEgypt.UI {
       int net=JobSystem.EstimatedNet(j);
       float expireIn=(j.isChain?110f:80f)-j.offerAge;
       string best=i==0&&offers.Count>1&&!j.isChain?"  ★ الأفضل":""; // p235 short: was wrapping line1
-      string expiry=expireIn<25f?$"  •  بينتهي كمان {Mathf.Max(0,(int)expireIn)} ث":"";
+      string expiry=expireIn<25f?$" • بينتهي {Mathf.Max(0,(int)expireIn)}ث":""; // p236 compact, no wrap
       string stops=j.StopsTotal>1?$"  •  {j.StopsTotal} محطات":"";
       var txt=go.GetComponentInChildren<Text>();
       if(txt){
-        // p199: short lines, never wrap into a 4th overlapping line
-        System.Func<string,int,string> Tr=(v,n)=>v!=null&&v.Length>n?v.Substring(0,n-1)+"…":v;
+        txt.gameObject.name="OfferText"; // p236 test hook
+        // p236: translate BEFORE truncating (EN names are longer:
+        // "At the petrol station, street 9"), then ellipsis-cap each
+        // name so no line can wrap into an orphan (phase235-phone).
+        System.Func<string,int,string> Nm=(v,n)=>{
+          if(v==null) return "";
+          if(Loc.English) v=Loc.Translate(v);
+          return v.Length>n?v.Substring(0,n-1).TrimEnd()+"…":v; };
         // p235: truncating names BEFORE translation broke the phrase
         // match, leaking reversed Arabic into EN cards (phase234-phone
         // "…محمّد"). Keep whole names; best-fit shrinks the line.
+        // p236 four short lines (was 3 long ones orphan-wrapping):
+        // 1 type+pickup  2 customer+dropoff  3 distances  4 pay/net/time
         string line1=$"{JobSystem.IconFor(j.type)} {JobSystem.TypeLabel(j.type)} • " +
-                     $"{Tr(j.pickupName,20)} ← {Tr(j.customerName,18)}{best}";
-        // p210 route chain + warning tags: the whole job at a glance
+                     $"{Nm(j.pickupName,26)}{best}";
         string route=j.StopsTotal>1
-          ?$"{j.stopNames[0]} ← +{j.StopsTotal-1}" // p235 truncated stop names leaked Arabic + wrapped distance
-          :Tr(j.dropoffName,26);
+          ?$"{Nm(j.stopNames[0],24)} ← +{j.StopsTotal-1}"
+          :Nm(j.dropoffName,30);
+        string line2=$"← {Nm(j.customerName,18)} • {route}";
+        string line3=$"استلام {Dist(j.pickupKm)}  •  توصيل {Dist(j.distanceKm)}{stops}";
         string tags=(j.fragile?"📦 قابل للكسر  ":"")
           +(j.heavy?"🏋 تقيل  ":"")+(j.vip?"⭐ VIP  ":"")
           +(j.surgeMul>1f?$"⚡×{j.surgeMul:0.0}  ":"")
           +(j.isChain?"🔗 متسلسل  ":"")
           +(j.rush?"🔥 ذروة  ":j.night?"🌙 ليل  ":"");
-        string line2=j.StopsTotal>1
-          ?$"لـ {route}  •  استلام {Dist(j.pickupKm)}  •  توصيل {Dist(j.distanceKm)}{stops}"
-          :$"لـ {route}  •  استلام {Dist(j.pickupKm)}  •  " +
-           $"توصيل {Dist(j.distanceKm)}"; // p235 total dropped: distance orphan-wrapped
-        string line3=$"★ {j.pay} ج.م  •  صافي ~{net}  •  " +
-                     $"{JobSystem.OfferNetPerKm(j):0} ج/كم  •  ⏱ {JobSystem.FormatClock(j.timeLimit)}  •  " +
-                     (tags.Length>0?"  •  "+tags.TrimEnd()
-                       :$"  •  انتظار ~{j.waitSeconds:0} ث{expiry}");
-        txt.text="<size=18>"+ArabicShaper.Shape(line1)+"</size>\n"+
+        // p236 compact separators: 3-digit pay+net wrapped "wait ~9\ns"
+        string line4=$"★{j.pay} ج.م • صافي ~{net} • " +
+                     $"{JobSystem.OfferNetPerKm(j):0} ج/كم • ⏱{JobSystem.FormatClock(j.timeLimit)}" +
+                     (tags.Length>0?" • "+tags.TrimEnd()
+                       :$" • انتظار ~{j.waitSeconds:0}ث{expiry}");
+        txt.text="<size=17>"+ArabicShaper.Shape(line1)+"</size>\n"+
                  ArabicShaper.Shape(line2)+"\n"+
-                 ArabicShaper.Shape(line3);
+                 ArabicShaper.Shape(line3)+"\n"+
+                 ArabicShaper.Shape(line4);
         var trt=txt.rectTransform;
         // p235 EN mirrors the card: text left-aligned, buttons right
         // (was RTL layout with EN text ragged against the right edge).
         bool en=Loc.English;
         trt.anchorMin=trt.anchorMax=new Vector2(en?0f:1f,.5f);
         trt.pivot=new Vector2(.5f,.5f);
-        trt.anchoredPosition=new Vector2((en?1f:-1f)*(textW/2f+10f),0f);
+        trt.anchoredPosition=new Vector2((en?1f:-1f)*(textW/2f+8f),0f);
         trt.sizeDelta=new Vector2(textW,cardH-6f);
-        txt.fontSize=15; txt.lineSpacing=0.82f; txt.color=new Color(.07f,.11f,.22f);
+        txt.fontSize=15; txt.lineSpacing=0.78f; txt.color=new Color(.07f,.11f,.22f); // p236 4 lines fit the card
         txt.alignment=en?TextAnchor.MiddleLeft:TextAnchor.MiddleRight; // p199 navy on cream
         txt.horizontalOverflow=HorizontalWrapMode.Wrap;
         txt.verticalOverflow=VerticalWrapMode.Truncate; // p235 3 lines shrink, never spill

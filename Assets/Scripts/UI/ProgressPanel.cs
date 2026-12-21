@@ -9,7 +9,8 @@ namespace OjolEgypt.UI {
  // in the UI font (colour emoji render blank).
  public class ProgressPanel : MonoBehaviour {
   public static ProgressPanel I { get; private set; }
-  GameObject panel, content; Button[] tabBtns; int tab;
+  GameObject panel, content, logoGo; Button[] tabBtns; int tab;
+  Text titleText, closeText; Button closeBtn; // p236 chrome re-localised on Open
   public bool PanelActive=>panel!=null&&panel.activeSelf;
   public int CurrentTab=>tab;
   static readonly Color[] Palette={
@@ -40,10 +41,13 @@ namespace OjolEgypt.UI {
    rt.anchoredPosition=pos; rt.sizeDelta=size;
    var img=go.AddComponent<Image>(); img.sprite=Art(name);
    img.color=tint??Color.white; img.raycastTarget=false; return go; }
-  static void Bar(Transform parent,Vector2 pos,float w,float frac,Color fill){
-   Box(parent,pos,new Vector2(w,16),new Color(0,0,0,.45f));
+  static GameObject Bar(Transform parent,Vector2 pos,float w,float frac,Color fill){
+   var bg=Box(parent,pos,new Vector2(w,16),new Color(1f,1f,1f,.16f)); // p236 track reads on navy (XP fill looked like a floating pill)
    float fw=Mathf.Max(14f,w*Mathf.Clamp01(frac));
-   Box(parent,new Vector2(pos.x+(w-fw)/2f,pos.y),new Vector2(fw,16),fill); } // RTL fill from right
+   // p236 fill from the reading-start side (right AR / left EN)
+   float fx=Loc.English?pos.x-(w-fw)/2f:pos.x+(w-fw)/2f;
+   Box(parent,new Vector2(fx,pos.y),new Vector2(fw,16),fill);
+   return bg; }
 
   public void Build(Transform root){
    if(panel!=null) return;
@@ -53,8 +57,8 @@ namespace OjolEgypt.UI {
    var img=panel.AddComponent<Image>(); img.sprite=Bootstrap.RoundedSprite;
    img.type=Image.Type.Sliced; img.color=Bootstrap.BrandNavy;
    Bootstrap.PanelOutline(panel); Bootstrap.AccentStrip(panel.transform,7f);
-   ArtBox(panel.transform,"wasselha-logo",new Vector2(Loc.English?-505:505,-52),new Vector2(92,92)); // p232 clear of close btn in EN
-   Txt(panel.transform,"وصّلها — تقدمك يا كابتن",40,new Vector2(0,-44),new Color(1f,.85f,.25f),null,true);
+   logoGo=ArtBox(panel.transform,"wasselha-logo",new Vector2(Loc.English?-505:505,-52),new Vector2(92,92)); // p232 clear of close btn in EN
+   titleText=Txt(panel.transform,"وصّلها — تقدمك يا كابتن",40,new Vector2(0,-44),new Color(1f,.85f,.25f),null,true);
    string[] tabs={"المهام","الإنجازات","البروفايل","التقويم"}; // p229 calendar tab
    tabBtns=new Button[4];
    for(int i=0;i<4;i++){ int t=i;
@@ -63,9 +67,11 @@ namespace OjolEgypt.UI {
      tabBtns[i].gameObject.name="ProgressTab"+i;
      var tl=tabBtns[i].GetComponentInChildren<Text>(); if(tl)tl.font=Bootstrap.DisplayFont;
      tabBtns[i].onClick.AddListener(()=>{ if(AudioManager.I)AudioManager.I.Click(); ShowTab(t); }); }
-   var close=Bootstrap.Btn(panel.transform,"اقفل ✕",new Vector2(0,1),new Vector2(125,-44),
+   closeBtn=Bootstrap.Btn(panel.transform,"اقفل ✕",new Vector2(0,1),new Vector2(125,-44),
      new Vector2(220,56),new Color(.15f,.65f,.3f));
-   close.onClick.AddListener(()=>{ if(AudioManager.I)AudioManager.I.Click(); Close(); });
+   closeBtn.gameObject.name="ProgressClose";
+   closeText=closeBtn.GetComponentInChildren<Text>();
+   closeBtn.onClick.AddListener(()=>{ if(AudioManager.I)AudioManager.I.Click(); Close(); });
    content=new GameObject("ProgressContent"); content.transform.SetParent(panel.transform,false);
    var crt=content.AddComponent<RectTransform>(); crt.anchorMin=crt.anchorMax=new Vector2(.5f,1f);
    crt.pivot=new Vector2(.5f,1f); // children hang from panel top, not centre
@@ -73,10 +79,30 @@ namespace OjolEgypt.UI {
    panel.SetActive(false);
   }
   public void Toggle(int t=0){ if(PanelActive&&tab==t) Close(); else Open(t); }
+  // p236: static chrome (title/tabs/close/logo side) follows the
+  // CURRENT language on every Open -- built once, it used to leak the
+  // build-time language after a no-reload switch (EN Close in AR).
+  void RefreshChrome(){
+   bool en=Loc.English;
+   if(titleText) titleText.text=ArabicShaper.Shape("وصّلها — تقدمك يا كابتن");
+   string[] tabs={"المهام","الإنجازات","البروفايل","التقويم"};
+   for(int i=0;i<4&&i<tabBtns.Length;i++){
+     var tl=tabBtns[i].GetComponentInChildren<Text>();
+     if(tl) tl.text=ArabicShaper.Shape(tabs[i]);
+     var trt=tabBtns[i].GetComponent<RectTransform>();
+     trt.anchorMin=trt.anchorMax=new Vector2(.5f,1f);
+     trt.anchoredPosition=new Vector2((en?-1f:1f)*(1.5f-i)*245f,-104); }
+   if(closeText) closeText.text=ArabicShaper.Shape("اقفل ✕");
+   if(closeBtn){ var crt=closeBtn.GetComponent<RectTransform>();
+     crt.anchorMin=crt.anchorMax=new Vector2(en?1f:0f,1f);
+     crt.anchoredPosition=new Vector2(en?-125f:125f,-44); }
+   if(logoGo) logoGo.GetComponent<RectTransform>().anchoredPosition=
+     new Vector2(en?-505f:505f,-52); }
   public void Open(int t=0){
    if(panel==null) return;
    SaveSystem.EnsureLoaded(); if(QuestSystem.I) QuestSystem.I.Refresh();
-   HUD.FitPanel(panel); panel.SetActive(true); ShowTab(t);
+   RefreshChrome(); HUD.FitPanel(panel); panel.SetActive(true);
+   Bootstrap.PanelCanvas(panel); panel.transform.SetAsLastSibling(); ShowTab(t);
    if(GameManager.I) GameManager.I.PushPause(this); else Time.timeScale=0f; }
   public void Close(){
    bool was=PanelActive; if(panel) panel.SetActive(false); if(!was) return;
@@ -91,7 +117,7 @@ namespace OjolEgypt.UI {
    for(int i=0;i<4;i++) tabBtns[i].GetComponent<Image>().color=
      i==tab?Bootstrap.BrandOrange:Bootstrap.BrandNavySoft;
    for(int i=content.transform.childCount-1;i>=0;i--)
-     Destroy(content.transform.GetChild(i).gameObject);
+     DestroyImmediate(content.transform.GetChild(i).gameObject); // p236 deferred Destroy left ghost glyphs over the new tab
    if(tab==0) BuildQuests(); else if(tab==1) BuildAchievements();
    else if(tab==2) BuildProfile(); else BuildCalendar(); // p229
   }
@@ -113,46 +139,62 @@ namespace OjolEgypt.UI {
      new Color(1f,.85f,.25f),new Vector2(110,32));
   }
   void CalendarRow(Vector2 pos,string title){
-   var q=QuestSystem.I;
-   Txt(content.transform,title,24,new Vector2(pos.x+120,pos.y),Bootstrap.BrandCream,new Vector2(300,36))
-     .alignment=TextAnchor.MiddleRight;
-   string[] days={"السبت","الأحد","الاتنين","التلات","الأربع","الخميس","الجمعة"};
+   // p236 explicit geometry both languages (Bootstrap.Txt flips x in
+   // EN, Box does not -- circles and day labels used to drift apart
+   // and "Wednesday" clipped to "Wednesda" in a 56px rect).
+   var q=QuestSystem.I; bool en=Loc.English;
+   var ttl=Txt(content.transform,title,24,new Vector2(en?-pos.x:pos.x,pos.y),
+     Bootstrap.BrandCream,new Vector2(420,36));
+   ttl.gameObject.name="StreakTitle";
+   string[] daysAr={"السبت","الأحد","الاتنين","التلات","الأربع","الخميس","الجمعة"};
+   string[] daysEn={"Sat","Sun","Mon","Tue","Wed","Thu","Fri"};
    int today=SaveSystem.Data.day;
    for(int i=0;i<7;i++){
      bool done=q!=null&&q.Calendar[i]; bool isToday=i==6;
-     var cell=Box(content.transform,new Vector2(pos.x+150-i*58,pos.y-52),new Vector2(50,50),
+     float cx=pos.x+(en?-174f+i*58f:174f-i*58f); // oldest at reading start
+     var cell=Box(content.transform,new Vector2(cx,pos.y-52),new Vector2(50,50),
        done?new Color(.2f,.75f,.35f):new Color(1f,1f,1f,.10f),true);
+     cell.name="StreakCell"+i;
      Txt(cell.transform,done?"✓":(today-6+i).ToString(),20,new Vector2(0,-25),
        isToday?new Color(1f,.85f,.25f):Color.white,new Vector2(50,34));
-     Txt(content.transform,days[((today-6+i)%7+7)%7],14,
-       new Vector2(pos.x+150-i*58,pos.y-88),Bootstrap.BrandMuted,new Vector2(56,24)); }
+     var dl=Txt(content.transform,
+       en?daysEn[((today-6+i)%7+7)%7]:daysAr[((today-6+i)%7+7)%7],13,
+       new Vector2(en?-cx:cx,pos.y-88),Bootstrap.BrandMuted,new Vector2(58,24));
+     dl.gameObject.name="StreakDay"+i; }
   }
   void BuildQuests(){
    var q=QuestSystem.I; if(!q){ Txt(content.transform,"المهام بتتحمل…",26,new Vector2(0,-300),Color.white); return; }
+   // p236 daily column at reading start (right AR / left EN); heading
+   // Txt x is pre-flipped so it sits over its own cards in both.
+   bool en=Loc.English; float dailyX=en?-290f:290f, weeklyX=-dailyX;
    Txt(content.transform,$"مهام اليوم — سلسلة {q.Streak} يوم ★ (أحسن {q.BestStreak})",27,
-     new Vector2(290,-160),new Color(.6f,1f,.7f),new Vector2(540,40),true);
+     new Vector2(en?-dailyX:dailyX,-160),new Color(.6f,1f,.7f),new Vector2(540,40),true);
    for(int i=0;i<q.DailyQuests.Count;i++)
-     QuestCard(q.DailyQuests[i],new Vector2(290,-232-i*118),i);
-   CalendarRow(new Vector2(290,-552),"آخر ٧ أيام:");
-   Txt(content.transform,"أهداف الأسبوع",27,new Vector2(-290,-160),
+     QuestCard(q.DailyQuests[i],new Vector2(dailyX,-232-i*118),i);
+   CalendarRow(new Vector2(dailyX,-552),"آخر ٧ أيام:");
+   Txt(content.transform,"أهداف الأسبوع",27,new Vector2(en?-weeklyX:weeklyX,-160),
      new Color(1f,.85f,.25f),new Vector2(540,40),true);
    for(int i=0;i<q.WeeklyQuests.Count;i++)
-     QuestCard(q.WeeklyQuests[i],new Vector2(-290,-232-i*118),i+3);
-   Txt(content.transform,"فصل القصة",24,new Vector2(-290,-546),
+     QuestCard(q.WeeklyQuests[i],new Vector2(weeklyX,-232-i*118),i+3);
+   Txt(content.transform,"فصل القصة",24,new Vector2(en?-weeklyX:weeklyX,-546),
      new Color(.6f,.85f,1f),new Vector2(540,36));
-   QuestCard(q.StoryQuest,new Vector2(-290,-618),5);
-   Txt(content.transform,$"بكرة أول مهمة: {q.TomorrowLabel}",19,new Vector2(290,-672),Bootstrap.BrandMuted,new Vector2(520,30));
+   QuestCard(q.StoryQuest,new Vector2(weeklyX,-618),5);
+   Txt(content.transform,$"بكرة أول مهمة: {q.TomorrowLabel}",19,
+     new Vector2(en?-dailyX:dailyX,-672),Bootstrap.BrandMuted,new Vector2(520,30));
   }
   void BuildAchievements(){
    var d=SaveSystem.Data; int unlocked=d.achievements.Count;
-   Txt(content.transform,$"الإنجازات ({unlocked}/{Achievements.All.Count}) — افتحهم كلهم يا بطل",27,
-     new Vector2(0,-160),new Color(.6f,.85f,1f),new Vector2(800,40),true);
-   Bar(content.transform,new Vector2(0,-196),700,(float)unlocked/Achievements.All.Count,
+   var achTitle=Txt(content.transform,$"الإنجازات ({unlocked}/{Achievements.All.Count}) — افتحهم كلهم يا بطل",27,
+     new Vector2(0,-154),new Color(.6f,.85f,1f),new Vector2(800,40),true);
+   achTitle.gameObject.name="AchTitle";
+   // p236 bar clear below the title glyphs (was touching/overlapping)
+   var achBar=Bar(content.transform,new Vector2(0,-198),700,(float)unlocked/Achievements.All.Count,
      new Color(.4f,.8f,1f));
+   achBar.name="AchProgressBar";
    for(int i=0;i<Achievements.All.Count;i++){
      var def=Achievements.All[i]; bool done=d.achievements.Contains(def.id);
      int col=i%5,row=i/5;
-     var pos=new Vector2((2-col)*228f,-268-row*112);
+     var pos=new Vector2((Loc.English?col-2:2-col)*228f,-276-row*110); // p236 LTR order + bar clearance
      var card=Box(content.transform,pos,new Vector2(212,100),
        done?new Color(.12f,.35f,.2f,.95f):new Color(.10f,.14f,.26f,.95f));
      Bootstrap.PanelOutline(card,done?new Color(.4f,1f,.5f,.6f):new Color(1f,1f,1f,.18f));
@@ -175,18 +217,21 @@ namespace OjolEgypt.UI {
   void BuildCalendar(){
    var s=SeasonSystem.I;
    if(!s){ Txt(content.transform,"التقويم بيتحمل…",26,new Vector2(0,-300),Color.white); return; }
-   Txt(content.transform,$"📅 {s.DateText} — سنة {s.Year}",34,
+   bool en=Loc.English;
+   var calTitle=Txt(content.transform,$"📅 {s.DateText} — سنة {s.Year}",34,
      new Vector2(0,-164),new Color(1f,.85f,.25f),new Vector2(900,48),true);
+   calTitle.gameObject.name="CalendarTitle";
    Txt(content.transform,$"الحرارة دلوقتي {s.TemperatureC:0}° • الموسم {s.SeasonName}"+
      (s.PayMultiplier>1f?$" • مكافأة موسمية +{(s.PayMultiplier-1f)*100:0}٪ على طلبات الموسم":""),
      23,new Vector2(0,-206),Bootstrap.BrandCream,new Vector2(1000,40));
-   // 12 month cells, RTL: September (game year start) first on the right
+   // 12 month cells from reading start (Sep first: right AR / left EN)
    int[] order={9,10,11,12,1,2,3,4,5,6,7,8};
    for(int i=0;i<12;i++){ int m=order[i]; int col=i%6,row=i/6;
-     var pos=new Vector2((2.5f-col)*182f,-272-row*110);
+     var pos=new Vector2((en?col-2.5f:2.5f-col)*182f,-272-row*110);
      bool cur=m==s.Month;
      var card=Box(content.transform,pos,new Vector2(168,104),
        cur?Bootstrap.BrandOrange:Bootstrap.BrandNavySoft);
+     card.name="MonthCard"+m;
      Bootstrap.PanelOutline(card,cur?new Color(1f,.9f,.5f,.9f):new Color(1f,1f,1f,.18f));
      Txt(card.transform,SeasonSystem.MonthNames[m-1],24,new Vector2(0,-34),
        Color.white,new Vector2(160,40),true);
@@ -194,17 +239,26 @@ namespace OjolEgypt.UI {
        4=>"شم النسيم",5=>"عيد الأضحى",7=>"موجة حر",_=>""};
      Txt(card.transform,cur?$"إحنا هنا — يوم {s.Dom}":mark,17,new Vector2(0,-76),
        cur?Color.white:Bootstrap.BrandMuted,new Vector2(160,34)); }
-   Txt(content.transform,"المناسبات الجاية:",26,new Vector2(330,-478),
-     new Color(.6f,1f,.7f),new Vector2(420,40),true).alignment=TextAnchor.MiddleRight;
+   // p236 upcoming occasions: two tidy aligned columns (name at
+   // reading start, countdown at the far edge), explicit x both langs
+   var occHead=Txt(content.transform,"المناسبات الجاية:",26,
+     new Vector2(330f,-478),new Color(.6f,1f,.7f),new Vector2(420,40),true);
+   occHead.alignment=en?TextAnchor.MiddleLeft:TextAnchor.MiddleRight;
+   occHead.gameObject.name="OccasionsHead";
    var occ=new System.Collections.Generic.List<(string,int)>();
    foreach(var o in SeasonSystem.Occasions) occ.Add((o.Item1,s.DaysUntil(o.Item2,o.Item3)));
    occ.Sort((a,b)=>a.Item2.CompareTo(b.Item2));
-   for(int i=0;i<occ.Count;i++){ int col=i/4,row=i%4; // two columns fit the panel
-     float x=col==0?382f:-180f, y=-520-row*42;
-     Txt(content.transform,occ[i].Item1,21,new Vector2(x,y),
-       Color.white,new Vector2(400,34)).alignment=TextAnchor.MiddleRight;
-     Txt(content.transform,occ[i].Item2==0?"شغالة دلوقتي 🎉":$"بعد {occ[i].Item2} يوم",
-       21,new Vector2(x-285,y),new Color(1f,.85f,.25f),new Vector2(240,34)); }
+   for(int i=0;i<occ.Count;i++){ int col=i/4,row=i%4;
+     float cx=(en?-1f:1f)*(col==0?290f:-290f), y=-520-row*42;
+     float nameX=cx+(en?-105f:105f), countX=cx+(en?185f:-185f);
+     var nm=Txt(content.transform,occ[i].Item1,21,
+       new Vector2(en?-nameX:nameX,y),Color.white,new Vector2(330,34));
+     nm.alignment=en?TextAnchor.MiddleLeft:TextAnchor.MiddleRight;
+     nm.gameObject.name="OccasionName"+i;
+     var ct=Txt(content.transform,occ[i].Item2==0?"شغالة دلوقتي 🎉":$"بعد {occ[i].Item2} يوم",
+       21,new Vector2(en?-countX:countX,y),new Color(1f,.85f,.25f),new Vector2(170,34));
+     ct.alignment=en?TextAnchor.MiddleRight:TextAnchor.MiddleLeft;
+     ct.gameObject.name="OccasionCount"+i; }
    Txt(content.transform,"مواعيد رمضان والعيد ثابتة في تقويم اللعبة — في الحقيقة بتتحرك كل سنة 🌙",
      18,new Vector2(0,-684),Bootstrap.BrandMuted,new Vector2(1000,32)); }
   void StatTile(string icon,string label,string value,Vector2 pos,int idx){
@@ -224,25 +278,36 @@ namespace OjolEgypt.UI {
    4=>"مستوى ٥: إنجاز «وصلت مستوى ٥»",
    _=>$"مستوى {level+1}: مكافأة {EconomySystem.LevelUpReward(level+1)} ج.م وسمعة أكبر"};
   void BuildProfile(){
-   var d=SaveSystem.Data; var q=QuestSystem.I;
-   ArtBox(content.transform,"wasselha-logo",new Vector2(430,-216),new Vector2(140,140));
-   Txt(content.transform,$"{d.riderName} — مستوى {d.level} ★",36,
-     new Vector2(80,-190),Color.white,new Vector2(560,48),true).alignment=TextAnchor.MiddleRight;
+   var d=SaveSystem.Data; var q=QuestSystem.I; bool en=Loc.English;
+   // p236 header re-layout: logo clear at the reading-start side,
+   // centred name / streak line / XP bar+label stacked with real
+   // gaps (cyan bar + logo used to sit ON the streak text in EN,
+   // where Txt flips x but Box/ArtBox do not).
+   var logo=ArtBox(content.transform,"wasselha-logo",
+     new Vector2(en?-478f:478f,-226),new Vector2(128,128));
+   logo.name="ProfileLogo";
+   var nameT=Txt(content.transform,$"{d.riderName} — مستوى {d.level} ★",36,
+     new Vector2(0,-172),Color.white,new Vector2(660,48),true);
+   nameT.gameObject.name="ProfileName";
+   if(q){ var streakT=Txt(content.transform,
+     $"سلسلة مهام: {q.Streak} يوم ★  •  إنجازات {d.achievements.Count}/{Achievements.All.Count}",
+     23,new Vector2(0,-214),new Color(1f,.85f,.25f),new Vector2(660,36));
+     streakT.gameObject.name="ProfileStreak"; }
    int need=EconomySystem.XpForLevel(d.level);
-   Bar(content.transform,new Vector2(80,-232),540,(float)d.xp/need,new Color(.4f,.8f,1f));
-   Txt(content.transform,$"{d.xp}/{need} XP — {NextUnlock(d.level)}",21,
-     new Vector2(80,-262),Bootstrap.BrandCream,new Vector2(560,36)).alignment=TextAnchor.MiddleRight;
-   if(q) Txt(content.transform,$"سلسلة مهام: {q.Streak} يوم ★  •  إنجازات {d.achievements.Count}/{Achievements.All.Count}",
-     23,new Vector2(-330,-216),new Color(1f,.85f,.25f),new Vector2(420,80));
-   StatTile("●","الفلوس",$"{d.money} ج.م",new Vector2(435,-350),0);
-   StatTile("★","التقييم",$"{d.rating:0.0}",new Vector2(145,-350),1);
-   StatTile("▣","طلبات خلصت",d.jobsDone.ToString(),new Vector2(-145,-350),2);
-   StatTile("☾","اليوم",d.day.ToString(),new Vector2(-435,-350),3);
-   StatTile("▲","مسافة",$"{d.distanceKm:0.0} كم",new Vector2(435,-462),4);
-   StatTile("◉","أعلى سرعة",$"{d.topSpeedKmh:0} كم/س",new Vector2(145,-462),5);
-   StatTile("⚑","مخالفات",d.fines.ToString(),new Vector2(-145,-462),0);
-   StatTile("⚙","موتوسيكل / بيت",$"{d.bikeTier} / {d.houseTier}",new Vector2(-435,-462),1);
-   if(q) CalendarRow(new Vector2(150,-566),"سلسلة آخر ٧ أيام:");
+   var xpBar=Bar(content.transform,new Vector2(0,-248),560,(float)d.xp/need,new Color(.4f,.8f,1f));
+   xpBar.name="ProfileXpBar";
+   var xpT=Txt(content.transform,$"{d.xp}/{need} XP — {NextUnlock(d.level)}",21,
+     new Vector2(0,-278),Bootstrap.BrandCream,new Vector2(660,36));
+   xpT.gameObject.name="ProfileXpLabel";
+   StatTile("●","الفلوس",$"{d.money} ج.م",new Vector2(435,-372),0);
+   StatTile("★","التقييم",$"{d.rating:0.0}",new Vector2(145,-372),1);
+   StatTile("▣","طلبات خلصت",d.jobsDone.ToString(),new Vector2(-145,-372),2);
+   StatTile("☾","اليوم",d.day.ToString(),new Vector2(-435,-372),3);
+   StatTile("▲","مسافة",$"{d.distanceKm:0.0} كم",new Vector2(435,-482),4);
+   StatTile("◉","أعلى سرعة",$"{d.topSpeedKmh:0} كم/س",new Vector2(145,-482),5);
+   StatTile("⚑","مخالفات",d.fines.ToString(),new Vector2(-145,-482),0);
+   StatTile("⚙","موتوسيكل / بيت",$"{d.bikeTier} / {d.houseTier}",new Vector2(-435,-482),1);
+   if(q) CalendarRow(new Vector2(0,-572),"سلسلة آخر ٧ أيام:");
   }
  }
 

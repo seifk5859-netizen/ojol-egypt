@@ -19,7 +19,7 @@ namespace OjolEgypt.Systems {
   public float TestSecondsLeft=>Mathf.Max(0f,testTimer);
   public bool ForceAllow; // editor test / future event hooks
   public string CurrentVisualName{get;private set;}="";
-  GameObject panel, content; Text titleText;
+  GameObject panel, content, logoGo; Text titleText, closeText; Button closeBtn; // p236 chrome
   Transform visual; MotorbikeController bike; PlayerController player;
   readonly GameObject[] roots=new GameObject[3];
   float testTimer; bool warned10;
@@ -42,14 +42,15 @@ namespace OjolEgypt.Systems {
    img.type=Image.Type.Simple; img.color=new Color(.32f,.34f,.48f,.98f);
    img.preserveAspect=false; // AI garage banner darkened behind cards
    Bootstrap.PanelOutline(panel); Bootstrap.AccentStrip(panel.transform,7f);
-   Bootstrap.ArtBanner(panel.transform,"wasselha-logo",new Vector2(.5f,1f),
+   logoGo=Bootstrap.ArtBanner(panel.transform,"wasselha-logo",new Vector2(.5f,1f),
      new Vector2(505,-52),new Vector2(92,92),1f,0f);
    titleText=Txt(panel.transform,"جراج الكابتن",42,new Vector2(0,-44),Gold,
      new Vector2(760,56),true);
-   var close=Bootstrap.Btn(panel.transform,"اقفل ✕",new Vector2(0,1),
+   closeBtn=Bootstrap.Btn(panel.transform,"اقفل ✕",new Vector2(0,1),
      new Vector2(125,-44),new Vector2(220,56),new Color(.15f,.65f,.3f));
-   close.gameObject.name="GarageClose";
-   close.onClick.AddListener(()=>{ Click(); Close(); });
+   closeBtn.gameObject.name="GarageClose";
+   closeText=closeBtn.GetComponentInChildren<Text>();
+   closeBtn.onClick.AddListener(()=>{ Click(); Close(); });
    content=new GameObject("GarageContent"); content.transform.SetParent(panel.transform,false);
    var crt=content.AddComponent<RectTransform>(); crt.anchorMin=crt.anchorMax=new Vector2(.5f,1f);
    crt.pivot=new Vector2(.5f,1f); crt.anchoredPosition=Vector2.zero;
@@ -134,9 +135,17 @@ namespace OjolEgypt.Systems {
         || Vector3.Distance(p,new Vector3(1180f,0,0))<32f; } }
 
   public void Toggle(){ if(PanelActive) Close(); else Open(); }
+  void RefreshChrome(){ // p236 Close follows current language (was EN "Close" in AR)
+   bool en=Loc.English;
+   if(closeText) closeText.text=ArabicShaper.Shape("اقفل ✕");
+   if(closeBtn){ var crt=closeBtn.GetComponent<RectTransform>();
+     crt.anchorMin=crt.anchorMax=new Vector2(en?1f:0f,1f);
+     crt.anchoredPosition=new Vector2(en?-125f:125f,-44); }
+   if(logoGo) logoGo.GetComponent<RectTransform>().anchoredPosition=
+     new Vector2(en?-505f:505f,-52); }
   public void Open(){ if(panel==null) return;
-   SaveSystem.EnsureLoaded(); HUD.FitPanel(panel);
-   panel.SetActive(true); panel.transform.SetAsLastSibling();
+   SaveSystem.EnsureLoaded(); RefreshChrome(); HUD.FitPanel(panel);
+   panel.SetActive(true); Bootstrap.PanelCanvas(panel); panel.transform.SetAsLastSibling();
    if(DistrictBanner.I) DistrictBanner.I.Hide(); Refresh();
    if(GameManager.I) GameManager.I.PushPause(this); else Time.timeScale=0f; }
   public void Close(){ bool was=PanelActive; if(panel) panel.SetActive(false);
@@ -145,7 +154,7 @@ namespace OjolEgypt.Systems {
 
   void Refresh(){
    for(int i=content.transform.childCount-1;i>=0;i--)
-    Destroy(content.transform.GetChild(i).gameObject);
+    DestroyImmediate(content.transform.GetChild(i).gameObject); // p236 no ghost cards
    var d=SaveSystem.Data; bool near=NearWorkshop;
    if(titleText) titleText.text=ArabicShaper.Shape("جراج الكابتن");
    Txt(content.transform,near

@@ -97,7 +97,7 @@ namespace OjolEgypt.UI {
    ("أحسن قيمة","Best value"),("صافي ~","net ~"),("صافي","net"),
    ("الأجر","pay"),("ج/كم","EGP/km"),("ج.م","EGP"),
    ("استلام","Pickup"),("توصيل","Delivery"),("الكل","total"),
-   ("انتظار ~","wait ~"),("بينتهي كمان","expires in"),("بقشيش +","tip +"),
+   ("انتظار ~","wait ~"),("بينتهي كمان","expires in"),("بينتهي","expires"),("بقشيش +","tip +"),
    ("بونص بدري +","early bonus +"),("سلسلة +","chain +"),("سلسلة ×","chain ×"),
    ("حمولة تقيلة","Heavy cargo"),("حمولة قابلة للكسر","Fragile cargo"),
    ("قابل للكسر","Fragile"),("تقيل","Heavy"),("اتبهدلت!","Damaged!"),
@@ -150,7 +150,7 @@ namespace OjolEgypt.UI {
    ("شكرًا يا فندم","Thank you!"),("أوعدك بالأحسن","I promise better"),
    ("آسف، هتحسن","Sorry, I will improve"),("ولا يهمك، إنت عملت اللي عليك","No worries, you did your part"),
    ("تمام، هستناك المرة الجاية وأشوف الفرق","OK, I will wait next time and see the difference"),
-   ("كم/س","km/h"),("بنزين","Fuel"),("يوم","Day"),("مستوى","Level"),
+   ("كم/س","km/h"),("بنزين","Fuel"),("مستوى","Level"),
    ("طلب خلص","jobs done"),("طلبات خلصت","Jobs done"),("طلب","job"),
    ("أهلاً يا","Welcome,"),("كابتن","Captain"),
    ("كاميرا قريبة","Close camera"),("كاميرا بعيدة","Far camera"),
@@ -618,9 +618,18 @@ namespace OjolEgypt.UI {
    ("عند القهوة","By the ahwa"),("جنب الحلاق","By the barber"),
    ("، شارع ",", street "),("شارع ","street "),
    ("التوصيل لـ","deliver to"),("لـ ","to "),("(أحسن","(best"),(" كم"," km"),("الأفضل","Best"), // p235 leaks: offer/quests/profile
+   // p236 calendar tab fully English (phase235-calendar was Arabic in EN)
+   ("مواعيد رمضان والعيد ثابتة في تقويم اللعبة — في الحقيقة بتتحرك كل سنة 🌙",
+    "Ramadan & Eid dates are fixed in the game calendar — in reality they move every year 🌙"),
+   ("الحرارة دلوقتي","Temperature now"),("مكافأة موسمية","season bonus"),
+   ("على طلبات الموسم","on season jobs"),("إحنا هنا — يوم","We are here — day"),
+   ("المناسبات الجاية:","Upcoming occasions:"),("شغالة دلوقتي","Running now"),
+   ("موجة حر الصيف","Summer heat wave"),("التقويم بيتحمل…","Loading calendar…"),
+   ("الموسم","Season"),("سنة","Year"),
   };
   public static string Translate(string s){
-   if(string.IsNullOrEmpty(s)||!HasArabic(s)) return s;
+   if(string.IsNullOrEmpty(s)) return s;
+   if(!HasArabic(s)) return s.Replace("←","→"); // p236 pre-translated offer line: arrow still flips
    if(s.Contains("العربية")) return ArabicShaper.ShapeWorld(s); // switch-back label stays Arabic, shaped
    string r=s;
    foreach(var (ar,en) in Sorted) r=ReplaceBounded(r,ar,en);

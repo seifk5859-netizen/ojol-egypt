@@ -438,6 +438,18 @@ namespace OjolEgypt.Core {
    t.fontSize=Mathf.Max(10,Mathf.RoundToInt(baseSize*Accessibility.TextScale));
    t.resizeTextForBestFit=true; t.resizeTextMinSize=10;
    t.resizeTextMaxSize=t.fontSize; }
+  // p236 HUD-leak root fix: full-screen panels get a nested canvas
+  // with override sorting above the root HUD canvas (order 0), so the
+  // minimap (frame SetAsLastSibling in Minimap.Start), the wanted/
+  // fines pill (built late by PoliceSystem) and corner touch buttons
+  // can never render over an open panel again (phase235-quests/
+  // profile/challenge/garage). HUD.CanvasSize reads the ROOT canvas.
+  internal static void PanelCanvas(GameObject go,int order=50){
+   if(!go) return;
+   var cv=go.GetComponent<Canvas>();
+   if(cv==null) cv=go.AddComponent<Canvas>(); // Unity fake-null: ?? never fires
+   cv.overrideSorting=true; cv.sortingOrder=order;
+   if(!go.GetComponent<GraphicRaycaster>()) go.AddComponent<GraphicRaycaster>(); }
   internal static void PanelOutline(GameObject go,Color? col=null){
    if(!go||go.GetComponent<Outline>())return;
    var ol=go.AddComponent<Outline>();
@@ -724,6 +736,17 @@ namespace OjolEgypt.Core {
    // arms the tutorial + first-job guide.
    var mainMenu=new GameObject("MainMenu").AddComponent<MainMenu>();
    mainMenu.Build(root,settings,tutorial);
+   // p236: every modal/full-screen panel sorts above the live HUD
+   // (minimap, fines pill, corner buttons); toast + level-up above all.
+   foreach(var pn in new[]{"ProgressPanel","ChallengePanel","GaragePanel",
+       "ProfilePanel","PhonePanel","SettingsPanel","AccessPanel",
+       "CustomizationPanel","HomeEditPanel","SaveSlotsPanel","StoryPanel",
+       "CustomerReview"})
+     PanelCanvas(HUD.FindDeep(root,pn),50);
+   PanelCanvas(HUD.FindDeep(root,"SettingsBackdrop"),40);
+   PanelCanvas(HUD.FindDeep(root,"TutorialPanel"),60);
+   PanelCanvas(HUD.FindDeep(root,"LevelUpOverlay"),80);
+   PanelCanvas(toastPanel,90);
   }
 
   static GameObject LoadModel(string name,Transform parent,Vector3 pos,Quaternion rot){
