@@ -915,7 +915,7 @@ namespace OjolEgypt.City {
   // The phase-14 shopfront sign reads correctly (not mirrored); the real
   // faults were glyphs taller than the board and dark boards at dusk, fixed
   // by the 8.2 factor below + lit underline strips in HeroShop.
-  static void SignText(Transform parent,string text,Vector3 pos,float rotY,float height,
+  public static void SignText(Transform parent,string text,Vector3 pos,float rotY,float height,
                        float maxWidth=0f){
    if(!SignFont) return; signTexts++;
    var go=new GameObject("SignText"); go.transform.SetParent(parent,false);

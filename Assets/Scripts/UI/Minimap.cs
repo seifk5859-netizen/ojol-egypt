@@ -21,6 +21,7 @@ namespace OjolEgypt.UI {
   Image[] blockImgs; // p211 tinted by district
   RectTransform[] districtLabels; // p211 district name pills
   RectTransform metroMarker, metroMarker2; // p250/p251 metro M markers
+  RectTransform feluccaMarker, islandMarker; // p252 felucca dock + island
   Vector2 lastCanvas=Vector2.zero;
   void Start(){
    if(!playerArrow) return;
@@ -141,6 +142,17 @@ namespace OjolEgypt.UI {
      var mt2=Bootstrap.Txt(mm2.transform,"M",11,new Vector2(.5f,.5f),
        Vector2.zero,Color.white);
      mt2.rectTransform.sizeDelta=new Vector2(18f,18f); mt2.raycastTarget=false; }
+   // p252 felucca markers: teal sail discs at dock (60,330) + island (44,402)
+   if(frame){ foreach(var (nm252,pos252) in new[]{("FeluccaMapMarker",new Vector3(60f,0f,330f)),
+       ("IslandMapMarker",new Vector3(44f,0f,402f))}){
+     var fm=new GameObject(nm252); fm.transform.SetParent(frame,false);
+     var frt=fm.AddComponent<RectTransform>();
+     frt.anchorMin=frt.anchorMax=new Vector2(.5f,.5f); frt.sizeDelta=new Vector2(18f,18f);
+     var fimg=fm.AddComponent<Image>(); fimg.sprite=Bootstrap.CircleSprite;
+     fimg.color=new Color(.05f,.45f,.48f,.98f); fimg.raycastTarget=false;
+     var ft=Bootstrap.Txt(fm.transform,"ف",11,new Vector2(.5f,.5f),Vector2.zero,Color.white);
+     ft.rectTransform.sizeDelta=new Vector2(18f,18f); ft.raycastTarget=false;
+     if(nm252=="FeluccaMapMarker") feluccaMarker=frt; else islandMarker=frt; } }
    if(jobMarker) jobMarker.SetAsLastSibling();
    if(playerArrow) playerArrow.SetAsLastSibling();
    playerArrow.sizeDelta=new Vector2(30f,30f);
@@ -257,6 +269,14 @@ namespace OjolEgypt.UI {
       Vector2 pm2=new Vector2(relM2.x,relM2.z)/worldRadius*(mapPixels/2f);
       pm2=Vector2.ClampMagnitude(pm2,mapPixels/2f-9f);
       metroMarker2.anchoredPosition=pm2; metroMarker2.SetAsLastSibling(); }
+    if(feluccaMarker){ Vector3 relF=new Vector3(60f,0f,330f)-player.position; relF.y=0;
+      Vector2 pf=new Vector2(relF.x,relF.z)/worldRadius*(mapPixels/2f);
+      pf=Vector2.ClampMagnitude(pf,mapPixels/2f-9f);
+      feluccaMarker.anchoredPosition=pf; feluccaMarker.SetAsLastSibling(); }
+    if(islandMarker){ Vector3 relI=new Vector3(44f,0f,402f)-player.position; relI.y=0;
+      Vector2 pi=new Vector2(relI.x,relI.z)/worldRadius*(mapPixels/2f);
+      pi=Vector2.ClampMagnitude(pi,mapPixels/2f-9f);
+      islandMarker.anchoredPosition=pi; islandMarker.SetAsLastSibling(); }
     var job=JobSystem.I?.Active;
     if(jobMarker){
       jobMarker.gameObject.SetActive(job!=null);

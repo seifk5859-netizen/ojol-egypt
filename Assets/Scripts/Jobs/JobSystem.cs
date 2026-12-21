@@ -278,6 +278,13 @@ namespace OjolEgypt.Jobs {
       pickup=mp.pos; j.pickup=mp.pos; j.pickupName=mp.name; MetroOffers++; }
     else if(metroRoll<0.26f){ var mp=MetroPoints[UnityEngine.Random.Range(0,MetroPoints.Length)];
       dropoff=mp.pos; j.dropoff=mp.pos; j.dropoffName=mp.name; MetroOffers++; }
+    // p252: felucca loop — island cafe pickup / dock+island dropoff,
+    // so the boat ride is part of the delivery day, not a side toy
+    float feluccaRoll=UnityEngine.Random.value;
+    if(feluccaRoll<0.10f){ var fp=FeluccaPoints[1];
+      pickup=fp.pos; j.pickup=fp.pos; j.pickupName=fp.name; FeluccaOffers++; }
+    else if(feluccaRoll<0.20f){ var fp=FeluccaPoints[UnityEngine.Random.Range(0,FeluccaPoints.Length)];
+      dropoff=fp.pos; j.dropoff=fp.pos; j.dropoffName=fp.name; FeluccaOffers++; }
     // phase23: pay/timer on ROAD distance, not crow-flight through blocks
     j.pickupKm=RoadDistance(centre,pickup)/1000f;
     j.distanceKm=RoadDistance(pickup,dropoff)/1000f;
@@ -382,6 +389,11 @@ namespace OjolEgypt.Jobs {
     (new Vector3(86.5f,0f,273f),"محطة مترو الكورنيش"),
     (new Vector3(99f,0f,249f),"كشري محطة الكورنيش")};
   public static int MetroOffers;
+  // p252 felucca points: dock ticket kiosk + island cafe delivery ring
+  public static readonly (Vector3 pos,string name)[] FeluccaPoints={
+    (new Vector3(54.5f,0f,329f),"مرسى الفلوكة"),
+    (new Vector3(44f,0f,402.5f),"كافيه جزيرة الفلوكة")};
+  public static int FeluccaOffers;
   static string DropoffName()=>Areas[UnityEngine.Random.Range(0,Areas.Length)]
     +"، شارع "+UnityEngine.Random.Range(1,90);
 
