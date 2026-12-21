@@ -36,6 +36,7 @@ namespace OjolEgypt.UI {
    t.rectTransform.sizeDelta=new Vector2(w,h); t.raycastTarget=false;
    return t; }
   static void LogoArt(Transform p,Vector2 anchor,Vector2 pos,float size){ // p213 AI logo
+   if(Loc.English) pos.x=-pos.x; // p232 EN: logo opposite title text, no overlap
    var go=new GameObject("WasselhaLogo"); go.transform.SetParent(p,false);
    var rt=go.AddComponent<RectTransform>(); rt.anchorMin=rt.anchorMax=anchor;
    rt.anchoredPosition=pos; rt.sizeDelta=new Vector2(size,size);
@@ -126,7 +127,7 @@ namespace OjolEgypt.UI {
    langBtn.onClick.AddListener(()=>{ Click(); Loc.SetEnglish(!Loc.English); });
    T(panel.transform,"تقدمك بيتحفظ تلقائيًا في الخانة المختارة",21,
      new Vector2(.5f,1),new Vector2(0,-612),Bootstrap.BrandMuted,700f,34f);
-   RefreshMenu();
+   HUD.FitPanel(panel); RefreshMenu();
   }
   static void Click(){ if(AudioManager.I) AudioManager.I.Click(); }
   public void RefreshMenu(){
@@ -174,8 +175,12 @@ namespace OjolEgypt.UI {
   void Update(){
    // Minimap frame re-raises itself every frame (p45); loading/menu
    // must stay above it or the map floats over the title screen.
+   // p232: never bury settings/progress/etc opened above the menu
+   bool otherPanel=(settings&&settings.PanelActive)
+     ||(ProgressPanel.I&&ProgressPanel.I.PanelActive)
+     ||(ChallengePanel.I&&ChallengePanel.I.PanelActive);
    if(IsLoading) loading.transform.SetAsLastSibling();
-   else if(IsMenuOpen) menu.transform.SetAsLastSibling();
+   else if(IsMenuOpen&&!otherPanel) menu.transform.SetAsLastSibling();
    if(IsLoading&&!loadManual){
     loadT+=Time.unscaledDeltaTime/1.8f;
     SetLoadProgress(Mathf.SmoothStep(0f,1f,Mathf.Clamp01(loadT)));

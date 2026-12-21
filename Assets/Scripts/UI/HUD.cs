@@ -110,8 +110,17 @@ namespace OjolEgypt.UI {
   internal static bool IsPortrait(Transform any)=>CanvasSize(any).x<920f;
   // Shrink a fixed-size centred panel to fit the current canvas
   // (portrait phones): settings/profile/saves/tutorial/review.
-  internal static void FitPanel(GameObject panel){
+  // p232: panels refit themselves on rotation/resize/text-scale instead
+  // of only when their Open() remembered to call FitPanel.
+  public class ResponsivePanel : MonoBehaviour {
+    Vector2 last;
+    void OnEnable(){ FitPanel(gameObject); }
+    void Update(){ Vector2 s=CanvasSize(transform);
+      if((s-last).sqrMagnitude>4f){ last=s; FitPanel(gameObject); } }
+  }
+  public static void FitPanel(GameObject panel){
     if(!panel) return;
+    if(!panel.GetComponent<ResponsivePanel>()) panel.AddComponent<ResponsivePanel>();
     var rt=panel.GetComponent<RectTransform>(); if(!rt) return;
     Vector2 s=CanvasSize(panel.transform);
     float k=Mathf.Min(1f,Mathf.Min((s.x-16f)/Mathf.Max(1f,rt.sizeDelta.x),

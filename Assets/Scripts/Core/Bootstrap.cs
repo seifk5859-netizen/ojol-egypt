@@ -408,6 +408,7 @@ namespace OjolEgypt.Core {
    return sp; }
   internal static GameObject ArtBanner(Transform parent,string name,Vector2 anchor,
       Vector2 pos,Vector2 size,float alpha=1f,float dim=.38f){
+   if(name=="wasselha-logo") Flip(ref anchor,ref pos); // p232 logo mirrors with LTR, never over title/close
    var go=new GameObject("Art_"+name); go.transform.SetParent(parent,false);
    var rt=go.AddComponent<RectTransform>(); rt.anchorMin=rt.anchorMax=anchor;
    rt.anchoredPosition=pos; rt.sizeDelta=size;
@@ -441,8 +442,10 @@ namespace OjolEgypt.Core {
    var go=new GameObject("Text"); go.transform.SetParent(parent,false);
    var t=go.AddComponent<Text>(); t.text=ArabicShaper.Shape(text); t.fontSize=Mathf.Max(10,Mathf.RoundToInt(size*Accessibility.TextScale)); // p225 t.color=color;
    t.font=UiFont;
-   t.alignment=TextAnchor.MiddleCenter; t.horizontalOverflow=HorizontalWrapMode.Overflow;
-   t.verticalOverflow=VerticalWrapMode.Overflow; // Arabic font line-height > label rect at font>=28: Truncate hid whole labels
+   t.alignment=TextAnchor.MiddleCenter; t.horizontalOverflow=HorizontalWrapMode.Wrap;
+   t.verticalOverflow=VerticalWrapMode.Truncate; // p232 best-fit needs Truncate; it shrinks instead of hiding
+   t.resizeTextForBestFit=true; t.resizeTextMinSize=10; // p232 140% text shrinks to its rect, never spills over neighbours
+   t.resizeTextMaxSize=t.fontSize;
    var rt=go.GetComponent<RectTransform>(); rt.anchorMin=rt.anchorMax=anchor; rt.anchoredPosition=pos; rt.sizeDelta=new Vector2(520,60);
    var sh=go.AddComponent<Shadow>(); sh.effectColor=new Color(.02f,.04f,.09f,0.55f); sh.effectDistance=new Vector2(1.4f,-1.4f);
    return t; }
@@ -488,8 +491,9 @@ namespace OjolEgypt.Core {
    var t=Txt(go.transform,label,30,new Vector2(.5f,.5f),Vector2.zero,Color.white);
    // label rect = button rect (was Txt's 520x60 overflow box, which stole
    // touches/camera-drags far outside the visible button) and never blocks
-   t.rectTransform.sizeDelta=size; t.raycastTarget=false;
-   t.horizontalOverflow=HorizontalWrapMode.Wrap;
+   t.rectTransform.sizeDelta=new Vector2(Mathf.Max(20f,size.x-14f),Mathf.Max(20f,size.y-6f)); t.raycastTarget=false;
+   t.horizontalOverflow=HorizontalWrapMode.Wrap; t.resizeTextForBestFit=true;
+   t.resizeTextMinSize=10; t.resizeTextMaxSize=t.fontSize; // p232 button labels fit at 140%
    t.verticalOverflow=VerticalWrapMode.Overflow; // Arabic line-height > rect: Truncate hid labels
    return b; }
   // Drawer menu button (phase 14): the five menu entries live in a drawer

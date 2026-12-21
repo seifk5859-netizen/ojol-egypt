@@ -53,7 +53,7 @@ namespace OjolEgypt.UI {
    var img=panel.AddComponent<Image>(); img.sprite=Bootstrap.RoundedSprite;
    img.type=Image.Type.Sliced; img.color=Bootstrap.BrandNavy;
    Bootstrap.PanelOutline(panel); Bootstrap.AccentStrip(panel.transform,7f);
-   ArtBox(panel.transform,"wasselha-logo",new Vector2(505,-52),new Vector2(92,92));
+   ArtBox(panel.transform,"wasselha-logo",new Vector2(Loc.English?-505:505,-52),new Vector2(92,92)); // p232 clear of close btn in EN
    Txt(panel.transform,"وصّلها — تقدمك يا كابتن",40,new Vector2(0,-44),new Color(1f,.85f,.25f),null,true);
    string[] tabs={"المهام","الإنجازات","البروفايل","التقويم"}; // p229 calendar tab
    tabBtns=new Button[4];
@@ -99,12 +99,12 @@ namespace OjolEgypt.UI {
    var card=Box(content.transform,pos,new Vector2(520,104),
      q.done?new Color(.12f,.35f,.2f,.95f):Bootstrap.BrandNavySoft);
    Bootstrap.PanelOutline(card,q.done?new Color(.4f,1f,.5f,.6f):new Color(1f,.62f,.22f,.35f));
-   var disc=Box(card.transform,new Vector2(215,-52),new Vector2(64,64),
+   var disc=Box(card.transform,new Vector2(Loc.English?-215:215,-52),new Vector2(64,64),
      q.done?new Color(.2f,.75f,.35f):Palette[idx%Palette.Length],true);
    // card children anchor from card top-centre via Box/Txt helpers
    Txt(disc.transform,q.done?"✓":q.icon,32,new Vector2(0,-32),Color.white,new Vector2(64,44));
    var label=Txt(card.transform,q.label,24,new Vector2(-30,-34),Color.white,new Vector2(420,40));
-   label.alignment=TextAnchor.MiddleRight;
+   label.alignment=Loc.English?TextAnchor.MiddleLeft:TextAnchor.MiddleRight;
    Bar(card.transform,new Vector2(-30,-74),400,q.target>0?(float)q.progress/q.target:1f,
      q.done?new Color(.4f,1f,.5f):Bootstrap.BrandOrange);
    Txt(card.transform,$"{q.progress}/{q.target}",20,new Vector2(215,-74),
@@ -156,12 +156,12 @@ namespace OjolEgypt.UI {
      var card=Box(content.transform,pos,new Vector2(212,100),
        done?new Color(.12f,.35f,.2f,.95f):new Color(.10f,.14f,.26f,.95f));
      Bootstrap.PanelOutline(card,done?new Color(.4f,1f,.5f,.6f):new Color(1f,1f,1f,.18f));
-     var disc=Box(card.transform,new Vector2(72,-34),new Vector2(48,48),
+     var disc=Box(card.transform,new Vector2(Loc.English?-72:72,-34),new Vector2(48,48),
        done?Palette[i%Palette.Length]:new Color(.35f,.38f,.48f),true);
      Txt(disc.transform,done?"✓":def.icon,26,new Vector2(0,-24),Color.white,new Vector2(48,36));
      var title=Txt(card.transform,def.title,16,new Vector2(-34,-30),
        done?Color.white:Bootstrap.BrandMuted,new Vector2(132,52));
-     title.alignment=TextAnchor.MiddleRight;
+     title.alignment=Loc.English?TextAnchor.MiddleLeft:TextAnchor.MiddleRight;
      title.horizontalOverflow=HorizontalWrapMode.Wrap;
      float cur=def.prog!=null?def.prog(d):0f;
      Bar(card.transform,new Vector2(0,-74),180,def.target>0?cur/def.target:1f,
@@ -210,7 +210,7 @@ namespace OjolEgypt.UI {
   void StatTile(string icon,string label,string value,Vector2 pos,int idx){
    var card=Box(content.transform,pos,new Vector2(258,96),Bootstrap.BrandNavySoft);
    Bootstrap.PanelOutline(card,new Color(1f,.62f,.22f,.30f));
-   var disc=Box(card.transform,new Vector2(88,-48),new Vector2(56,56),Palette[idx%Palette.Length],true);
+   var disc=Box(card.transform,new Vector2(Loc.English?-88:88,-48),new Vector2(56,56),Palette[idx%Palette.Length],true);
    Txt(disc.transform,icon,28,new Vector2(0,-28),Color.white,new Vector2(56,40));
    Txt(card.transform,value,30,new Vector2(-34,-36),Color.white,new Vector2(170,42))
      .alignment=TextAnchor.MiddleRight;

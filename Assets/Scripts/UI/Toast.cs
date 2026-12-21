@@ -21,7 +21,7 @@ namespace OjolEgypt.UI {
   public void ShowCash(string msg){ Show(msg); punch=1f; } // p202 cash popup
   void Display(string msg){
     label.text=ArabicShaper.Shape(msg);
-    label.fontSize=msg.Length<=34?22:msg.Length<=55?19:16;
+    label.fontSize=Mathf.RoundToInt((msg.Length<=34?22:msg.Length<=55?19:16)*OjolEgypt.Core.Accessibility.TextScale); // p232 honour 140%
     label.resizeTextForBestFit=true;
     label.resizeTextMinSize=12; label.resizeTextMaxSize=label.fontSize;
     label.gameObject.SetActive(true);

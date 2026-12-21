@@ -567,6 +567,8 @@ namespace OjolEgypt.UI {
    ("الحيطة بقت","Wall is now"),("الأرضية بقت","Floor is now"),
    ("الدهان","Paint"),("معكش كفاية دلوقتي","not enough money yet"),
    ("طبّق","Apply"),("اشتري وطبّق","Buy & apply"),
+   // p232 leftover fragments seen in EN HUD/guide/toast
+   ("من","of"),("إلى","to"),("شكرًا","thanks"),("يا كابتن","Captain"),
   };
   public static string Translate(string s){
    if(string.IsNullOrEmpty(s)||!HasArabic(s)) return s;

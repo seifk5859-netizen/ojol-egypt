@@ -36,7 +36,8 @@ namespace OjolEgypt.Core {
   public static void RescaleTexts(Transform root,float oldScale,float newScale){
    if(!root||oldScale<=0f||Mathf.Approximately(oldScale,newScale)) return;
    float r=newScale/oldScale;
-   foreach(var t in root.GetComponentsInChildren<UnityEngine.UI.Text>(true))
-     t.fontSize=Mathf.Max(10,Mathf.RoundToInt(t.fontSize*r)); }
+   foreach(var t in root.GetComponentsInChildren<UnityEngine.UI.Text>(true)){
+     t.fontSize=Mathf.Max(10,Mathf.RoundToInt(t.fontSize*r));
+     if(t.resizeTextForBestFit) t.resizeTextMaxSize=t.fontSize; } } // p232 best-fit cap follows live scale
  }
 }

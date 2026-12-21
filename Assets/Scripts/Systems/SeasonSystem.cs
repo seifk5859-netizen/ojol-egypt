@@ -220,8 +220,8 @@ namespace OjolEgypt.Systems {
    Box(p,c,new Vector3(11f,1.75f,0.18f),board);
    Box(p,c+Vector3.up*0.95f,new Vector3(11.2f,0.16f,0.22f),trim,true);
    Box(p,c-Vector3.up*0.95f,new Vector3(11.2f,0.16f,0.22f),trim,true);
-   Sign(p,text,c+new Vector3(0f,0f,-0.18f),0.8f);
-   Sign(p,text,c+new Vector3(0f,0f,0.18f),0.8f,180f); } // p231 both faces readable
+   Sign(p,text,c+new Vector3(0f,0f,-0.18f),0.62f,0f);
+   Sign(p,text,c+new Vector3(0f,0f,0.18f),0.62f,180f); } // p232 empirical: south reader needs rot180 or Arabic mirrors (phase231 shot)
   void Garland(Transform p,float z,Color[] cols,float sag=0.8f){
    Vector3 a=new Vector3(-13f,6.9f,z),b=new Vector3(13f,6.9f,z),prev=a;
    for(int i=1;i<=8;i++){ float t=i/8f;
