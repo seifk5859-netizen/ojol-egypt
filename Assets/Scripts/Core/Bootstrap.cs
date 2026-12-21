@@ -54,7 +54,7 @@ namespace OjolEgypt.Core {
     var rig=new GameObject("CameraRig"); pc.cameraRig=rig.transform;
     var camGo=new GameObject("Main Camera"); camGo.tag="MainCamera"; camGo.transform.SetParent(rig.transform,false);
     camGo.transform.localPosition=new Vector3(0,1.2f,-7.5f); camGo.transform.localRotation=Quaternion.Euler(12f,0,0);
-    var cam=camGo.AddComponent<Camera>(); cam.farClipPlane=600f; cam.clearFlags=CameraClearFlags.Skybox; cam.backgroundColor=new Color(.55f,.75f,.92f); camGo.AddComponent<AudioListener>();
+    var cam=camGo.AddComponent<Camera>(); cam.farClipPlane=600f; cam.clearFlags=CameraClearFlags.Skybox; cam.backgroundColor=new Color(.55f,.75f,.92f); camGo.AddComponent<AudioListener>(); camGo.AddComponent<OjolEgypt.Systems.SoftLimiter>(); // p207
     camGo.AddComponent<PostGrade>(); // phase 32 filmic grade (World/PostGrade.cs)
     new GameObject("PerformanceManager").AddComponent<PerformanceManager>(); // after camera: its Awake reads Camera.main
     // jobs

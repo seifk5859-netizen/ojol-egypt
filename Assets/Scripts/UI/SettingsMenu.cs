@@ -21,7 +21,7 @@ namespace OjolEgypt.UI {
   public void Build(Transform root){
    panel=new GameObject("SettingsPanel"); panel.transform.SetParent(root,false);
    var rt=panel.AddComponent<RectTransform>(); rt.anchorMin=rt.anchorMax=new Vector2(.5f,.5f);
-   rt.sizeDelta=new Vector2(660,640); rt.anchoredPosition=Vector2.zero;
+   rt.sizeDelta=new Vector2(660,700); rt.anchoredPosition=Vector2.zero;
    var pimg=panel.AddComponent<Image>(); pimg.sprite=Bootstrap.RoundedSprite; pimg.type=Image.Type.Sliced; pimg.color=Bootstrap.BrandNavy; Bootstrap.PanelOutline(panel); Bootstrap.AccentStrip(panel.transform,8f); // p199
    Bootstrap.Txt(panel.transform,"⚙ الإعدادات",40,new Vector2(.5f,1),new Vector2(0,-56),Bootstrap.BrandCream);
    musicLabel=RowLabel(-118); musicSlider=MakeSlider(-158,0f,1f,v=>{ SaveSystem.Data.musicVolume=v; RefreshLabels();
@@ -29,16 +29,21 @@ namespace OjolEgypt.UI {
    sfxLabel=RowLabel(-222); sfxSlider=MakeSlider(-262,0f,1f,v=>{ SaveSystem.Data.sfxVolume=v; RefreshLabels();
      if(AudioManager.I) AudioManager.I.ApplyVolumes(); });
    sensLabel=RowLabel(-326); sensSlider=MakeSlider(-366,0.3f,2.5f,v=>{ SaveSystem.Data.sensitivity=v; RefreshLabels(); });
-   Bootstrap.Txt(panel.transform,"جودة الرسوميات",28,new Vector2(.5f,1),new Vector2(0,-428),Color.white);
+   var muteBtn=Bootstrap.Btn(panel.transform,SaveSystem.Data.muted?"🔇 الصوت مكتوم":"🔊 الصوت شغال",
+     new Vector2(.5f,1),new Vector2(0,-392),new Vector2(320,54),Bootstrap.BrandNavySoft);
+   muteBtn.onClick.AddListener(()=>{ if(AudioManager.I) AudioManager.I.ToggleMute();
+     var t=muteBtn.GetComponentInChildren<Text>();
+     if(t) t.text=ArabicShaper.Shape(SaveSystem.Data.muted?"🔇 الصوت مكتوم":"🔊 الصوت شغال"); });
+   Bootstrap.Txt(panel.transform,"جودة الرسوميات",28,new Vector2(.5f,1),new Vector2(0,-462),Color.white);
    string[] names={"منخفضة","متوسطة","عالية"};
    for(int i=0;i<3;i++){ int q=i; // RTL: عالية on the right
      qualityBtns[i]=Bootstrap.Btn(panel.transform,names[i],new Vector2(.5f,1),
-       new Vector2((1-i)*205f,-482),new Vector2(190,62),Bootstrap.BrandNavySoft);
+       new Vector2((1-i)*205f,-516),new Vector2(190,62),Bootstrap.BrandNavySoft);
      qualityBtns[i].onClick.AddListener(()=>{ if(AudioManager.I) AudioManager.I.Click(); SetQuality(q); });
    }
-   var resume=Bootstrap.Btn(panel.transform,"استئناف ▶",new Vector2(.5f,1),new Vector2(-160,-568),new Vector2(280,66),Bootstrap.BrandOrange);
+   var resume=Bootstrap.Btn(panel.transform,"استئناف ▶",new Vector2(.5f,1),new Vector2(-160,-602),new Vector2(280,66),Bootstrap.BrandOrange);
    resume.onClick.AddListener(()=>{ if(AudioManager.I) AudioManager.I.Click(); Close(); });
-   var replay=Bootstrap.Btn(panel.transform,"إعادة شرح البداية",new Vector2(.5f,1),new Vector2(165,-568),new Vector2(300,66),Bootstrap.BrandNavySoft);
+   var replay=Bootstrap.Btn(panel.transform,"إعادة شرح البداية",new Vector2(.5f,1),new Vector2(165,-602),new Vector2(300,66),Bootstrap.BrandNavySoft);
    replay.onClick.AddListener(()=>{ if(AudioManager.I) AudioManager.I.Click(); Close();
      if(tutorial) tutorial.ShowAgain(); else if(Tutorial.I) Tutorial.I.ShowAgain(); });
    panel.SetActive(false);

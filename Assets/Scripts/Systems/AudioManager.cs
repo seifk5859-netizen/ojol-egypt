@@ -1,5 +1,5 @@
 using System.Collections.Generic; using UnityEngine;
-using OjolEgypt.AI; using OjolEgypt.Core; using OjolEgypt.Player; using OjolEgypt.Vehicle;
+using OjolEgypt.AI; using OjolEgypt.Core; using OjolEgypt.Player; using OjolEgypt.Vehicle; using OjolEgypt.World;
 namespace OjolEgypt.Systems {
  // Phase 13 sound: procedural synth layers on top of the Resources clips
  // (which still play when present; every named sound also has a generated
@@ -21,9 +21,10 @@ namespace OjolEgypt.Systems {
   public MotorbikeController bike; public Transform player;
   AudioSource engine, engineLow, engineHigh, wind, brakeSqueal, skid;
   AudioSource ambient, market, crowd, mosquePad, sfx;
+ AudioSource rain, dust, ahwa, ramadanPad, engineLoad; // p207 leap13
   readonly Dictionary<string,AudioClip> clips=new Dictionary<string,AudioClip>();
   readonly List<AudioSource> pool=new List<AudioSource>(); int poolNext;
-  float zoneTimer, marketK, quietK, prevHealth=-1f, stepAccum, prevFuel=100f;
+  float zoneTimer, marketK, quietK, ahwaK, prevHealth=-1f, stepAccum, prevFuel=100f, prevSpeed, loadK;
   bool prevLights; Vector3 prevPlayerPos; bool prevPosValid;
   int stepAlt; float cityTimer=7f; // rotating footstep variants / distant city life
   // delayed one-shots (double honks, staggered cash) without coroutines
@@ -44,6 +45,11 @@ namespace OjolEgypt.Systems {
    market=Src("market_ambience_loop",true,0f);
    crowd=ProcSrc(CrowdLoop(),true,0f);
    mosquePad=ProcSrc(PadLoop(),true,0f);
+   rain=ProcSrc(RainLoop(),true,0f); dust=ProcSrc(DustLoop(),true,0f);
+   ahwa=ProcSrc(AhwaLoop(),true,0f); ramadanPad=ProcSrc(RamadanLoop(),true,0f);
+   engineLoad=ProcSrc(EngineGrowl(),true,0f);
+   var listener=FindFirstObjectByType<AudioListener>();
+   if(listener&&!listener.GetComponent<SoftLimiter>()) listener.gameObject.AddComponent<SoftLimiter>();
    sfx=Src(null,false,0.9f);
    for(int i=0;i<6;i++){ var holder=new GameObject("SpatialSfx"+i);
      holder.transform.SetParent(transform,false);
@@ -51,7 +57,7 @@ namespace OjolEgypt.Systems {
      s.spatialBlend=1f; s.rolloffMode=AudioRolloffMode.Logarithmic;
      s.minDistance=6f; s.maxDistance=90f; s.dopplerLevel=0.35f; pool.Add(s); }
    foreach(var s in new[]{engine,engineLow,engineHigh,wind,brakeSqueal,skid,
-                          ambient,market,crowd,mosquePad})
+                          ambient,market,crowd,mosquePad,rain,dust,ahwa,ramadanPad,engineLoad})
      if(s&&s.clip) s.Play();
    ApplyVolumes(); }
   void Start(){ SaveSystem.EnsureLoaded(); ApplyVolumes();
@@ -64,6 +70,8 @@ namespace OjolEgypt.Systems {
    if(market) market.volume=0.48f*d.musicVolume*marketK*(1f-0.7f*quietK);
    if(crowd) crowd.volume=0.30f*d.musicVolume*marketK*(1f-0.75f*quietK);
    if(mosquePad) mosquePad.volume=0.10f*d.musicVolume*quietK;
+   if(ahwa) ahwa.volume=0.34f*d.musicVolume*ahwaK*(1f-0.7f*quietK);
+   AudioListener.volume=d.muted?0f:1f; // p207 master mute
    if(sfx) sfx.volume=d.sfxVolume; }
   AudioClip Clip(string name){ if(name==null) return null;
    if(!clips.TryGetValue(name,out var c)){
@@ -108,6 +116,12 @@ namespace OjolEgypt.Systems {
      wind.pitch=Damp(wind.pitch,0.8f+k*0.7f,3f,dt);
      wind.volume=Damp(wind.volume,
        Mathf.Pow(k,1.6f)*0.24f*d.sfxVolume*distFade,2.5f,dt);
+     // p207 load growl: throttle against acceleration (hill/pull-away strain)
+     float accel=dt>0f?(bike.SpeedKmh-prevSpeed)/dt:0f; prevSpeed=bike.SpeedKmh;
+     float loadT=alive*Mathf.Clamp01(throttle*(1.15f-Mathf.Clamp01(accel/14f))*(1f-k*0.45f));
+     loadK=Damp(loadK,loadT,4f,dt);
+     engineLoad.pitch=Damp(engineLoad.pitch,0.75f+k*1.25f+loadK*0.22f,5f,dt);
+     engineLoad.volume=Damp(engineLoad.volume,loadK*0.13f*d.sfxVolume*distFade,4f,dt);
      // brakes: squeal under firm braking at speed, skid on handbrake slides
      float squealK=bike.BrakeInput&&bike.SpeedKmh>18f
        ?Mathf.Clamp01((bike.SpeedKmh-18f)/50f):0f;
@@ -162,10 +176,20 @@ namespace OjolEgypt.Systems {
      float targetMarket=Mathf.Clamp01(1f-(marketDist-18f)/55f);
      float mosqueDist=Vector3.Distance(new Vector3(p.x,0,p.z),MosqueAt);
      float targetQuiet=Mathf.Clamp01(1f-(mosqueDist-25f)/45f);
+     float ahwaDist=Mathf.Min(Vector3.Distance(new Vector3(p.x,0,p.z),new Vector3(30f,0,12.5f)),
+       Vector3.Distance(new Vector3(p.x,0,p.z),new Vector3(1040f,0,0f)));
+     ahwaK=Mathf.MoveTowards(ahwaK,Mathf.Clamp01(1f-(ahwaDist-6f)/26f),0.25f*0.5f);
      marketK=Mathf.MoveTowards(marketK,targetMarket,0.25f*0.35f);
      quietK=Mathf.MoveTowards(quietK,targetQuiet,0.25f*0.35f);
      ApplyVolumes();
    }
+   // p207 weather beds follow blended amounts; rain ducks city bed
+   var w=WeatherSystem.I;
+   if(rain) rain.volume=Damp(rain.volume,(w?w.RainAmount:0f)*0.34f*d.sfxVolume,2f,dt);
+   if(dust) dust.volume=Damp(dust.volume,(w?w.DustAmount:0f)*0.30f*d.sfxVolume,2f,dt);
+   if(ramadanPad){ var ev=EventsSystem.I;
+     float rk=ev&&ev.Kind==EventKind.Ramadan?(ev.IftarRush?1f:0.55f):0f;
+     ramadanPad.volume=Damp(ramadanPad.volume,rk*0.16f*d.musicVolume*(1f-0.6f*quietK),1.5f,dt); }
    // distant traffic: an occasional far-off horn, never in the quiet zone
    cityTimer-=dt;
    if(cityTimer<=0f){ cityTimer=Random.Range(9f,20f);
@@ -211,6 +235,12 @@ namespace OjolEgypt.Systems {
      :kind==VehicleKind.Police?0f:0.25f;
    if(Random.value<doubleChance)
      delayed.Add((Time.time+Random.Range(0.24f,0.34f),pos,clip,vol*0.85f,pitch*1.02f,true)); }
+  public void WeddingHorn(Vector3 pos){ // p207 spatial convoy horns + claps
+   PlayAt(pos,"horn_car",0.95f,Random.Range(0.98f,1.06f));
+   delayed.Add((Time.time+0.28f,pos,"horn_tuktuk",0.8f,1.05f,true));
+   delayed.Add((Time.time+0.55f,pos,"claps",0.6f,1f,true)); }
+  public void ToggleMute(){ var d=SaveSystem.Data; d.muted=!d.muted;
+   AudioListener.volume=d.muted?0f:1f; SaveSystem.Save(); }
   public void Horn(){ PlayPitch("horn",1f,Random.Range(0.98f,1.03f));
                       PlayProc("horn_layer",0.45f,Random.Range(0.99f,1.02f)); }
   public void Click(){ PlayPitch("ui_click",0.9f,Random.Range(0.95f,1.06f)); }
@@ -229,7 +259,10 @@ namespace OjolEgypt.Systems {
   static AudioClip Make(string name,float seconds,System.Func<float,float> fn){
    int n=Mathf.Max(1,(int)(seconds*SR));
    var data=new float[n];
-   for(int i=0;i<n;i++) data[i]=Mathf.Clamp(fn(i/(float)SR),-1f,1f);
+   float pk=0.001f;
+   for(int i=0;i<n;i++){ data[i]=fn(i/(float)SR); pk=Mathf.Max(pk,Mathf.Abs(data[i])); }
+   float norm=pk>0.92f?0.92f/pk:1f; // p207 headroom, never clipped at source
+   for(int i=0;i<n;i++) data[i]*=norm;
    var clip=AudioClip.Create(name,n,1,SR,false);
    clip.SetData(data,0); return clip; }
   static float Env(float t,float attack,float decay)=>
@@ -304,6 +337,54 @@ namespace OjolEgypt.Systems {
             +Mathf.Sin(2f*Mathf.PI*392f*t)*0.12f;     // G4
      return s*breathe*0.5f; }); }
 
+  static AudioClip RainLoop(){ var n=NoiseLoop("tmp_rain",4f,0.55f,0.55f,0.19f,0.3f);
+   var data=new float[n.samples]; n.GetData(data,0); var r=new System.Random(4242);
+   var drops=new List<float>(); for(int i=0;i<260;i++) drops.Add((float)r.NextDouble()*4f);
+   return Make("proc_rain",4f,t=>{ float s=data[Mathf.Min(data.Length-1,(int)(t*SR))];
+     foreach(var d0 in drops){ float lt=t-d0; if(lt>=0f&&lt<0.03f)
+       s+=Env(lt,0.002f,0.008f)*SoftNoise(t,d0*10f)*0.12f; } return s; }); }
+  static AudioClip DustLoop()=>NoiseLoop("proc_dust",5f,0.015f,0.75f,0.11f,0.65f);
+  static AudioClip AhwaLoop(){ // murmur + domino clicks + cup clinks
+   var n=NoiseLoop("tmp_ahwa",6f,0.08f,0.34f,0.23f,0.35f);
+   var data=new float[n.samples]; n.GetData(data,0); var r=new System.Random(99);
+   var clicks=new List<(float at,float f)>(); 
+   for(int i=0;i<46;i++) clicks.Add(((float)r.NextDouble()*6f, i%5==0?2900f:1500f+(float)r.NextDouble()*700f));
+   return Make("proc_ahwa",6f,t=>{ float s=data[Mathf.Min(data.Length-1,(int)(t*SR))];
+     foreach(var c in clicks){ float lt=t-c.at; if(lt>=0f&&lt<0.09f)
+       s+=Env(lt,0.002f,0.018f)*Mathf.Sin(2f*Mathf.PI*c.f*lt)*0.16f; } return s; }); }
+  static AudioClip RamadanLoop(){ // soft ney-like hijaz phrase, slow vibrato
+   float[] notes={293.66f,311.13f,370f,392f,370f,311.13f,293.66f,220f};
+   return Make("proc_ramadan",16f,t=>{ int i=Mathf.Min(7,(int)(t/2f)); float lt=t-i*2f;
+     float f=notes[i]*(1f+0.006f*Mathf.Sin(2f*Mathf.PI*5.5f*t));
+     float env=Mathf.Clamp01(lt/0.35f)*Mathf.Clamp01((2f-lt)/0.5f);
+     return env*0.30f*(Mathf.Sin(2f*Mathf.PI*f*t)+0.25f*Mathf.Sin(4f*Mathf.PI*f*t)
+       +0.08f*Mathf.Sin(6f*Mathf.PI*f*t)); }); }
+  static AudioClip EngineGrowl(){ return Make("proc_engine_load",1f,t=>{
+     float am=0.6f+0.4f*Mathf.Sin(2f*Mathf.PI*41f*t);
+     return am*0.5f*(Mathf.Sin(2f*Mathf.PI*82f*t)*0.6f+Mathf.Sin(2f*Mathf.PI*164f*t)*0.4f
+       +Mathf.Sin(2f*Mathf.PI*246f*t)*0.28f+Mathf.Sin(2f*Mathf.PI*328f*t)*0.16f); }); }
+  // p207 programmatic audit: every named sound, samples/peak/rms, no missing
+  public static readonly string[] AllSoundNames={"ui_click","ui_accept","ui_decline",
+   "offer_ping","pickup_chime","cash","coins","delivery_success","horn","horn_car",
+   "horn_tuktuk","distant_horn","engine_loop","ambient_city_loop","market_ambience_loop",
+   "thud","step","step_b","step_c","engine_die","engine_start","fuel_warn","claps",
+   "fanous_chime"};
+  public static string AuditSounds(out int missing,out float maxPeak,out int totalSamples){
+   missing=0; maxPeak=0f; totalSamples=0; var sb=new System.Text.StringBuilder();
+   foreach(var name in AllSoundNames){
+     var c=Resources.Load<AudioClip>("Audio/"+name)??Procedural(name);
+     if(!c){ missing++; sb.Append(name+" MISSING; "); continue; }
+     var data=new float[c.samples*c.channels]; c.GetData(data,0);
+     float peak=0f; double sq=0; foreach(float v in data){ peak=Mathf.Max(peak,Mathf.Abs(v)); sq+=v*v; }
+     maxPeak=Mathf.Max(maxPeak,peak); totalSamples+=c.samples;
+     sb.Append($"{name}:{c.samples}@{c.frequency}Hz peak{peak:F2} rms{Mathf.Sqrt((float)(sq/Mathf.Max(1,data.Length))):F3}; "); }
+   foreach(var loop in new[]{EnginePutt(),EngineWhine(),WindLoop(),RainLoop(),DustLoop(),
+       AhwaLoop(),RamadanLoop(),EngineGrowl(),CrowdLoop(),PadLoop()}){
+     var data=new float[loop.samples]; loop.GetData(data,0);
+     float peak=0f; foreach(float v in data) peak=Mathf.Max(peak,Mathf.Abs(v));
+     maxPeak=Mathf.Max(maxPeak,peak); totalSamples+=loop.samples;
+     sb.Append($"{loop.name}:{loop.samples} peak{peak:F2}; "); }
+   return sb.ToString(); }
   static AudioClip Procedural(string name){
    switch(name){
     case "ui_click": case "click":
@@ -377,7 +458,17 @@ namespace OjolEgypt.Systems {
      return Make("proc_fuel",0.7f,t=>
        Note(t,0f,880f,0.12f,0.45f)+Note(t,0.22f,880f,0.12f,0.45f)
        +Note(t,0.44f,1175f,0.18f,0.45f));
+    case "claps": return Make("proc_claps",0.9f,t=>{
+       float s=0f; for(int i=0;i<6;i++){ float lt=t-i*0.14f;
+         if(lt>=0f) s+=Env(lt,0.003f,0.03f)*SoftNoise(t,20f+i)*0.4f; } return s; });
+    case "fanous_chime": return Make("proc_fanous",1.2f,t=>
+       Note(t,0f,1568f,0.4f,0.35f)+Note(t,0.18f,2093f,0.45f,0.3f)+Note(t,0.36f,2637f,0.5f,0.25f));
     default: return null;
    } }
  }
+ // p207 master soft limiter: tanh knee, output can never clip
+ public class SoftLimiter : MonoBehaviour {
+  void OnAudioFilterRead(float[] data,int channels){
+   for(int i=0;i<data.Length;i++){ float x=data[i]*1.15f;
+     data[i]=0.95f*(float)System.Math.Tanh(x/0.95f); } } }
 }

@@ -93,7 +93,7 @@ namespace OjolEgypt.Systems {
      convoy[i].position=p+Vector3.up*0.7f;
      if(f.sqrMagnitude>0.01f) convoy[i].rotation=Quaternion.LookRotation(f); }
     if(hornT<=0f&&player&&Vector3.Distance(player.position,convoy[0].position)<75f){
-     hornT=Random.Range(2.5f,5.5f); if(AudioManager.I) AudioManager.I.Horn(); } }
+     hornT=Random.Range(2.5f,5.5f); if(AudioManager.I) AudioManager.I.WeddingHorn(convoy[0].position); } } // p207 spatial
    if(confetti){ float y=6.5f-Mathf.Repeat(Time.time*0.55f,4.2f);
     confetti.transform.position=new Vector3(0f,y,30f);
     confetti.transform.rotation=Quaternion.Euler(0f,Time.time*14f,0f); }

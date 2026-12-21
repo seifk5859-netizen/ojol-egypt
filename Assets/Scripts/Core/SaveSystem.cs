@@ -11,7 +11,7 @@ namespace OjolEgypt.Core {
   public int fines=0, mealsEaten=0, sleeps=0;
   // Phase7 settings/tutorial (defaults keep old saves valid)
   public bool tutorialDone=false;
-  public float musicVolume=0.8f, sfxVolume=0.9f, sensitivity=1f; // sensitivity 0.3..2.5
+  public float musicVolume=0.8f, sfxVolume=0.9f, sensitivity=1f; public bool muted=false; // p207 // sensitivity 0.3..2.5
   public int graphicsQuality=1; // 0 Low, 1 Medium, 2 High (PerformanceManager)
   // Phase9 accessibility + events (defaults keep old saves valid)
   public float uiScale=1f; public bool colorblindSafe=false, reduceFlashing=false, bigText=false;
