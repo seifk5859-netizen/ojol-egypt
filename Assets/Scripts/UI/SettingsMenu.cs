@@ -24,7 +24,9 @@ namespace OjolEgypt.UI {
    var rt=panel.AddComponent<RectTransform>(); rt.anchorMin=rt.anchorMax=new Vector2(.5f,.5f);
    rt.sizeDelta=new Vector2(1020,700); rt.anchoredPosition=Vector2.zero;
    var pimg=panel.AddComponent<Image>(); pimg.sprite=Bootstrap.RoundedSprite; pimg.type=Image.Type.Sliced; pimg.color=Bootstrap.BrandNavy; Bootstrap.PanelOutline(panel); Bootstrap.AccentStrip(panel.transform,8f); // p199
-   Bootstrap.Txt(panel.transform,"⚙ الإعدادات",40,new Vector2(.5f,1),new Vector2(0,-56),Bootstrap.BrandCream);
+   Bootstrap.ArtBanner(panel.transform,"menu-hero-banner",new Vector2(.5f,1),new Vector2(0,-44),new Vector2(1020,88),.85f); // p218
+   Bootstrap.ArtBanner(panel.transform,"wasselha-logo",new Vector2(.5f,1),new Vector2(452,-44),new Vector2(80,80),1f,0f);
+   var setTitle=Bootstrap.Txt(panel.transform,"⚙ الإعدادات",42,new Vector2(.5f,1),new Vector2(0,-46),Bootstrap.BrandCream); Bootstrap.Heading(setTitle);
    musicLabel=RowLabel(-118); musicSlider=MakeSlider(-158,0f,1f,v=>{ SaveSystem.Data.musicVolume=v; RefreshLabels();
      if(AudioManager.I) AudioManager.I.ApplyVolumes(); });
    sfxLabel=RowLabel(-222); sfxSlider=MakeSlider(-262,0f,1f,v=>{ SaveSystem.Data.sfxVolume=v; RefreshLabels();

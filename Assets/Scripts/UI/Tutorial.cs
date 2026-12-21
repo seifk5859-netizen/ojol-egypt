@@ -31,7 +31,8 @@ namespace OjolEgypt.UI {
    var pimg=panel.AddComponent<Image>(); pimg.sprite=Bootstrap.RoundedSprite; // p209 brand card
    pimg.type=Image.Type.Sliced; pimg.color=Bootstrap.BrandNavy;
    Bootstrap.PanelOutline(panel); Bootstrap.AccentStrip(panel.transform,8f);
-   titleText=Bootstrap.Txt(panel.transform,"",36,new Vector2(.5f,1),new Vector2(0,-55),Bootstrap.BrandOrangeSoft);
+   Bootstrap.ArtBanner(panel.transform,"menu-hero-banner",new Vector2(.5f,1),new Vector2(0,-52),new Vector2(680,104),.9f); // p218
+   titleText=Bootstrap.Txt(panel.transform,"",36,new Vector2(.5f,1),new Vector2(0,-55),Bootstrap.BrandCream); Bootstrap.Heading(titleText);
    bodyText=Bootstrap.Txt(panel.transform,"",27,new Vector2(.5f,.5f),new Vector2(0,25),Color.white);
    bodyText.horizontalOverflow=HorizontalWrapMode.Wrap; bodyText.verticalOverflow=VerticalWrapMode.Overflow;
    bodyText.rectTransform.sizeDelta=new Vector2(600,190);

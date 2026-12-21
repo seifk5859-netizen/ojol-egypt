@@ -60,7 +60,7 @@ namespace OjolEgypt.Systems {
    bar=new GameObject("PhotoBar"); bar.transform.SetParent(root,false);
    var brt=bar.AddComponent<RectTransform>(); brt.anchorMin=brt.anchorMax=new Vector2(.5f,0);
    brt.anchoredPosition=new Vector2(0,64); brt.sizeDelta=new Vector2(1060,104); // p212 frame+grid btns
-   bar.AddComponent<Image>().color=new Color(.05f,.07f,.12f,.82f);
+   var barImg=bar.AddComponent<Image>(); barImg.sprite=Bootstrap.RoundedSprite; barImg.type=Image.Type.Sliced; barImg.color=Bootstrap.BrandNavy; Bootstrap.PanelOutline(bar); Bootstrap.AccentStrip(bar.transform,6f); // p218
    var shoot=Bootstrap.Btn(bar.transform,"📸 صوّر",new Vector2(.5f,.5f),new Vector2(375,0),
      new Vector2(230,76),new Color(.15f,.65f,.3f));
    shoot.onClick.AddListener(Capture);

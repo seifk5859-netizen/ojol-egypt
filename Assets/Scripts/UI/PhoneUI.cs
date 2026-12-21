@@ -21,7 +21,7 @@ namespace OjolEgypt.UI {
  // never passes through the Arabic shaper.
  public class PhoneUI : MonoBehaviour {
   public GameObject panel; public Transform listRoot; public GameObject offerPrefab;
-  Text subHeader;
+  Text subHeader; GameObject headerArt; // p218
   float panelW=600f, panelH=640f;
   void OnEnable(){ Refresh(); }
   public void Toggle(){ if(!panel) return; panel.SetActive(!panel.activeSelf); if(panel.activeSelf) panel.transform.SetAsLastSibling(); // p199 phone above HUD cards
@@ -39,10 +39,14 @@ namespace OjolEgypt.UI {
     prt.localScale=Vector3.one;
     var lrt=listRoot as RectTransform;
     if(lrt){ lrt.offsetMin=new Vector2(14f,58f);
-             lrt.offsetMax=new Vector2(-14f,-84f); }
+             lrt.offsetMax=new Vector2(-14f,-106f); } // p218 banner header
     var vlg=listRoot.GetComponent<VerticalLayoutGroup>();
     if(vlg){ vlg.spacing=8f; vlg.childForceExpandHeight=false;
              vlg.childForceExpandWidth=true; }
+    if(!headerArt){ headerArt=Bootstrap.ArtBanner(panel.transform,"phone-orders-banner",
+        new Vector2(.5f,1f),new Vector2(0f,-48f),new Vector2(panelW,96f),.92f);
+      headerArt.transform.SetAsFirstSibling(); }
+    headerArt.GetComponent<RectTransform>().sizeDelta=new Vector2(panelW,96f);
     // title (Bootstrap's) + sorting hint under it, close button below
     foreach(var t in panel.GetComponentsInChildren<Text>(true)){
       if(t.transform.parent!=panel.transform) continue;
@@ -50,7 +54,7 @@ namespace OjolEgypt.UI {
       t.rectTransform.anchorMin=t.rectTransform.anchorMax=new Vector2(.5f,1f);
       t.rectTransform.anchoredPosition=new Vector2(0f,-32f);
       t.rectTransform.sizeDelta=new Vector2(panelW-32f,38f);
-      t.fontSize=26; t.raycastTarget=false; }
+      t.fontSize=28; t.font=Bootstrap.DisplayFont; t.color=Bootstrap.BrandCream; t.raycastTarget=false; } // p218
     if(!subHeader){
       subHeader=Bootstrap.Txt(panel.transform,
         "مرتبة بالأحسن صافي لكل كم ★",14,new Vector2(.5f,1f),
@@ -87,6 +91,9 @@ namespace OjolEgypt.UI {
       return JobSystem.OfferNetPerKm(b).CompareTo(JobSystem.OfferNetPerKm(a)); });
     bool busy=JobSystem.I.Active!=null;
     if(offers.Count==0){
+      var emptyArt=Bootstrap.ArtBanner(listRoot,"phone-orders-banner",
+        new Vector2(.5f,.5f),Vector2.zero,new Vector2(panelW-56f,190f),.95f,.15f);
+      var aele=emptyArt.AddComponent<LayoutElement>(); aele.preferredHeight=190f;
       var empty=Bootstrap.Txt(listRoot,
         busy?"عندك طلب شغال — خلّصه الأول ★":"مفيش طلبات دلوقتي… استنى ثواني ☎",
         22,new Vector2(.5f,.5f),Vector2.zero,new Color(1f,.96f,.88f));
@@ -96,7 +103,7 @@ namespace OjolEgypt.UI {
       empty.raycastTarget=false; return; }
     // card height from the space actually available: 5 offers always
     // fit, fewer offers get taller, more readable cards
-    float listH=panelH-84f-58f;
+    float listH=panelH-106f-58f; // p218
     float cardH=Mathf.Clamp((listH-(offers.Count-1)*8f)/offers.Count,
                             72f,104f);
     float cardW=panelW-28f;

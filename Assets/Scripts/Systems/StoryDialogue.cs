@@ -205,6 +205,7 @@ namespace OjolEgypt.Systems {
    var pimg=panel.AddComponent<Image>(); pimg.color=Bootstrap.BrandNavy;
    pimg.sprite=Bootstrap.RoundedSprite; pimg.type=Image.Type.Sliced;
    Bootstrap.PanelOutline(panel); Bootstrap.AccentStrip(panel.transform,7f);
+   Bootstrap.ArtBanner(panel.transform,"story-dialogue-banner",new Vector2(.5f,1),new Vector2(0,-34),new Vector2(1040,68),.55f); // p218
    // portrait (RTL start = right): ring, coat disc, face, hat/hijab, initial
    portraitRoot=new GameObject("StoryPortrait"); portraitRoot.transform.SetParent(panel.transform,false);
    var prt=portraitRoot.AddComponent<RectTransform>(); prt.anchorMin=prt.anchorMax=new Vector2(.5f,.5f);
@@ -305,12 +306,13 @@ namespace OjolEgypt.Systems {
    var cimg=card.AddComponent<Image>(); cimg.color=Bootstrap.BrandNavy;
    cimg.sprite=Bootstrap.RoundedSprite; cimg.type=Image.Type.Sliced;
    Bootstrap.PanelOutline(card); Bootstrap.AccentStrip(card.transform,9f);
+   Bootstrap.ArtBanner(card.transform,"story-dialogue-banner",new Vector2(.5f,1),new Vector2(0,-70),new Vector2(780,140),.42f); // p218
    introChapter=Bootstrap.Txt(card.transform,"",30,new Vector2(.5f,1),new Vector2(0,-52),
     Bootstrap.BrandOrangeSoft);
    introChapter.rectTransform.sizeDelta=new Vector2(700,44); introChapter.raycastTarget=false;
    introTitle=Bootstrap.Txt(card.transform,"",54,new Vector2(.5f,1),new Vector2(0,-118),
     Bootstrap.BrandCream);
-   introTitle.rectTransform.sizeDelta=new Vector2(740,76); introTitle.raycastTarget=false;
+   introTitle.rectTransform.sizeDelta=new Vector2(740,76); introTitle.raycastTarget=false; Bootstrap.Heading(introTitle);
    introNpc=Bootstrap.Txt(card.transform,"",29,new Vector2(.5f,1),new Vector2(0,-182),
     new Color(1f,.85f,.45f));
    introNpc.rectTransform.sizeDelta=new Vector2(700,44); introNpc.raycastTarget=false;

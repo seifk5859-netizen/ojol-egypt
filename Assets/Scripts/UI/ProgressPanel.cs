@@ -84,7 +84,7 @@ namespace OjolEgypt.UI {
   public void ShowTab(int t){
    tab=Mathf.Clamp(t,0,2);
    var bg=panel.GetComponent<Image>();
-   bg.sprite=Art(tab==1?"achievements-banner":"quests-banner");
+   bg.sprite=Art(tab==1?"achievements-banner":tab==2?"menu-hero-banner":"quests-banner"); // p218 profile hero art
    bg.type=Image.Type.Simple;
    bg.color=new Color(.22f,.26f,.44f,.98f);
    bg.preserveAspect=false; // darkened AI art behind opaque cards

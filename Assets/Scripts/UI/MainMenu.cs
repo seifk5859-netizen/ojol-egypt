@@ -51,6 +51,8 @@ namespace OjolEgypt.UI {
   }
   void BuildLoading(Transform root){
    loading=Full(root,"LoadingScreen",new Color(.04f,.07f,.15f,1f));
+   Bootstrap.ArtFull(loading.transform,"menu-hero-banner",.55f); // p218 AI hero art
+   Full(loading.transform,"LoadingDim",new Color(.03f,.05f,.12f,.55f));
    Bootstrap.AccentStrip(loading.transform,10f);
    LogoArt(loading.transform,new Vector2(.5f,.5f),new Vector2(0,250),170f);
    T(loading.transform,"وصّلها",96,new Vector2(.5f,.5f),new Vector2(0,120),
@@ -89,7 +91,8 @@ namespace OjolEgypt.UI {
    var pimg=panel.AddComponent<Image>(); pimg.sprite=Bootstrap.RoundedSprite;
    pimg.type=Image.Type.Sliced; pimg.color=Bootstrap.BrandNavy;
    Bootstrap.PanelOutline(panel); Bootstrap.AccentStrip(panel.transform,9f);
-   LogoArt(panel.transform,new Vector2(.5f,1),new Vector2(300,-92),150f);
+   Bootstrap.ArtBanner(panel.transform,"menu-hero-banner",new Vector2(.5f,1),new Vector2(0,-86),new Vector2(800,172),.92f); // p218
+   LogoArt(panel.transform,new Vector2(.5f,1),new Vector2(318,-86),138f);
    T(panel.transform,"وصّلها",92,new Vector2(.5f,1),new Vector2(-60,-88),
      Bootstrap.BrandCream,640f,112f).font=Bootstrap.DisplayFont;
    T(panel.transform,"دليفري الحتة • وصّل، اكسب، وكبّر شغلك",28,

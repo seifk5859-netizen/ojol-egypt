@@ -397,6 +397,35 @@ namespace OjolEgypt.Core {
    var img=go.AddComponent<Image>(); img.sprite=RoundedSprite;
    img.type=Image.Type.Sliced; img.color=col??BrandOrange;
    img.raycastTarget=false; }
+  // p218 HUGE LEAP 24: shared AI-art identity helpers for every screen.
+  static readonly System.Collections.Generic.Dictionary<string,Sprite> artCache=
+    new System.Collections.Generic.Dictionary<string,Sprite>();
+  internal static Sprite Art(string name){
+   if(!artCache.TryGetValue(name,out var sp))
+     artCache[name]=sp=Resources.Load<Sprite>("UIArt/"+name);
+   return sp; }
+  internal static GameObject ArtBanner(Transform parent,string name,Vector2 anchor,
+      Vector2 pos,Vector2 size,float alpha=1f,float dim=.38f){
+   var go=new GameObject("Art_"+name); go.transform.SetParent(parent,false);
+   var rt=go.AddComponent<RectTransform>(); rt.anchorMin=rt.anchorMax=anchor;
+   rt.anchoredPosition=pos; rt.sizeDelta=size;
+   var img=go.AddComponent<Image>(); img.sprite=Art(name);
+   img.color=new Color(1f,1f,1f,alpha); img.preserveAspect=false;
+   img.raycastTarget=false;
+   if(dim>0f){ var d=new GameObject("ArtDim"); d.transform.SetParent(go.transform,false);
+     var drt=d.AddComponent<RectTransform>(); drt.anchorMin=Vector2.zero;
+     drt.anchorMax=Vector2.one; drt.offsetMin=drt.offsetMax=Vector2.zero;
+     var dimg=d.AddComponent<Image>(); dimg.color=new Color(.03f,.05f,.12f,dim);
+     dimg.raycastTarget=false; } // p218 title readability over AI art
+   return go; }
+  internal static GameObject ArtFull(Transform parent,string name,float alpha){
+   var go=new GameObject("ArtFull_"+name); go.transform.SetParent(parent,false);
+   var rt=go.AddComponent<RectTransform>(); rt.anchorMin=Vector2.zero;
+   rt.anchorMax=Vector2.one; rt.offsetMin=rt.offsetMax=Vector2.zero;
+   var img=go.AddComponent<Image>(); img.sprite=Art(name);
+   img.color=new Color(1f,1f,1f,alpha); img.preserveAspect=false;
+   img.raycastTarget=false; return go; }
+  internal static void Heading(Text t){ if(t) t.font=DisplayFont; }
   internal static void PanelOutline(GameObject go,Color? col=null){
    if(!go||go.GetComponent<Outline>())return;
    var ol=go.AddComponent<Outline>();

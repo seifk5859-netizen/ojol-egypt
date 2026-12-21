@@ -103,10 +103,9 @@ namespace OjolEgypt.Systems {
    var head=new GameObject("ShopHeader"); head.transform.SetParent(panel.transform,false);
    var hrt=head.AddComponent<RectTransform>(); hrt.anchorMin=hrt.anchorMax=new Vector2(.5f,1);
    hrt.anchoredPosition=new Vector2(0,-44); hrt.sizeDelta=new Vector2(860,88);
-   var himg=head.AddComponent<Image>(); himg.color=new Color(.95f,.48f,.10f);
-   himg.sprite=Bootstrap.RoundedSprite; himg.type=Image.Type.Sliced; himg.raycastTarget=false;
-   Bootstrap.Txt(panel.transform,"محل التخصيص — جرّب قبل ما تشتري",36,new Vector2(.5f,1),new Vector2(0,-44),
-     Color.white);
+   var himg=head.AddComponent<Image>(); himg.sprite=Bootstrap.Art("shop-custom-banner"); himg.color=new Color(.55f,.55f,.62f,.95f); // p218 AI shop art dimmed for title
+   himg.raycastTarget=false;
+   var shopTitle=Bootstrap.Txt(panel.transform,"محل التخصيص — جرّب قبل ما تشتري",38,new Vector2(.5f,1),new Vector2(0,-44),Bootstrap.BrandCream); Bootstrap.Heading(shopTitle);
    balanceLabel=Bootstrap.Txt(panel.transform,"",26,new Vector2(.5f,1),new Vector2(0,-108),
      new Color(1f,.85f,.35f));
    paintLabel=Bootstrap.Txt(panel.transform,"",28,new Vector2(.5f,1),new Vector2(0,-152),Color.white);
