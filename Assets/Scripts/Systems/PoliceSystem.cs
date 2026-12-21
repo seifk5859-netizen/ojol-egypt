@@ -9,7 +9,7 @@ namespace OjolEgypt.Systems {
  public class PoliceSystem : MonoBehaviour {
   public static PoliceSystem I;
   public MotorbikeController bike; public PlayerController player;
-  public float speedLimitKmh=50f, offenceKmh=58f, sightRange=48f, fineEgp=30f;
+  public float speedLimitKmh=50f, offenceKmh=58f, sightRange=48f, fineEgp=40f; // p221
   readonly List<Transform> cops=new List<Transform>();
   readonly List<GameObject> sirensR=new List<GameObject>(), sirensB=new List<GameObject>();
   int warnings; float cooldown, cleanTimer, scanTimer, speedingFor; string lastCell="";

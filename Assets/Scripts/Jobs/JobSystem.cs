@@ -169,8 +169,8 @@ namespace OjolEgypt.Jobs {
     float hour=SaveSystem.Data.dayTime;
     SurgeCenter=centre; SurgeActive=true;
     SurgeName=Areas[UnityEngine.Random.Range(0,Areas.Length)];
-    SurgeMul=UnityEngine.Random.Range(1.4f,1.9f)
-             +(EconomySystem.IsRushHour(hour)?0.25f:0f);
+    SurgeMul=UnityEngine.Random.Range(1.25f,1.55f)
+             +(EconomySystem.IsRushHour(hour)?0.1f:0f);
     SurgeTimeLeft=UnityEngine.Random.Range(180f,300f);
     OnSurgeChanged?.Invoke();
     Say($"⚡ طلب عالي في {SurgeName} (على بعد {(int)FlatDist(centre,player?player.position:centre)}م)! الأجرة ×{SurgeMul:0.0} لفترة قصيرة، الحق!");
@@ -295,7 +295,8 @@ namespace OjolEgypt.Jobs {
       tag+=weather==WeatherKind.Rain?"🌧️ بدل مطر +٢٠٪ — ":"🌪️ بدل تراب +١٠٪ — "; }
     // p204 daily event: pay multiplier + tag (iftar rush / wedding / market)
     var ev204=EventsSystem.I;
-    if(ev204){ mul*=ev204.PayMultiplier; tag+=ev204.JobTag; }
+    // p221: event premium only on event-relevant jobs, not every offer
+    if(ev204&&ev204.AppliesTo(type)){ mul*=ev204.PayMultiplier; tag+=ev204.JobTag; }
     // good ratings bring regulars back more often (4.5 stars -> 18% base)
     float regularChance=Mathf.Clamp(0.18f+(d.rating-4.5f)*0.25f,0.08f,0.35f);
     if(regulars.Count>0&&UnityEngine.Random.value<regularChance){
@@ -308,7 +309,7 @@ namespace OjolEgypt.Jobs {
     if(j.surgeMul>1f) tag+=$"⚡ طلب عالي ×{j.surgeMul:0.0} — ";
     if(j.stopsLeft>0) tag+=$"🛑 {j.StopsTotal} محطات — ";
     if(j.night) tag+="🌙 وردية ليل — "; else if(j.rush) tag+="🔥 وقت ذروة — ";
-    j.pay=Mathf.Max(45,EconomySystem.RoundCash(EconomySystem.JobPay(j.distanceKm,urgency,0)*mul));
+    j.pay=Mathf.Max(45,EconomySystem.RoundCash(EconomySystem.JobPay(j.distanceKm,urgency,0)*Mathf.Min(mul,2.2f))); // p221 stack cap
     // a long unpaid ride to pickup earns a small capped compensation, so
     // far pickups stop being the offers nobody wants (base fare covers ~220m)
     if(j.pickupKm>0.22f){ int comp=Mathf.Min(20,
@@ -379,12 +380,12 @@ namespace OjolEgypt.Jobs {
     foreach(var t in AllTypes){ roll-=W(t); if(roll<=0f) return t; }
     return JobType.Food;
   }
-  static float PayMul(JobType t)=>t switch{
-    JobType.Passenger=>1.15f, JobType.VipPassenger=>2.1f, JobType.Catering=>1.8f,
-    JobType.GasCylinder=>1.45f, JobType.Water=>1.35f, JobType.FurnitureHelp=>1.5f,
-    JobType.Pharmacy=>1.25f, JobType.Grocery=>1.1f, JobType.Errand=>1.2f,
-    JobType.Flower=>1.1f, JobType.Document=>1.0f, JobType.Iftar=>1.3f,
-    JobType.SchoolRun=>1.2f, JobType.PetVet=>1.25f, JobType.JumpStart=>1.35f, _=>1f };
+  static float PayMul(JobType t)=>t switch{ // p221 compressed stack
+    JobType.Passenger=>1.1f, JobType.VipPassenger=>1.8f, JobType.Catering=>1.55f,
+    JobType.GasCylinder=>1.32f, JobType.Water=>1.25f, JobType.FurnitureHelp=>1.35f,
+    JobType.Pharmacy=>1.18f, JobType.Grocery=>1.1f, JobType.Errand=>1.15f,
+    JobType.Flower=>1.1f, JobType.Document=>1.0f, JobType.Iftar=>1.22f,
+    JobType.SchoolRun=>1.15f, JobType.PetVet=>1.18f, JobType.JumpStart=>1.25f, _=>1f };
   static float TimerMul(JobType t)=>t switch{
     JobType.Food=>0.9f, JobType.Pharmacy=>0.85f, JobType.Passenger=>0.95f,
     JobType.VipPassenger=>0.95f, JobType.GasCylinder=>1.3f, JobType.Water=>1.25f,
@@ -516,7 +517,7 @@ namespace OjolEgypt.Jobs {
       Active.eventKind=JobEventKind.AddressChange;
       Say("📍 الزبون غيّر العنوان! الأجر زاد ٢٥٪ والوقت اتمدد"); }
     else if(eventRoll<0.75f){ // promised tip for a fast, careful arrival
-      Active.promisedTip=Active.vip?UnityEngine.Random.Range(40,71):UnityEngine.Random.Range(20,41);
+      Active.promisedTip=Active.vip?UnityEngine.Random.Range(30,51):UnityEngine.Random.Range(15,31);
       Active.eventKind=JobEventKind.PromisedTip;
       Say($"💸 الزبون وعدك ببقشيش {Active.promisedTip} ج.م لو وصلت بدري وبسلامة!"); }
     else if(player&&FlatDist(player.position,Active.dropoff)>200f){
@@ -529,7 +530,7 @@ namespace OjolEgypt.Jobs {
       Active.eventKind=JobEventKind.GateMeet;
       Say("🚪 الزبون نازل يقابلك عند أول الشارع، المشوار قصر شوية!"); }
     else { // too close for a gate meet: fall back to the promised tip
-      Active.promisedTip=UnityEngine.Random.Range(20,41);
+      Active.promisedTip=UnityEngine.Random.Range(15,31);
       Active.eventKind=JobEventKind.PromisedTip;
       Say($"💸 الزبون وعدك ببقشيش {Active.promisedTip} ج.م لو وصلت بدري وبسلامة!"); }
   }
@@ -538,9 +539,9 @@ namespace OjolEgypt.Jobs {
     bool passenger=j.type==JobType.Passenger||j.type==JobType.VipPassenger||j.type==JobType.SchoolRun;
     float frac=j.timeLimit>0f?j.timeLeft/j.timeLimit:0f;
     float tipScale=Mathf.Clamp(j.pay/90f,0.6f,1.8f); // tip fits the fare
-    int tip=j.late?0:Mathf.RoundToInt(tipScale*(frac>0.5f?UnityEngine.Random.Range(15,36)
-                    :frac>0.25f?UnityEngine.Random.Range(8,21)
-                    :UnityEngine.Random.Range(0,9)));
+    int tip=j.late?0:Mathf.RoundToInt(tipScale*(frac>0.5f?UnityEngine.Random.Range(10,25)
+                    :frac>0.25f?UnityEngine.Random.Range(5,15)
+                    :UnityEngine.Random.Range(0,7)));
     if(j.vip) tip*=2;
     if(j.promisedTip>0&&frac>0.25f){ int promised=j.promisedTip;
       // the promise was "early AND in one piece": rough handling halves it
@@ -549,18 +550,19 @@ namespace OjolEgypt.Jobs {
     float careFactor=(j.fragile||passenger)?0.75f+0.25f*j.careScore
       :j.heavy?0.92f+0.08f*j.careScore:1f; // heavy: gentler care scaling
     Streak=j.late?0:Streak+1;
-    int streakBonus=(!j.late&&Streak%3==0)?30+5*Mathf.Min(Streak/3-1,4):0; // grows with the run, capped
+    int streakBonus=(!j.late&&Streak%3==0)?20+5*Mathf.Min(Streak/3-1,4):0; // grows with the run, capped
     // phase 12 timed bonus: finishing with >40% of the clock left pays an
     // explicit early bonus (shown in the review breakdown), scaled by frac.
     j.earlyBonus=(!j.late&&frac>0.4f)
-      ? Mathf.Min(60,EconomySystem.RoundCash(j.pay*0.35f*Mathf.Clamp01((frac-0.4f)/0.5f))) : 0; // capped: no runaway stack with tip+surge
+      ? Mathf.Min(30,EconomySystem.RoundCash(j.pay*0.2f*Mathf.Clamp01((frac-0.4f)/0.5f))) : 0; // capped: no runaway stack with tip+surge
     j.tipPaid=tip;
-    j.chainBonusPaid=j.isChain?EconomySystem.RoundCash(j.pay*0.10f*Mathf.Min(j.chainIndex,5)):0;
+    j.chainBonusPaid=j.isChain?EconomySystem.RoundCash(j.pay*0.05f*Mathf.Min(j.chainIndex,5)):0;
     // first completed job of the day pays a small "start of shift" bonus
     if(dailyBonusDay!=SaveSystem.Data.day){ dailyBonusDay=SaveSystem.Data.day;
       j.dailyBonusPaid=EconomySystem.DailyFirstBonus; }
-    int final=EconomySystem.RoundCash(j.pay*careFactor)+tip+streakBonus
-              +j.earlyBonus+j.chainBonusPaid+j.dailyBonusPaid;
+    int final=EconomySystem.GuaranteedFinalPay(
+      EconomySystem.RoundCash(j.pay*careFactor)+tip+streakBonus
+      +j.earlyBonus+j.chainBonusPaid+j.dailyBonusPaid,j.pickupKm+j.distanceKm);
     j.pay=final; // so completion toasts/UI show the true total incl. tip
     EconomySystem.Earn(final,"job "+j.type);
     EconomySystem.AddXp(18+Mathf.RoundToInt(j.distanceKm*22f)+XpBonus(j.type)
@@ -606,7 +608,7 @@ namespace OjolEgypt.Jobs {
     if(j.surgeMul>1f&&(!SurgeActive||FlatDist(j.pickup,SurgeCenter)>SurgeRadius)){
       j.pay=EconomySystem.RoundCash(j.pay/j.surgeMul); // surge was for the old pickup
       j.note=j.note.Replace($"⚡ طلب عالي ×{j.surgeMul:0.0} — ",""); j.surgeMul=1f; }
-    j.pay=EconomySystem.RoundCash(j.pay*(1f+0.10f*Mathf.Min(chainIndex,5)));
+    j.pay=EconomySystem.RoundCash(j.pay*(1f+0.05f*Mathf.Min(chainIndex,5)));
     j.timeLimit=j.timeLeft=Mathf.Clamp( // clock was sized for the old pickup leg
       (50f+(j.pickupKm+j.distanceKm)*1000f/9f*1.28f)*TimerMul(j.type),80f,900f);
     j.note=$"🔗 طلب متسلسل ×{chainIndex} — الاستلام قريب منك! "+j.note;
@@ -681,8 +683,9 @@ namespace OjolEgypt.Jobs {
     JobType.Catering=>"🎉", JobType.VipPassenger=>"⭐", JobType.Errand=>"🧾",
     JobType.Iftar=>"🌙", JobType.SchoolRun=>"🎒", JobType.PetVet=>"🐱",
     JobType.JumpStart=>"🔋", _=>"📦" };
-  public static int EstimatedNet(Job j)=>
-    j.pay-EconomySystem.EstimatedFuelCost(j.pickupKm+j.distanceKm);
+  public static int EstimatedNet(Job j)=> // p221 fuel + food/repair reserve
+    j.pay-EconomySystem.EstimatedFuelCost(j.pickupKm+j.distanceKm)
+         -EconomySystem.OperatingReservePerJob;
   // phase 15C: one definition of "where am I going" for HUD guidance,
   // minimap marker and the 3D beam, so they can never disagree
   public static bool IsPickupStage(Job j)=>

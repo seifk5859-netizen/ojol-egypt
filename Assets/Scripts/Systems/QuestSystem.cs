@@ -17,27 +17,31 @@ namespace OjolEgypt.Systems {
   public int Streak, BestStreak; public readonly bool[] Calendar=new bool[7];
   public string TomorrowLabel="";
   static readonly (int jobs,string text,int reward)[] Story={
-   (1,"أول طلب: وصّل أول أوردر واثبت نفسك",100),
-   (5,"خمس طلبات: بقيت معروف في الحتة",250),
-   (15,"١٥ طلب: اشتري موتوسيكل أحسن من الورشة",600),
-   (30,"٣٠ طلب: افتح بيت أكبر",1200),
-   (60,"٦٠ طلب: أسطورة الدليفري في الحي",3000),
-   (100,"١٠٠ طلب: اسمك بقى علامة في المدينة",5000),
-   (150,"١٥٠ طلب: ملك الدليفري بلا منازع",8000)};
+   // p221: guide rewards only -- StoryDialogue chapters already pay the
+   // milestone cash; paying both bought every upgrade in ~28 jobs.
+   (1,"أول طلب: وصّل أول أوردر واثبت نفسك",25),
+   (5,"خمس طلبات: بقيت معروف في الحتة",50),
+   (15,"١٥ طلب: اشتري موتوسيكل أحسن من الورشة",75),
+   (30,"٣٠ طلب: افتح بيت أكبر",100),
+   (60,"٦٠ طلب: أسطورة الدليفري في الحي",150),
+   (100,"١٠٠ طلب: اسمك بقى علامة في المدينة",250),
+   (150,"١٥٠ طلب: ملك الدليفري بلا منازع",400)};
   enum DailyKind { Jobs, Earnings, Passengers, Food, Night, Rush, Careful, BigJob }
   static readonly (DailyKind kind,int target,int reward,string label,string icon)[] DailyPool={
-   (DailyKind.Jobs,5,200,"وصّل ٥ طلبات","▣"),
-   (DailyKind.Earnings,400,200,"اكسب ٤٠٠ ج.م من الطلبات","●"),
-   (DailyKind.Passengers,3,180,"وصّل ٣ ركاب","☺"),
-   (DailyKind.Food,4,180,"وصّل ٤ طلبات أكل","◉"),
-   (DailyKind.Night,3,250,"وردية ليل: ٣ طلبات بالليل","☾"),
-   (DailyKind.Rush,3,220,"٣ طلبات في وقت الذروة","▲"),
-   (DailyKind.Careful,3,200,"٣ طلبات بحرص ومن غير تأخير","★"),
-   (DailyKind.BigJob,1,250,"خلّص طلب كبير (VIP أو عزومة)","⚑")};
+   // p221: a game day is 12 real minutes, so these repeat ~5x/hour;
+   // rewards 50-90 (was 180-250) keep them a bonus, not the salary.
+   (DailyKind.Jobs,5,70,"وصّل ٥ طلبات","▣"),
+   (DailyKind.Earnings,600,70,"اكسب ٦٠٠ ج.م من الطلبات","●"),
+   (DailyKind.Passengers,3,60,"وصّل ٣ ركاب","☺"),
+   (DailyKind.Food,4,60,"وصّل ٤ طلبات أكل","◉"),
+   (DailyKind.Night,3,90,"وردية ليل: ٣ طلبات بالليل","☾"),
+   (DailyKind.Rush,3,80,"٣ طلبات في وقت الذروة","▲"),
+   (DailyKind.Careful,3,70,"٣ طلبات بحرص ومن غير تأخير","★"),
+   (DailyKind.BigJob,1,90,"خلّص طلب كبير (VIP أو عزومة)","⚑")};
   static readonly (int target,int reward,string label,string icon)[] WeeklyDefs={
-   (25,750,"٢٥ طلب في الأسبوع","▣"),
-   (2500,900,"اكسب ٢٥٠٠ ج.م في الأسبوع","●"),
-   (30,800,"امشِ ٣٠ كم بالموتوسيكل","▲")};
+   (40,250,"٤٠ طلب في الأسبوع","▣"),
+   (4500,300,"اكسب ٤٥٠٠ ج.م في الأسبوع","●"),
+   (35,250,"امشِ ٣٥ كم بالموتوسيكل","▲")};
   const string P="ojol.quest.";
   bool subscribed; float pollTimer;
   void Awake(){ I=this; Load(); Refresh(); }

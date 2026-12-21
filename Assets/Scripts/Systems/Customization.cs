@@ -48,8 +48,8 @@ namespace OjolEgypt.Systems {
    { new Color(.90f,.88f,.85f), new Color(.30f,.45f,.35f), new Color(.95f,.55f,.08f) }  // أبيض
   };
   static readonly string[] OutfitNames={"وصّلها","أحمر","أخضر","برتقالي","بنفسجي","أبيض"};
-  static readonly int[] PaintPrices={0,180,180,220,250,300,200,350,300,450};
-  static readonly int[] OutfitPrices={0,200,220,250,320,280};
+  static readonly int[] PaintPrices={0,250,250,300,350,450,300,500,400,650}; // p221 ~2-5 jobs each
+  static readonly int[] OutfitPrices={0,300,320,350,500,400};
   public int PaintCount=>Paints.Length;
   public int OutfitCount=>OutfitNames.Length;
   public int CurrentPaint { get; private set; }

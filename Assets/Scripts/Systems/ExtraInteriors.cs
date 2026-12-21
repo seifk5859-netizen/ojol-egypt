@@ -19,7 +19,7 @@ namespace OjolEgypt.Systems {
   public PlayerController player;
   public const int Rooms=3;
   public int RoomCount=>Rooms;
-  public const int TeaCost=10, CoffeeCost=15, MedicineCost=30;
+  public const int TeaCost=15, CoffeeCost=20, MedicineCost=40; // p221
   public const float RepairDiscount=0.5f; // half of EconomySystem.RepairCost
   public static readonly Vector3 AhwaAt=new Vector3(1040f,0,0);
   public static readonly Vector3 PharmacyAt=new Vector3(1110f,0,0);

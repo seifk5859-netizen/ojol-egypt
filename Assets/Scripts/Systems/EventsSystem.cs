@@ -1,5 +1,5 @@
 using System.Collections.Generic; using UnityEngine;
-using OjolEgypt.Core; using OjolEgypt.Economy; using OjolEgypt.UI;
+using OjolEgypt.Core; using OjolEgypt.Economy; using OjolEgypt.UI; using OjolEgypt.Jobs;
 namespace OjolEgypt.Systems {
  // Phase 204 BIG LEAP 10: events you can see, hear and earn from.
  //  Ramadan  - fanous strings + crescent over the spawn avenue and the
@@ -34,6 +34,12 @@ namespace OjolEgypt.Systems {
   public bool IftarRush => Kind==EventKind.Ramadan&&Hour>=15.5f&&Hour<=20f;
   public float PayMultiplier => Kind==EventKind.Ramadan?(IftarRush?1.35f:1.15f)
     : Kind==EventKind.Wedding?1.25f:1.30f;
+  // p221: premium only where the event creates the demand
+  public bool AppliesTo(JobType t)=>Kind==EventKind.Ramadan
+      ? t==JobType.Iftar||t==JobType.Food||t==JobType.Catering
+    : Kind==EventKind.Wedding
+      ? t==JobType.Catering||t==JobType.Flower||t==JobType.Passenger
+      : t==JobType.Grocery||t==JobType.Errand||t==JobType.Food;
   public string JobTag => Kind==EventKind.Ramadan
       ?(IftarRush?"🌙 زحمة الفطار +٣٥٪ — ":"🌙 رمضان +١٥٪ — ")
     : Kind==EventKind.Wedding?"💒 زفة فرح +٢٥٪ — ":"🛒 زحمة السوق +٣٠٪ — ";
@@ -134,8 +140,8 @@ namespace OjolEgypt.Systems {
    if(Kind==EventKind.Ramadan){ SaveSystem.Data.lanternsLit++; }
    if(AudioManager.I) AudioManager.I.Pickup();
    if(Got>=Need){ MiniActive=false; if(ring) ring.SetActive(false);
-     int reward=Kind==EventKind.Wedding?220:180;
-     EconomySystem.Earn(reward,"event "+Kind); EconomySystem.AddXp(40);
+     int reward=Kind==EventKind.Wedding?60:50; // p221 daily-repeatable, was 180/220
+     EconomySystem.Earn(reward,"event "+Kind); EconomySystem.AddXp(25);
      SaveSystem.Data.eventWins++; SaveSystem.Save();
      Say($"🎉 خلصت حدث النهاردة! +{reward} ج.م"); if(AudioManager.I) AudioManager.I.Cash(); }
    else { Say($"{Title.Split('—')[0]} {Got}/{Need} ⭐"); PlaceRing(); } }
