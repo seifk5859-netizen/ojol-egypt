@@ -1,5 +1,5 @@
 using System.Collections.Generic; using UnityEngine; using UnityEngine.UI; using UnityEngine.InputSystem;
-using OjolEgypt.Core; using OjolEgypt.UI;
+using OjolEgypt.Core; using OjolEgypt.UI; using OjolEgypt.Economy;
 namespace OjolEgypt.Systems {
  // Phase 8B: bike paint + rider outfit/helmet colours. Choices persist in
  // PlayerPrefs (ojol.paint / ojol.outfit; outfit also mirrors SaveSystem.Data
@@ -17,7 +17,12 @@ namespace OjolEgypt.Systems {
  // Outfit presets recolour shirt (Torso/UpperArm/foot Body), pants
  // (Pelvis/Thigh/Shin/foot Hips+legs) and helmet (Helmet/foot Cap; stripes get
  // a darker shade, visor/skin/shoes/gloves keep their colours).
- // Panel pauses like SettingsMenu; Esc closes. Free, like the old outfit cycle.
+ // Phase 205 BIG LEAP 11: shop preview-before-buy. Tapping a swatch previews
+ // it live on bike/rider WITHOUT saving or charging; Buy applies+persists,
+ // Cancel/Esc reverts to the owned look. Brand paint/outfit are free, other
+ // colours cost 120-450 EGP (about 1.5-5 jobs, cosmetics never gate play),
+ // owned sets persist as PlayerPrefs bitmasks; legacy current look is owned.
+ // Panel also quotes next bike/home upgrade prices + what they add.
  public class Customization : MonoBehaviour {
   public static Customization I { get; private set; }
   static readonly Color[] Paints={
@@ -43,17 +48,28 @@ namespace OjolEgypt.Systems {
    { new Color(.90f,.88f,.85f), new Color(.30f,.45f,.35f), new Color(.95f,.55f,.08f) }  // أبيض
   };
   static readonly string[] OutfitNames={"وصّلها","أحمر","أخضر","برتقالي","بنفسجي","أبيض"};
+  static readonly int[] PaintPrices={0,180,180,220,250,300,200,350,300,450};
+  static readonly int[] OutfitPrices={0,200,220,250,320,280};
   public int PaintCount=>Paints.Length;
   public int OutfitCount=>OutfitNames.Length;
   public int CurrentPaint { get; private set; }
   public int CurrentOutfit { get; private set; }
+  public int PreviewPaintIndex { get; private set; }
+  public int PreviewOutfitIndex { get; private set; }
+  int paintOwned, outfitOwned;
+  public int PaintPrice(int i)=>PaintPrices[Wrap(i,PaintPrices.Length)];
+  public int OutfitPrice(int i)=>OutfitPrices[Wrap(i,OutfitPrices.Length)];
+  public bool OwnsPaint(int i)=>(paintOwned&(1<<Wrap(i,Paints.Length)))!=0;
+  public bool OwnsOutfit(int i)=>(outfitOwned&(1<<Wrap(i,OutfitNames.Length)))!=0;
+  public int PreviewCost=>(OwnsPaint(PreviewPaintIndex)?0:PaintPrice(PreviewPaintIndex))
+                         +(OwnsOutfit(PreviewOutfitIndex)?0:OutfitPrice(PreviewOutfitIndex));
   public Color PaintColor(int i)=>Paints[Wrap(i,Paints.Length)];
   public Color OutfitShirt(int i)=>Outfits[Wrap(i,OutfitNames.Length),0];
   public Color OutfitPants(int i)=>Outfits[Wrap(i,OutfitNames.Length),1];
   public Color OutfitHelmet(int i)=>Outfits[Wrap(i,OutfitNames.Length),2];
 
   Transform bikeVisual, riderModel, footBody;
-  GameObject panel; Text paintLabel, outfitLabel;
+  GameObject panel; Text paintLabel, outfitLabel, statusLabel, balanceLabel;
   readonly List<Image> paintSwatches=new List<Image>();
   readonly List<Image> outfitSwatches=new List<Image>();
   readonly Dictionary<Renderer,Material> clones=new Dictionary<Renderer,Material>();
@@ -73,60 +89,126 @@ namespace OjolEgypt.Systems {
    CurrentPaint=Wrap(PlayerPrefs.GetInt("ojol.paint",0),Paints.Length);
    SaveSystem.EnsureLoaded();
    CurrentOutfit=Wrap(PlayerPrefs.GetInt("ojol.outfit",SaveSystem.Data.outfit),OutfitNames.Length);
+   paintOwned=PlayerPrefs.GetInt("ojol.paintOwned",1)|(1<<CurrentPaint)|1;
+   outfitOwned=PlayerPrefs.GetInt("ojol.outfitOwned",1)|(1<<CurrentOutfit)|1;
+   PreviewPaintIndex=CurrentPaint; PreviewOutfitIndex=CurrentOutfit;
    ApplyPaint(CurrentPaint); ApplyOutfit(CurrentOutfit); // saved look, first frame
    if(root==null||panel!=null) return;
    panel=new GameObject("CustomizationPanel"); panel.transform.SetParent(root,false);
    var rt=panel.AddComponent<RectTransform>(); rt.anchorMin=rt.anchorMax=new Vector2(.5f,.5f);
-   rt.sizeDelta=new Vector2(700,560); rt.anchoredPosition=Vector2.zero;
-   panel.AddComponent<Image>().color=new Color(.06f,.09f,.15f,.97f);
-   Bootstrap.Txt(panel.transform,"🎨 شكّل على ذوقك",38,new Vector2(.5f,1),new Vector2(0,-52),
-     new Color(1f,.85f,.25f));
-   paintLabel=Bootstrap.Txt(panel.transform,"",28,new Vector2(.5f,1),new Vector2(0,-112),Color.white);
+   rt.sizeDelta=new Vector2(860,660); rt.anchoredPosition=Vector2.zero;
+   var panelImg=panel.AddComponent<Image>(); panelImg.color=new Color(.05f,.08f,.17f,.98f);
+   panelImg.sprite=Bootstrap.RoundedSprite; panelImg.type=Image.Type.Sliced;
+   Bootstrap.PanelOutline(panel);
+   var head=new GameObject("ShopHeader"); head.transform.SetParent(panel.transform,false);
+   var hrt=head.AddComponent<RectTransform>(); hrt.anchorMin=hrt.anchorMax=new Vector2(.5f,1);
+   hrt.anchoredPosition=new Vector2(0,-44); hrt.sizeDelta=new Vector2(860,88);
+   var himg=head.AddComponent<Image>(); himg.color=new Color(.95f,.48f,.10f);
+   himg.sprite=Bootstrap.RoundedSprite; himg.type=Image.Type.Sliced; himg.raycastTarget=false;
+   Bootstrap.Txt(panel.transform,"محل التخصيص — جرّب قبل ما تشتري",36,new Vector2(.5f,1),new Vector2(0,-44),
+     Color.white);
+   balanceLabel=Bootstrap.Txt(panel.transform,"",26,new Vector2(.5f,1),new Vector2(0,-108),
+     new Color(1f,.85f,.35f));
+   paintLabel=Bootstrap.Txt(panel.transform,"",28,new Vector2(.5f,1),new Vector2(0,-152),Color.white);
    for(int i=0;i<Paints.Length;i++){ int idx=i;
-    paintSwatches.Add(Swatch(-168f,i,Paints.Length,Paints[i],66f,56f,
-      ()=>{ Click(); ApplyPaint(idx); })); }
-   outfitLabel=Bootstrap.Txt(panel.transform,"",28,new Vector2(.5f,1),new Vector2(0,-262),Color.white);
+    paintSwatches.Add(Swatch(-208f,i,Paints.Length,Paints[i],72f,60f,
+      ()=>{ Click(); PreviewPaint(idx); },PaintPrices[i])); }
+   outfitLabel=Bootstrap.Txt(panel.transform,"",28,new Vector2(.5f,1),new Vector2(0,-292),Color.white);
    for(int i=0;i<OutfitNames.Length;i++){ int idx=i;
-    outfitSwatches.Add(Swatch(-318f,i,OutfitNames.Length,Outfits[i,0],92f,78f,
-      ()=>{ Click(); ApplyOutfit(idx); })); }
+    outfitSwatches.Add(Swatch(-352f,i,OutfitNames.Length,Outfits[i,0],104f,82f,
+      ()=>{ Click(); PreviewOutfit(idx); },OutfitPrices[i])); }
    // helmet colour preview strip under the outfit row (same preset index)
-   Bootstrap.Txt(panel.transform,"لون الخوذة بيتبع الطقم 🪖",24,new Vector2(.5f,1),
-     new Vector2(0,-388),new Color(.75f,.82f,.92f));
-   var close=Bootstrap.Btn(panel.transform,"تمام ✓",new Vector2(.5f,1),new Vector2(0,-478),
-     new Vector2(260,68),new Color(.15f,.65f,.3f));
+   statusLabel=Bootstrap.Txt(panel.transform,"",25,new Vector2(.5f,1),
+     new Vector2(0,-442),new Color(.82f,.90f,1f));
+   statusLabel.rectTransform.sizeDelta=new Vector2(820,86);
+   var buy=Bootstrap.Btn(panel.transform,"اشتري وطبّق",new Vector2(.5f,1),new Vector2(150,-572),
+     new Vector2(280,72),new Color(.15f,.65f,.3f));
+   buy.gameObject.name="ShopBuyBtn";
+   buy.onClick.AddListener(()=>{ Click(); if(BuyPreview()) Close(); });
+   var close=Bootstrap.Btn(panel.transform,"إلغاء",new Vector2(.5f,1),new Vector2(-170,-572),
+     new Vector2(220,72),new Color(.35f,.38f,.46f));
+   close.gameObject.name="ShopCancelBtn";
    close.onClick.AddListener(()=>{ Click(); Close(); });
    panel.SetActive(false); RefreshPanel();
   }
   // One colour swatch; RTL order (first choice rightmost, like SettingsMenu).
-  Image Swatch(float y,int i,int count,Color color,float spacing,float size,System.Action onTap){
+  Image Swatch(float y,int i,int count,Color color,float spacing,float size,System.Action onTap,int price){
    var go=new GameObject("Swatch"); go.transform.SetParent(panel.transform,false);
    var rt=go.AddComponent<RectTransform>(); rt.anchorMin=rt.anchorMax=new Vector2(.5f,1);
    rt.anchoredPosition=new Vector2(((count-1)/2f-i)*spacing,y); rt.sizeDelta=new Vector2(size,size);
    var img=go.AddComponent<Image>(); img.color=color;
+   img.sprite=Bootstrap.RoundedSprite; img.type=Image.Type.Sliced;
+   Bootstrap.PanelOutline(go,new Color(1f,1f,1f,.35f));
    var b=go.AddComponent<Button>(); b.targetGraphic=img;
    b.onClick.AddListener(()=>onTap());
+   var tag=Bootstrap.Txt(go.transform,price==0?"مجاني":price.ToString(),17,
+     new Vector2(.5f,.5f),new Vector2(0,-size*0.30f),Color.white);
+   tag.name="SwatchTag"; tag.rectTransform.sizeDelta=new Vector2(size,26);
+   tag.raycastTarget=false;
    return img;
   }
   static void Click(){ if(AudioManager.I) AudioManager.I.Click(); }
   void RefreshPanel(){
-   if(paintLabel) paintLabel.text=ArabicShaper.Shape("لون الموتوسيكل: "+PaintNames[CurrentPaint]);
-   if(outfitLabel) outfitLabel.text=ArabicShaper.Shape("اللبس والخوذة: "+OutfitNames[CurrentOutfit]);
-   for(int i=0;i<paintSwatches.Count;i++) Mark(paintSwatches[i],i==CurrentPaint,56f);
-   for(int i=0;i<outfitSwatches.Count;i++) Mark(outfitSwatches[i],i==CurrentOutfit,78f);
+   SaveSystem.EnsureLoaded(); var d=SaveSystem.Data;
+   if(balanceLabel) balanceLabel.text=ArabicShaper.Shape(
+     "معاك "+d.money+" ج.م  •  المعاينة على الموتوسيكل وراك، الشراء عند التأكيد بس");
+   if(paintLabel) paintLabel.text=ArabicShaper.Shape("لون الموتوسيكل: "+PaintNames[PreviewPaintIndex]
+     +(OwnsPaint(PreviewPaintIndex)?"  (عندك)":"  — "+PaintPrice(PreviewPaintIndex)+" ج.م"));
+   if(outfitLabel) outfitLabel.text=ArabicShaper.Shape("اللبس والخوذة: "+OutfitNames[PreviewOutfitIndex]
+     +(OwnsOutfit(PreviewOutfitIndex)?"  (عندك)":"  — "+OutfitPrice(PreviewOutfitIndex)+" ج.م"));
+   if(statusLabel){
+    int bc=EconomySystem.BikeUpgradeCost(d.bikeTier), hc=EconomySystem.HouseUpgradeCost(d.houseTier);
+    string bikeNext=bc<0?"الموتوسيكل أعلى مستوى":("تطوير الموتوسيكل الجاي "+bc+" ج.م عند الورشة (إكسسوارات باينة)");
+    string houseNext=hc<0?"البيت أعلى مستوى":("تكبير البيت الجاي "+hc+" ج.م عند السمسار (أثاث باين)");
+    statusLabel.text=ArabicShaper.Shape("الإجمالي: "+PreviewCost+" ج.م\n"+bikeNext+"  •  "+houseNext);
+   }
+   for(int i=0;i<paintSwatches.Count;i++){ Mark(paintSwatches[i],i==PreviewPaintIndex,60f);
+     Tag(paintSwatches[i],OwnsPaint(i)); }
+   for(int i=0;i<outfitSwatches.Count;i++){ Mark(outfitSwatches[i],i==PreviewOutfitIndex,82f);
+     Tag(outfitSwatches[i],OwnsOutfit(i)); }
   }
+  static void Tag(Image img,bool owned){
+   var tag=img.transform.Find("SwatchTag")?.GetComponent<Text>();
+   if(tag&&owned) tag.text=ArabicShaper.Shape("عندك ✓"); }
   static void Mark(Image img,bool selected,float size){ if(!img) return;
    float s=selected?size*1.18f:size; img.rectTransform.sizeDelta=new Vector2(s,s);
    img.color=new Color(img.color.r,img.color.g,img.color.b,selected?1f:.72f); }
 
   public void Toggle(){ if(PanelActive) Close(); else Open(); }
-  public void Open(){ if(panel==null) return; RefreshPanel(); panel.SetActive(true);
+  public void Open(){ if(panel==null) return;
+   PreviewPaintIndex=CurrentPaint; PreviewOutfitIndex=CurrentOutfit;
+   RefreshPanel(); panel.SetActive(true); panel.transform.SetAsLastSibling();
    if(GameManager.I) GameManager.I.SetState(GameState.Paused); else Time.timeScale=0f; }
-  public void Close(){ if(panel) panel.SetActive(false);
+  public void Close(){ // cancel any unpaid preview
+   if(PreviewPaintIndex!=CurrentPaint) ApplyPaint(CurrentPaint,false);
+   if(PreviewOutfitIndex!=CurrentOutfit) ApplyOutfit(CurrentOutfit,false);
+   PreviewPaintIndex=CurrentPaint; PreviewOutfitIndex=CurrentOutfit;
+   if(panel) panel.SetActive(false);
    if(GameManager.I) GameManager.I.SetState(GameState.Playing); else Time.timeScale=1f; }
+  public void PreviewPaint(int index){ PreviewPaintIndex=Wrap(index,Paints.Length);
+   ApplyPaint(PreviewPaintIndex,false); RefreshPanel(); }
+  public void PreviewOutfit(int index){ PreviewOutfitIndex=Wrap(index,OutfitNames.Length);
+   ApplyOutfit(PreviewOutfitIndex,false); RefreshPanel(); }
+  public bool BuyPreview(){
+   int cost=PreviewCost;
+   if(cost>0&&!EconomySystem.Spend(cost)){
+    if(Toast.I) Toast.I.Show("معكش "+cost+" ج.م، كمّل طلبات وارجع");
+    if(AudioManager.I) AudioManager.I.Decline();
+    RefreshPanel(); return false; }
+   paintOwned|=1<<PreviewPaintIndex; outfitOwned|=1<<PreviewOutfitIndex;
+   PlayerPrefs.SetInt("ojol.paintOwned",paintOwned);
+   PlayerPrefs.SetInt("ojol.outfitOwned",outfitOwned); PlayerPrefs.Save();
+   ApplyPaint(PreviewPaintIndex); ApplyOutfit(PreviewOutfitIndex);
+   if(cost>0&&AudioManager.I) AudioManager.I.Cash();
+   if(Toast.I) Toast.I.Show(cost>0?("اتطبق الشكل الجديد -"+cost+" ج.م"):"اتطبق الشكل الجديد");
+   RefreshPanel(); return true;
+  }
 
-  public void ApplyPaint(int index){
-   CurrentPaint=Wrap(index,Paints.Length);
-   PlayerPrefs.SetInt("ojol.paint",CurrentPaint); PlayerPrefs.Save();
+  public void ApplyPaint(int index)=>ApplyPaint(index,true);
+  public void ApplyPaint(int index,bool persist){
+   int idx=Wrap(index,Paints.Length);
+   if(persist){ CurrentPaint=idx;
+    PlayerPrefs.SetInt("ojol.paint",CurrentPaint); PlayerPrefs.Save(); }
    if(bikeVisual){
     var targets=new List<Renderer>();
     foreach(var r in bikeVisual.GetComponentsInChildren<Renderer>(true)){
@@ -148,18 +230,19 @@ namespace OjolEgypt.Systems {
       float mn=Mathf.Min(c.r,Mathf.Min(c.g,c.b));
       if(mx>0.25f&&mx-mn>0.28f) targets.Add(r);
      }
-    Color paint=Paints[CurrentPaint];
+    Color paint=Paints[idx];
     foreach(var r in targets)
      Tint(r,r.name.ToLowerInvariant().Contains("deliverybox")?Shade(paint,.72f):paint);
    }
    RefreshPanel();
   }
-  public void ApplyOutfit(int index){
-   CurrentOutfit=Wrap(index,OutfitNames.Length);
-   PlayerPrefs.SetInt("ojol.outfit",CurrentOutfit); PlayerPrefs.Save();
-   SaveSystem.EnsureLoaded(); SaveSystem.Data.outfit=CurrentOutfit; SaveSystem.Save();
-   Color shirt=Outfits[CurrentOutfit,0], pants=Outfits[CurrentOutfit,1],
-         helmet=Outfits[CurrentOutfit,2];
+  public void ApplyOutfit(int index)=>ApplyOutfit(index,true);
+  public void ApplyOutfit(int index,bool persist){
+   int idx=Wrap(index,OutfitNames.Length);
+   if(persist){ CurrentOutfit=idx;
+    PlayerPrefs.SetInt("ojol.outfit",CurrentOutfit); PlayerPrefs.Save();
+    SaveSystem.EnsureLoaded(); SaveSystem.Data.outfit=CurrentOutfit; SaveSystem.Save(); }
+   Color shirt=Outfits[idx,0], pants=Outfits[idx,1], helmet=Outfits[idx,2];
    if(riderModel) Dress(riderModel,shirt,pants,helmet,false);
    else if(bikeVisual) Dress(bikeVisual,shirt,pants,helmet,false); // primitive Rider/Helmet
    if(footBody) Dress(footBody,shirt,pants,helmet,true);

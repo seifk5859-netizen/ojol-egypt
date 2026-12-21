@@ -25,7 +25,7 @@ namespace OjolEgypt.Systems {
       else if(EconomySystem.Spend(EconomySystem.FoodCost)){ d.stamina=100f; d.mealsEaten++; msg="أكلت وشربت، طاقتك كاملة 🍲"; }
       else { ok=false; msg=$"معكش {EconomySystem.FoodCost} ج.م للأكل 😅"; } break;
     case "rest": d.stamina=100f; d.dayTime=7f; d.day++; d.sleeps++; msg="نمت وصحيت فايق ☀️"; break;
-    case "customize": d.outfit=(d.outfit+1)%6; msg="غيّرت اللبس 👕"; break;
+    case "customize": if(Customization.I){ Customization.I.Open(); msg="جرّب اللبس والألوان قبل ما تشتري"; } else { d.outfit=(d.outfit+1)%6; msg="غيّرت اللبس"; } break;
     // house/bike upgrades are big spends: explicit interact points in
     // Interiors handle them, never this auto-trigger.
     case "house": msg="اقف عند العلامة واضغط E عشان تكبّر البيت 🏠"; break;
