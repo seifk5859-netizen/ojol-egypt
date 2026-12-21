@@ -308,6 +308,8 @@ namespace OjolEgypt.Jobs {
     var ev204=EventsSystem.I;
     // p221: event premium only on event-relevant jobs, not every offer
     if(ev204&&ev204.AppliesTo(type)){ mul*=ev204.PayMultiplier; tag+=ev204.JobTag; }
+    var sea229=SeasonSystem.I; // p229 seasonal premium (Ramadan excluded there)
+    if(sea229&&sea229.AppliesTo(type)){ mul*=sea229.PayMultiplier; tag+=sea229.JobTag; }
     // good ratings bring regulars back more often (4.5 stars -> 18% base)
     float regularChance=Mathf.Clamp(0.18f+(d.rating-4.5f)*0.25f,0.08f,0.35f);
     if(regulars.Count>0&&UnityEngine.Random.value<regularChance){
@@ -383,6 +385,7 @@ namespace OjolEgypt.Jobs {
           if(t==JobType.Catering)w*=3f; else if(t==JobType.Flower||t==JobType.Passenger)w*=1.8f; }
         else { if(t==JobType.Grocery||t==JobType.Errand)w*=3.4f;
                else if(t==JobType.Food)w*=1.4f; } }
+      if(SeasonSystem.I) w*=SeasonSystem.I.WeightMul(t); // p229 seasonal demand
       if(night){ if(t==JobType.Food||t==JobType.Pharmacy||t==JobType.Passenger||t==JobType.VipPassenger) w*=1.5f;
                  if(t==JobType.Grocery||t==JobType.Flower||t==JobType.FurnitureHelp) w*=0.3f; }
       return w; }

@@ -1,4 +1,4 @@
-using UnityEngine; using OjolEgypt.Core; using System.Collections.Generic;
+using UnityEngine; using OjolEgypt.Core; using OjolEgypt.Systems; using System.Collections.Generic;
 namespace OjolEgypt.World {
  public enum WeatherKind { Clear, Cloudy, Rain, Dust }
  // Phase 203 BIG LEAP 9: weather is now blended, not switched. Rain/dust/
@@ -77,8 +77,11 @@ namespace OjolEgypt.World {
    RenderSettings.fog=true; RenderSettings.fogMode=FogMode.Linear;
    RenderSettings.fogStartDistance=start; RenderSettings.fogEndDistance=end;
   }
-  WeatherKind Pick(){ float r=Random.value; // Egypt: dust more likely than rain
-   var k=r<0.5f?WeatherKind.Clear:r<0.74f?WeatherKind.Cloudy:r<0.88f?WeatherKind.Dust:WeatherKind.Rain;
+  WeatherKind Pick(){ float r=Random.value; // p229 seasonal odds: summer dust, winter rain
+   float rain=SeasonSystem.I?SeasonSystem.I.RainOdds:0.12f;
+   float dust=SeasonSystem.I?SeasonSystem.I.DustOdds:0.14f;
+   var k=r<0.5f?WeatherKind.Clear:r<1f-dust-rain?WeatherKind.Cloudy
+        :r<1f-rain?WeatherKind.Dust:WeatherKind.Rain;
    return k==Current?WeatherKind.Clear:k; }
   public void SetWeather(WeatherKind k){ if(k==Current) return; Current=k;
    if(UI.Toast.I) UI.Toast.I.Show(k switch{

@@ -171,6 +171,7 @@ namespace OjolEgypt.Core {
     riderAnim.Init(riderModel?riderModel.transform:null);
     visual.AddComponent<PassengerView>();
    // Phase9: rotating events/mini-games + visible bike/house upgrade tiers
+   var seasons=new GameObject("Seasons").AddComponent<SeasonSystem>(); // p229 calendar/seasons
    var events=new GameObject("Events").AddComponent<EventsSystem>(); events.player=playerGo.transform;
    var upgrades=new GameObject("UpgradeVisuals").AddComponent<UpgradeVisuals>(); upgrades.bikeVisual=visual.transform;
     BuildUI(bike,jobs,bikeGo.transform,pc);

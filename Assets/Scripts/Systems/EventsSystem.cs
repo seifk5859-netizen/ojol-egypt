@@ -68,7 +68,10 @@ namespace OjolEgypt.Systems {
   void Awake(){ I=this; }
   void OnDestroy(){ if(I==this) I=null; }
   void Start(){ SaveSystem.EnsureLoaded(); Setup(SaveSystem.Data.day); }
-  public static EventKind KindForDay(int day)=>(EventKind)(((day%3)+3)%3);
+  public static EventKind KindForDay(int day){ // p229 calendar owns Ramadan
+   SeasonSystem.DateForDay(day,out int m,out int dm,out _,out _);
+   if(SeasonSystem.PeriodFor(m,dm)==PeriodKind.Ramadan) return EventKind.Ramadan;
+   return day%2==0?EventKind.Wedding:EventKind.MarketRush; } // p229 no Ramadan decor out of season
   public string Title=>Kind==EventKind.Ramadan?"🌙 رمضان كريم — نوّر الفوانيس"
     :Kind==EventKind.Wedding?"💒 زفة فرح — عدّي من بوابات الاحتفال":"🛒 زحمة السوق — اجمع الصناديق";
   public void Setup(int day){ Kind=KindForDay(day); lastDay=day; Build(); }

@@ -1,4 +1,4 @@
-using UnityEngine; using OjolEgypt.Core;
+using UnityEngine; using OjolEgypt.Core; using OjolEgypt.Systems;
 namespace OjolEgypt.World {
  // Sun/sky/ambient/fog driven by the clock: warm low sun at dawn/dusk, pale
  // warm noon sun, blue night ambient, procedural skybox tint+exposure, horizon
@@ -74,7 +74,8 @@ namespace OjolEgypt.World {
     float hour=d.dayTime;
     float dayF=Mathf.Clamp01(Mathf.Sin(Mathf.Clamp01((hour-5.5f)/14f)*Mathf.PI)*1.6f);
     float nightW=Mathf.Clamp01((0.25f-dayF)/0.25f); // p83 1=deep night, 0 by golden/noon
-    float elev=Mathf.Lerp(-8f,62f,Mathf.Clamp01(Mathf.Sin(Mathf.Clamp01((hour-6f)/12.5f)*Mathf.PI)));
+    float elev=Mathf.Lerp(-8f,62f,Mathf.Clamp01(Mathf.Sin(Mathf.Clamp01((hour-6f)/12.5f)*Mathf.PI)))
+        +(SeasonSystem.I?SeasonSystem.I.SunElevOffset*Mathf.Clamp01(Mathf.Sin(Mathf.Clamp01((hour-6f)/12.5f)*Mathf.PI)):0f); // p229 winter sun lower, summer higher
     float azim=Mathf.Lerp(-115f,115f,Mathf.Clamp01((hour-6f)/12.5f));
     float weatherDim=WeatherSystem.I?WeatherSystem.I.SunDim:1f;
     float golden=(hour>16f&&hour<20f)?Mathf.Sin((hour-16f)/4f*Mathf.PI)
@@ -87,6 +88,7 @@ namespace OjolEgypt.World {
      if(WeatherSystem.I){ // p203 grey rain light / sandy dust light
       sun.color=Color.Lerp(sun.color,new Color(.72f,.76f,.82f),WeatherSystem.I.RainAmount*0.85f);
       sun.color=Color.Lerp(sun.color,new Color(.92f,.78f,.58f),WeatherSystem.I.DustAmount*0.85f); }
+     if(SeasonSystem.I&&dayF>=0.03f) sun.color*=SeasonSystem.I.SunTint; // p229 seasonal light
      sun.intensity=(dayF<0.03f?0.42f:Mathf.Lerp(0.62f,1.42f,dayF))*weatherDim; // p194 big leap: real sun key, ambient cut below // p83 moon grazes verticals, barely touches road: was blowing white rears // p32 stronger sun
      sun.shadowStrength=Mathf.Lerp(0.25f,0.84f,dayF)*(1f-golden*0.30f); // p194 grounding shadows // p98 golden bounce fills building shadow: p97 foreground road near-black at 4deg sun; p48 softer noon
     }
@@ -111,7 +113,7 @@ namespace OjolEgypt.World {
         new Color(.82f,.62f,.46f),golden*0.65f), // p98 warm ground bounce up at golden
         new Color(.15f,.13f,.12f),nightW); // p95 ground bounce warm-neutral
     RenderSettings.ambientIntensity=Mathf.Lerp(1.22f,0.82f,dayF) // p194 contrast
-        *Mathf.Lerp(1f,0.98f,nightW)*(1f+golden*0.80f); // p98 golden ambient up again, equator cut above keeps facades put
+        *Mathf.Lerp(1f,0.98f,nightW)*(1f+golden*0.80f)*(SeasonSystem.I?SeasonSystem.I.AmbientMul:1f); // p229 // p98 golden ambient up again, equator cut above keeps facades put
     Color horizon=Color.Lerp(new Color(.32f,.38f,.55f),new Color(.78f,.76f,.66f),dayF); // p194 less yellow wash // p32 warm sand haze
     if(hour>16.5f&&hour<19.5f) horizon=Color.Lerp(horizon,new Color(.95f,.62f,.40f),
         Mathf.Sin((hour-16.5f)/3f*Mathf.PI)*0.75f); // apricot, not yellow

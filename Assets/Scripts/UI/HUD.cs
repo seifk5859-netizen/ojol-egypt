@@ -633,7 +633,9 @@ namespace OjolEgypt.UI {
       speedText.color=bike.SpeedKmh>95f?new Color(1f,.45f,.35f):Color.white;
     }
     if(clockText){ int h=(int)d.dayTime, m=(int)((d.dayTime-h)*60);
-      clockText.text=ArabicShaper.Shape($"◷ يوم {d.day}  {h:00}:{m:00}"); }
+      clockText.text=ArabicShaper.Shape(OjolEgypt.Systems.SeasonSystem.I
+        ?$"◷ {OjolEgypt.Systems.SeasonSystem.I.DateText}  {h:00}:{m:00}  {OjolEgypt.Systems.SeasonSystem.I.TemperatureC:0}°"
+        :$"◷ يوم {d.day}  {h:00}:{m:00}"); } // p229 date+temp
     if(fuelBar){ fuelBar.value=d.fuel/100f;
       if(fuelFill) fuelFill.color=BarColor(d.fuel/100f,new Color(.95f,.55f,.1f)); }
     if(staminaBar){ staminaBar.value=d.stamina/100f;

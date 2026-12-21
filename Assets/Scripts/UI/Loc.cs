@@ -202,7 +202,7 @@ namespace OjolEgypt.UI {
    ("الراكب قالك: على مهلك يا كابتن","Passenger says: easy, Captain"),
    // progression
    ("تقدمي","My progress"),("المهام","Quests"),("الإنجازات","Achievements"),
-   ("البروفايل","Profile"),("بروفايل","Profile"),("إحصائياتك","Your stats"),
+   ("البروفايل","Profile"),("التقويم","Calendar"),("بروفايل","Profile"),("إحصائياتك","Your stats"),
    ("لوحة الشرف — كباتن الحتة","Hall of fame — neighbourhood captains"),
    ("مهام اليوم — سلسلة","Today's quests — streak"),("يوم","days"),
    ("مهام اليوم كلها خلصت","All today's quests done"),

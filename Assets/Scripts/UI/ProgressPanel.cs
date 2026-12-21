@@ -55,11 +55,11 @@ namespace OjolEgypt.UI {
    Bootstrap.PanelOutline(panel); Bootstrap.AccentStrip(panel.transform,7f);
    ArtBox(panel.transform,"wasselha-logo",new Vector2(505,-52),new Vector2(92,92));
    Txt(panel.transform,"وصّلها — تقدمك يا كابتن",40,new Vector2(0,-44),new Color(1f,.85f,.25f),null,true);
-   string[] tabs={"المهام","الإنجازات","البروفايل"};
-   tabBtns=new Button[3];
-   for(int i=0;i<3;i++){ int t=i;
+   string[] tabs={"المهام","الإنجازات","البروفايل","التقويم"}; // p229 calendar tab
+   tabBtns=new Button[4];
+   for(int i=0;i<4;i++){ int t=i;
      tabBtns[i]=Bootstrap.Btn(panel.transform,tabs[i],new Vector2(.5f,1f),
-       new Vector2((1-i)*250f,-104),new Vector2(230,52),Bootstrap.BrandNavySoft);
+       new Vector2((1.5f-i)*245f,-104),new Vector2(230,52),Bootstrap.BrandNavySoft);
      tabBtns[i].gameObject.name="ProgressTab"+i;
      var tl=tabBtns[i].GetComponentInChildren<Text>(); if(tl)tl.font=Bootstrap.DisplayFont;
      tabBtns[i].onClick.AddListener(()=>{ if(AudioManager.I)AudioManager.I.Click(); ShowTab(t); }); }
@@ -82,17 +82,18 @@ namespace OjolEgypt.UI {
    bool was=PanelActive; if(panel) panel.SetActive(false); if(!was) return;
    if(GameManager.I) GameManager.I.PopPause(this); else Time.timeScale=1f; }
   public void ShowTab(int t){
-   tab=Mathf.Clamp(t,0,2);
+   tab=Mathf.Clamp(t,0,3);
    var bg=panel.GetComponent<Image>();
    bg.sprite=Art(tab==1?"achievements-banner":tab==2?"menu-hero-banner":"quests-banner"); // p218 profile hero art
    bg.type=Image.Type.Simple;
    bg.color=new Color(.22f,.26f,.44f,.98f);
    bg.preserveAspect=false; // darkened AI art behind opaque cards
-   for(int i=0;i<3;i++) tabBtns[i].GetComponent<Image>().color=
+   for(int i=0;i<4;i++) tabBtns[i].GetComponent<Image>().color=
      i==tab?Bootstrap.BrandOrange:Bootstrap.BrandNavySoft;
    for(int i=content.transform.childCount-1;i>=0;i--)
      Destroy(content.transform.GetChild(i).gameObject);
-   if(tab==0) BuildQuests(); else if(tab==1) BuildAchievements(); else BuildProfile();
+   if(tab==0) BuildQuests(); else if(tab==1) BuildAchievements();
+   else if(tab==2) BuildProfile(); else BuildCalendar(); // p229
   }
   void QuestCard(QuestSystem.QuestInfo q,Vector2 pos,int idx){
    var card=Box(content.transform,pos,new Vector2(520,104),
@@ -169,6 +170,43 @@ namespace OjolEgypt.UI {
        16,new Vector2(0,-92),done?new Color(.65f,1f,.7f):Bootstrap.BrandMuted,new Vector2(200,26));
    }
   }
+  // p229: year calendar -- today, season, temperature, 12-month strip
+  // with occasion markers, upcoming occasions with countdown + bonus.
+  void BuildCalendar(){
+   var s=SeasonSystem.I;
+   if(!s){ Txt(content.transform,"التقويم بيتحمل…",26,new Vector2(0,-300),Color.white); return; }
+   Txt(content.transform,$"📅 {s.DateText} — سنة {s.Year}",34,
+     new Vector2(0,-164),new Color(1f,.85f,.25f),new Vector2(900,48),true);
+   Txt(content.transform,$"الحرارة دلوقتي {s.TemperatureC:0}° • الموسم {s.SeasonName}"+
+     (s.PayMultiplier>1f?$" • مكافأة موسمية +{(s.PayMultiplier-1f)*100:0}٪ على طلبات الموسم":""),
+     23,new Vector2(0,-206),Bootstrap.BrandCream,new Vector2(1000,40));
+   // 12 month cells, RTL: September (game year start) first on the right
+   int[] order={9,10,11,12,1,2,3,4,5,6,7,8};
+   for(int i=0;i<12;i++){ int m=order[i]; int col=i%6,row=i/6;
+     var pos=new Vector2((2.5f-col)*182f,-272-row*110);
+     bool cur=m==s.Month;
+     var card=Box(content.transform,pos,new Vector2(168,104),
+       cur?Bootstrap.BrandOrange:Bootstrap.BrandNavySoft);
+     Bootstrap.PanelOutline(card,cur?new Color(1f,.9f,.5f,.9f):new Color(1f,1f,1f,.18f));
+     Txt(card.transform,SeasonSystem.MonthNames[m-1],24,new Vector2(0,-34),
+       Color.white,new Vector2(160,40),true);
+     string mark=m switch{9=>"رجوع المدارس",12=>"برد الشتا",2=>"رمضان",3=>"عيد الفطر",
+       4=>"شم النسيم",5=>"عيد الأضحى",7=>"موجة حر",_=>""};
+     Txt(card.transform,cur?$"إحنا هنا — يوم {s.Dom}":mark,17,new Vector2(0,-76),
+       cur?Color.white:Bootstrap.BrandMuted,new Vector2(160,34)); }
+   Txt(content.transform,"المناسبات الجاية:",26,new Vector2(330,-478),
+     new Color(.6f,1f,.7f),new Vector2(420,40),true).alignment=TextAnchor.MiddleRight;
+   var occ=new System.Collections.Generic.List<(string,int)>();
+   foreach(var o in SeasonSystem.Occasions) occ.Add((o.Item1,s.DaysUntil(o.Item2,o.Item3)));
+   occ.Sort((a,b)=>a.Item2.CompareTo(b.Item2));
+   for(int i=0;i<occ.Count;i++){ int col=i/4,row=i%4; // two columns fit the panel
+     float x=col==0?382f:-180f, y=-520-row*42;
+     Txt(content.transform,occ[i].Item1,21,new Vector2(x,y),
+       Color.white,new Vector2(400,34)).alignment=TextAnchor.MiddleRight;
+     Txt(content.transform,occ[i].Item2==0?"شغالة دلوقتي 🎉":$"بعد {occ[i].Item2} يوم",
+       21,new Vector2(x-285,y),new Color(1f,.85f,.25f),new Vector2(240,34)); }
+   Txt(content.transform,"مواعيد رمضان والعيد ثابتة في تقويم اللعبة — في الحقيقة بتتحرك كل سنة 🌙",
+     18,new Vector2(0,-684),Bootstrap.BrandMuted,new Vector2(1000,32)); }
   void StatTile(string icon,string label,string value,Vector2 pos,int idx){
    var card=Box(content.transform,pos,new Vector2(258,96),Bootstrap.BrandNavySoft);
    Bootstrap.PanelOutline(card,new Color(1f,.62f,.22f,.30f));
