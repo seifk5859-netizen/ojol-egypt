@@ -2652,6 +2652,9 @@ namespace OjolEgypt.City {
    AB(0f,4.12f,0f,gap+0.5f,0.55f,0.8f,trim);                        // lintel
    AB(0f,4.12f,sgn*0.46f,gap*0.68f,0.42f,0.1f,HWhite);             // sign board
    AB(0f,4.12f,sgn*0.53f,gap*0.52f,0.24f,0.06f,trim);              // sign inset
+   { var nOut=A*sgn; float rotOut=Mathf.Atan2(nOut.x,nOut.z)*Mathf.Rad2Deg+180f; // p240 arch board was blank green/white slab (phase239-alley)
+     SignText(parent,"أهلاً بيكم",P(0f,4.12f,sgn*0.60f),rotOut,0.30f,gap*0.50f);
+     SignText(parent,"أهلاً بيكم",P(0f,4.12f,-sgn*0.46f),rotOut+180f,0.30f,gap*0.50f); }
    if(!portalOnly){
     float R=gap/2f-0.05f;
     for(int i=0;i<6;i++){ // voussoir stones on a flattened semicircle

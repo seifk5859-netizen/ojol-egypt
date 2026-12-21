@@ -341,6 +341,7 @@ namespace OjolEgypt.UI {
    ("راكب","Passenger"),("مشوار مدرسة","School run"),("بيطري","Vet"),
    ("وصلة بطارية","Battery jump"),("ورد","Flowers"),("ورق","Documents"),
    ("أكل","Food"),("مشوار","Errand"),("نقل عفش","Furniture move"),
+   ("مية","Water"),("ورق","Documents"),("ورد","Flowers"),("وصلة بطارية","Jump start"),("طلب","Job"), // p240 EN offer leak (phase239-phone مية)
    ("نقل الحارة","Alley transport"),
    ("الأكل سخن يا كابتن، متتأخرش عليّا","Food is hot Captain, do not be late"),
    ("الأكل سخن، متتأخرش","Food is hot, do not be late"),

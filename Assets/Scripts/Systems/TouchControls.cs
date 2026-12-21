@@ -51,6 +51,9 @@ namespace OjolEgypt.Systems {
   public static float Throttle, Steer;
   public static bool Brake, Handbrake, Wheelie, Stoppie, Run, JoystickActive;
   public static bool LookBackHeld; // p212 hold eye button = look behind
+  public static bool ModalSuppressed240{get;private set;} // p240 panels hide touch clusters
+  public static void SetModalSuppressed240(bool v){ if(ModalSuppressed240==v)return;
+    ModalSuppressed240=v; if(I)I.Refresh(true); }
   static bool interactQueued;
   public static void QueueInteract()=>interactQueued=true;
   public static bool ConsumeInteract(){ bool q=interactQueued;
@@ -461,13 +464,14 @@ namespace OjolEgypt.Systems {
     bool riding=!pc||pc.Riding;
     if(!force&&riding==lastRiding&&Scheme==lastScheme) return;
     lastRiding=riding; lastScheme=Scheme; lastJoystick=Scheme==2;
-    if(ridingGroup) ridingGroup.SetActive(riding);
-    if(footGroup) footGroup.SetActive(!riding);
+    bool show=!ModalSuppressed240; // p240 no pedals/joystick behind panels
+    if(ridingGroup) ridingGroup.SetActive(show&&riding);
+    if(footGroup) footGroup.SetActive(show&&!riding);
     // on foot always joystick (wheel/tilt are riding schemes)
-    if(joystickGroup) joystickGroup.SetActive(!riding||Scheme==2);
-    if(steerGroup) steerGroup.SetActive(riding&&Scheme==0);
-    if(wheelGroup) wheelGroup.SetActive(riding&&Scheme==1);
-    if(tiltGroup) tiltGroup.SetActive(riding&&Scheme==3);
+    if(joystickGroup) joystickGroup.SetActive(show&&(!riding||Scheme==2));
+    if(steerGroup) steerGroup.SetActive(show&&riding&&Scheme==0);
+    if(wheelGroup) wheelGroup.SetActive(show&&riding&&Scheme==1);
+    if(tiltGroup) tiltGroup.SetActive(show&&riding&&Scheme==3);
     string[] schemeNames={"أزرار","دريكسيون","عصاية","ميل الموبايل"};
     if(toggleLabel) toggleLabel.text=ArabicShaper.Shape("التحكم: "+schemeNames[Scheme]);
     // never leave a held input stuck on after a group swap

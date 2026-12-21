@@ -283,7 +283,7 @@ namespace OjolEgypt.Systems {
   void RefreshPill(){
    if(!wantedPill||!wantedText) return;
    int unpaid=UnpaidFines;
-   bool show=stars>0||unpaid>0||warnings>0;
+   bool show=(stars>0||unpaid>0||warnings>0)&&!TouchControls.ModalSuppressed240; // p240 fines pill yields to panels
    wantedPill.SetActive(show);
    if(!show) return;
    string starStr=stars>0?new string('★',stars)+new string('☆',3-stars):"⚠";

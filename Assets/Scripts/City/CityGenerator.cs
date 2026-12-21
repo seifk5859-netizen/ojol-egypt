@@ -1607,12 +1607,12 @@ namespace OjolEgypt.City {
    }
    // shade cloth strips strung over the lane between the light strings
    for(int s2=0;s2<4;s2++){ float z=-16f+s2*16f;
-    for(int st=0;st<3;st++){ // p220 striped shade cloth: solid slabs overhead read as blank boards
+    for(int st=0;st<2;st++){ // p240 fewer/narrower: phase239-cart overhead was a cluttered ceiling of blank boards
      Phase220Market++;
      for(int seg220=0;seg220<8;seg220++){
-      var cloth=Box("ShadeCloth",new Vector3(-5.69f+seg220*1.625f,7.0f,z-3.2f+st*3.2f), // p237 raised shade cloth
-        new Vector3(1.625f,0.07f,1.35f),
-        seg220%2==0?Color.Lerp(Cloth[(st+s2*2)%Cloth.Length],Canvas,0.12f):Canvas,parent,false);
+      var cloth=Box("ShadeCloth",new Vector3(-5.69f+seg220*1.625f,7.45f,z-2.4f+st*4.8f), // p240 raised+spaced
+        new Vector3(1.625f,0.07f,0.95f),
+        Color.Lerp(Cloth[(seg220+st+s2*2)%Cloth.Length],Canvas,0.12f),parent,false); // p240 no blank Canvas segments
       cloth.transform.localRotation=Quaternion.Euler(st%2==0?5f:-5f,0f,0f); } } }
    // laundry strung across the lane between the corner buildings (17A:
    // the souk lane gets the hawari treatment overhead, not just flags)

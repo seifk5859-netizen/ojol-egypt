@@ -5,10 +5,18 @@ namespace OjolEgypt.UI {
  // p238: attached to modal panels; OnEnable fires same-frame on open,
  // hiding the centre banner stack before any screenshot/next frame.
  public class ModalIsolation238 : MonoBehaviour {
-  void OnEnable(){ foreach(var n in new[]{"HudJobCard","HudGuide","HudEventBanner"})
+  void OnEnable(){ foreach(var n in new[]{"HudJobCard","HudGuide","HudEventBanner",
+      "HudStatusCard","Minimap","MenuToggleBtn","PhoneBtn","WantedPill","ToastPanel","CameraBtn","HornBtn","LookBackBtn","MountBtn"}) // p240 same-frame full isolation
     { var g=HUD.FindDeep(transform.root,n); if(g) g.SetActive(false); }
+   OjolEgypt.Systems.TouchControls.SetModalSuppressed240(true);
    foreach(var t in transform.root.GetComponentsInChildren<Transform>(true))
      if(t.name.StartsWith("HudPill_")) t.gameObject.SetActive(false); }
+  void OnDisable(){ // p240 restore always-on clusters same-frame on close
+   OjolEgypt.Systems.TouchControls.SetModalSuppressed240(false);
+   foreach(var n in new[]{"HudStatusCard","Minimap","MenuToggleBtn","PhoneBtn","CameraBtn","HornBtn","LookBackBtn","MountBtn"})
+    { var g=HUD.FindDeep(transform.root,n); if(g) g.SetActive(true); }
+   foreach(var t in transform.root.GetComponentsInChildren<Transform>(true))
+     if(t.name.StartsWith("HudPill_")&&t.name.Contains("Money")) t.gameObject.SetActive(true); }
  }
  // Phase 16C HUD cleanup (phase15-hud.png was still cluttered):
  // Root cause of the huge menu button in that shot: RelayoutExternal
@@ -604,9 +612,20 @@ namespace OjolEgypt.UI {
   void Update(){
     ModalOpen238=ScanModal238(); // p238 cached refs: same-frame, no banner leak
     if(jobCard&&jobCard.activeSelf==ModalOpen238) jobCard.SetActive(!ModalOpen238);
+    // p240 full isolation: phase239-phone still showed status/minimap/
+    // money/menu/fines/toast/pedals around the panel. Hide every HUD
+    // cluster while a modal is open; restore the always-on ones after.
+    OjolEgypt.Systems.TouchControls.SetModalSuppressed240(ModalOpen238);
+    if(statusCard&&statusCard.activeSelf==ModalOpen238) statusCard.SetActive(!ModalOpen238);
+    if(moneyPill&&moneyPill.activeSelf==ModalOpen238) moneyPill.SetActive(!ModalOpen238);
+    foreach(var nm240 in new[]{"Minimap","MenuToggleBtn","PhoneBtn"})
+      { var g240=FindDeep(root,nm240); if(g240&&g240.activeSelf==ModalOpen238) g240.SetActive(!ModalOpen238); }
     if(ModalOpen238){ if(guidePill&&guidePill.activeSelf)guidePill.SetActive(false);
       if(eventPill&&eventPill.activeSelf)eventPill.SetActive(false);
-      if(surgePill&&surgePill.activeSelf)surgePill.SetActive(false); }
+      if(surgePill&&surgePill.activeSelf)surgePill.SetActive(false);
+      if(toastPanel&&toastPanel.activeSelf)toastPanel.SetActive(false);
+      if(speedPill&&speedPill.activeSelf)speedPill.SetActive(false);
+      if(camPill&&camPill.activeSelf)camPill.SetActive(false); }
     ApplyLayout(!externPlaced&&externTries++<180); // rotation/resize + late widgets
     UpdateCameraOverlays212(); // p212
     if(reviewPanel&&reviewPanel.activeSelf){
@@ -614,9 +633,9 @@ namespace OjolEgypt.UI {
       if(reviewTimer<=0f) reviewPanel.SetActive(false);
     }
     // toast panel follows its label (Toast toggles the label only)
-    if(toastPanel&&toastLabel&&
+    if(toastPanel&&toastLabel&&!ModalOpen238&&
        toastPanel.activeSelf!=toastLabel.gameObject.activeSelf)
-      toastPanel.SetActive(toastLabel.gameObject.activeSelf);
+      toastPanel.SetActive(toastLabel.gameObject.activeSelf); // p240 toast yields to panels
     // camera pill is transient: fade it out 2.5s after the last change
     if(camPill&&camPill.activeSelf&&Time.time>camHideAt)
       camPill.SetActive(false);
@@ -659,7 +678,7 @@ namespace OjolEgypt.UI {
       $"★ {d.rating:0.00}  مستوى {d.level}");
     bool riding=!player||player.Riding;
     // speed pill only while it says something (phase17 declutter)
-    bool showSpeed=riding&&bike&&(bike.SpeedKmh>0.8f||bike.IsReversing
+    bool showSpeed=!ModalOpen238&&riding&&bike&&(bike.SpeedKmh>0.8f||bike.IsReversing
                                   ||bike.HandbrakeOn);
     if(speedPill&&speedPill.activeSelf!=showSpeed)
       speedPill.SetActive(showSpeed);
