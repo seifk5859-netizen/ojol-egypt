@@ -129,3 +129,12 @@ buildings were) and KayKit props reuse `CityKayKit.png`.
   -> `PropKayKit_Bench`, `PropKayKit_Bush`, `PropKayKit_Dumpster`,
   `PropKayKit_Streetlight`, `PropKayKit_TrafficLightA`, `PropKayKit_BoxA`,
   `PropKayKit_BoxB`.
+
+- **AI-generated UI art (phase213)** — generated with Muse media tools
+  for this project (no third-party artwork, no text baked in):
+  `Assets/Resources/UIArt/wasselha-logo.png` (logo emblem),
+  `quests-banner.png`, `achievements-banner.png`. Arabic text is
+  rendered by the game UI, not baked into the images.
+- **OjolKufiDisplay.ttf (phase213)** — display font derivative of
+  Noto Kufi Arabic ExtraBold (Google, SIL OFL 1.1) merged with
+  OjolArabicUI-Bold; see `Assets/Resources/Fonts/README-fonts.md`.

@@ -16,3 +16,7 @@
 Arabic text must pass through `OjolEgypt.UI.ArabicShaper.Shape(...)` before
 assignment to any `Text` (or TMP) component — neither legacy Text nor
 TextMeshPro 3.0 shapes Arabic or does RTL ordering.
+- `OjolKufiDisplay.ttf` — p213 display/headings font: derivative merged
+  with fontTools from Noto Kufi Arabic ExtraBold (Google, SIL OFL 1.1,
+  system noto fonts) + OjolArabicUI-Bold for Latin/symbols, renamed per
+  OFL clause 3. Loaded via `Bootstrap.DisplayFont` for headings/logo.

@@ -1,16 +1,21 @@
-using UnityEngine; using OjolEgypt.Core; using OjolEgypt.Economy; using OjolEgypt.Jobs;
+using System.Collections.Generic; using UnityEngine;
+using OjolEgypt.Core; using OjolEgypt.Economy; using OjolEgypt.Jobs;
 namespace OjolEgypt.Systems {
- // Story chapters + rotating daily quest + weekly target (phase 6B).
- // Fixes vs the old version: story rewards are actually PAID (they were only
- // displayed), the daily quest rotates through 8 kinds instead of always
- // "5 jobs", progress survives restarts, and the text refreshes when the
- // in-game day rolls over (sleep/midnight), not only on job completion.
- // Persistence: PlayerData has no quest fields and SaveSystem is outside this
- // pass, so quest state lives in PlayerPrefs; a jobsDone regression (save
- // reset) clears it. Long-term these belong in PlayerData.
+ // Phase213 BIG LEAP 19 (progression): quest BOARD data — 3 daily quests
+ // (rotating kinds), 3 weekly targets (jobs/earnings/distance), story
+ // chapter, daily-claim streak + 7-day calendar, tomorrow preview.
+ // Was: one daily + one weekly as a single HUD text line. Rewards are
+ // paid exactly once per quest (claimed flags), progress persists in
+ // PlayerPrefs, a save reset (jobsDone regression) clears quest state.
  public class QuestSystem : MonoBehaviour {
   public static QuestSystem I;
   public string CurrentText="", StoryText="", DailyText="", WeeklyText="";
+  public struct QuestInfo{ public string label,icon; public int progress,target,reward; public bool done; }
+  public readonly List<QuestInfo> DailyQuests=new List<QuestInfo>();
+  public readonly List<QuestInfo> WeeklyQuests=new List<QuestInfo>();
+  public QuestInfo StoryQuest; public bool StoryAllDone;
+  public int Streak, BestStreak; public readonly bool[] Calendar=new bool[7];
+  public string TomorrowLabel="";
   static readonly (int jobs,string text,int reward)[] Story={
    (1,"أول طلب: وصّل أول أوردر واثبت نفسك",100),
    (5,"خمس طلبات: بقيت معروف في الحتة",250),
@@ -20,17 +25,19 @@ namespace OjolEgypt.Systems {
    (100,"١٠٠ طلب: اسمك بقى علامة في المدينة",5000),
    (150,"١٥٠ طلب: ملك الدليفري بلا منازع",8000)};
   enum DailyKind { Jobs, Earnings, Passengers, Food, Night, Rush, Careful, BigJob }
-  // kind, target, reward, label — ~one focused session each, reward ~= 3 jobs
-  static readonly (DailyKind kind,int target,int reward,string label)[] DailyPool={
-   (DailyKind.Jobs,5,200,"وصّل ٥ طلبات"),
-   (DailyKind.Earnings,400,200,"اكسب ٤٠٠ ج.م من الطلبات"),
-   (DailyKind.Passengers,3,180,"وصّل ٣ ركاب"),
-   (DailyKind.Food,4,180,"وصّل ٤ طلبات أكل"),
-   (DailyKind.Night,3,250,"اشتغل وردية ليل: ٣ طلبات بالليل"),
-   (DailyKind.Rush,3,220,"٣ طلبات في وقت الذروة"),
-   (DailyKind.Careful,3,200,"٣ طلبات من غير ما تبهدل الحاجة/الراكب"),
-   (DailyKind.BigJob,1,250,"خلّص طلب كبير (VIP أو عزومة)")};
-  const int WeeklyTarget=25, WeeklyReward=750;
+  static readonly (DailyKind kind,int target,int reward,string label,string icon)[] DailyPool={
+   (DailyKind.Jobs,5,200,"وصّل ٥ طلبات","▣"),
+   (DailyKind.Earnings,400,200,"اكسب ٤٠٠ ج.م من الطلبات","●"),
+   (DailyKind.Passengers,3,180,"وصّل ٣ ركاب","☺"),
+   (DailyKind.Food,4,180,"وصّل ٤ طلبات أكل","◉"),
+   (DailyKind.Night,3,250,"وردية ليل: ٣ طلبات بالليل","☾"),
+   (DailyKind.Rush,3,220,"٣ طلبات في وقت الذروة","▲"),
+   (DailyKind.Careful,3,200,"٣ طلبات بحرص ومن غير تأخير","★"),
+   (DailyKind.BigJob,1,250,"خلّص طلب كبير (VIP أو عزومة)","⚑")};
+  static readonly (int target,int reward,string label,string icon)[] WeeklyDefs={
+   (25,750,"٢٥ طلب في الأسبوع","▣"),
+   (2500,900,"اكسب ٢٥٠٠ ج.م في الأسبوع","●"),
+   (30,800,"امشِ ٣٠ كم بالموتوسيكل","▲")};
   const string P="ojol.quest.";
   bool subscribed; float pollTimer;
   void Awake(){ I=this; Load(); Refresh(); }
@@ -43,20 +50,18 @@ namespace OjolEgypt.Systems {
   }
   void Load(){
    var d=SaveSystem.Data;
-   // save was reset (jobsDone went backwards): quest state must follow
    if(d.jobsDone<PlayerPrefs.GetInt(P+"lastJobs",0)){
      foreach(var k in new[]{"storyClaimed","dailyDay","dailyKind","dailyProgress",
-       "dailyClaimed","weeklyStart","weeklyBase","weeklyClaimed"}) PlayerPrefs.DeleteKey(P+k); }
+       "dailyClaimed","weeklyStart","weeklyBase","weeklyClaimed","dkind0","dkind1","dkind2",
+       "dprog0","dprog1","dprog2","dclaim0","dclaim1","dclaim2","wEarn","wDistBase",
+       "wclaim0","wclaim1","wclaim2","claimDays","bestStreak"}) PlayerPrefs.DeleteKey(P+k); }
    PlayerPrefs.SetInt(P+"lastJobs",d.jobsDone);
-   if(!PlayerPrefs.HasKey(P+"storyClaimed")){ // migrate old saves: chapters
+   if(!PlayerPrefs.HasKey(P+"storyClaimed")){
      int passed=0; foreach(var s in Story) if(d.jobsDone>=s.jobs) passed++;
-     PlayerPrefs.SetInt(P+"storyClaimed",passed); } // already passed = claimed, no windfall
+     PlayerPrefs.SetInt(P+"storyClaimed",passed); }
    PlayerPrefs.Save();
   }
-  void OnJob(Job j){
-   var d=SaveSystem.Data; EnsureDaily(d);
-   var def=DailyPool[PlayerPrefs.GetInt(P+"dailyKind",0)];
-   int add=def.kind switch{
+  static int AddFor(DailyKind kind,Job j)=>kind switch{
      DailyKind.Jobs=>1,
      DailyKind.Earnings=>j.pay,
      DailyKind.Passengers=>(j.type==JobType.Passenger||j.type==JobType.VipPassenger)?1:0,
@@ -67,19 +72,46 @@ namespace OjolEgypt.Systems {
                         &&j.careScore>=0.9f&&!j.late?1:0,
      DailyKind.BigJob=>(j.type==JobType.VipPassenger||j.type==JobType.Catering)?1:0,
      _=>0 };
-   if(add>0) PlayerPrefs.SetInt(P+"dailyProgress",
-     PlayerPrefs.GetInt(P+"dailyProgress",0)+add);
+  void OnJob(Job j){
+   var d=SaveSystem.Data; EnsureDaily(d); EnsureWeekly(d);
+   for(int i=0;i<3;i++){
+     var def=DailyPool[PlayerPrefs.GetInt(P+"dkind"+i,0)];
+     int add=AddFor(def.kind,j);
+     if(add>0) PlayerPrefs.SetInt(P+"dprog"+i,PlayerPrefs.GetInt(P+"dprog"+i,0)+add); }
+   PlayerPrefs.SetInt(P+"wEarn",PlayerPrefs.GetInt(P+"wEarn",0)+j.pay);
    PlayerPrefs.SetInt(P+"lastJobs",d.jobsDone); PlayerPrefs.Save();
    Refresh();
   }
+  static int[] KindsForDay(int day,int level){
+   int n=DailyPool.Length; var ks=new[]{((day%n)+n)%n,((day+3)%n+n)%n,((day+5)%n+n)%n};
+   for(int i=0;i<3;i++){
+     if(DailyPool[ks[i]].kind==DailyKind.BigJob&&level<2) ks[i]=0;
+     for(int k=0;k<i;k++) if(ks[i]==ks[k]) ks[i]=(ks[i]+1)%n; }
+   return ks;
+  }
   void EnsureDaily(PlayerData d){
    if(PlayerPrefs.GetInt(P+"dailyDay",-1)==d.day) return;
-   int kind=Mathf.Abs(d.day)%DailyPool.Length;
-   if(DailyPool[kind].kind==DailyKind.BigJob&&d.level<2) kind=0; // not unlockable yet
+   var ks=KindsForDay(d.day,d.level);
+   for(int i=0;i<3;i++){
+     PlayerPrefs.SetInt(P+"dkind"+i,ks[i]);
+     PlayerPrefs.SetInt(P+"dprog"+i,0);
+     PlayerPrefs.SetInt(P+"dclaim"+i,0); }
+   if(PlayerPrefs.HasKey(P+"dailyKind")){ // migrate old single daily
+     int old=PlayerPrefs.GetInt(P+"dailyKind",0);
+     for(int i=0;i<3;i++) if(ks[i]==old){
+       PlayerPrefs.SetInt(P+"dprog"+i,PlayerPrefs.GetInt(P+"dailyProgress",0));
+       PlayerPrefs.SetInt(P+"dclaim"+i,PlayerPrefs.GetInt(P+"dailyClaimed",0)); } }
    PlayerPrefs.SetInt(P+"dailyDay",d.day);
-   PlayerPrefs.SetInt(P+"dailyKind",kind);
-   PlayerPrefs.SetInt(P+"dailyProgress",0);
-   PlayerPrefs.SetInt(P+"dailyClaimed",0);
+   PlayerPrefs.Save();
+  }
+  void EnsureWeekly(PlayerData d){
+   int wStart=PlayerPrefs.GetInt(P+"weeklyStart",-1);
+   if(wStart>=0&&d.day<wStart+7) return;
+   PlayerPrefs.SetInt(P+"weeklyStart",d.day);
+   PlayerPrefs.SetInt(P+"weeklyBase",d.jobsDone);
+   PlayerPrefs.SetInt(P+"wEarn",0);
+   PlayerPrefs.SetFloat(P+"wDistBase",d.distanceKm);
+   for(int i=0;i<3;i++) PlayerPrefs.SetInt(P+"wclaim"+i,0);
    PlayerPrefs.Save();
   }
   void Reward(int amount,string msg){
@@ -87,40 +119,71 @@ namespace OjolEgypt.Systems {
    if(UI.Toast.I) UI.Toast.I.Show(msg);
    if(AudioManager.I) AudioManager.I.Cash();
   }
-  void Refresh(){
-   var d=SaveSystem.Data; EnsureDaily(d);
-   // story chapters: pay each crossed chapter exactly once
+  void RecordClaimDay(int day){
+   var days=new HashSet<int>();
+   foreach(var s in PlayerPrefs.GetString(P+"claimDays","").Split(','))
+     if(int.TryParse(s,out int v)) days.Add(v);
+   days.Add(day);
+   var list=new List<int>(days); list.Sort();
+   if(list.Count>60) list.RemoveRange(0,list.Count-60);
+   PlayerPrefs.SetString(P+"claimDays",string.Join(",",list));
+  }
+  void RefreshStreak(PlayerData d){
+   var days=new HashSet<int>();
+   foreach(var s in PlayerPrefs.GetString(P+"claimDays","").Split(','))
+     if(int.TryParse(s,out int v)) days.Add(v);
+   for(int i=0;i<7;i++) Calendar[i]=days.Contains(d.day-6+i);
+   int cur=days.Contains(d.day)?d.day:d.day-1; Streak=0;
+   while(days.Contains(cur)){ Streak++; cur--; }
+   BestStreak=Mathf.Max(PlayerPrefs.GetInt(P+"bestStreak",0),Streak);
+   PlayerPrefs.SetInt(P+"bestStreak",BestStreak);
+  }
+  public void Refresh(){
+   var d=SaveSystem.Data; EnsureDaily(d); EnsureWeekly(d);
    int claimed=PlayerPrefs.GetInt(P+"storyClaimed",0);
    while(claimed<Story.Length&&d.jobsDone>=Story[claimed].jobs){
-     Reward(Story[claimed].reward,$"📖 فصل جديد خلص! +{Story[claimed].reward} ج.م — {Story[claimed].text}");
+     Reward(Story[claimed].reward,$"فصل جديد خلص! +{Story[claimed].reward} ج.م — {Story[claimed].text}");
      claimed++; PlayerPrefs.SetInt(P+"storyClaimed",claimed); }
-   StoryText=claimed<Story.Length
-     ? $"قصة: {Story[claimed].text} ({d.jobsDone}/{Story[claimed].jobs})"
-     : "قصة: خلصت كل الفصول، إنت الأسطورة 👑";
-   // daily quest
-   var def=DailyPool[PlayerPrefs.GetInt(P+"dailyKind",0)];
-   int progress=PlayerPrefs.GetInt(P+"dailyProgress",0);
-   bool dailyDone=progress>=def.target;
-   if(dailyDone&&PlayerPrefs.GetInt(P+"dailyClaimed",0)==0){
-     PlayerPrefs.SetInt(P+"dailyClaimed",1);
-     Reward(def.reward,$"✅ مهمة اليوم خلصت! +{def.reward} ج.م"); }
-   DailyText=dailyDone?"مهمة اليوم خلصت ✓"
-     :$"مهمة اليوم: {def.label} ({Mathf.Min(progress,def.target)}/{def.target}) — {def.reward} ج.م";
-   // weekly target: 25 jobs inside a rolling 7-day window
-   int wStart=PlayerPrefs.GetInt(P+"weeklyStart",-1);
-   if(wStart<0||d.day>=wStart+7){
-     wStart=d.day; PlayerPrefs.SetInt(P+"weeklyStart",wStart);
-     PlayerPrefs.SetInt(P+"weeklyBase",d.jobsDone);
-     PlayerPrefs.SetInt(P+"weeklyClaimed",0); }
-   int wProgress=d.jobsDone-PlayerPrefs.GetInt(P+"weeklyBase",d.jobsDone);
-   if(wProgress>=WeeklyTarget&&PlayerPrefs.GetInt(P+"weeklyClaimed",0)==0){
-     PlayerPrefs.SetInt(P+"weeklyClaimed",1);
-     Reward(WeeklyReward,$"🏆 هدف الأسبوع خلص! +{WeeklyReward} ج.م"); }
-   WeeklyText=wProgress>=WeeklyTarget?"هدف الأسبوع خلص ✓"
-     :$"هدف الأسبوع: {WeeklyTarget} طلب ({wProgress}/{WeeklyTarget}) — {WeeklyReward} ج.م";
+   StoryAllDone=claimed>=Story.Length;
+   StoryQuest=StoryAllDone
+     ? new QuestInfo{label="خلصت كل الفصول، إنت الأسطورة",icon="★",
+        progress=d.jobsDone,target=Mathf.Max(1,d.jobsDone),reward=0,done=true}
+     : new QuestInfo{label=Story[claimed].text,icon="▣",progress=d.jobsDone,
+        target=Story[claimed].jobs,reward=Story[claimed].reward,done=false};
+   StoryText=StoryAllDone?"قصة: خلصت كل الفصول، إنت الأسطورة"
+     :$"قصة: {Story[claimed].text} ({d.jobsDone}/{Story[claimed].jobs})";
+   DailyQuests.Clear(); int dailyDoneCount=0; string firstOpen=null;
+   for(int i=0;i<3;i++){
+     var def=DailyPool[PlayerPrefs.GetInt(P+"dkind"+i,0)];
+     int progress=PlayerPrefs.GetInt(P+"dprog"+i,0);
+     bool done=progress>=def.target;
+     if(done&&PlayerPrefs.GetInt(P+"dclaim"+i,0)==0){
+       PlayerPrefs.SetInt(P+"dclaim"+i,1); RecordClaimDay(d.day);
+       Reward(def.reward,$"مهمة يوم خلصت! +{def.reward} ج.م — {def.label}"); }
+     if(done) dailyDoneCount++;
+     else if(firstOpen==null) firstOpen=$"مهمة اليوم: {def.label} ({progress}/{def.target}) — {def.reward} ج.م";
+     DailyQuests.Add(new QuestInfo{label=def.label,icon=def.icon,
+       progress=Mathf.Min(progress,def.target),target=def.target,reward=def.reward,done=done}); }
+   DailyText=dailyDoneCount>=3?"مهام اليوم كلها خلصت ✓":firstOpen;
+   TomorrowLabel=DailyPool[KindsForDay(d.day+1,d.level)[0]].label;
+   WeeklyQuests.Clear(); int weeklyDoneCount=0; string firstWeekly=null;
+   int[] wProg={ d.jobsDone-PlayerPrefs.GetInt(P+"weeklyBase",d.jobsDone),
+                 PlayerPrefs.GetInt(P+"wEarn",0),
+                 Mathf.FloorToInt(d.distanceKm-PlayerPrefs.GetFloat(P+"wDistBase",d.distanceKm)) };
+   for(int i=0;i<3;i++){
+     var def=WeeklyDefs[i]; bool done=wProg[i]>=def.target;
+     if(done&&PlayerPrefs.GetInt(P+"wclaim"+i,0)==0){
+       PlayerPrefs.SetInt(P+"wclaim"+i,1);
+       Reward(def.reward,$"هدف أسبوع خلص! +{def.reward} ج.م — {def.label}"); }
+     if(done) weeklyDoneCount++;
+     else if(firstWeekly==null) firstWeekly=$"هدف الأسبوع: {def.label} ({wProg[i]}/{def.target}) — {def.reward} ج.م";
+     WeeklyQuests.Add(new QuestInfo{label=def.label,icon=def.icon,
+       progress=Mathf.Clamp(wProg[i],0,def.target),target=def.target,reward=def.reward,done=done}); }
+   WeeklyText=weeklyDoneCount>=3?"أهداف الأسبوع كلها خلصت ✓":firstWeekly;
+   RefreshStreak(d);
    PlayerPrefs.Save();
-   CurrentText=claimed<Story.Length?StoryText+"  |  "+DailyText
-                                   :DailyText+"  |  "+WeeklyText;
+   CurrentText=StoryAllDone?DailyText+"  |  "+WeeklyText
+                           :StoryText+"  |  "+DailyText;
   }
  }
 }

@@ -362,6 +362,10 @@ namespace OjolEgypt.Core {
    return ((h^(h>>16))&0xffffff)/16777216f;
   }
   static Font uiFont;
+  static Font displayFont;
+  public static Font DisplayFont{ get{ if(displayFont==null)
+     displayFont=Resources.Load<Font>("Fonts/OjolKufiDisplay")??UiFont;
+   return displayFont; } } // p213 Kufi display headings
   internal static Font UiFont{ get{ if(uiFont==null)
      uiFont=Resources.Load<Font>("Fonts/OjolArabicUI-Bold")
          ?? Resources.Load<Font>("Fonts/NotoSansArabic-Bold")
@@ -582,8 +586,8 @@ namespace OjolEgypt.Core {
    var drawer=new GameObject("MenuDrawer"); drawer.transform.SetParent(root,false);
    var drt=drawer.AddComponent<RectTransform>();
    drt.anchorMin=drt.anchorMax=new Vector2(0,1);
-   drt.anchoredPosition=new Vector2(122+safe.x,-472-safe.w);
-   drt.sizeDelta=new Vector2(220,336);
+   drt.anchoredPosition=new Vector2(122+safe.x,-500-safe.w); // p213 +progress entry
+   drt.sizeDelta=new Vector2(220,392);
    var dimg=drawer.AddComponent<Image>();
    dimg.sprite=RoundedSprite; dimg.type=Image.Type.Sliced;
    dimg.color=BrandNavy; PanelOutline(drawer); AccentStrip(drawer.transform,6f);
@@ -610,13 +614,15 @@ namespace OjolEgypt.Core {
    // Phase8: story/NPC dialogue, profile/achievements/leaderboard, paint/outfit, photo mode
    var story=new GameObject("StoryDialogue").AddComponent<StoryDialogue>(); story.Build(root,player);
    var profile=new GameObject("ProfilePanel").AddComponent<ProfilePanel>(); profile.Build(root);
+   var progress=new GameObject("ProgressPanel").AddComponent<ProgressPanel>(); progress.Build(root); // p213
+   var levelUp=new GameObject("LevelUpOverlay").AddComponent<LevelUpOverlay>(); levelUp.Build(root); // p213
    var cust=new GameObject("Customization").AddComponent<Customization>();
    var visualT=GameObject.Find("Visual")?.transform;
    cust.Build(root,visualT,visualT?visualT.Find("Rider"):null,GameObject.Find("FootBody")?.transform);
    var photo=new GameObject("PhotoMode").AddComponent<PhotoMode>(); photo.Build(root,pc,Camera.main);
    var profileBtn=MenuBtn(drawer.transform,"☺","بروفايل",new Vector2(0,-124),menuCol);
    menuBtns.Add(profileBtn);
-   profileBtn.onClick.AddListener(()=>{ profile.Toggle(); if(AudioManager.I) AudioManager.I.Click(); });
+   profileBtn.onClick.AddListener(()=>{ progress.Toggle(2); if(AudioManager.I) AudioManager.I.Click(); }); // p213 profile tab
    var custBtn=MenuBtn(drawer.transform,"✎","تخصيص",new Vector2(0,-180),menuCol);
    menuBtns.Add(custBtn);
    custBtn.onClick.AddListener(()=>{ cust.Toggle(); if(AudioManager.I) AudioManager.I.Click(); });
@@ -627,6 +633,9 @@ namespace OjolEgypt.Core {
    saves.Build(root,canvasGo.GetComponent<CanvasScaler>());
    var saveBtn=MenuBtn(drawer.transform,"▣","حفظ",new Vector2(0,-292),menuCol);
    menuBtns.Add(saveBtn);
+   var progressBtn=MenuBtn(drawer.transform,"★","تقدمي",new Vector2(0,-348),menuCol); // p213 quests board
+   menuBtns.Add(progressBtn);
+   progressBtn.onClick.AddListener(()=>{ progress.Toggle(0); if(AudioManager.I) AudioManager.I.Click(); });
    foreach(var mb in menuBtns) mb.onClick.AddListener(()=>drawer.SetActive(false));
    saveBtn.onClick.AddListener(()=>{ saves.Toggle(); if(AudioManager.I) AudioManager.I.Click(); });
    var tutorial=new GameObject("Tutorial").AddComponent<Tutorial>();

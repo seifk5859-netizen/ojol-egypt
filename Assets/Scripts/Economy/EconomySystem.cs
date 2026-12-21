@@ -17,6 +17,7 @@ namespace OjolEgypt.Economy {
  // so pay/timers were left unchanged.
  public static class EconomySystem {
   public static event System.Action OnMoneyChanged;
+  public static event System.Action<int,int> OnLevelUp; // p213 celebration (newLevel,reward)
   public static int Money => SaveSystem.Data.money;
 
   // ---- cash -------------------------------------------------------------
@@ -94,7 +95,7 @@ namespace OjolEgypt.Economy {
    if(xp<=0) return;
    var d=SaveSystem.Data; d.xp+=xp;
    while(d.xp>=XpForLevel(d.level)){ d.xp-=XpForLevel(d.level); d.level++;
-    Earn(LevelUpReward(d.level),"level up"); }
+    int rw=LevelUpReward(d.level); Earn(rw,"level up"); OnLevelUp?.Invoke(d.level,rw); }
    SaveSystem.Save();
   }
   // Price of upgrading INTO each tier (index = target tier). Bike tier 1 at

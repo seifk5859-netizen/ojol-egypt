@@ -35,6 +35,12 @@ namespace OjolEgypt.UI {
    var t=Bootstrap.Txt(p,s,size,anchor,pos,col);
    t.rectTransform.sizeDelta=new Vector2(w,h); t.raycastTarget=false;
    return t; }
+  static void LogoArt(Transform p,Vector2 anchor,Vector2 pos,float size){ // p213 AI logo
+   var go=new GameObject("WasselhaLogo"); go.transform.SetParent(p,false);
+   var rt=go.AddComponent<RectTransform>(); rt.anchorMin=rt.anchorMax=anchor;
+   rt.anchoredPosition=pos; rt.sizeDelta=new Vector2(size,size);
+   var img=go.AddComponent<Image>();
+   img.sprite=ProgressPanel.Art("wasselha-logo"); img.raycastTarget=false; }
   public void Build(Transform root,SettingsMenu settingsMenu,Tutorial tut){
    settings=settingsMenu; tutorial=tut;
    Guide=new GameObject("FirstJobGuide").AddComponent<FirstJobGuide>();
@@ -46,8 +52,9 @@ namespace OjolEgypt.UI {
   void BuildLoading(Transform root){
    loading=Full(root,"LoadingScreen",new Color(.04f,.07f,.15f,1f));
    Bootstrap.AccentStrip(loading.transform,10f);
+   LogoArt(loading.transform,new Vector2(.5f,.5f),new Vector2(0,250),170f);
    T(loading.transform,"وصّلها",96,new Vector2(.5f,.5f),new Vector2(0,120),
-     Bootstrap.BrandCream,700f,120f);
+     Bootstrap.BrandCream,700f,120f).font=Bootstrap.DisplayFont;
    T(loading.transform,"دليفري الحتة • مدينة مصرية",30,new Vector2(.5f,.5f),
      new Vector2(0,48),Bootstrap.BrandOrangeSoft,700f,44f);
    var barBg=new GameObject("LoadBarBg"); barBg.transform.SetParent(loading.transform,false);
@@ -82,8 +89,9 @@ namespace OjolEgypt.UI {
    var pimg=panel.AddComponent<Image>(); pimg.sprite=Bootstrap.RoundedSprite;
    pimg.type=Image.Type.Sliced; pimg.color=Bootstrap.BrandNavy;
    Bootstrap.PanelOutline(panel); Bootstrap.AccentStrip(panel.transform,9f);
-   T(panel.transform,"وصّلها",92,new Vector2(.5f,1),new Vector2(0,-88),
-     Bootstrap.BrandCream,640f,112f);
+   LogoArt(panel.transform,new Vector2(.5f,1),new Vector2(300,-92),150f);
+   T(panel.transform,"وصّلها",92,new Vector2(.5f,1),new Vector2(-60,-88),
+     Bootstrap.BrandCream,640f,112f).font=Bootstrap.DisplayFont;
    T(panel.transform,"دليفري الحتة • وصّل، اكسب، وكبّر شغلك",28,
      new Vector2(.5f,1),new Vector2(0,-162),Bootstrap.BrandOrangeSoft,700f,40f);
    summary=T(panel.transform,"",25,new Vector2(.5f,1),new Vector2(0,-208),
