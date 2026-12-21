@@ -378,7 +378,9 @@ namespace OjolEgypt.Jobs {
     (new Vector3(86.5f,0f,-58f),"عصير قصب المحطة"),
     (new Vector3(86.5f,0f,-20f),"شحن واكسسوار المحطة"),
     (new Vector3(99f,0f,-63f),"كشري المحطة"),
-    (new Vector3(99f,0f,-15f),"جرايد المحطة")};
+    (new Vector3(99f,0f,-15f),"جرايد المحطة"),
+    (new Vector3(86.5f,0f,273f),"محطة مترو الكورنيش"),
+    (new Vector3(99f,0f,249f),"كشري محطة الكورنيش")};
   public static int MetroOffers;
   static string DropoffName()=>Areas[UnityEngine.Random.Range(0,Areas.Length)]
     +"، شارع "+UnityEngine.Random.Range(1,90);

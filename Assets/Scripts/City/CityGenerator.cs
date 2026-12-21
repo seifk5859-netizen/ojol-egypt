@@ -734,7 +734,7 @@ namespace OjolEgypt.City {
   Phase191Alley=0;Phase191Market=0;Phase191Corniche=0;
   Phase192Alley=0;Phase192Market=0;Phase192Corniche=0;
   Phase193Alley=0;Phase193Market=0;Phase193Corniche=0;
-  Phase247Market=0;Phase247Corniche=0;Phase248Market=0;Phase250Metro=0; Phase201Landmarks=0; Phase220Market=0;Phase220Corniche=0;Phase220Trees=0;
+  Phase247Market=0;Phase247Corniche=0;Phase248Market=0;Phase250Metro=0;Phase251Metro=0; Phase201Landmarks=0; Phase220Market=0;Phase220Corniche=0;Phase220Trees=0;
    var rng=new System.Random(seed);
    float pitch=blockSize+roadWidth, totalX=blocksX*pitch, totalZ=blocksZ*pitch;
    roadsRoot=new GameObject("Roads").transform; roadsRoot.SetParent(transform,false);
@@ -755,7 +755,8 @@ namespace OjolEgypt.City {
     if(bx==3&&bz==3) HeroBlock(chunk.transform,rng); // hero district, SW of spawn
     else if(bx==3&&bz==5){ Mosque(chunk.transform,rng); // landmark block, west of the market
      HeroSidewalks(chunk.transform,rng,2,0.6f,false); } // curbs/markings round the courtyard
-    else if(bx==5&&bz==3) MetroBlock(chunk.transform,rng); // p250 metro station corner
+    else if(bx==5&&bz==3) MetroBlock(chunk.transform,rng,"الحارة"); // p250 metro station corner
+    else if(bx==5&&bz==7) MetroBlock(chunk.transform,rng,"الكورنيش"); // p251 corniche station
     else if(bx==blocksX/2) MarketStreet(chunk.transform,rng,bz);
     else DistrictBlock(chunk.transform,district,rng,bx,bz); // hero quality, every district
     EndBatch();
@@ -2799,8 +2800,8 @@ namespace OjolEgypt.City {
     var r=mf.GetComponent<Renderer>(); if(!r||!mf.sharedMesh||!r.enabled) continue;
     if(mf.name=="Lamp") continue; // dynamic traffic lamp, material swapped at runtime
     bool dynamic=false; // felucca parts bob at runtime, never combined
-    for(var t=mf.transform;t&&t!=chunk;t=t.parent) if(t.name.StartsWith("Felucca")){ dynamic=true; break; }
-    if(dynamic) continue;
+    for(var t=mf.transform;t&&t!=chunk;t=t.parent) if(t.name.StartsWith("Felucca")||t.name=="MetroGateBarrier"){ dynamic=true; break; } // p251 gate barriers slide
+    if(dynamic){ if(mf.name=="MetroGateBarrier") mf.transform.SetParent(chunk,false); continue; } // p251 survive Sources purge
     var mtx2=chunk.worldToLocalMatrix*mf.transform.localToWorldMatrix;
     if(StaticCombiner.IsVertexEligible(r.sharedMaterial))
      vItems.Add(new StaticCombiner.VertexItem{mesh=mf.sharedMesh,subMesh=0,
