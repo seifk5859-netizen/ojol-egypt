@@ -158,7 +158,7 @@ namespace OjolEgypt.City {
  public static int Phase220Market,Phase220Corniche,Phase220Trees; // p220 ugly fix: boards/paving/trees
  public static int Phase241Market,Phase241Corniche,Phase242Market,Phase242Corniche; // p241 market beige board/orange awning + sail
  public static int Phase243Facades;
- public static int Phase247Market,Phase247Corniche; // p247 overhead declutter + calmer corniche/Nile // p243 ready-building party faces dressed (blank facades above market / plain green wall)
+ public static int Phase247Market,Phase247Corniche,Phase248Market; // p247 overhead declutter + calmer corniche/Nile // p243 ready-building party faces dressed (blank facades above market / plain green wall)
   static readonly Dictionary<Color,Material> Mats=new Dictionary<Color,Material>();
   static Material Mat(Color c){ if(!Mats.TryGetValue(c,out var m)){
     m=new Material(Shader.Find("Universal Render Pipeline/Lit")??Shader.Find("Standard")); m.color=c;
@@ -734,7 +734,7 @@ namespace OjolEgypt.City {
   Phase191Alley=0;Phase191Market=0;Phase191Corniche=0;
   Phase192Alley=0;Phase192Market=0;Phase192Corniche=0;
   Phase193Alley=0;Phase193Market=0;Phase193Corniche=0;
-  Phase247Market=0;Phase247Corniche=0; Phase201Landmarks=0; Phase220Market=0;Phase220Corniche=0;Phase220Trees=0;
+  Phase247Market=0;Phase247Corniche=0;Phase248Market=0; Phase201Landmarks=0; Phase220Market=0;Phase220Corniche=0;Phase220Trees=0;
    var rng=new System.Random(seed);
    float pitch=blockSize+roadWidth, totalX=blocksX*pitch, totalZ=blocksZ*pitch;
    roadsRoot=new GameObject("Roads").transform; roadsRoot.SetParent(transform,false);
@@ -1376,13 +1376,13 @@ namespace OjolEgypt.City {
      // waist + cut pieces in a crate, Goods[2]/HWood already in chunk.
      if(s%3==1){ Phase193Market++; Phase156Market++; Phase154Market++; Phase143Market++; Phase144Market++; Phase145Market++; Phase146Market++; Phase150Market++; Phase151Market++; Phase152Market++; // p154 cane fix: p153 bundle still green ladder centre-frame; 4 shorter stalks tucked to stall, same colours // p152 cane fix: p151 bundle still bright green ladder centre-frame; thinner stalks/nodes/tie, same colours. Was p151 cane fix: p150 bundle still bright green fence centre-frame; 5 stalks leaning harder into stall, shorter leaves, same colours. Was p150 cane fix: p149 bundle still bright green fence centre-frame; thinner shorter stalks, same colours. Was p146 cane fix: p145 pale Canvas stalks read as white signposts; green segmented stalks with Canvas node rings + two drooping leaves each, same colours
       float scx=side-Mathf.Sign(side)*4.30f, scz=z+2.45f;
-      for(int sc=0;sc<3;sc++){ float so=(sc-1f)*0.15f; float topY=0.96f+(sc%3)*0.07f;
+      for(int sc=0;sc<3;sc++){ float so=(sc-1f)*0.15f; float topY=0.82f+(sc%3)*0.05f; Phase248Market++; // p248 cane spider-leg leaves shortened
        Vector3 cb=new Vector3(scx+so*0.4f,0.16f,scz+so*1.35f);
        Vector3 ct=new Vector3(scx+Mathf.Sign(side)*0.66f+so,topY,scz+so*1.25f);
        for(int sg=0;sg<2;sg++){ Vector3 a=Vector3.Lerp(cb,ct,sg/2f), b=Vector3.Lerp(cb,ct,(sg+1)/2f);
         Beam("Sugarcane",a,b,0.056f,Goods[2],parent);
         if(sg<1) Beam("CaneNode",Vector3.Lerp(cb,ct,0.482f),Vector3.Lerp(cb,ct,0.518f),0.084f,Canvas,parent); }
-       Beam("CaneLeaf",ct,new Vector3(ct.x+Mathf.Sign(side)*0.28f,topY+0.12f,ct.z+so*1.6f),0.038f,Goods[2],parent);
+       Beam("CaneLeaf",ct,new Vector3(ct.x+Mathf.Sign(side)*0.14f,topY+0.05f,ct.z+so*0.7f),0.032f,Goods[2],parent);
        Beam("CaneLeaf",new Vector3(ct.x+Mathf.Sign(side)*0.34f,topY+0.16f,ct.z+so*1.6f),
            new Vector3(ct.x+Mathf.Sign(side)*0.60f,topY-0.14f,ct.z+so*2.4f),0.038f,Goods[2],parent);
  }

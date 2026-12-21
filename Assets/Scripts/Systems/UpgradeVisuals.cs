@@ -19,6 +19,7 @@ namespace OjolEgypt.Systems {
   readonly List<GameObject> houseParts=new List<GameObject>();
   int shownBike=-1, shownHouse=-1; float timer;
   public int ShownBikeTier=>shownBike;
+  public static int Phase248Bike; // p248 slimmer/lighter panniers
   public int ShownHouseTier=>shownHouse;
   public int BikePartCount{get{int n=0;foreach(var g in bikeParts)if(g)n+=g.GetComponentsInChildren<Renderer>(true).Length;return n;}}
   public int HousePartCount{get{int n=0;foreach(var g in houseParts)if(g)n+=g.GetComponentsInChildren<Renderer>(true).Length;return n;}}
@@ -96,11 +97,12 @@ namespace OjolEgypt.Systems {
     var wf=Box(t,new Vector3(0,0.99f,1.03f),new Vector3(0.64f,0.06f,0.06f),black);
     wf.transform.localRotation=Quaternion.Euler(-18f,0,0);
     foreach(float sd in new[]{-1f,1f}){
-     Box(t,new Vector3(sd*0.40f,0.54f,-0.84f),new Vector3(0.21f,0.34f,0.56f),dark);
-     Box(t,new Vector3(sd*0.40f,0.73f,-0.84f),new Vector3(0.23f,0.045f,0.58f),dark);
-     Box(t,new Vector3(sd*0.505f,0.68f,-0.84f),new Vector3(0.015f,0.05f,0.50f),orange);
-     Box(t,new Vector3(sd*0.51f,0.54f,-0.84f),new Vector3(0.015f,0.24f,0.08f),black);
-     Box(t,new Vector3(sd*0.51f,0.44f,-1.08f),new Vector3(0.015f,0.08f,0.13f),
+     Phase248Bike++; // p248 was twin black slabs hiding rear wheel
+     Box(t,new Vector3(sd*0.34f,0.55f,-0.84f),new Vector3(0.16f,0.28f,0.48f),new Color(.20f,.23f,.30f));
+     Box(t,new Vector3(sd*0.34f,0.71f,-0.84f),new Vector3(0.18f,0.04f,0.50f),dark);
+     Box(t,new Vector3(sd*0.425f,0.66f,-0.84f),new Vector3(0.015f,0.05f,0.42f),orange);
+     Box(t,new Vector3(sd*0.43f,0.55f,-0.84f),new Vector3(0.015f,0.20f,0.07f),black);
+     Box(t,new Vector3(sd*0.43f,0.46f,-1.04f),new Vector3(0.015f,0.07f,0.11f),
          new Color(.9f,.15f,.12f),true);
     }
     var muff=Cyl(t,new Vector3(0.30f,0.34f,-0.72f),0.085f,0.72f,chromeC,true);

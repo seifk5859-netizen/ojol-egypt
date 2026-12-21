@@ -51,6 +51,7 @@ namespace OjolEgypt.World {
  // keeps the layer centred on the camera. Night endpoints unchanged
  // again; PostGrade (World/PostGrade.cs) finishes the frame.
  public class DayCycle : MonoBehaviour {
+  public static float Phase248GoldenAmbient=0.45f; // p248 golden facades were blown yellow
   public Light sun; public float dayLengthMinutes=12f; // full 24h in 12 real minutes
   public Gradient skyColor; public AnimationCurve sunIntensity;
   public float Hour => SaveSystem.Data.dayTime;
@@ -89,7 +90,7 @@ namespace OjolEgypt.World {
       sun.color=Color.Lerp(sun.color,new Color(.72f,.76f,.82f),WeatherSystem.I.RainAmount*0.85f);
       sun.color=Color.Lerp(sun.color,new Color(.92f,.78f,.58f),WeatherSystem.I.DustAmount*0.85f); }
      if(SeasonSystem.I&&dayF>=0.03f) sun.color*=SeasonSystem.I.SunTint; // p229 seasonal light
-     sun.intensity=(dayF<0.03f?0.42f:Mathf.Lerp(0.62f,1.42f,dayF))*weatherDim; // p194 big leap: real sun key, ambient cut below // p83 moon grazes verticals, barely touches road: was blowing white rears // p32 stronger sun
+     sun.intensity=(dayF<0.03f?0.42f:Mathf.Lerp(0.62f,1.42f,dayF))*(1f-golden*0.18f)*weatherDim; // p248 golden sun tamed // p194 big leap: real sun key, ambient cut below // p83 moon grazes verticals, barely touches road: was blowing white rears // p32 stronger sun
      sun.shadowStrength=Mathf.Lerp(0.25f,0.84f,dayF)*(1f-golden*0.30f); // p194 grounding shadows // p98 golden bounce fills building shadow: p97 foreground road near-black at 4deg sun; p48 softer noon
     }
     // p83 trilight split by facing: sky ambient is what up-facing
@@ -101,19 +102,19 @@ namespace OjolEgypt.World {
     // receives) warm up at golden hour only, noon/night unchanged.
     RenderSettings.ambientSkyColor=Color.Lerp(Color.Lerp(Color.Lerp(new Color(.30f,.38f,.58f),
         new Color(.34f,.50f,.72f),dayF), // p194 cooler sky fill
-        new Color(1.22f,1.04f,.87f),golden*0.90f), // p98 sky ambient >1 golden-only: up-facing road was still dark brown in p97 despite p97 lift
+        new Color(.96f,.84f,.70f),golden*0.75f), // p98 sky ambient >1 golden-only: up-facing road was still dark brown in p97 despite p97 lift
         new Color(.60f,.62f,.68f),nightW); // p198 night road lift: p197 asphalt still near-black
     RenderSettings.ambientEquatorColor=Color.Lerp(Color.Lerp(
         // night equator is warm sodium streetlight bounce, not blue
         Color.Lerp(new Color(.29f,.27f,.30f),new Color(.62f,.52f,.40f),dayF), // p194 less flat facade fill
-        new Color(.88f,.58f,.38f),golden*0.50f), // p98 equator blend cut so facades don't blow while sky/road lift
+        new Color(.80f,.54f,.36f),golden*0.35f), // p98 equator blend cut so facades don't blow while sky/road lift
         new Color(.38f,.32f,.24f),nightW); // p198 sodium streetlight bounce
     RenderSettings.ambientGroundColor=Color.Lerp(Color.Lerp(Color.Lerp(new Color(.18f,.16f,.18f),
         new Color(.44f,.36f,.27f),dayF), // p95 noon ground bounce cooled a touch
         new Color(.82f,.62f,.46f),golden*0.65f), // p98 warm ground bounce up at golden
         new Color(.15f,.13f,.12f),nightW); // p95 ground bounce warm-neutral
     RenderSettings.ambientIntensity=Mathf.Lerp(1.22f,0.82f,dayF) // p194 contrast
-        *Mathf.Lerp(1f,0.98f,nightW)*(1f+golden*0.80f)*(SeasonSystem.I?SeasonSystem.I.AmbientMul:1f); // p229 // p98 golden ambient up again, equator cut above keeps facades put
+        *Mathf.Lerp(1f,0.98f,nightW)*(1f+golden*Phase248GoldenAmbient)*(SeasonSystem.I?SeasonSystem.I.AmbientMul:1f); // p229 // p98 golden ambient up again, equator cut above keeps facades put
     Color horizon=Color.Lerp(new Color(.32f,.38f,.55f),new Color(.78f,.76f,.66f),dayF); // p194 less yellow wash // p32 warm sand haze
     if(hour>16.5f&&hour<19.5f) horizon=Color.Lerp(horizon,new Color(.95f,.62f,.40f),
         Mathf.Sin((hour-16.5f)/3f*Mathf.PI)*0.75f); // apricot, not yellow
