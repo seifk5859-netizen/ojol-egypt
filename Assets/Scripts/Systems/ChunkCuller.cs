@@ -25,6 +25,19 @@ namespace OjolEgypt.Systems {
  // their slot; replaced/destroyed entries are detected and re-cached.
  public class ChunkCuller : MonoBehaviour {
   public Transform player; public float chunkDist=240f, actorDist=180f;
+  // Phase 208 detail LOD: a chunk stays visible to chunkDist (building
+  // mass/skyline), but its small stuff -- Combined groups whose bounds
+  // are under 7m tall (props, ground detail, awnings, stalls) and the
+  // Arabic SignText meshes (unreadable past ~90m) -- is disabled past
+  // detailDist from the chunk centre (near edge is ~32m closer, fog
+  // starts at 165m). At spawn this hides most of the ~8.8M enabled
+  // verts' far detail + ~100 sign draw calls with no visible change.
+  // 15m hysteresis, writes only on crossing, stats for the test.
+  public float detailDist=125f;
+  public int DetailHiddenRenderers{get;private set;}
+  public long DetailHiddenVerts{get;private set;}
+  public int DetailToggles{get;private set;}
+  Renderer[][] detailRends; long[][] detailVerts; bool[] detailOn;
   // Actor shadow cutoff in metres; <=0 = actors never cast (Low).
   // Clamped to QualitySettings.shadowDistance when that is smaller.
   public float shadowDist=47f;
@@ -41,7 +54,17 @@ namespace OjolEgypt.Systems {
   float timer;
   Vector3[] chunkPos; int cachedChunks=-1;
   Vector3 lastChunkP; bool chunkInit;
-  float lastChunkDist=-1f;
+  float lastChunkDist=-1f, lastDetailDist=-1f;
+  void BuildDetailCache(int i,Transform chunk){
+   var list=new List<Renderer>(); var verts=new List<long>();
+   foreach(var r in chunk.GetComponentsInChildren<Renderer>(true)){
+    bool detail=r.gameObject.name=="SignText"
+      ||(r.gameObject.name=="Combined"&&r.bounds.size.y<7f);
+    if(!detail) continue;
+    list.Add(r);
+    var mf=r.GetComponent<MeshFilter>();
+    verts.Add(mf&&mf.sharedMesh?mf.sharedMesh.vertexCount:0); }
+   detailRends[i]=list.ToArray(); detailVerts[i]=verts.ToArray(); }
   // Per-actor shadow cache, parallel to `actors` by index.
   GameObject[] actorRef; Transform[] actorTr;
   Renderer[][] casters; ShadowCastingMode[][] casterMode;
@@ -75,25 +98,42 @@ namespace OjolEgypt.Systems {
   void Update(){ timer-=Time.deltaTime; if(timer>0||!player) return; timer=0.5f;
    Vector3 p=player.position;
    // --- chunks (static): cached positions, skip when player still
-   bool distChanged=Mathf.Abs(chunkDist-lastChunkDist)>0.01f;
+   bool distChanged=Mathf.Abs(chunkDist-lastChunkDist)>0.01f
+     ||Mathf.Abs(detailDist-lastDetailDist)>0.01f;
    if(!chunkInit||distChanged||cachedChunks!=chunks.Count
       ||(p-lastChunkP).sqrMagnitude>36f){
     chunkInit=true; lastChunkP=p; lastChunkDist=chunkDist;
+    lastDetailDist=detailDist;
     if(cachedChunks!=chunks.Count){
      cachedChunks=chunks.Count; chunkPos=new Vector3[chunks.Count];
-     for(int i=0;i<chunks.Count;i++)
-      chunkPos[i]=chunks[i]?chunks[i].position:Vector3.zero; }
+     detailRends=new Renderer[chunks.Count][];
+     detailVerts=new long[chunks.Count][];
+     detailOn=new bool[chunks.Count];
+     for(int i=0;i<chunks.Count;i++){ detailOn[i]=true;
+      chunkPos[i]=chunks[i]?chunks[i].position:Vector3.zero; } }
     float chunkOnSq=chunkDist*chunkDist;
     float chunkOff=chunkDist+18f, chunkOffSq=chunkOff*chunkOff;
-    int ac=0;
+    float detOnSq=detailDist*detailDist;
+    float detOff=detailDist+15f, detOffSq=detOff*detOff;
+    int ac=0, hiddenR=0; long hiddenV=0;
     // sqrMagnitude (no sqrt per object) + 18m hysteresis band so objects sitting on the
     // boundary don't SetActive-thrash (each toggle re-registers physics/renderers).
     for(int i=0;i<chunks.Count;i++){ var c=chunks[i]; if(!c) continue;
      var go=c.gameObject; bool was=go.activeSelf;
-     bool vis=(chunkPos[i]-p).sqrMagnitude<(was?chunkOffSq:chunkOnSq);
+     float dSq=(chunkPos[i]-p).sqrMagnitude;
+     bool vis=dSq<(was?chunkOffSq:chunkOnSq);
      if(was!=vis) go.SetActive(vis);
-     if(vis) ac++; }
-    ActiveChunks=ac; }
+     if(vis){ ac++;
+      if(detailRends[i]==null) BuildDetailCache(i,c);
+      bool want=dSq<(detailOn[i]?detOffSq:detOnSq);
+      if(want!=detailOn[i]){ detailOn[i]=want; DetailToggles++;
+       var list=detailRends[i];
+       for(int k=0;k<list.Length;k++) if(list[k]) list[k].enabled=want; }
+      if(!detailOn[i]){ hiddenR+=detailRends[i].Length;
+       var vv=detailVerts[i];
+       for(int k=0;k<vv.Length;k++) hiddenV+=vv[k]; } } }
+    ActiveChunks=ac; DetailHiddenRenderers=hiddenR;
+    DetailHiddenVerts=hiddenV; }
    // --- actors (moving): every pass, transforms read live
    EnsureActorCache();
    float actorOnSq=actorDist*actorDist;

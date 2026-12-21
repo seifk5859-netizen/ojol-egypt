@@ -35,7 +35,14 @@ namespace OjolEgypt.Core {
   // preset x tier, and the actor-caster cutoff derived from it.
   public float EffectiveShadowDistance { get; private set; }
   public float ActorShadowDistance { get; private set; }
+  // Phase 208: presets now also move detail-LOD distance, texture
+  // mipmap limit (memory/bandwidth) and frame-rate target (pacing/
+  // battery), so Low/Medium/High are meaningfully different phones,
+  // not just shadow toggles. Tier 2 (drowning) adds one mipmap level.
+  public float DetailDistance { get; private set; }
+  public int TextureMipmapLimit { get; private set; }
   float baseLodBias=0.85f;
+  float baseDetailDist=125f; int baseMipmapLimit;
   float fpsTimer; int frames; float avgFps=60f;
   float warmup=3f; int lowWindows, highWindows; // phase19C hysteresis
   float tierCooldown; // phase20: no tier flip right after a flip
@@ -57,18 +64,24 @@ namespace OjolEgypt.Core {
     switch(q){
      case GraphicsQuality.Low: // weakest phones / battery saver
       ResScale=0.65f; cullDistance=150f; shadowDistance=0f; baseLodBias=0.6f;
+      baseDetailDist=85f; baseMipmapLimit=2; // quarter-res textures
+      Application.targetFrameRate=30; // stable 30 beats stuttery 60
       QualitySettings.shadows=ShadowQuality.Disable; QualitySettings.shadowCascades=0;
       QualitySettings.shadowResolution=ShadowResolution.Low;
       QualitySettings.antiAliasing=0; QualitySettings.anisotropicFiltering=AnisotropicFiltering.Disable;
       QualitySettings.pixelLightCount=0; break;
      case GraphicsQuality.High:
       ResScale=1f; cullDistance=240f; shadowDistance=85f; baseLodBias=1.2f;
+      baseDetailDist=165f; baseMipmapLimit=0;
+      Application.targetFrameRate=60;
       QualitySettings.shadows=ShadowQuality.All; QualitySettings.shadowCascades=4;
       QualitySettings.shadowResolution=ShadowResolution.High;
       QualitySettings.antiAliasing=4; QualitySettings.anisotropicFiltering=AnisotropicFiltering.ForceEnable;
       QualitySettings.pixelLightCount=2; break;
      default: // Medium: the shipped default balance
       ResScale=0.85f; cullDistance=195f; shadowDistance=55f; baseLodBias=0.85f;
+      baseDetailDist=125f; baseMipmapLimit=0;
+      Application.targetFrameRate=60;
       QualitySettings.shadows=ShadowQuality.HardOnly; QualitySettings.shadowCascades=2;
       QualitySettings.shadowResolution=ShadowResolution.Medium;
       QualitySettings.antiAliasing=2; QualitySettings.anisotropicFiltering=AnisotropicFiltering.Enable;
@@ -93,6 +106,9 @@ namespace OjolEgypt.Core {
     ActorShadowDistance=EffectiveShadowDistance*0.85f;
     QualitySettings.shadowDistance=EffectiveShadowDistance;
     QualitySettings.lodBias=baseLodBias*(t==0?1f:t==1?0.75f:0.55f);
+    DetailDistance=baseDetailDist*(t==0?1f:t==1?0.85f:0.7f);
+    TextureMipmapLimit=baseMipmapLimit+(t==2?1:0);
+    QualitySettings.globalTextureMipmapLimit=TextureMipmapLimit;
     var cam=Camera.main;
     if(cam){ cam.allowDynamicResolution=true; cam.farClipPlane=Mathf.Max(cull+35f,470f); // p33 sky layer (clouds/horizon, layer 31) lives past chunk cull
       var lcd=new float[32];
@@ -102,7 +118,8 @@ namespace OjolEgypt.Core {
     if(!culler) culler=FindFirstObjectByType<Systems.ChunkCuller>();
     if(culler){ culler.chunkDist=cull;
       culler.actorDist=Mathf.Min(150f,cull-35f);
-      culler.shadowDist=ActorShadowDistance; }
+      culler.shadowDist=ActorShadowDistance;
+      culler.detailDist=DetailDistance; }
   }
   void Update(){
     float dt=Time.unscaledDeltaTime;

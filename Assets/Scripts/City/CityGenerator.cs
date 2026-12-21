@@ -203,6 +203,7 @@ namespace OjolEgypt.City {
   // courses showing through on warm shaabi brick). Other surfaces tile.
   static readonly Color ShopGlowC=new Color(.72f,.50f,.27f); // p76 deeper amber, p75 night shopfront blew white-yellow
   static readonly Dictionary<int,Texture2D> TexCache=new Dictionary<int,Texture2D>();
+  public static long SurfaceTextureBytes; // p208 compressed albedo total
   static float TexHash(int x,int y,int seed){ unchecked{
     int h=x*374761393+y*668265263+seed*974634711; h=(h^(h>>13))*1274126177;
     return ((h^(h>>16))&0xffff)/65535f; } }
@@ -430,7 +431,15 @@ namespace OjolEgypt.City {
     float f=(float)(target/(sum/px.Length));
     for(int i=0;i<px.Length;i++){ var c0=px[i];
      px[i]=new Color(Mathf.Clamp01(c0.r*f),Mathf.Clamp01(c0.g*f),Mathf.Clamp01(c0.b*f)); } }
-   tex.SetPixels(px); tex.Apply(true,true); TexCache[kind]=tex;
+   tex.SetPixels(px); tex.Apply(true,false);
+   // Phase 208: GPU-compress the procedural albedo (ETC2/ASTC on
+   // Android, DXT in editor): ~6x less texture memory/bandwidth for
+   // noise-style surfaces; normal maps stay uncompressed (artifacts
+   // there read as wrong lighting). Then drop the CPU copy.
+   tex.Compress(true); tex.Apply(false,true);
+   SurfaceTextureBytes+=UnityEngine.Profiling.Profiler
+     .GetRuntimeMemorySizeLong(tex);
+   TexCache[kind]=tex;
    if(KindBump[kind]>0f) NormCache[kind]=BakeNormal(ht,S,kind);
    return tex; }
   // Sobel height->normal at 256px regardless of albedo size (bump detail
