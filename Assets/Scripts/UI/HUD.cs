@@ -510,7 +510,19 @@ namespace OjolEgypt.UI {
     var js0=jobs?jobs:JobSystem.I;
     if(guidePill){
       bool onJob=js0&&js0.Active!=null&&player;
-      if(guidePill.activeSelf!=onJob) guidePill.SetActive(onJob);
+      // p206: no job -> guide pill points at next story NPC instead
+      var sd206=OjolEgypt.Systems.StoryDialogue.I;
+      bool storyGuide=!onJob&&player&&sd206&&sd206.NextChapterIndex>=0&&!sd206.PanelActive;
+      if(guidePill.activeSelf!=(onJob||storyGuide)) guidePill.SetActive(onJob||storyGuide);
+      if(storyGuide&&guideArrow){
+        Vector3 rel=sd206.NextTarget-player.transform.position; rel.y=0f;
+        float bearing=Mathf.Atan2(rel.x,rel.z)*Mathf.Rad2Deg;
+        float relAngle=Mathf.DeltaAngle(player.transform.eulerAngles.y,bearing);
+        guideArrow.rectTransform.localRotation=Quaternion.Euler(0f,0f,-relAngle);
+        guideArrow.color=new Color(1f,.80f,.20f);
+        if(guideBg) guideBg.color=new Color(0.16f,0.10f,0.28f,0.94f); // story purple-navy
+        float sc=rel.magnitude<60f?1f+0.18f*Mathf.Sin(Time.time*6f):1f;
+        guideArrow.rectTransform.localScale=new Vector3(sc,sc,1f); }
       if(onJob&&guideArrow){
         Vector3 rel=JobSystem.TargetOf(js0.Active)-player.transform.position;
         rel.y=0f;
@@ -575,7 +587,9 @@ namespace OjolEgypt.UI {
     var js=jobs?jobs:JobSystem.I;
     // stack surge under guidance (or in its slot when no job is active)
     if(surgePill){ var srt=surgePill.GetComponent<RectTransform>();
-      float sy=js&&js.Active!=null?surgeYJob:surgeYFree;
+      var sd206s=OjolEgypt.Systems.StoryDialogue.I;
+      float sy=(js&&js.Active!=null)||(sd206s&&sd206s.NextChapterIndex>=0&&!sd206s.PanelActive)
+        ?surgeYJob:surgeYFree;
       srt.anchoredPosition=SafePos(new Vector2(.5f,1f),new Vector2(0f,sy)); }
     if(eventPill){ var ert=eventPill.GetComponent<RectTransform>();
       float ey=(js&&js.Active!=null?surgeYJob:surgeYFree)
@@ -586,6 +600,13 @@ namespace OjolEgypt.UI {
         var eimg=eventPill.GetComponent<Image>();
         if(eimg) eimg.color=ev204.BannerColor;
         eventPill.SetActive(true); eventText.gameObject.SetActive(true); } }
+    var sd206t=OjolEgypt.Systems.StoryDialogue.I;
+    if(guideDist&&!(js&&js.Active!=null)&&player&&sd206t&&sd206t.NextChapterIndex>=0){
+      float sdist=Vector3.Distance(player.transform.position,sd206t.NextTarget);
+      guideDist.text=ArabicShaper.Shape(sd206t.NextUnlocked
+        ?$"★ القصة: كلّم {sd206t.NextLabel} • {sdist:0} م"
+        :$"★ القصة: {sd206t.NextLabel} بعد {sd206t.NextJobsLeft} طلب • {sdist:0} م");
+      guideDist.color=new Color(1f,.88f,.55f); }
     if(guideDist&&js&&js.Active!=null&&player){
       var a0=js.Active;
       float dist=JobSystem.RoadDistance(player.transform.position,

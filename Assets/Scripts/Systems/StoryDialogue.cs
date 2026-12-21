@@ -112,7 +112,17 @@ namespace OjolEgypt.Systems {
   const float InteractRange=3.4f, DwellTime=1.5f;
   Transform player;
   GameObject panel; Text titleText, speakerText, lineText, countText, nextLabel;
+  // p206 BIG LEAP 12: portrait/nameplate/reward chip/dots/choices/intro card
+  GameObject introRoot, portraitRoot, choiceRow; Text roleText, rewardText, reactText;
+  Text introChapter, introTitle, introNpc, introReward, introPlace;
+  Image portraitBg, portraitFace, portraitHat, portraitRing; Text portraitInitial;
+  Image[] dots=new Image[6]; Button choiceA, choiceB;
   Transform[] npcRoots; Renderer[] rings; TextMesh[] bangs;
+  Transform[] npcVisuals; Vector3[] npcVisualBase; Renderer beam; Material beamMat;
+  bool introActive, choiceChosen; string fullLine=""; float typeT; int visibleChars;
+  static readonly string[] Places={"عند القهوة في الحتة","في السوق عند البقّال","قدام الصيدلية",
+   "عند الورشة","قدام محل الكشري","عند الجامع الكبير","عند موقف الميكروباص",
+   "على كورنيش النيل","قدام محل الموبايلات","على الكورنيش عند الشركة"};
   // p54 home yaw per chapter, toward the street/lane each NPC serves:
   // ahwa SE, market E, pharmacy SW, workshop SE, koshary S, mosque S,
   // microbus E, corniche S, mobile shop W, corniche S.
@@ -131,6 +141,35 @@ namespace OjolEgypt.Systems {
   public int CurrentChapter=>chapter;
   public bool IsUnlocked(int i)=>i>=0&&i<Chapters.Length&&SaveSystem.Data.jobsDone>=Chapters[i].jobs;
   public bool IsClaimed(int i)=>i>=0&&i<Chapters.Length&&PlayerPrefs.GetInt(Pref+"ch"+i,0)==1;
+  // p206 BIG LEAP 12 public surface (HUD/minimap/test)
+  public bool IntroActive=>introActive&&introRoot&&introRoot.activeSelf;
+  public bool PortraitActive=>portraitRoot&&portraitRoot.activeInHierarchy;
+  public string RewardLabel=>chapter>=0?RewardOf(chapter):"";
+  static string RewardOf(int i)=>IsClaimedStatic(i)
+    ?"المكافأة اتاخدت ✓":$"+{Chapters[i].reward} ج.م  •  +{Mathf.Max(10,Chapters[i].reward/5)} XP";
+  static bool IsClaimedStatic(int i)=>PlayerPrefs.GetInt(Pref+"ch"+i,0)==1;
+  public int NextChapterIndex{get{ for(int i=0;i<Chapters.Length;i++)
+    if(!IsClaimed(i)) return i; return -1; }}
+  public string NextLabel{get{ int i=NextChapterIndex;
+    return i<0?"خلصت القصة 👑":Chapters[i].npc; }}
+  public Vector3 NextTarget{get{ int i=NextChapterIndex;
+    return i<0?Vector3.zero:Chapters[i].at; }}
+  public bool NextUnlocked{get{ int i=NextChapterIndex; return i>=0&&IsUnlocked(i); }}
+  public int NextJobsLeft{get{ int i=NextChapterIndex;
+    return i<0?0:Mathf.Max(0,Chapters[i].jobs-SaveSystem.Data.jobsDone); }}
+  public bool BeamActive=>beam&&beam.gameObject.activeInHierarchy;
+  public int VisibleChars=>visibleChars; public int FullChars=>fullLine.Length;
+  public bool TypewriterDone=>visibleChars>=fullLine.Length;
+  public bool ChoiceVisible=>choiceRow&&choiceRow.activeInHierarchy;
+  public int CurrentLine=>line;
+  public void ChooseReply(int i){
+   if(!ChoiceVisible) return; choiceChosen=true;
+   PlayerPrefs.SetInt(Pref+"choice"+chapter,i); PlayerPrefs.Save();
+   if(reactText) reactText.text=ArabicShaper.Shape(i==0
+     ?$"{Chapters[chapter].npc} ابتسم: هو ده الكلام يا كابتن! ★"
+     :$"{Chapters[chapter].npc}: اسأل براحتك، أنا معاك خطوة بخطوة.");
+   if(AudioManager.I) AudioManager.I.Click();
+   AdvanceLine(); }
 
   void Awake(){ I=this; }
   void OnDestroy(){ if(I==this) I=null; }
@@ -151,39 +190,148 @@ namespace OjolEgypt.Systems {
     for(int i=0;i<Chapters.Length;i++) PlayerPrefs.DeleteKey(Pref+"ch"+i);
    PlayerPrefs.SetInt(Pref+"lastJobs",jobs); PlayerPrefs.Save();
   }
+  static Image Img(Transform parent,string name,Vector2 anchor,Vector2 pos,Vector2 size,Color c,bool circle=false){
+   var go=new GameObject(name); go.transform.SetParent(parent,false);
+   var rt=go.AddComponent<RectTransform>(); rt.anchorMin=rt.anchorMax=anchor;
+   rt.anchoredPosition=pos; rt.sizeDelta=size;
+   var img=go.AddComponent<Image>(); img.color=c; img.raycastTarget=false;
+   img.sprite=circle?Bootstrap.CircleSprite:Bootstrap.RoundedSprite;
+   if(!circle) img.type=Image.Type.Sliced;
+   return img; }
   void BuildPanel(Transform root){
    panel=new GameObject("StoryPanel"); panel.transform.SetParent(root,false);
    var rt=panel.AddComponent<RectTransform>(); rt.anchorMin=rt.anchorMax=new Vector2(.5f,0f);
-   rt.sizeDelta=new Vector2(980,300); rt.anchoredPosition=new Vector2(0,168);
-   panel.AddComponent<Image>().color=new Color(.06f,.08f,.14f,.96f);
-   titleText=Bootstrap.Txt(panel.transform,"",27,new Vector2(.5f,1),new Vector2(0,-34),
+   rt.sizeDelta=new Vector2(1040,340); rt.anchoredPosition=new Vector2(0,186);
+   var pimg=panel.AddComponent<Image>(); pimg.color=Bootstrap.BrandNavy;
+   pimg.sprite=Bootstrap.RoundedSprite; pimg.type=Image.Type.Sliced;
+   Bootstrap.PanelOutline(panel); Bootstrap.AccentStrip(panel.transform,7f);
+   // portrait (RTL start = right): ring, coat disc, face, hat/hijab, initial
+   portraitRoot=new GameObject("StoryPortrait"); portraitRoot.transform.SetParent(panel.transform,false);
+   var prt=portraitRoot.AddComponent<RectTransform>(); prt.anchorMin=prt.anchorMax=new Vector2(.5f,.5f);
+   prt.anchoredPosition=new Vector2(408,42); prt.sizeDelta=new Vector2(176,176);
+   portraitRing=Img(portraitRoot.transform,"PortraitRing",new Vector2(.5f,.5f),Vector2.zero,
+    new Vector2(176,176),Bootstrap.BrandOrange,true);
+   portraitBg=Img(portraitRoot.transform,"PortraitBg",new Vector2(.5f,.5f),Vector2.zero,
+    new Vector2(160,160),new Color(.45f,.30f,.18f),true);
+   portraitFace=Img(portraitRoot.transform,"PortraitFace",new Vector2(.5f,.5f),new Vector2(0,2),
+    new Vector2(88,96),new Color(.88f,.66f,.50f),true);
+   portraitHat=Img(portraitRoot.transform,"PortraitHat",new Vector2(.5f,.5f),new Vector2(0,50),
+    new Vector2(112,54),new Color(.30f,.20f,.12f),true);
+   Img(portraitRoot.transform,"CheekR",new Vector2(.5f,.5f),new Vector2(27,-8),
+    new Vector2(18,12),new Color(.95f,.62f,.52f,.75f),true);
+   Img(portraitRoot.transform,"CheekL",new Vector2(.5f,.5f),new Vector2(-27,-8),
+    new Vector2(18,12),new Color(.95f,.62f,.52f,.75f),true);
+   Img(portraitRoot.transform,"Mouth",new Vector2(.5f,.5f),new Vector2(0,-20),
+    new Vector2(28,8),new Color(.45f,.22f,.16f),true);
+   Img(portraitRoot.transform,"EyeR",new Vector2(.5f,.5f),new Vector2(18,14),
+    new Vector2(11,14),Bootstrap.BrandNavySoft,true);
+   Img(portraitRoot.transform,"EyeL",new Vector2(.5f,.5f),new Vector2(-18,14),
+    new Vector2(11,14),Bootstrap.BrandNavySoft,true);
+   Img(portraitRoot.transform,"Shoulders",new Vector2(.5f,.5f),new Vector2(0,-62),
+    new Vector2(128,64),new Color(0,0,0,.18f),true);
+   portraitInitial=Bootstrap.Txt(portraitRoot.transform,"",34,new Vector2(.5f,.5f),
+    new Vector2(0,-58),Color.white);
+   portraitInitial.rectTransform.sizeDelta=new Vector2(80,44); portraitInitial.raycastTarget=false;
+   // name plate + role under portrait
+   Img(panel.transform,"NamePlate",new Vector2(.5f,.5f),new Vector2(408,-66),
+    new Vector2(216,48),Bootstrap.BrandOrange);
+   speakerText=Bootstrap.Txt(panel.transform,"",25,new Vector2(.5f,.5f),new Vector2(408,-66),
+    new Color(.05f,.09f,.19f));
+   speakerText.rectTransform.sizeDelta=new Vector2(208,44); speakerText.raycastTarget=false;
+   roleText=Bootstrap.Txt(panel.transform,"",19,new Vector2(.5f,.5f),new Vector2(408,-102),
+    Bootstrap.BrandMuted);
+   roleText.rectTransform.sizeDelta=new Vector2(216,30); roleText.raycastTarget=false;
+   // title + reward chip + chapter nav
+   titleText=Bootstrap.Txt(panel.transform,"",26,new Vector2(.5f,1),new Vector2(36,-36),
     new Color(1f,.85f,.25f));
-   speakerText=Bootstrap.Txt(panel.transform,"",30,new Vector2(.5f,1),new Vector2(0,-78),
-    new Color(1f,.75f,.35f));
-   lineText=Bootstrap.Txt(panel.transform,"",30,new Vector2(.5f,.5f),new Vector2(0,6),Color.white);
-   lineText.rectTransform.sizeDelta=new Vector2(900,120);
-   lineText.verticalOverflow=VerticalWrapMode.Overflow;
-   countText=Bootstrap.Txt(panel.transform,"",22,new Vector2(0,0),new Vector2(70,34),
-    new Color(.7f,.75f,.85f));
-   countText.rectTransform.sizeDelta=new Vector2(120,40);
-   var next=Bootstrap.Btn(panel.transform,"كمّل ▶",new Vector2(.5f,0),new Vector2(150,36),
-    new Vector2(240,58),new Color(.15f,.65f,.3f));
+   titleText.rectTransform.sizeDelta=new Vector2(560,42); titleText.raycastTarget=false;
+   Img(panel.transform,"RewardChip",new Vector2(.5f,1),new Vector2(-292,-36),
+    new Vector2(204,42),new Color(.08f,.38f,.20f,.97f));
+   rewardText=Bootstrap.Txt(panel.transform,"",19,new Vector2(.5f,1),new Vector2(-292,-36),
+    new Color(.65f,1f,.75f));
+   rewardText.rectTransform.sizeDelta=new Vector2(198,38); rewardText.raycastTarget=false;
+   lineText=Bootstrap.Txt(panel.transform,"",32,new Vector2(.5f,.5f),new Vector2(-105,38),Color.white);
+   lineText.rectTransform.sizeDelta=new Vector2(720,140);
+   lineText.verticalOverflow=VerticalWrapMode.Overflow; lineText.raycastTarget=false;
+   reactText=Bootstrap.Txt(panel.transform,"",19,new Vector2(.5f,.5f),new Vector2(-105,-38),
+    Bootstrap.BrandOrangeSoft);
+   reactText.rectTransform.sizeDelta=new Vector2(720,30); reactText.raycastTarget=false;
+   for(int i=0;i<dots.Length;i++)
+    dots[i]=Img(panel.transform,"StoryDot"+i,new Vector2(.5f,.5f),
+     new Vector2(-105+(i-2.5f)*34f,-74f),new Vector2(15,15),
+     new Color(1,1,1,.28f),true);
+   // reply choices (first player line)
+   choiceRow=new GameObject("StoryChoices"); choiceRow.transform.SetParent(panel.transform,false);
+   var crt=choiceRow.AddComponent<RectTransform>(); crt.anchorMin=crt.anchorMax=new Vector2(.5f,.5f);
+   crt.anchoredPosition=new Vector2(-105,-74); crt.sizeDelta=new Vector2(720,56);
+   choiceA=Bootstrap.Btn(choiceRow.transform,"أنا قدّها ★",new Vector2(.5f,.5f),
+    new Vector2(178,0),new Vector2(330,54),Bootstrap.BrandOrange);
+   choiceA.gameObject.name="StoryChoiceA";
+   choiceA.onClick.AddListener(()=>ChooseReply(0));
+   choiceB=Bootstrap.Btn(choiceRow.transform,"علّمني أكتر",new Vector2(.5f,.5f),
+    new Vector2(-178,0),new Vector2(330,54),Bootstrap.BrandNavySoft);
+   choiceB.gameObject.name="StoryChoiceB";
+   choiceB.onClick.AddListener(()=>ChooseReply(1));
+   choiceRow.SetActive(false);
+   countText=Bootstrap.Txt(panel.transform,"",21,new Vector2(.5f,.5f),new Vector2(-462,-132),
+    Bootstrap.BrandMuted);
+   countText.rectTransform.sizeDelta=new Vector2(90,36); countText.raycastTarget=false;
+   var next=Bootstrap.Btn(panel.transform,"كمّل ▶",new Vector2(.5f,.5f),new Vector2(28,-132),
+    new Vector2(250,56),new Color(.13f,.62f,.28f));
    nextLabel=next.GetComponentInChildren<Text>();
    next.onClick.AddListener(()=>{ if(AudioManager.I) AudioManager.I.Click(); NextLine(); });
-   var close=Bootstrap.Btn(panel.transform,"اقفل ✕",new Vector2(.5f,0),new Vector2(-150,36),
-    new Vector2(200,58),new Color(.45f,.25f,.25f));
+   var close=Bootstrap.Btn(panel.transform,"اقفل ✕",new Vector2(.5f,.5f),new Vector2(-238,-132),
+    new Vector2(196,56),new Color(.48f,.24f,.24f));
    close.onClick.AddListener(()=>{ if(AudioManager.I) AudioManager.I.Click(); Close(); });
-   var prev=Bootstrap.Btn(panel.transform,"الفصل اللي قبله",new Vector2(0,1),new Vector2(125,-34),
-    new Vector2(230,50),new Color(.25f,.3f,.45f));
+   var prev=Bootstrap.Btn(panel.transform,"‹ قبل",new Vector2(0,1),new Vector2(64,-36),
+    new Vector2(112,44),Bootstrap.BrandNavySoft);
+   prev.GetComponentInChildren<Text>().fontSize=20;
    prev.onClick.AddListener(()=>{ if(AudioManager.I) AudioManager.I.Click(); OpenChapter(chapter-1); });
-   var nxt=Bootstrap.Btn(panel.transform,"الفصل اللي بعده",new Vector2(1,1),new Vector2(-125,-34),
-    new Vector2(230,50),new Color(.25f,.3f,.45f));
+   var nxt=Bootstrap.Btn(panel.transform,"بعد ›",new Vector2(1,1),new Vector2(-64,-36),
+    new Vector2(112,44),Bootstrap.BrandNavySoft);
+   nxt.GetComponentInChildren<Text>().fontSize=20;
    nxt.onClick.AddListener(()=>{ if(AudioManager.I) AudioManager.I.Click(); OpenChapter(chapter+1); });
    panel.SetActive(false);
+   BuildIntro(root);
+  }
+  void BuildIntro(Transform root){
+   introRoot=new GameObject("ChapterCard"); introRoot.transform.SetParent(root,false);
+   var irt=introRoot.AddComponent<RectTransform>();
+   irt.anchorMin=Vector2.zero; irt.anchorMax=Vector2.one; irt.offsetMin=irt.offsetMax=Vector2.zero;
+   var dim=introRoot.AddComponent<Image>(); dim.color=new Color(.02f,.04f,.10f,.62f);
+   var card=new GameObject("ChapterCardInner"); card.transform.SetParent(introRoot.transform,false);
+   var crt2=card.AddComponent<RectTransform>(); crt2.anchorMin=crt2.anchorMax=new Vector2(.5f,.56f);
+   crt2.sizeDelta=new Vector2(780,400); crt2.anchoredPosition=Vector2.zero;
+   var cimg=card.AddComponent<Image>(); cimg.color=Bootstrap.BrandNavy;
+   cimg.sprite=Bootstrap.RoundedSprite; cimg.type=Image.Type.Sliced;
+   Bootstrap.PanelOutline(card); Bootstrap.AccentStrip(card.transform,9f);
+   introChapter=Bootstrap.Txt(card.transform,"",30,new Vector2(.5f,1),new Vector2(0,-52),
+    Bootstrap.BrandOrangeSoft);
+   introChapter.rectTransform.sizeDelta=new Vector2(700,44); introChapter.raycastTarget=false;
+   introTitle=Bootstrap.Txt(card.transform,"",54,new Vector2(.5f,1),new Vector2(0,-118),
+    Bootstrap.BrandCream);
+   introTitle.rectTransform.sizeDelta=new Vector2(740,76); introTitle.raycastTarget=false;
+   introNpc=Bootstrap.Txt(card.transform,"",29,new Vector2(.5f,1),new Vector2(0,-182),
+    new Color(1f,.85f,.45f));
+   introNpc.rectTransform.sizeDelta=new Vector2(700,44); introNpc.raycastTarget=false;
+   introPlace=Bootstrap.Txt(card.transform,"",24,new Vector2(.5f,1),new Vector2(0,-226),
+    Bootstrap.BrandMuted);
+   introPlace.rectTransform.sizeDelta=new Vector2(700,38); introPlace.raycastTarget=false;
+   Img(card.transform,"IntroRewardChip",new Vector2(.5f,1),new Vector2(0,-278),
+    new Vector2(330,50),new Color(.08f,.38f,.20f,.97f));
+   introReward=Bootstrap.Txt(card.transform,"",24,new Vector2(.5f,1),new Vector2(0,-278),
+    new Color(.65f,1f,.75f));
+   introReward.rectTransform.sizeDelta=new Vector2(324,44); introReward.raycastTarget=false;
+   var begin=Bootstrap.Btn(card.transform,"ابدأ الحوار ▶",new Vector2(.5f,0),new Vector2(0,42),
+    new Vector2(300,60),Bootstrap.BrandOrange);
+   begin.gameObject.name="ChapterBeginBtn";
+   begin.onClick.AddListener(()=>{ if(AudioManager.I) AudioManager.I.Click(); NextLine(); });
+   introRoot.SetActive(false);
   }
   void BuildNpcs(){
    npcRoots=new Transform[Chapters.Length];
    rings=new Renderer[Chapters.Length]; bangs=new TextMesh[Chapters.Length];
+   npcVisuals=new Transform[Chapters.Length]; npcVisualBase=new Vector3[Chapters.Length];
    var skin=new Color(.85f,.65f,.5f);
    for(int i=0;i<Chapters.Length;i++){
     var ch=Chapters[i];
@@ -200,6 +348,7 @@ namespace OjolEgypt.Systems {
     bool female=i==2||i==4||i==7||i==8;
     OjolEgypt.AI.PedestrianVariants.TryModelPed(visual,npcModels[i],0.81f,female,
       female?1.68f:1.78f);
+    npcVisuals[i]=visual.transform; npcVisualBase[i]=visual.transform.localPosition;
     var ring=Part(go,PrimitiveType.Cylinder,new Vector3(0,.05f,0),new Vector3(2.6f,.05f,2.6f),
      Color.gray); ring.name="NpcRing"; // p58: excluded from static combine (state colour)
     rings[i]=ring.GetComponent<Renderer>();
@@ -213,6 +362,22 @@ namespace OjolEgypt.Systems {
     bangs[i]=tm;
     // Phase 70: skinned ready-made NPC must not be static-combined.
    }
+   // p206: golden beam over the next story NPC (visible across the street)
+   var beamGo=Part(gameObject,PrimitiveType.Cylinder,new Vector3(0,4.6f,0),
+    new Vector3(.85f,4.6f,.85f),new Color(1f,.78f,.18f));
+   beamGo.name="StoryBeam";
+   beam=beamGo.GetComponent<Renderer>(); beam.receiveShadows=false;
+   beamMat=new Material(Shader.Find("Universal Render Pipeline/Unlit")??Shader.Find("Standard"));
+   beamMat.color=new Color(1f,.78f,.18f,.20f);
+   if(beamMat.HasProperty("_Surface")) beamMat.SetFloat("_Surface",1f);
+   if(beamMat.HasProperty("_Mode")) beamMat.SetFloat("_Mode",3f);
+   beamMat.SetFloat("_SrcBlend",(float)UnityEngine.Rendering.BlendMode.SrcAlpha);
+   beamMat.SetInt("_SrcBlend",(int)UnityEngine.Rendering.BlendMode.SrcAlpha);
+   beamMat.SetFloat("_DstBlend",(float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+   beamMat.SetInt("_DstBlend",(int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+   beamMat.SetInt("_ZWrite",0); beamMat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+   beamMat.EnableKeyword("_ALPHABLEND_ON"); beamMat.renderQueue=3000;
+   beam.sharedMaterial=beamMat; beamGo.SetActive(false);
   }
   static GameObject Part(GameObject parent,PrimitiveType type,Vector3 pos,Vector3 scale,Color c){
    var go=GameObject.CreatePrimitive(type); go.transform.SetParent(parent.transform,false);
@@ -231,7 +396,11 @@ namespace OjolEgypt.Systems {
     bangs[i].text=claimed?"•":unlocked?"!":"?"; // • = done (✓ may tofu in TextMesh default font)
     bangs[i].color=claimed?new Color(.4f,.95f,.5f)
      :unlocked?new Color(1f,.8f,.15f):new Color(.75f,.75f,.8f);
+    bangs[i].transform.localScale=Vector3.one*(i==NextChapterIndex?1.35f:1f);
    }
+   if(beam){ int ni=NextChapterIndex; bool show=ni>=0&&IsUnlocked(ni);
+    beam.gameObject.SetActive(show);
+    if(show) beam.transform.position=Chapters[ni].at+new Vector3(0,4.6f,0); }
   }
   public bool OpenChapter(int i){
    if(panel==null||i<0||i>=Chapters.Length) return false;
@@ -241,7 +410,17 @@ namespace OjolEgypt.Systems {
      $"الفصل ده بيفتح بعد {Chapters[i].jobs} طلب — إنت عملت {SaveSystem.Data.jobsDone} 🔒");
     return false;
    }
-   chapter=i; line=0; ShowLine(); panel.SetActive(true);
+   chapter=i; line=0; choiceChosen=false;
+   if(reactText) reactText.text="";
+   ShowLine(); panel.SetActive(true);
+   introActive=true;
+   if(introRoot){ introRoot.SetActive(true); introRoot.transform.SetAsLastSibling();
+    var ch=Chapters[i];
+    introChapter.text=ArabicShaper.Shape($"★ الفصل {i+1} من {Chapters.Length} ★");
+    introTitle.text=ArabicShaper.Shape(ch.title);
+    introNpc.text=ArabicShaper.Shape($"{ch.npc} — {ch.role}");
+    introPlace.text=ArabicShaper.Shape(Places[i]);
+    introReward.text=ArabicShaper.Shape("المكافأة: "+RewardOf(i)); }
    if(GameManager.I) GameManager.I.SetState(GameState.Paused); else Time.timeScale=0f;
    return true;
   }
@@ -250,15 +429,36 @@ namespace OjolEgypt.Systems {
    titleText.text=ArabicShaper.Shape(
     $"📖 الفصل {chapter+1}/{Chapters.Length}: {ch.title}");
    speakerText.text=ArabicShaper.Shape(l.player
-    ?SaveSystem.Data.riderName:$"{ch.npc} — {ch.role}");
-   speakerText.color=l.player?new Color(.55f,.85f,1f):new Color(1f,.75f,.35f);
-   lineText.text=ArabicShaper.Shape(l.text);
+    ?SaveSystem.Data.riderName:ch.npc);
+   roleText.text=ArabicShaper.Shape(l.player?"كابتن التوصيل":ch.role);
+   rewardText.text=ArabicShaper.Shape(RewardOf(chapter));
+   // portrait colours: NPC coat / player brand navy+orange helmet
+   if(portraitBg) portraitBg.color=l.player?Bootstrap.BrandNavySoft:ch.coat;
+   if(portraitHat) portraitHat.color=l.player?Bootstrap.BrandOrange
+     :new Color(ch.coat.r*.62f,ch.coat.g*.62f,ch.coat.b*.62f);
+   if(portraitRing) portraitRing.color=l.player
+     ?new Color(.45f,.80f,1f):Bootstrap.BrandOrange;
+   if(portraitInitial) portraitInitial.text=ArabicShaper.Shape(l.player?"★":"★");
+   // typewriter over logical text, shaped per prefix (RTL grows correctly)
+   fullLine=l.text; visibleChars=0; typeT=0f; lineText.text="";
+   for(int i=0;i<dots.Length;i++) if(dots[i])
+     dots[i].color=i<line?new Color(.35f,.85f,.45f)
+       :i==line?Bootstrap.BrandOrange:new Color(1,1,1,.28f);
+   bool showChoice=line==1&&l.player&&!choiceChosen;
+   if(choiceRow) choiceRow.SetActive(showChoice);
    countText.text=ArabicShaper.Shape($"{line+1}/{ch.lines.Length}");
    if(nextLabel) nextLabel.text=ArabicShaper.Shape(
     line>=ch.lines.Length-1?"تمام ✓":"كمّل ▶");
   }
   public void NextLine(){
    if(!PanelActive||chapter<0) return;
+   if(introActive){ introActive=false;
+    if(introRoot) introRoot.SetActive(false); return; }
+   if(!TypewriterDone){ visibleChars=fullLine.Length;
+    lineText.text=ArabicShaper.Shape(fullLine); return; }
+   AdvanceLine();
+  }
+  void AdvanceLine(){
    if(line<Chapters[chapter].lines.Length-1){ line++; ShowLine(); return; }
    int done=chapter; Close(); ClaimReward(done); // last line: finish + pay once
   }
@@ -275,6 +475,8 @@ namespace OjolEgypt.Systems {
   }
   public void Close(){
    bool was=PanelActive;
+   introActive=false; if(introRoot) introRoot.SetActive(false);
+   if(choiceRow) choiceRow.SetActive(false);
    if(panel) panel.SetActive(false);
    cooldown=2f; dwell=0f; prompted=false; armed=false; // dwell won't reopen instantly
    if(!was) return; // defensive Close() must not unpause someone else's panel
@@ -285,8 +487,28 @@ namespace OjolEgypt.Systems {
    // p54 NPC facing: turn smoothly to the player inside 9m (dialogue
    // included, unscaled so pause does not freeze the turn), else ease
    // back to the street-facing home yaw. 10 NPCs, no allocations.
+   // p206 typewriter (unscaled: dialogue pauses game time)
+   if(PanelActive&&!introActive&&visibleChars<fullLine.Length){
+    typeT+=Time.unscaledDeltaTime*44f;
+    int n=Mathf.Min(fullLine.Length,(int)typeT);
+    if(n!=visibleChars){ visibleChars=n;
+     lineText.text=ArabicShaper.Shape(fullLine.Substring(0,n)); } }
+   // p206 beam pulse + ring pulse on next NPC
+   if(beam&&beam.gameObject.activeSelf){
+    float pu=1f+0.16f*Mathf.Sin(Time.unscaledTime*3.2f);
+    beam.transform.localScale=new Vector3(.85f*pu,4.6f,.85f*pu);
+    if(beamMat) beamMat.color=new Color(1f,.78f,.18f,.30f+.08f*Mathf.Sin(Time.unscaledTime*3.2f)); }
    if(npcRoots!=null) for(int i=0;i<npcRoots.Length;i++){
     if(!npcRoots[i]) continue;
+    // p206 idle gesture: gentle bob/sway; talking NPC nods stronger
+    if(npcVisuals!=null&&npcVisuals[i]){
+     bool talking=PanelActive&&chapter==i;
+     float amp=talking?0.045f:0.018f, fr=talking?5.2f:1.7f;
+     npcVisuals[i].localPosition=npcVisualBase[i]
+       +Vector3.up*(Mathf.Sin(Time.unscaledTime*fr+i*1.37f)*amp);
+     npcVisuals[i].localRotation=Quaternion.Euler(
+       talking?Mathf.Sin(Time.unscaledTime*fr)*3.2f:0f,0f,
+       Mathf.Sin(Time.unscaledTime*1.3f+i)*1.6f); }
     Vector3 to=player.position-npcRoots[i].position; to.y=0f;
     float targetYaw=(to.sqrMagnitude<81f&&to.sqrMagnitude>0.04f)
      ?Mathf.Atan2(to.x,to.z)*Mathf.Rad2Deg:HomeYaw[i];

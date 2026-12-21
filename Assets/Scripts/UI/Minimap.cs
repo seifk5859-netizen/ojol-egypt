@@ -13,7 +13,7 @@ namespace OjolEgypt.UI {
  public class Minimap : MonoBehaviour {
   public Transform player; public RectTransform playerArrow, jobMarker;
   public float worldRadius=142f, mapPixels=120f; // p82 finer plan, p81 crude blocks // p63 wider view: p62 radius82 showed only 4 brown blocks
-  Text markerText;
+  Text markerText; RectTransform storyMarker; Text storyMarkerText; // p206
   RectTransform frame;
   RectTransform[] roadLines; // phase22 street grid under the markers
   RectTransform[] blockFills; // p55 city blocks between the roads
@@ -72,6 +72,17 @@ namespace OjolEgypt.UI {
        ao.effectColor=new Color(0f,0f,0f,.9f); ao.effectDistance=new Vector2(2f,-2f); } }
    // p50: roads are created after arrow/marker/north, so they buried
    // the player arrow (p49 hud crop: grid with no arrow). Front them.
+   // p206 story marker: gold ! disc for next chapter NPC
+   if(frame){ var sm=new GameObject("StoryMapMarker"); sm.transform.SetParent(frame,false);
+     storyMarker=sm.AddComponent<RectTransform>();
+     storyMarker.anchorMin=storyMarker.anchorMax=new Vector2(.5f,.5f);
+     storyMarker.sizeDelta=new Vector2(22f,22f);
+     var simg=sm.AddComponent<Image>(); simg.sprite=Bootstrap.CircleSprite;
+     simg.color=new Color(.96f,.72f,.10f,.98f); simg.raycastTarget=false;
+     storyMarkerText=Bootstrap.Txt(sm.transform,"!",16,new Vector2(.5f,.5f),
+       Vector2.zero,new Color(.05f,.09f,.19f));
+     storyMarkerText.rectTransform.sizeDelta=new Vector2(22f,22f);
+     storyMarkerText.raycastTarget=false; }
    if(jobMarker) jobMarker.SetAsLastSibling();
    if(playerArrow) playerArrow.SetAsLastSibling();
    playerArrow.sizeDelta=new Vector2(30f,30f);
@@ -130,6 +141,19 @@ namespace OjolEgypt.UI {
           b.sizeDelta=new Vector2(step-8f,step-8f); // p82 blocks meet fine roads
           b.gameObject.SetActive(Mathf.Abs(bx)<mapPixels/2f+step/2f&&
                                  Mathf.Abs(bz)<mapPixels/2f+step/2f); } } }
+    // p206 story marker follows next NPC (edge-clamped = that way)
+    if(storyMarker){ var sd206=OjolEgypt.Systems.StoryDialogue.I;
+      bool show=sd206&&sd206.NextChapterIndex>=0;
+      storyMarker.gameObject.SetActive(show);
+      if(show){ Vector3 rel=sd206.NextTarget-player.position; rel.y=0;
+        Vector2 p=new Vector2(rel.x,rel.z)/worldRadius*(mapPixels/2f);
+        p=Vector2.ClampMagnitude(p,mapPixels/2f-10f);
+        storyMarker.anchoredPosition=p;
+        float pulse=1f+0.22f*Mathf.Sin(Time.time*4f);
+        storyMarker.localScale=new Vector3(pulse,pulse,1f);
+        if(storyMarkerText) storyMarkerText.text=sd206.NextUnlocked?"!":"?";
+        storyMarker.SetAsLastSibling();
+        if(playerArrow) playerArrow.SetAsLastSibling(); } }
     var job=JobSystem.I?.Active;
     if(jobMarker){
       jobMarker.gameObject.SetActive(job!=null);
