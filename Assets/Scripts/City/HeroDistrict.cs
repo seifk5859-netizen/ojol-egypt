@@ -162,7 +162,7 @@ namespace OjolEgypt.City {
    HCyl("ContactShadow",new Vector3(pos.x,y,pos.z),dia,0.006f,
         new Color(.10f,.10f,.11f),parent);
   void FicusTree(Transform parent,System.Random rng,Vector3 tp,Color planterCol){
-   Phase99Ficus++;
+   Phase99Ficus++; CityGenerator.Phase220Trees++; // p220 canopy/trunk variety
    ContactShadow(parent,tp,3.4f);
    // p99 planter less slab-like: lower body, recessed panel groove,
    // four rim bars + corner caps instead of one flat rim slab, mounded soil.
@@ -179,9 +179,10 @@ namespace OjolEgypt.City {
    // under stacked discs read as broccoli on a stick.
    float lean=(float)(rng.NextDouble()-0.5)*0.55f;
    var mid=tp+new Vector3(lean*0.45f,1.85f,(float)(rng.NextDouble()-0.5)*0.35f);
-   var top=tp+new Vector3(lean,3.05f,(float)(rng.NextDouble()-0.5)*0.5f);
-   HBeam("Trunk",tp+Vector3.up*0.55f,mid,0.54f,PalmCrownC,parent);
-   HBeam("Trunk",mid,top,0.40f,PalmCrownC,parent);
+   float trunkH220=2.75f+(float)rng.NextDouble()*0.75f; float trunkW220=0.42f+(float)rng.NextDouble()*0.26f;
+   var top=tp+new Vector3(lean,trunkH220,(float)(rng.NextDouble()-0.5)*0.5f);
+   HBeam("Trunk",tp+Vector3.up*0.55f,mid,trunkW220+0.10f,PalmCrownC,parent);
+   HBeam("Trunk",mid,top,trunkW220,PalmCrownC,parent);
    HCyl("TrunkBase",tp+Vector3.up*0.92f,0.68f,0.50f,PalmCrownC,parent);
    HCyl("RootFlare",tp+Vector3.up*0.82f,0.94f,0.26f,PalmCrownC,parent);
    float phase=(float)rng.NextDouble()*Mathf.PI*2f;
@@ -200,23 +201,23 @@ namespace OjolEgypt.City {
    // through), no big layered discs. Dark low, dry-olive high.
    foreach(var tip in tips){
     float cs=0.95f+(float)rng.NextDouble()*0.55f;
-    Blob(tip+Vector3.up*0.35f,new Vector3(cs,cs*0.78f,cs*(0.8f+(float)rng.NextDouble()*0.4f)),
-         rng.NextDouble()<0.5?HLeaf:HLeafL);
+    Blob(tip+Vector3.up*0.35f,new Vector3(cs*1.35f,cs*0.58f,cs*(0.95f+(float)rng.NextDouble()*0.45f)),
+         rng.NextDouble()<0.4?HLeaf:rng.NextDouble()<0.5?HLeafL:PalmLeaf[2]); // p220 elongated clumps, dry-olive variety
     Blob(tip+new Vector3((float)(rng.NextDouble()-.5)*0.9f,0.85f+(float)rng.NextDouble()*0.5f,
          (float)(rng.NextDouble()-.5)*0.9f),
-         Vector3.one*(0.70f+(float)rng.NextDouble()*0.45f),PalmLeaf[2]); }
-   Blob(top+new Vector3(0.25f,1.55f,-0.15f),new Vector3(1.35f,1.0f,1.25f),HLeafL);
-   Blob(top+new Vector3(-0.55f,2.05f,0.35f),new Vector3(1.05f,0.85f,1.0f),PalmLeaf[2]);
-   Blob(top+new Vector3(0.7f,1.95f,0.55f),new Vector3(0.9f,0.75f,0.95f),HLeaf);
+         new Vector3(1.05f+(float)rng.NextDouble()*0.55f,0.55f+(float)rng.NextDouble()*0.30f,0.85f+(float)rng.NextDouble()*0.40f),PalmLeaf[2]); }
+   Blob(top+new Vector3(0.25f,1.55f,-0.15f),new Vector3(1.85f,0.82f,1.55f),HLeafL); // p220 flattened crown top, no ball
+   Blob(top+new Vector3(-0.55f,2.05f,0.35f),new Vector3(1.45f,0.68f,1.25f),PalmLeaf[2]);
+   Blob(top+new Vector3(0.7f,1.95f,0.55f),new Vector3(1.25f,0.62f,1.10f),HLeaf);
    for(int i=0;i<16;i++){ float a=phase+i/16f*Mathf.PI*2f+(float)rng.NextDouble()*0.45f;
     float rr=1.55f+(float)rng.NextDouble()*0.95f;
     float ts=0.48f+(float)rng.NextDouble()*0.38f;
     float yy=0.55f+(float)rng.NextDouble()*1.85f;
     Blob(top+new Vector3(Mathf.Cos(a)*rr,yy,Mathf.Sin(a)*rr),
-         new Vector3(ts,ts*0.82f,ts),yy<1.1f?HLeafD:(i%3==0?HLeafL:HLeaf)); }
+         new Vector3(ts*1.45f,ts*0.60f,ts*1.10f),yy<1.1f?HLeafD:(i%3==0?HLeafL:i%3==1?HLeaf:PalmLeaf[2])); }
    for(int i=0;i<4;i++){ float a=phase+0.8f+i/4f*Mathf.PI*2f; // shaded underside, smaller
     Blob(top+new Vector3(Mathf.Cos(a)*1.35f,0.30f,Mathf.Sin(a)*1.35f),
-         new Vector3(1.05f,0.62f,1.05f),HLeafD); }
+         new Vector3(1.45f,0.48f,1.20f),HLeafD); }
    for(int i=0;i<3;i++){ float a=phase+i*2.1f; // aerial roots, sparse
     var tip=tips[i%tips.Count];
     HBeam("AerialRoot",tip+Vector3.down*0.15f,new Vector3(tip.x,1.05f,tip.z),0.04f,HWood,parent); }
@@ -1554,8 +1555,9 @@ namespace OjolEgypt.City {
    FBox(parent,c,n,su,signY-signH/2f-0.20f,0.30f,sw+1.2f,0.14f,0.34f,HStreak); // 20A sign shadow gap
    if(textSign) FSign(parent,shop,c,n,su,signY+(s.style==3?0.14f:0f),0.78f,
                       s.style==2?1.15f:1.0f,sw+0.9f);
-   else for(int b=0;b<3;b++) // board with lettering bars (no TextMesh)
-    FBox(parent,c,n,su-sw*0.28f+b*sw*0.28f,signY,0.74f,sw*0.18f,0.42f,0.05f,HWhite);
+   else { // p220: lettering bars read as blank boards in market/street shots; real Arabic shop name on every board
+    CityGenerator.Phase220Market++;
+    FSign(parent,shop,c,n,su,signY+(s.style==3?0.14f:0f),0.78f,1.0f,sw+1.2f); }
    int signLights=s.detail>=1f?5:s.style==1?0:2;
    for(int i=0;i<signLights;i++) HSph("SignLight",
        c+new Vector3(n.z,0f,-n.x)*(su-sw*0.4f+i*(sw*0.8f/Mathf.Max(1,signLights-1)))+n*0.72f+Vector3.up*3.62f,

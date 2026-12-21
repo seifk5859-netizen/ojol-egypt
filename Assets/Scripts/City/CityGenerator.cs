@@ -155,6 +155,7 @@ namespace OjolEgypt.City {
  public static int Phase192Alley,Phase192Market,Phase192Corniche;
  public static int Phase193Alley,Phase193Market,Phase193Corniche;
  public static int Phase201Landmarks; // p201 landmark hero pass counter
+ public static int Phase220Market,Phase220Corniche,Phase220Trees; // p220 ugly fix: boards/paving/trees
   static readonly Dictionary<Color,Material> Mats=new Dictionary<Color,Material>();
   static Material Mat(Color c){ if(!Mats.TryGetValue(c,out var m)){
     m=new Material(Shader.Find("Universal Render Pipeline/Lit")??Shader.Find("Standard")); m.color=c;
@@ -730,7 +731,7 @@ namespace OjolEgypt.City {
   Phase191Alley=0;Phase191Market=0;Phase191Corniche=0;
   Phase192Alley=0;Phase192Market=0;Phase192Corniche=0;
   Phase193Alley=0;Phase193Market=0;Phase193Corniche=0;
-  Phase201Landmarks=0;
+  Phase201Landmarks=0; Phase220Market=0;Phase220Corniche=0;Phase220Trees=0;
    var rng=new System.Random(seed);
    float pitch=blockSize+roadWidth, totalX=blocksX*pitch, totalZ=blocksZ*pitch;
    roadsRoot=new GameObject("Roads").transform; roadsRoot.SetParent(transform,false);
@@ -994,7 +995,7 @@ namespace OjolEgypt.City {
        new Vector3(dir.z,0f,-dir.x));
    var crown=new Vector3(x,0f,z)+dir*(Mathf.Sin(tilt)*h)
        +Vector3.up*(Mathf.Cos(tilt)*h-0.15f);
-   Sph("PalmCrown",crown+Vector3.down*0.18f,new Vector3(1.02f,0.86f,1.02f),PalmCrownC,parent); // p47 smaller crown ball
+   Phase220Trees++; Sph("PalmCrown",crown+Vector3.down*0.18f,new Vector3(0.78f,0.66f,0.78f),PalmCrownC,parent); // p220 crown ball shrunk, fronds carry silhouette
    float phase=(float)rng.NextDouble()*Mathf.PI*2f;
    void Frond(float a,float pitch,float len,Color col,float yOff){
     var f=HPrim("Frond",PalmFrondMesh,crown+Vector3.up*yOff,
@@ -1206,16 +1207,31 @@ namespace OjolEgypt.City {
      Phase179Market++; // p179 stall-lantern/price-board fix: p178 lantern ball + white board oversized over stall front; smaller lantern/board/lines, same colours/geometry
      Sph("Lantern",new Vector3(side-Mathf.Sign(side)*2.5f,2.42f,z),Vector3.one*0.34f,
          new Color(.98f,.78f,.42f),parent); // فانوس over the counter
-     Box("PriceBoard",new Vector3(side-Mathf.Sign(side)*2.32f,1.78f,z-1.1f),new Vector3(0.07f,0.58f,0.84f),
-         Color.white,parent,false);
-     Phase120Market++; // p120 price lines: p119 boards were blank white slabs
-     for(int pl2=0;pl2<3;pl2++) Box("PriceLine",new Vector3(side-Mathf.Sign(side)*2.37f,1.92f-pl2*0.14f,z-1.1f),
-         new Vector3(0.03f,0.04f,0.60f-pl2*0.12f),HWoodD,parent,false);
+     // p220 menu board: p219 price boards were blank white slabs with
+     // barcode lines. Coloured board + cream inset + real Arabic
+     // item/price text + price ticks, readable from the lane.
+     Phase220Market++; Phase120Market++;
+     { float sgn220=Mathf.Sign(side);
+       string[] menu220={"طماطم ٢٥","بطاطس ١٨","برتقال ٣٠","بهارات ٤٥","تمر ٦٠","عيش بلدي ٥","جبنة قريش ٤٠","زيتون ٥٥"};
+       Color board220=ShopSign[(s+(side>0?2:5))%ShopSign.Length];
+       Box("PriceBoard",new Vector3(side-sgn220*2.32f,1.82f,z-1.1f),new Vector3(0.07f,0.72f,1.02f),board220,parent,false);
+       Box("PriceBoardInset",new Vector3(side-sgn220*2.37f,1.82f,z-1.1f),new Vector3(0.03f,0.58f,0.88f),HWoodD,parent,false); // dark inset: cream SignText was invisible on Canvas
+       Box("PriceBoardHead",new Vector3(side-sgn220*2.39f,2.06f,z-1.1f),new Vector3(0.03f,0.10f,0.88f),Canvas,parent,false);
+       SignText(parent,menu220[(s*2+(side>0?1:0)+bz)%menu220.Length],
+           new Vector3(side-sgn220*2.42f,1.86f,z-1.1f),sgn220>0?90f:-90f,0.30f,0.92f);
+       for(int pl2=0;pl2<2;pl2++) Box("PriceLine",new Vector3(side-sgn220*2.40f,1.66f-pl2*0.11f,z-1.1f),
+           new Vector3(0.02f,0.035f,0.58f-pl2*0.16f),Canvas,parent,false); }
      Phase185Market++; Phase121Market++; // p185 stall-end fix: p184 end board still broad flat coloured slab facing lane; smaller board/lines/garlic, same colours/geometry. Was p121 stall end wall
      Box("StallEndBoard",new Vector3(side,1.58f,z-1.79f),new Vector3(1.45f,0.78f,0.06f),
          Cloth[(s+(side>0?1:4))%Cloth.Length],parent,false);
      for(int el=0;el<3;el++) Box("StallEndLine",new Vector3(side-0.15f+el*0.12f,1.82f-el*0.24f,z-1.83f),
          new Vector3(1.25f-el*0.28f,0.07f,0.03f),Canvas,parent,false);
+     // p220 stall-end menu art: end boards were flat colour slabs with
+     // white bars. Arabic offer text on the lane-facing end.
+     Phase220Market++;
+     { string[] offer220={"عرض اليوم","طازة يا بلدي","أسعار زمان","من المزرعة","حلو ومرخص"};
+       SignText(parent,offer220[(s+(side>0?2:0))%offer220.Length],
+           new Vector3(side,1.60f,z-1.88f),0f,0.34f,1.35f); }
      Phase174Market++; Phase124Market++; // p174 balance fix: p173 hanging scale pans/beam prominent over stall front; smaller beam/pans/weights, same colours/geometry. Was p124 hanging balance
      { float scx=side-Mathf.Sign(side)*2.48f, scz=z+1.15f;
        Beam("ScaleChain",new Vector3(scx,2.72f,scz),new Vector3(scx,2.42f,scz),0.032f,HBlack,parent);
@@ -1591,9 +1607,13 @@ namespace OjolEgypt.City {
    }
    // shade cloth strips strung over the lane between the light strings
    for(int s2=0;s2<4;s2++){ float z=-16f+s2*16f;
-    for(int st=0;st<3;st++){ var cloth=Box("ShadeCloth",new Vector3(0,6.4f,z-3.2f+st*3.2f),
-        new Vector3(13f,0.07f,1.35f),Cloth[(st+s2*2)%Cloth.Length],parent,false);
-     cloth.transform.localRotation=Quaternion.Euler(st%2==0?5f:-5f,0f,0f); } }
+    for(int st=0;st<3;st++){ // p220 striped shade cloth: solid slabs overhead read as blank boards
+     Phase220Market++;
+     for(int seg220=0;seg220<8;seg220++){
+      var cloth=Box("ShadeCloth",new Vector3(-5.69f+seg220*1.625f,6.4f,z-3.2f+st*3.2f),
+        new Vector3(1.625f,0.07f,1.35f),
+        seg220%2==0?Color.Lerp(Cloth[(st+s2*2)%Cloth.Length],Canvas,0.25f):Canvas,parent,false);
+      cloth.transform.localRotation=Quaternion.Euler(st%2==0?5f:-5f,0f,0f); } } }
    // laundry strung across the lane between the corner buildings (17A:
    // the souk lane gets the hawari treatment overhead, not just flags)
    foreach(float lz in new[]{-10f,10f}){
@@ -1982,8 +2002,11 @@ namespace OjolEgypt.City {
         new Vector3(1.0f,1.3f,0.15f),DarkGlass,parent,false); }
    for(int tr2=0;tr2<6;tr2++){ float tx2=-34f+tr2*13.5f+(float)(rng.NextDouble()-.5)*4f;
     Box("FarTrunk",new Vector3(tx2,2.2f,95f),new Vector3(0.45f,3.4f,0.45f),WoodD,parent,false);
-    Sph("FarTree",new Vector3(tx2,4.9f,95f),new Vector3(3.8f,2.6f,3.8f),FieldD,parent);
-    Sph("FarTree",new Vector3(tx2+1.2f,5.6f,95f),new Vector3(2.6f,1.9f,2.6f),Field,parent); }
+    Phase220Trees++; // p220 far trees: two smooth balls -> uneven flattened clumps, varied greens
+    Sph("FarTree",new Vector3(tx2-0.9f,4.7f,95f),new Vector3(2.7f,1.7f,2.4f),FieldD,parent);
+    Sph("FarTree",new Vector3(tx2+1.0f,5.3f,95f),new Vector3(2.4f,1.6f,2.2f),Field,parent);
+    Sph("FarTree",new Vector3(tx2+0.1f,6.0f,95f),new Vector3(1.9f,1.3f,1.8f),tr2%2==0?Field:FieldD,parent);
+    Sph("FarTree",new Vector3(tx2-1.7f,5.5f,95.4f),new Vector3(1.5f,1.1f,1.4f),Field,parent); }
    for(int f=0;f<12;f++) Box("CropLine",new Vector3(-35.75f+f*6.5f,0.74f,97f),
        new Vector3(0.5f,0.08f,14f),f%2==0?FieldD:Reed,parent,false);
    if(i%3==1){ // village minaret on the far bank
@@ -2031,7 +2054,7 @@ namespace OjolEgypt.City {
    // as giant bathroom tiles filling the p36 corniche foreground
    for(int tx=0;tx<96;tx++) for(int tz=0;tz<16;tz++){ // p101 low-frequency worn patches, no checker: p100 foreground still read as bathroom tile grid
     Phase101Corniche++;
-    float ptone=(((tx/5)*13+(tz/2)*29)%7-3)*0.0022f+((tx*17+tz*31)%5-2)*0.0009f;
+    float ptone=(((tx/5)*13+(tz/2)*29)%7-3)*0.0045f+((tx*17+tz*31)%5-2)*0.0016f+(((tx/2)+(tz))%2)*0.006f; // p220 visible stone rhythm, was washed-out wide tile
     Phase104Corniche++; // p104 concrete grain at world scale, was flat colour
     Box("Promenade",new Vector3(-38.2f+tx*0.8125f,0.09f,-15f+tz*1f),
         new Vector3(0.8125f,0.18f,1f),new Color(.492f+ptone,.456f+ptone,.404f+ptone*0.8f),parent,false,
@@ -2073,6 +2096,26 @@ namespace OjolEgypt.City {
     mdia.transform.localRotation=Quaternion.Euler(0f,45f,0f); }
    for(int s=0;s<6;s++) Box("PavingBand",new Vector3(-32.5f+s*13f,0.173f,-8f),
        new Vector3(0.10f,0.016f,16f),new Color(.470f,.435f,.383f),parent,false); // p98b band flush + tile-mean tone
+   // p220 corniche paving rhythm: p219 foreground was one wide pale
+   // tile field. Flush transverse stone bands every 6.5m + two
+   // diamond inlay rows (terracotta/teal, existing tones) + planter
+   // rhythm squares along the bed edge. No raised clutter, ride line clear.
+   for(int tb220=0;tb220<12;tb220++){ Phase220Corniche++;
+    for(int dash220=0;dash220<4;dash220++)
+     Box("PavingRhythmBand",new Vector3(-35.75f+tb220*6.5f,0.196f,-14f+dash220*4f),
+        new Vector3(0.30f,0.02f,2.6f),tb220%2==0?new Color(.47f,.35f,.27f):new Color(.44f,.48f,.43f),parent,false); }
+   foreach(float rz220 in new[]{-11.6f,-4.4f})
+    for(int d220=0;d220<24;d220++){ Phase220Corniche++;
+     var dia220=Box("PavingRhythmDiamond",new Vector3(-37.4f+d220*3.25f,0.205f,rz220),
+         new Vector3(0.30f,0.02f,0.30f),d220%2==0?new Color(.47f,.35f,.27f):new Color(.44f,.48f,.43f),parent,false);
+     dia220.transform.localRotation=Quaternion.Euler(0f,45f,0f); }
+   for(int pl220=0;pl220<8;pl220++){ Phase220Corniche++; // low planter rhythm, spaced, not clutter
+    float px220=-34.1f+pl220*9.75f;
+    Box("CornichePlanter220",new Vector3(px220,0.32f,-11.6f),new Vector3(1.5f,0.42f,0.9f),StoneD,parent,false);
+    Box("CornichePlanterSoil220",new Vector3(px220,0.55f,-11.6f),new Vector3(1.34f,0.08f,0.74f),new Color(.32f,.24f,.17f),parent,false);
+    for(int sh220=0;sh220<3;sh220++)
+     Sph("CornichePlanterShrub220",new Vector3(px220-0.42f+sh220*0.42f,0.72f,-11.6f+(sh220%2==0?-0.10f:0.12f)),
+         new Vector3(0.72f,0.30f,0.46f),sh220%2==0?FieldD:Field,parent); } // elongated shrub, not ball
    // p44 foreground grout: p43 paving read as empty brown slabs in the
    // lower half of the shot -- fine dark joints both ways + worn patches
    // + fallen leaves give the near ground scale and wear.
