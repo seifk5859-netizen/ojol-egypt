@@ -162,6 +162,7 @@ namespace OjolEgypt.Core {
     // Phase5: weather, police, achievements, walk-in interiors, rider anim, passenger
     var weather=new GameObject("Weather").AddComponent<WeatherSystem>(); weather.player=bikeGo.transform; weather.cam=cam;
     var police=new GameObject("Police").AddComponent<PoliceSystem>(); police.bike=bike; police.player=pc;
+    var challenges=new GameObject("Challenges").AddComponent<ChallengeSystem>(); challenges.bike=bike; // p228
     var ach=new GameObject("Achievements").AddComponent<Achievements>(); ach.bike=bike;
     jobs.OnCompleted+=j=>ach.Check();
     var interiors=new GameObject("Interiors").AddComponent<Interiors>(); interiors.player=pc;
@@ -631,8 +632,8 @@ namespace OjolEgypt.Core {
    var drawer=new GameObject("MenuDrawer"); drawer.transform.SetParent(root,false);
    var drt=drawer.AddComponent<RectTransform>();
    drt.anchorMin=drt.anchorMax=new Vector2(0,1);
-   drt.anchoredPosition=new Vector2(122+safe.x,-500-safe.w); // p213 +progress entry
-   drt.sizeDelta=new Vector2(220,392);
+   drt.anchoredPosition=new Vector2(122+safe.x,-528-safe.w); // p213 +progress, p228 +challenges
+   drt.sizeDelta=new Vector2(220,448);
    var dimg=drawer.AddComponent<Image>();
    dimg.sprite=RoundedSprite; dimg.type=Image.Type.Sliced;
    dimg.color=BrandNavy; PanelOutline(drawer); AccentStrip(drawer.transform,6f);
@@ -681,6 +682,11 @@ namespace OjolEgypt.Core {
    var progressBtn=MenuBtn(drawer.transform,"★","تقدمي",new Vector2(0,-348),menuCol); // p213 quests board
    menuBtns.Add(progressBtn);
    progressBtn.onClick.AddListener(()=>{ progress.Toggle(0); if(AudioManager.I) AudioManager.I.Click(); });
+   var challengePanel=new GameObject("ChallengePanel").AddComponent<ChallengePanel>();
+   challengePanel.Build(root); // p228 challenge modes + results
+   var challengeBtn=MenuBtn(drawer.transform,"⚡","تحديات",new Vector2(0,-404),menuCol);
+   menuBtns.Add(challengeBtn);
+   challengeBtn.onClick.AddListener(()=>{ challengePanel.Toggle(); if(AudioManager.I) AudioManager.I.Click(); });
    foreach(var mb in menuBtns) mb.onClick.AddListener(()=>drawer.SetActive(false));
    saveBtn.onClick.AddListener(()=>{ saves.Toggle(); if(AudioManager.I) AudioManager.I.Click(); });
    var tutorial=new GameObject("Tutorial").AddComponent<Tutorial>();

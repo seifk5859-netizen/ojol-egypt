@@ -10,6 +10,7 @@ namespace OjolEgypt.Core {
   public float distanceKm=0f, rainKm=0f, topSpeedKmh=0f;
   public int fines=0, mealsEaten=0, sleeps=0;
   public int unpaidFines=0; // p227 tickets owed, paid at قسم الشرطة
+  public List<string> challengeRecords=new List<string>(); // p228 "id|medal|best"
   // Phase7 settings/tutorial (defaults keep old saves valid)
   public bool tutorialDone=false;
   public float musicVolume=0.8f, sfxVolume=0.9f, sensitivity=1f; public bool muted=false; // p207 // sensitivity 0.3..2.5
@@ -79,6 +80,8 @@ namespace OjolEgypt.Core {
    d.steeringAssist=float.IsNaN(d.steeringAssist)?0f:Mathf.Clamp01(d.steeringAssist);
    d.language=Mathf.Clamp(d.language,0,1);
    d.eventWins=Mathf.Max(0,d.eventWins); d.lanternsLit=Mathf.Max(0,d.lanternsLit);
+   if(d.challengeRecords==null) d.challengeRecords=new List<string>();
+   d.challengeRecords.RemoveAll(r=>string.IsNullOrEmpty(r)||r.Split('|').Length!=3);
    if(d.achievements==null) d.achievements=new List<string>();
    d.achievements.RemoveAll(a=>string.IsNullOrEmpty(a));
    for(int i=d.achievements.Count-1;i>=0;i--) if(d.achievements.IndexOf(d.achievements[i])<i) d.achievements.RemoveAt(i); }

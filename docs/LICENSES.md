@@ -135,7 +135,8 @@ buildings were) and KayKit props reuse `CityKayKit.png`.
   `Assets/Resources/UIArt/wasselha-logo.png` (logo emblem),
   `quests-banner.png`, `achievements-banner.png`,
   `menu-hero-banner.png`, `phone-orders-banner.png`,
-  `shop-custom-banner.png`, `story-dialogue-banner.png` (phase218). Arabic text is
+  `shop-custom-banner.png`, `story-dialogue-banner.png` (phase218),
+  `challenge-banner.png` (phase228, challenge/results screens). Arabic text is
   rendered by the game UI, not baked into the images.
 - **OjolKufiDisplay.ttf (phase213)** — display font derivative of
   Noto Kufi Arabic ExtraBold (Google, SIL OFL 1.1) merged with

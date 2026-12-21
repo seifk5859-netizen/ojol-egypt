@@ -5,6 +5,9 @@ namespace OjolEgypt.UI {
  // the district accent strip + tagline, then fades. A 0.6s dwell stops
  // border flicker when riding along a boundary road.
  public class DistrictBanner : MonoBehaviour {
+  public static DistrictBanner I { get; private set; } // p228 hide under results
+  void Awake(){ I=this; }
+  public void Hide(){ if(panel) panel.SetActive(false); }
   public Transform player;
   GameObject panel; RectTransform rt; CanvasGroup group;
   Image strip; Text title, tagline;
