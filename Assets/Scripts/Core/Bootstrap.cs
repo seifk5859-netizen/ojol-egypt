@@ -188,6 +188,7 @@ namespace OjolEgypt.Core {
     var airport=new GameObject("AirportDistrict").AddComponent<AirportDistrict>(); airport.player=pc; // p261 airport outside city
     var pilot=new GameObject("PilotMode").AddComponent<PilotMode>(); pilot.player=pc; // p262 pilot small plane aerial tour
     var rivals=new GameObject("GhostRivals").AddComponent<GhostRivals>(); rivals.player=pc; // p265 ghost rival riders + weekly league
+    var company=new GameObject("DeliveryCompany").AddComponent<DeliveryCompany>(); company.player=pc; // p266 own delivery company HQ+fleet
   }
 
   // Phase 32: puffy billboard clouds, one combined mesh = one draw

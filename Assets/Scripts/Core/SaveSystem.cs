@@ -45,6 +45,12 @@ namespace OjolEgypt.Core {
   public int leagueWeek=0, leaguePoints=0, leagueRaces=0, leagueWins=0;
   public int leagueTitles=0, leagueEarned=0, leagueBestPos=0;
   public string leagueRivalPoints="0,0,0";
+  // p266 own delivery company: HQ, hired riders bitmask, upgrades, P/L
+  public bool coOwned=false; public int coRiders=0;
+  public int coUpFleet=0,coUpOffice=0,coUpAds=0;
+  public int coOrders=0,coEarned=0,coDayRevenue=0;
+  public int coSettledDay=0,coLastRevenue=0,coLastProfit=0,coProfitTotal=0;
+  public float coRep=3f;
   public int language=0; // p226 0 Arabic RTL, 1 English LTR (PlayerPrefs ojol.lang is authority)
  }
  public static class SaveSystem {
@@ -120,6 +126,14 @@ namespace OjolEgypt.Core {
    d.leagueBestPos=Mathf.Clamp(d.leagueBestPos,0,4);
    if(string.IsNullOrEmpty(d.leagueRivalPoints)
       ||d.leagueRivalPoints.Split(',').Length!=3) d.leagueRivalPoints="0,0,0";
+   d.coRiders&=7;
+   d.coUpFleet=Mathf.Clamp(d.coUpFleet,0,3);
+   d.coUpOffice=Mathf.Clamp(d.coUpOffice,0,3);
+   d.coUpAds=Mathf.Clamp(d.coUpAds,0,3);
+   d.coOrders=Mathf.Max(0,d.coOrders); d.coEarned=Mathf.Max(0,d.coEarned);
+   d.coDayRevenue=Mathf.Max(0,d.coDayRevenue);
+   d.coSettledDay=Mathf.Max(0,d.coSettledDay);
+   d.coRep=float.IsNaN(d.coRep)?3f:Mathf.Clamp(d.coRep,1f,5f);
    d.bizPrice0=Mathf.Clamp(d.bizPrice0,10,150); d.bizPrice1=Mathf.Clamp(d.bizPrice1,10,150);
    d.bizPrice2=Mathf.Clamp(d.bizPrice2,10,150); d.bizPrice3=Mathf.Clamp(d.bizPrice3,10,150);
    d.bizStaff=Mathf.Clamp(d.bizStaff,1,6);
