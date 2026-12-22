@@ -96,6 +96,10 @@ namespace OjolEgypt.Core {
   // nights, Bedouin teas, monastery photos, tourist jobs, earnings
   public int cathClimb=0,cathCamel=0,cathCamp=0;
   public int cathTea=0,cathPhotos=0,cathJobs=0,cathEarned=0;
+  // p279 Fayoum: boat rides, sandboard runs, pots sold, teas,
+  // waterfall photos, tourist jobs, earnings
+  public int fayBoat=0,fayBoard=0,fayPot=0;
+  public int fayTea=0,fayPhotos=0,fayJobs=0,fayEarned=0;
   public int language=0; // p226 0 Arabic RTL, 1 English LTR (PlayerPrefs ojol.lang is authority)
  }
  public static class SaveSystem {
@@ -163,7 +167,7 @@ namespace OjolEgypt.Core {
    d.uiScale=float.IsNaN(d.uiScale)?1f:Mathf.Clamp(d.uiScale,0.85f,1.4f);
    d.steeringAssist=float.IsNaN(d.steeringAssist)?0f:Mathf.Clamp01(d.steeringAssist);
    d.language=Mathf.Clamp(d.language,0,1);
-   d.discoveredDistricts=(d.discoveredDistricts&0x3FFF)|3; // p278 fourteenth district // p263 home districts always known
+   d.discoveredDistricts=(d.discoveredDistricts&0x7FFF)|3; // p279 fifteenth district // p263 home districts always known
    d.taxiTrips=Mathf.Max(0,d.taxiTrips); d.taxiSpent=Mathf.Max(0,d.taxiSpent);
    d.leagueWeek=Mathf.Max(0,d.leagueWeek); d.leaguePoints=Mathf.Max(0,d.leaguePoints);
    d.leagueRaces=Mathf.Max(0,d.leagueRaces); d.leagueWins=Mathf.Max(0,d.leagueWins);
@@ -246,6 +250,13 @@ namespace OjolEgypt.Core {
    d.cathPhotos=Mathf.Max(0,d.cathPhotos);
    d.cathJobs=Mathf.Max(0,d.cathJobs);
    d.cathEarned=Mathf.Max(0,d.cathEarned);
+   d.fayBoat=Mathf.Max(0,d.fayBoat);
+   d.fayBoard=Mathf.Max(0,d.fayBoard);
+   d.fayPot=Mathf.Max(0,d.fayPot);
+   d.fayTea=Mathf.Max(0,d.fayTea);
+   d.fayPhotos=Mathf.Max(0,d.fayPhotos);
+   d.fayJobs=Mathf.Max(0,d.fayJobs);
+   d.fayEarned=Mathf.Max(0,d.fayEarned);
    d.ramTaraweeh=Mathf.Max(0,d.ramTaraweeh);
    d.ramFanous=Mathf.Max(0,d.ramFanous);
    d.ramEarned=Mathf.Max(0,d.ramEarned);

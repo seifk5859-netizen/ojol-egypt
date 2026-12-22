@@ -42,7 +42,8 @@ namespace OjolEgypt.UI {
    new[]{330f,-560f,640f,-330f},    // p274 Aswan SE Nile
    new[]{440f,330f,640f,620f},    // p275 Siwa NE oasis
    new[]{330f,20f,660f,320f},     // p276 Dahab east coast
-   new[]{-660f,-20f,-330f,320f}}; // p278 Saint Catherine west mountains
+   new[]{-660f,-20f,-330f,320f},  // p278 Saint Catherine west mountains
+   new[]{-330f,-580f,80f,-330f}}; // p279 Fayoum south oasis
   static readonly float[] MarketSE={90f,-330f,330f,0f};
   // taxi arrival points: on asphalt/plaza at each district gate,
   // never inside a building or on a sidewalk
@@ -56,8 +57,9 @@ namespace OjolEgypt.UI {
    new Vector3(468f,0f,-442f),  // p274 Aswan corniche arrival
    new Vector3(468f,0f,442f),   // p275 Siwa main-street arrival
    new Vector3(468f,0f,160f),    // p276 Dahab main-street arrival
-   new Vector3(-468f,0f,160f)};  // p278 Saint Catherine main-street arrival
-  static readonly string[] Icons={"⌂","▣","≈","▦","⚓","▲","♜","✈","🚋","🎈","⛵","🌴","🤿","⛰️"}; // p272-278
+   new Vector3(-468f,0f,160f),   // p278 Saint Catherine main-street arrival
+   new Vector3(-125f,0f,-410f)}; // p279 Fayoum main-street arrival
+  static readonly string[] Icons={"⌂","▣","≈","▦","⚓","▲","♜","✈","🚋","🎈","⛵","🌴","🤿","⛰️","🌊"}; // p272-279
   struct Landmark{ public string name,icon; public Vector3 pos; public int district;
    public Landmark(string n,string i,float x,float z,int d){
      name=n;icon=i;pos=new Vector3(x,0f,z);district=d; } }
@@ -102,7 +104,12 @@ namespace OjolEgypt.UI {
    new Landmark("قمة جبل موسى","🌄",-592f,252f,13),
    new Landmark("طريق الجبل","🐪",-512f,178f,13),
    new Landmark("كامب النجوم","✨",-430f,228f,13),
-   new Landmark("قهوة البدوي","🍵",-452f,182f,13)};
+   new Landmark("قهوة البدوي","🍵",-452f,182f,13),
+   new Landmark("شلالات وادي الريان","🌊",-150f,-478f,14),
+   new Landmark("مركب البحيرة","⛵",-108f,-474f,14),
+   new Landmark("كثيب التزحلق","🏂",-18f,-438f,14),
+   new Landmark("قرية تونس للفخار","🏺",-238f,-438f,14),
+   new Landmark("قهوة الشلالات","🍵",-172f,-424f,14)};
   public static bool Discovered(int d)=>
     d>=0&&d<Districts.Count&&(SaveSystem.Data.discoveredDistricts&(1<<d))!=0;
   public int DiscoveredCount{ get{ int n=0;

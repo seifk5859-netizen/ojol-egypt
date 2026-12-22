@@ -36,6 +36,7 @@ namespace OjolEgypt.UI {
   RectTransform siwaMarker; // p275 Siwa salt lake
   RectTransform dahabMarker; // p276 Dahab Blue Hole
   RectTransform cathMarker; // p278 Saint Catherine monastery
+  RectTransform fayMarker; // p279 Fayoum waterfalls
   Vector2 lastCanvas=Vector2.zero;
   void Start(){
    if(!playerArrow) return;
@@ -308,6 +309,16 @@ namespace OjolEgypt.UI {
      var ct278=Bootstrap.Txt(cm278.transform,"⛰️",11,new Vector2(.5f,.5f),
        Vector2.zero,Color.white);
      ct278.rectTransform.sizeDelta=new Vector2(18f,18f); ct278.raycastTarget=false; }
+   // p279 Fayoum marker: lake-teal disc at waterfalls (-150,-478)
+   if(frame){ var fm279=new GameObject("FayMapMarker"); fm279.transform.SetParent(frame,false);
+     fayMarker=fm279.AddComponent<RectTransform>();
+     fayMarker.anchorMin=fayMarker.anchorMax=new Vector2(.5f,.5f);
+     fayMarker.sizeDelta=new Vector2(18f,18f);
+     var fimg279=fm279.AddComponent<Image>(); fimg279.sprite=Bootstrap.CircleSprite;
+     fimg279.color=new Color(.05f,.50f,.50f,.98f); fimg279.raycastTarget=false;
+     var ft279=Bootstrap.Txt(fm279.transform,"🌊",11,new Vector2(.5f,.5f),
+       Vector2.zero,Color.white);
+     ft279.rectTransform.sizeDelta=new Vector2(18f,18f); ft279.raycastTarget=false; }
    if(jobMarker) jobMarker.SetAsLastSibling();
    if(playerArrow) playerArrow.SetAsLastSibling();
    playerArrow.sizeDelta=new Vector2(30f,30f);
@@ -386,7 +397,7 @@ namespace OjolEgypt.UI {
         if((Districts.MapAnchor[k275]
           -new Vector2(player.position.x,player.position.z)).sqrMagnitude
           <di275)rank275++;
-      lab.gameObject.SetActive(rank275<5); // p278 five nearest of 14
+      lab.gameObject.SetActive(rank275<5); // p279 five nearest of 15
       if(rank275>=5)continue;
       Vector2 rel=Districts.MapAnchor[i]
         -new Vector2(player.position.x,player.position.z);
@@ -513,6 +524,10 @@ namespace OjolEgypt.UI {
       Vector2 pc278=new Vector2(relC278.x,relC278.z)/worldRadius*(mapPixels/2f);
       pc278=Vector2.ClampMagnitude(pc278,mapPixels/2f-9f);
       cathMarker.anchoredPosition=pc278; cathMarker.SetAsLastSibling(); }
+    if(fayMarker){ Vector3 relF279=new Vector3(-150f,0f,-478f)-player.position; relF279.y=0;
+      Vector2 pf279=new Vector2(relF279.x,relF279.z)/worldRadius*(mapPixels/2f);
+      pf279=Vector2.ClampMagnitude(pf279,mapPixels/2f-9f);
+      fayMarker.anchoredPosition=pf279; fayMarker.SetAsLastSibling(); }
     var job=JobSystem.I?.Active;
     if(jobMarker){
       jobMarker.gameObject.SetActive(job!=null);
