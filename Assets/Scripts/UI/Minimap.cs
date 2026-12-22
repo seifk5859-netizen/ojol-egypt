@@ -31,6 +31,7 @@ namespace OjolEgypt.UI {
   RectTransform museumMarker; // p260 museum entrance
   RectTransform airportMarker; // p261 airport entrance
   RectTransform alexMarker; // p272 Alexandria tram station
+  RectTransform luxMarker; // p273 Luxor balloon field
   Vector2 lastCanvas=Vector2.zero;
   void Start(){
    if(!playerArrow) return;
@@ -253,6 +254,16 @@ namespace OjolEgypt.UI {
      var at272=Bootstrap.Txt(am272.transform,"🚋",11,new Vector2(.5f,.5f),
        Vector2.zero,Color.white);
      at272.rectTransform.sizeDelta=new Vector2(18f,18f); at272.raycastTarget=false; }
+   // p273 Luxor marker: terracotta disc at balloon field (-384,-402)
+   if(frame){ var lm273=new GameObject("LuxorMapMarker"); lm273.transform.SetParent(frame,false);
+     luxMarker=lm273.AddComponent<RectTransform>();
+     luxMarker.anchorMin=luxMarker.anchorMax=new Vector2(.5f,.5f);
+     luxMarker.sizeDelta=new Vector2(18f,18f);
+     var limg273=lm273.AddComponent<Image>(); limg273.sprite=Bootstrap.CircleSprite;
+     limg273.color=new Color(.72f,.34f,.20f,.98f); limg273.raycastTarget=false;
+     var lt273=Bootstrap.Txt(lm273.transform,"🎈",11,new Vector2(.5f,.5f),
+       Vector2.zero,Color.white);
+     lt273.rectTransform.sizeDelta=new Vector2(18f,18f); lt273.raycastTarget=false; }
    if(jobMarker) jobMarker.SetAsLastSibling();
    if(playerArrow) playerArrow.SetAsLastSibling();
    playerArrow.sizeDelta=new Vector2(30f,30f);
@@ -427,6 +438,10 @@ namespace OjolEgypt.UI {
       Vector2 pa272=new Vector2(relA272.x,relA272.z)/worldRadius*(mapPixels/2f);
       pa272=Vector2.ClampMagnitude(pa272,mapPixels/2f-9f);
       alexMarker.anchoredPosition=pa272; alexMarker.SetAsLastSibling(); }
+    if(luxMarker){ Vector3 relL273=new Vector3(-384f,0f,-402f)-player.position; relL273.y=0;
+      Vector2 pl273=new Vector2(relL273.x,relL273.z)/worldRadius*(mapPixels/2f);
+      pl273=Vector2.ClampMagnitude(pl273,mapPixels/2f-9f);
+      luxMarker.anchoredPosition=pl273; luxMarker.SetAsLastSibling(); }
     var job=JobSystem.I?.Active;
     if(jobMarker){
       jobMarker.gameObject.SetActive(job!=null);

@@ -25,7 +25,7 @@ namespace OjolEgypt.UI {
   // p249 HUGE phone redesign: real delivery-app phone (frame, notch,
   // status bar, map header+route, online toggle, earnings strip,
   // bottom nav طلبات/أرباح/حسابي, AI thumb on every offer card).
-  Text statusText, earnText, routeText; Button onlineBtn; Button[] navBtns=new Button[14]; // p272 +Alexandria tab
+  Text statusText, earnText, routeText; Button onlineBtn; Button[] navBtns=new Button[15]; // p273 +Luxor tab
   GameObject screenBg, notch; int tab249; bool online249=true;
   public bool Online249=>online249; public int Tab249=>tab249;
   float panelW=600f, panelH=640f;
@@ -121,8 +121,8 @@ namespace OjolEgypt.UI {
         $"معاك {d249.money} ج.م • {d249.jobsDone} طلب • ★{d249.rating:0.00}");
       earnText.rectTransform.anchoredPosition=new Vector2(-(panelW/2f-150f),-152f);
       earnText.rectTransform.sizeDelta=new Vector2(panelW-300f,44f); }
-    string[] nav249={"☎ طلبات","★ أرباح","☺ حسابي","🍲 محلي","🚐 خطي","🗺 خريطة","🏆 دوري","🏢 شركتي","🏡 فيلتي","💒 الفرح","🌙 رمضان","🎆 السنة","🏖 منتجع","🚋 اسكندرية"}; // p272 Alexandria tab (short EN)
-    for(int ni=0;ni<14;ni++){ int idx=ni;
+    string[] nav249={"☎ طلبات","★ أرباح","☺ حسابي","🍲 محلي","🚐 خطي","🗺 خريطة","🏆 دوري","🏢 شركتي","🏡 فيلتي","💒 الفرح","🌙 رمضان","🎆 السنة","🏖 منتجع","🚋 اسكندرية","🎈 الأقصر"}; // p273 Luxor tab (short EN)
+    for(int ni=0;ni<15;ni++){ int idx=ni;
       if(!navBtns[ni]){ navBtns[ni]=Bootstrap.Btn(panel.transform,nav249[ni],
           new Vector2(.5f,0f),new Vector2(0f,86f),new Vector2(150f,50f),
           Bootstrap.BrandNavySoft);
@@ -158,12 +158,15 @@ namespace OjolEgypt.UI {
           if(idx==13){ if(AudioManager.I) AudioManager.I.Click(); // p272 Alexandria tab
             if(panel)panel.SetActive(false);
             if(Alexandria.I)Alexandria.I.Open(); return; }
+          if(idx==14){ if(AudioManager.I) AudioManager.I.Click(); // p273 Luxor tab
+            if(panel)panel.SetActive(false);
+            if(Luxor.I)Luxor.I.Open(); return; }
           tab249=idx;
           if(AudioManager.I) AudioManager.I.Click(); Refresh(); }); }
       var nrt2=navBtns[ni].GetComponent<RectTransform>();
       nrt2.anchorMin=nrt2.anchorMax=new Vector2(.5f,0f);
-      float navW=(panelW-72f)/14f; // p272 fourteen tabs
-      nrt2.anchoredPosition=new Vector2((ni-6.5f)*(navW+4f),86f); // p272 centred 14
+      float navW=(panelW-72f)/15f; // p273 fifteen tabs
+      nrt2.anchoredPosition=new Vector2((ni-7f)*(navW+4f),86f); // p273 centred 15
       nrt2.sizeDelta=new Vector2(navW,50f);
       var nimg2=navBtns[ni].GetComponent<Image>();
       if(nimg2) nimg2.color=tab249==ni?Bootstrap.BrandOrange:Bootstrap.BrandNavySoft;

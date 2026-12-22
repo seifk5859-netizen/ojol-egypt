@@ -261,6 +261,24 @@ namespace OjolEgypt.Jobs {
        new Color(.95f,.45f,.15f));
      Straps(0.56f,0.44f);
      break;
+    case JobType.Luxor: // p273 souvenir crate + mini obelisk + scarab
+     CargoKind="luxor";
+     Part(tilt.transform,"CargoSouvenirCrate",PrimitiveType.Cube,
+       Vector3.zero,new Vector3(0.54f,0.38f,0.42f),new Color(.72f,.34f,.20f));
+     Part(tilt.transform,"CargoCrateBandLux",PrimitiveType.Cube,
+       new Vector3(0f,0.10f,-0.22f),new Vector3(0.56f,0.10f,0.02f),
+       new Color(.88f,.66f,.20f),default,0.6f);
+     Part(tilt.transform,"CargoMiniObelisk",PrimitiveType.Cube,
+       new Vector3(-0.16f,0.38f,0f),new Vector3(0.14f,0.42f,0.14f),
+       new Color(.88f,.77f,.58f));
+     Part(tilt.transform,"CargoObeliskTip",PrimitiveType.Sphere,
+       new Vector3(-0.16f,0.64f,0f),new Vector3(0.15f,0.16f,0.15f),
+       new Color(.95f,.72f,.20f),default,0.7f);
+     Part(tilt.transform,"CargoScarab",PrimitiveType.Sphere,
+       new Vector3(0.18f,0.26f,0.05f),new Vector3(0.22f,0.14f,0.18f),
+       new Color(.10f,.72f,.74f),default,0.7f);
+     Straps(0.56f,0.44f);
+     break;
     case JobType.Tourist: // p259 camera bag + mini pyramid souvenir
      CargoKind="tourist";
      Part(tilt.transform,"CargoCamBag",PrimitiveType.Cube,

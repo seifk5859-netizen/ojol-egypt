@@ -25,7 +25,7 @@ namespace OjolEgypt.UI {
   public int Selected=>selected;
   // world bounds covering pyramids (west) to port (east),
   // museum (south) to airport runway (north)
-  const float MinX=-650f, MaxX=560f, MinZ=-540f, MaxZ=660f;
+  const float MinX=-650f, MaxX=560f, MinZ=-660f, MaxZ=660f; // p273 Luxor south
   // district regions as world rects (x0,z0,x1,z1); market gets a
   // second rect for its south-east quadrant, drawn under the label
   static readonly float[][] Regions={
@@ -37,7 +37,8 @@ namespace OjolEgypt.UI {
    new[]{-640f,-310f,-330f,-10f},   // pyramids
    new[]{80f,-535f,330f,-330f},     // museum
    new[]{110f,370f,440f,650f},      // airport
-   new[]{-640f,330f,-330f,560f}};   // p272 Alexandria NW coast
+   new[]{-640f,330f,-330f,560f},    // p272 Alexandria NW coast
+   new[]{-640f,-560f,-330f,-330f}}; // p273 Luxor SW Nile
   static readonly float[] MarketSE={90f,-330f,330f,0f};
   // taxi arrival points: on asphalt/plaza at each district gate,
   // never inside a building or on a sidewalk
@@ -46,8 +47,9 @@ namespace OjolEgypt.UI {
    new Vector3(-74f,0f,230f), new Vector3(152f,0f,152f),
    new Vector3(332f,0f,-78f), new Vector3(-408f,0f,-156f),
    new Vector3(195f,0f,-392f), new Vector3(234f,0f,434f),
-   new Vector3(-468f,0f,442f)}; // p272 corniche road arrival
-  static readonly string[] Icons={"⌂","▣","≈","▦","⚓","▲","♜","✈","🚋"}; // p272
+   new Vector3(-468f,0f,442f),   // p272 corniche road arrival
+   new Vector3(-468f,0f,-442f)}; // p273 Luxor corniche arrival
+  static readonly string[] Icons={"⌂","▣","≈","▦","⚓","▲","♜","✈","🚋","🎈"}; // p272/p273
   struct Landmark{ public string name,icon; public Vector3 pos; public int district;
    public Landmark(string n,string i,float x,float z,int d){
      name=n;icon=i;pos=new Vector3(x,0f,z);district=d; } }
@@ -69,7 +71,11 @@ namespace OjolEgypt.UI {
    new Landmark("مكتبة الإسكندرية","📚",-548f,424f,8),
    new Landmark("قلعة قايتباي","🏰",-384f,488f,8),
    new Landmark("محطة الرمل","🚋",-468f,460f,8),
-   new Landmark("سوق السمك","🦐",-428f,420f,8)};
+   new Landmark("سوق السمك","🦐",-428f,420f,8),
+   new Landmark("معبد الكرنك","🏛️",-548f,-424f,9),
+   new Landmark("منطاد الأقصر","🎈",-384f,-402f,9),
+   new Landmark("محطة الحنطور","🐴",-500f,-455f,9),
+   new Landmark("بازار الأقصر","🏺",-436f,-416f,9)};
   public static bool Discovered(int d)=>
     d>=0&&d<Districts.Count&&(SaveSystem.Data.discoveredDistricts&(1<<d))!=0;
   public int DiscoveredCount{ get{ int n=0;
