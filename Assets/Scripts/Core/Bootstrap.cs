@@ -192,6 +192,7 @@ namespace OjolEgypt.Core {
     var villa=new GameObject("Villa").AddComponent<Villa>(); villa.player=pc; // p267 buyable villa new district
     var wedding=new GameObject("WeddingParty").AddComponent<WeddingParty>(); wedding.player=pc; // p268 street wedding zaffa/DJ/fireworks
     var ramadan=new GameObject("RamadanFestival").AddComponent<RamadanFestival>(); ramadan.player=pc; // p269 Ramadan night festival mosque/market/cannon/mesaharati
+    var newyear=new GameObject("NewYearFestival").AddComponent<NewYearFestival>(); newyear.player=pc; // p270 corniche New Year concert stage/band/lasers/fireworks/countdown
   }
 
   // Phase 32: puffy billboard clouds, one combined mesh = one draw

@@ -64,6 +64,10 @@ namespace OjolEgypt.Core {
   // special jobs, taraweeh, fanous bought, festival earnings
   public int ramCannon=0,ramMesaharati=0,ramJobs=0;
   public int ramTaraweeh=0,ramFanous=0,ramEarned=0;
+  // p270 corniche New Year concert: countdowns, concerts, jobs,
+  // photos, party hats, festival earnings
+  public int nyCountdown=0,nyConcerts=0,nyJobs=0;
+  public int nyPhotos=0,nyHats=0,nyEarned=0;
   public int language=0; // p226 0 Arabic RTL, 1 English LTR (PlayerPrefs ojol.lang is authority)
  }
  public static class SaveSystem {
