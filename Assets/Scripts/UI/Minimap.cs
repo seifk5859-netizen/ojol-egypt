@@ -27,6 +27,7 @@ namespace OjolEgypt.UI {
   RectTransform bizMarker; // p255 own koshary shop
   RectTransform busMarker, busStopMarker; // p256 microbus + next stop
   RectTransform portMarker; // p257 port gate
+  RectTransform pyramidMarker; // p259 pyramids gate
   Vector2 lastCanvas=Vector2.zero;
   void Start(){
    if(!playerArrow) return;
@@ -210,6 +211,15 @@ namespace OjolEgypt.UI {
      pimg257.color=new Color(.05f,.48f,.52f,.98f); pimg257.raycastTarget=false;
      var pt257=Bootstrap.Txt(pm257.transform,"⚓",11,new Vector2(.5f,.5f),Vector2.zero,Color.white);
      pt257.rectTransform.sizeDelta=new Vector2(18f,18f); pt257.raycastTarget=false; }
+   // p259 pyramids marker: gold disc at the plateau gate (-408,-156)
+   if(frame){ var pm259=new GameObject("PyramidMapMarker"); pm259.transform.SetParent(frame,false);
+     pyramidMarker=pm259.AddComponent<RectTransform>();
+     pyramidMarker.anchorMin=pyramidMarker.anchorMax=new Vector2(.5f,.5f);
+     pyramidMarker.sizeDelta=new Vector2(18f,18f);
+     var pimg259=pm259.AddComponent<Image>(); pimg259.sprite=Bootstrap.CircleSprite;
+     pimg259.color=new Color(.72f,.50f,.16f,.98f); pimg259.raycastTarget=false;
+     var pt259=Bootstrap.Txt(pm259.transform,"P",11,new Vector2(.5f,.5f),Vector2.zero,Color.white);
+     pt259.rectTransform.sizeDelta=new Vector2(18f,18f); pt259.raycastTarget=false; }
    if(jobMarker) jobMarker.SetAsLastSibling();
    if(playerArrow) playerArrow.SetAsLastSibling();
    playerArrow.sizeDelta=new Vector2(30f,30f);
@@ -368,6 +378,10 @@ namespace OjolEgypt.UI {
       Vector2 pp257=new Vector2(relP.x,relP.z)/worldRadius*(mapPixels/2f);
       pp257=Vector2.ClampMagnitude(pp257,mapPixels/2f-9f);
       portMarker.anchoredPosition=pp257; portMarker.SetAsLastSibling(); }
+    if(pyramidMarker){ Vector3 relP259=new Vector3(-408f,0f,-156f)-player.position; relP259.y=0;
+      Vector2 pp259=new Vector2(relP259.x,relP259.z)/worldRadius*(mapPixels/2f);
+      pp259=Vector2.ClampMagnitude(pp259,mapPixels/2f-9f);
+      pyramidMarker.anchoredPosition=pp259; pyramidMarker.SetAsLastSibling(); }
     var job=JobSystem.I?.Active;
     if(jobMarker){
       jobMarker.gameObject.SetActive(job!=null);

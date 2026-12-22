@@ -416,6 +416,12 @@ namespace OjolEgypt.UI {
    ("مكتب الميناء والجمارك","Port & customs office"),("مخزن البضايع","Goods warehouse"),
    ("شحنة من الميناء، تقيلة شوية يا كابتن","Port shipment, a bit heavy Captain"),
    ("البضاعة وصلت بالسفينة، وصّلها بسرعة","Goods arrived by ship, deliver fast"), // p257
+   ("سياح أهرامات","Pyramid tourists"),("الأهرامات","Pyramids"),
+   ("هضبة الأهرامات","Pyramids Plateau"),("مركز زوار الأهرامات","Pyramids visitor centre"),
+   ("نقطة تصوير أبو الهول","Sphinx photo point"),("محطة الجمال","Camel station"),
+   ("سوق الهدايا التذكارية","Souvenir market"),("منصة الغروب","Sunset deck"),
+   ("صور وهدايا سياح من الأهرامات، خلي بالك عليها","Tourist photos and souvenirs from the pyramids, handle with care"),
+   ("السياح مستنيين عند أبو الهول يا كابتن","The tourists are waiting at the Sphinx, Captain"), // p259
    ("الأكل سخن يا كابتن، متتأخرش عليّا","Food is hot Captain, do not be late"),
    ("الأكل سخن، متتأخرش","Food is hot, do not be late"),
    ("الخضار طازة، وصّله بسرعة","Vegetables are fresh, deliver fast"),

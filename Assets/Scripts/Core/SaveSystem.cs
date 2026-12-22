@@ -34,6 +34,7 @@ namespace OjolEgypt.Core {
   public float bizRep=3f;
   public int portJobs=0, portEarned=0; // p257 port cargo contracts
   public int cargoContracts=0, cargoEarned=0; // p258 forklift/truck contracts
+  public int camelRides=0, photoJobs=0, pyramidEarned=0, souvenirs=0; // p259 pyramids
   public bool busOwned=false; public int busRentedDay=-1; public float busFuel=80f; public int busLoops=0, busEarned=0, busPassengers=0; // p256 microbus route
   public bool tukOwned=false; public int tukRentedDay=-1; public float tukFuel=80f; public int tukTrips=0, tukEarned=0; // p253 drivable tuk-tuk
   public int language=0; // p226 0 Arabic RTL, 1 English LTR (PlayerPrefs ojol.lang is authority)
@@ -110,6 +111,8 @@ namespace OjolEgypt.Core {
    d.bizUpSign=Mathf.Clamp(d.bizUpSign,0,3); d.bizUpDelivery=Mathf.Clamp(d.bizUpDelivery,0,3);
    d.bizRep=float.IsNaN(d.bizRep)?3f:Mathf.Clamp(d.bizRep,1f,5f);
    d.bizCustomers=Mathf.Max(0,d.bizCustomers); d.bizSettledDay=Mathf.Max(0,d.bizSettledDay);
+   d.camelRides=Mathf.Max(0,d.camelRides); d.photoJobs=Mathf.Max(0,d.photoJobs);
+   d.pyramidEarned=Mathf.Max(0,d.pyramidEarned); d.souvenirs=Mathf.Max(0,d.souvenirs);
    d.footballWins=Mathf.Max(0,d.footballWins); d.footballGoals=Mathf.Max(0,d.footballGoals); d.footballPens=Mathf.Max(0,d.footballPens);
    d.eventWins=Mathf.Max(0,d.eventWins); d.lanternsLit=Mathf.Max(0,d.lanternsLit);
    if(d.challengeRecords==null) d.challengeRecords=new List<string>();

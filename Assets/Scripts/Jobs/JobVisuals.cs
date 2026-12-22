@@ -246,6 +246,18 @@ namespace OjolEgypt.Jobs {
        new Color(.05f,.42f,.44f));
      Straps(0.54f,0.46f);
      break;
+    case JobType.Tourist: // p259 camera bag + mini pyramid souvenir
+     CargoKind="tourist";
+     Part(tilt.transform,"CargoCamBag",PrimitiveType.Cube,
+       Vector3.zero,new Vector3(0.48f,0.38f,0.36f),new Color(.16f,.16f,.20f));
+     Part(tilt.transform,"CargoCamLens",PrimitiveType.Cylinder,
+       new Vector3(0f,0.02f,-0.24f),new Vector3(0.20f,0.10f,0.20f),
+       new Color(.30f,.55f,.85f),new Vector3(90f,0f,0f),0.8f);
+     var mini259=Part(tilt.transform,"CargoMiniPyramid",PrimitiveType.Cube,
+       new Vector3(0.30f,0.24f,0.05f),new Vector3(0.26f,0.30f,0.26f),
+       new Color(.85f,.62f,.18f),new Vector3(0f,45f,0f),0.6f);
+     Straps(0.50f,0.40f);
+     break;
     default: // Parcel / Pharmacy / fragile: taped box, red fragile stripe
      CargoKind=j.fragile?"fragile":"parcel";
      Part(tilt.transform,"CargoBox",PrimitiveType.Cube,

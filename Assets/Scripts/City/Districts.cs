@@ -6,38 +6,43 @@ namespace OjolEgypt.City {
  // player can tell where they are at a glance. Layout matches
  // CityGenerator: shaabi SW, market column + SE, riverside NW, new NE.
  public static class Districts {
-  public const int Count=5; // p257 + port
+  public const int Count=6; // p257 port, p259 pyramids
   public static readonly string[] Names={
-   "حارة النور","سوق البركة","كورنيش النيل","الحي الجديد","ميناء الشحن"};
+   "حارة النور","سوق البركة","كورنيش النيل","الحي الجديد","ميناء الشحن","هضبة الأهرامات"};
   public static readonly string[] Short={
-   "الحارة","السوق","الكورنيش","الجديد","الميناء"};
+   "الحارة","السوق","الكورنيش","الجديد","الميناء","الأهرامات"};
   public static readonly string[] Taglines={
    "الحي الشعبي — قهاوي وحارات وغسيل منشور",
    "قلب التجارة — بهارات وقماش وزحمة حلوة",
    "الحي النهري — نخل ونسيم وسمك طازة",
    "مدينة المستقبل — أبراج وكافيهات وجيم",
-   "حي صناعي — مخازن وحاويات ورافعة وسفينة"};
+   "حي صناعي — مخازن وحاويات ورافعة وسفينة",
+   "رحلة صحراوية — أهرامات وأبو الهول وجمال وغروب"};
   // Saturated accent per district (banner strip, totem board, map label).
   public static readonly Color[] Accent={
    new Color(.72f,.32f,.18f),  // shaabi terracotta
    new Color(.85f,.58f,.12f),  // market mustard
    new Color(.05f,.55f,.55f),  // riverside teal
    new Color(.30f,.45f,.70f),  // new slate blue
-   new Color(.05f,.48f,.52f)}; // p257 port teal
+   new Color(.05f,.48f,.52f),  // p257 port teal
+   new Color(.72f,.50f,.16f)}; // p259 pyramids sandstone gold
   // Pale version for minimap block fills (roads/markers stay readable).
   public static readonly Color[] MapTint={
    new Color(.86f,.69f,.53f),
    new Color(.91f,.75f,.46f),
    new Color(.56f,.81f,.73f),
    new Color(.63f,.75f,.89f),
-   new Color(.55f,.78f,.76f)}; // p257 port tint
+   new Color(.55f,.78f,.76f),  // p257 port tint
+   new Color(.90f,.79f,.56f)}; // p259 pyramids pale sand
   // World anchors for the minimap labels (district centres).
   public static readonly Vector2[] MapAnchor={
    new Vector2(-156f,-156f), new Vector2(39f,-117f),
    new Vector2(-156f,156f),  new Vector2(195f,156f),
-   new Vector2(402f,-117f)}; // p257 port centre
+   new Vector2(402f,-117f),    // p257 port centre
+   new Vector2(-492f,-156f)}; // p259 pyramids centre
   public static int At(Vector3 p){
    if(p.x>322f&&p.z>-205f&&p.z<-30f) return 4; // p257 port district
+   if(p.x<-330f&&p.z>-300f&&p.z<-20f) return 5; // p259 pyramids plateau
    if(p.x>=0f&&p.x<78f) return 1;          // market column strip
    if(p.x<0f) return p.z<0f?0:2;           // west: shaabi / riverside
    return p.z<0f?1:3; }                    // east: market / new
