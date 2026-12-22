@@ -25,15 +25,15 @@ namespace OjolEgypt.UI {
   // p249 HUGE phone redesign: real delivery-app phone (frame, notch,
   // status bar, map header+route, online toggle, earnings strip,
   // bottom nav طلبات/أرباح/حسابي, AI thumb on every offer card).
-  Text statusText, earnText, routeText; Button onlineBtn; Button[] navBtns=new Button[18]; // p276 +Dahab tab
+  Text statusText, earnText, routeText; Button onlineBtn; Button[] navBtns=new Button[19]; // p278 +Saint Catherine tab
   GameObject screenBg, notch; int tab249; bool online249=true;
   public bool Online249=>online249; public int Tab249=>tab249;
-  // p277 HUGE phone v2: 18 tabs grouped شغل/فلوس/أماكن/حسابي +
+  // p277 HUGE phone v2: 19 tabs grouped شغل/فلوس/أماكن/حسابي +
   // home (favorites+recent) + search. Bottom nav = الرئيسية + 4
   // categories (big targets); tabs become large tiles in home/
   // category/search grids. Every old panel stays reachable.
   Button[] catBtns277=new Button[5]; Button[] catCard277=new Button[4];
-  Button[] favBtns277=new Button[18]; InputField search277;
+  Button[] favBtns277=new Button[19]; InputField search277;
   Text favLbl277,recentLbl277,gridLbl277;
   int view277,cat277=-1; string query277=""; // 0 content 1 home 2 cat 3 search
   readonly HashSet<int> fav277=new HashSet<int>();
@@ -42,20 +42,20 @@ namespace OjolEgypt.UI {
   public int FavCount277{get{LoadPrefs277();return fav277.Count;}}
   public int RecentCount277{get{LoadPrefs277();return recent277.Count;}}
   static readonly int[][] Cats277={new[]{0,3,4,7},new[]{1,6,8},
-    new[]{5,12,13,14,15,16,17},new[]{2,9,10,11}}; // شغل فلوس أماكن حسابي
+    new[]{5,12,13,14,15,16,17,18},new[]{2,9,10,11}}; // شغل فلوس أماكن حسابي
   static readonly string[] CatNames277={"شغل","فلوس","أماكن","حسابي"};
   static readonly string[] Keys277={"طلبات jobs orders","أرباح earnings money",
    "حسابي account profile","محلي shop koshary","خطي microbus line",
    "خريطة map city","دوري league rivals","شركتي company","فيلتي villa home",
    "الفرح wedding","رمضان ramadan","السنة new year","منتجع resort sea",
    "اسكندرية alexandria","الأقصر luxor","أسوان aswan","سيوة siwa",
-   "دهب dahab dive snorkel"};
+   "دهب dahab dive snorkel","كاترين saint catherine mountain monastery camel sunrise"};
   void LoadPrefs277(){ if(prefs277)return; prefs277=true;
     string f=PlayerPrefs.GetString("ojol.phone.fav277","");
     if(f.Length==0){ fav277.UnionWith(new[]{0,1,5,2}); }
-    else foreach(var x in f.Split(',')) if(int.TryParse(x,out int v)&&v>=0&&v<18)fav277.Add(v);
+    else foreach(var x in f.Split(',')) if(int.TryParse(x,out int v)&&v>=0&&v<19)fav277.Add(v);
     foreach(var x in PlayerPrefs.GetString("ojol.phone.recent277","").Split(','))
-      if(int.TryParse(x,out int v)&&v>=0&&v<18&&!recent277.Contains(v))recent277.Add(v); }
+      if(int.TryParse(x,out int v)&&v>=0&&v<19&&!recent277.Contains(v))recent277.Add(v); }
   void SavePrefs277(){ PlayerPrefs.SetString("ojol.phone.fav277",
       string.Join(",",fav277.OrderBy(x=>x)));
     PlayerPrefs.SetString("ojol.phone.recent277",string.Join(",",recent277));
@@ -65,7 +65,7 @@ namespace OjolEgypt.UI {
     if(!fav277.Remove(i))fav277.Add(i); SavePrefs277(); Refresh();}
   public List<int> SearchResults277(){ string q=(query277??"").Trim().ToLowerInvariant();
     var r=new List<int>(); if(q.Length==0)return r;
-    for(int i=0;i<18;i++) if(Keys277[i].ToLowerInvariant().Contains(q))r.Add(i);
+    for(int i=0;i<19;i++) if(Keys277[i].ToLowerInvariant().Contains(q))r.Add(i);
     return r; }
   public void OpenHome277(){view277=1;cat277=-1;query277="";
     if(search277)search277.SetTextWithoutNotify(""); Refresh();}
@@ -94,6 +94,7 @@ namespace OjolEgypt.UI {
     else if(idx==15&&Aswan.I)open=()=>Aswan.I.Open();
     else if(idx==16&&Siwa.I)open=()=>Siwa.I.Open();
     else if(idx==17&&Dahab.I)open=()=>Dahab.I.Open();
+    else if(idx==18&&SaintCatherine.I)open=()=>SaintCatherine.I.Open();
     if(open!=null){ if(panel)panel.SetActive(false); open(); return; }
     tab249=idx; view277=0; Refresh(); }
   float panelW=600f, panelH=640f;
@@ -193,8 +194,8 @@ namespace OjolEgypt.UI {
       earnText.rectTransform.anchoredPosition=new Vector2(-(panelW/2f-150f),-152f);
       earnText.rectTransform.sizeDelta=new Vector2(panelW-300f,44f); }
     LoadPrefs277();
-    string[] nav249={"☎ طلبات","★ أرباح","☺ حسابي","🍲 محلي","🚐 خطي","🗺 خريطة","🏆 دوري","🏢 شركتي","🏡 فيلتي","💒 الفرح","🌙 رمضان","🎆 السنة","🏖 منتجع","🚋 اسكندرية","🎈 الأقصر","⛵ أسوان","🌴 سيوة","🤿 دهب"};
-    for(int ni=0;ni<18;ni++){ int idx=ni;
+    string[] nav249={"☎ طلبات","★ أرباح","☺ حسابي","🍲 محلي","🚐 خطي","🗺 خريطة","🏆 دوري","🏢 شركتي","🏡 فيلتي","💒 الفرح","🌙 رمضان","🎆 السنة","🏖 منتجع","🚋 اسكندرية","🎈 الأقصر","⛵ أسوان","🌴 سيوة","🤿 دهب","⛰️ كاترين"};
+    for(int ni=0;ni<19;ni++){ int idx=ni;
       if(!navBtns[ni]){ navBtns[ni]=Bootstrap.Btn(panel.transform,nav249[ni],
           new Vector2(.5f,1f),new Vector2(0f,-300f),new Vector2(150f,64f),
           Bootstrap.BrandNavySoft);
@@ -350,7 +351,7 @@ namespace OjolEgypt.UI {
           Cats277[Mathf.Clamp(cat277,0,3)]);
         gridLbl277.text=ArabicShaper.Shape(
           CatNames277[Mathf.Clamp(cat277,0,3)]+"  ("+idxs.Count+")");
-        Grid277(idxs,-276f,3,70f); }
+        Grid277(idxs,-268f,3,idxs.Count>7?52f:70f); } // p278 8 place tiles fit above bottom nav
       else if(view277==3){ var res=SearchResults277();
         gridLbl277.text=ArabicShaper.Shape(res.Count>0
           ?"لقينا "+res.Count:"مفيش حاجة بالاسم ده");

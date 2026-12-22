@@ -41,7 +41,8 @@ namespace OjolEgypt.UI {
    new[]{-640f,-560f,-330f,-330f},  // p273 Luxor SW Nile
    new[]{330f,-560f,640f,-330f},    // p274 Aswan SE Nile
    new[]{440f,330f,640f,620f},    // p275 Siwa NE oasis
-   new[]{330f,20f,660f,320f}};    // p276 Dahab east coast
+   new[]{330f,20f,660f,320f},     // p276 Dahab east coast
+   new[]{-660f,-20f,-330f,320f}}; // p278 Saint Catherine west mountains
   static readonly float[] MarketSE={90f,-330f,330f,0f};
   // taxi arrival points: on asphalt/plaza at each district gate,
   // never inside a building or on a sidewalk
@@ -54,8 +55,9 @@ namespace OjolEgypt.UI {
    new Vector3(-468f,0f,-442f),  // p273 Luxor corniche arrival
    new Vector3(468f,0f,-442f),  // p274 Aswan corniche arrival
    new Vector3(468f,0f,442f),   // p275 Siwa main-street arrival
-   new Vector3(468f,0f,160f)};   // p276 Dahab main-street arrival
-  static readonly string[] Icons={"⌂","▣","≈","▦","⚓","▲","♜","✈","🚋","🎈","⛵","🌴","🤿"}; // p272-276
+   new Vector3(468f,0f,160f),    // p276 Dahab main-street arrival
+   new Vector3(-468f,0f,160f)};  // p278 Saint Catherine main-street arrival
+  static readonly string[] Icons={"⌂","▣","≈","▦","⚓","▲","♜","✈","🚋","🎈","⛵","🌴","🤿","⛰️"}; // p272-278
   struct Landmark{ public string name,icon; public Vector3 pos; public int district;
    public Landmark(string n,string i,float x,float z,int d){
      name=n;icon=i;pos=new Vector3(x,0f,z);district=d; } }
@@ -95,7 +97,12 @@ namespace OjolEgypt.UI {
    new Landmark("ممشى دهب","🌊",528f,160f,12),
    new Landmark("كافيهات الممشى","☕",505f,160f,12),
    new Landmark("مركز الغوص","🐠",470f,182f,12),
-   new Landmark("شعاب السنوركل","🪸",545f,110f,12)};
+   new Landmark("شعاب السنوركل","🪸",545f,110f,12),
+   new Landmark("دير سانت كاترين","⛪",-522f,96f,13),
+   new Landmark("قمة جبل موسى","🌄",-592f,252f,13),
+   new Landmark("طريق الجبل","🐪",-512f,178f,13),
+   new Landmark("كامب النجوم","✨",-430f,228f,13),
+   new Landmark("قهوة البدوي","🍵",-452f,182f,13)};
   public static bool Discovered(int d)=>
     d>=0&&d<Districts.Count&&(SaveSystem.Data.discoveredDistricts&(1<<d))!=0;
   public int DiscoveredCount{ get{ int n=0;
@@ -362,10 +369,10 @@ namespace OjolEgypt.UI {
     bool portrait=pw<ph*1.15f;
     // header row
     if(logoRect) logoRect.anchoredPosition=new Vector2(-pw/2f+48f,ph/2f-40f);
-    titleText.rectTransform.anchoredPosition=new Vector2(-70f,ph/2f-40f);
-    titleText.rectTransform.sizeDelta=new Vector2(pw-460f,48f);
-    moneyText.rectTransform.anchoredPosition=new Vector2(pw/2f-285f,ph/2f-40f);
-    moneyText.rectTransform.sizeDelta=new Vector2(190f,40f);
+    titleText.rectTransform.anchoredPosition=new Vector2(-120f,ph/2f-40f);
+    titleText.rectTransform.sizeDelta=new Vector2(pw-560f,48f);
+    moneyText.rectTransform.anchoredPosition=new Vector2(pw/2f-270f,ph/2f-40f);
+    moneyText.rectTransform.sizeDelta=new Vector2(220f,40f);
     closeBtn.GetComponent<RectTransform>().anchoredPosition=
       new Vector2(pw/2f-92f,ph/2f-40f);
     legendText.rectTransform.anchoredPosition=new Vector2(0f,-ph/2f+24f);

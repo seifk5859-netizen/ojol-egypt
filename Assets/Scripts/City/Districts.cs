@@ -6,11 +6,11 @@ namespace OjolEgypt.City {
  // player can tell where they are at a glance. Layout matches
  // CityGenerator: shaabi SW, market column + SE, riverside NW, new NE.
  public static class Districts {
-  public const int Count=13; // p257 port, p259 pyramids, p260 museum, p261 airport, p272 Alexandria, p273 Luxor, p274 Aswan, p275 Siwa, p276 Dahab
+  public const int Count=14; // p257 port, p259 pyramids, p260 museum, p261 airport, p272 Alexandria, p273 Luxor, p274 Aswan, p275 Siwa, p276 Dahab, p278 Saint Catherine
   public static readonly string[] Names={
-   "حارة النور","سوق البركة","كورنيش النيل","الحي الجديد","ميناء الشحن","هضبة الأهرامات","المتحف المصري","مطار المدينة الدولي","إسكندرية","الأقصر","أسوان","سيوة","دهب"};
+   "حارة النور","سوق البركة","كورنيش النيل","الحي الجديد","ميناء الشحن","هضبة الأهرامات","المتحف المصري","مطار المدينة الدولي","إسكندرية","الأقصر","أسوان","سيوة","دهب","سانت كاترين"};
   public static readonly string[] Short={
-   "الحارة","السوق","الكورنيش","الجديد","الميناء","الأهرامات","المتحف","المطار","اسكندرية","الأقصر","أسوان","سيوة","دهب"}; // p272-276 short fits minimap chip
+   "الحارة","السوق","الكورنيش","الجديد","الميناء","الأهرامات","المتحف","المطار","اسكندرية","الأقصر","أسوان","سيوة","دهب","كاترين"}; // p272-278 short fits minimap chip
   public static readonly string[] Taglines={
    "الحي الشعبي — قهاوي وحارات وغسيل منشور",
    "قلب التجارة — بهارات وقماش وزحمة حلوة",
@@ -24,7 +24,8 @@ namespace OjolEgypt.City {
    "مدينة الشمس — معبد الكرنك ومنطاد وحنطور على النيل",
    "بلاد النوبة — بيوت ملونة وبهارات وفلوكة على النيل",
    "واحة النخل — شالي وعين كليوباترا وبحيرة ملح وسفاري",
-   "مدينة الغوص — بلو هول وشعاب مرجانية وكافيهات الممشى"};
+   "مدينة الغوص — بلو هول وشعاب مرجانية وكافيهات الممشى",
+   "مدينة الجبل — دير تاريخي وجبل موسى وشروق ونجوم"};
   // Saturated accent per district (banner strip, totem board, map label).
   public static readonly Color[] Accent={
    new Color(.72f,.32f,.18f),  // shaabi terracotta
@@ -39,7 +40,8 @@ namespace OjolEgypt.City {
    new Color(.72f,.34f,.20f),  // p273 Luxor terracotta
    new Color(.08f,.42f,.78f),  // p274 Aswan Nubian blue
    new Color(.05f,.45f,.40f),  // p275 Siwa oasis teal
-   new Color(.02f,.42f,.78f)}; // p276 Dahab deep blue
+   new Color(.02f,.42f,.78f),  // p276 Dahab deep blue
+   new Color(.58f,.34f,.20f)}; // p278 Saint Catherine granite
   // Pale version for minimap block fills (roads/markers stay readable).
   public static readonly Color[] MapTint={
    new Color(.86f,.69f,.53f),
@@ -54,7 +56,8 @@ namespace OjolEgypt.City {
    new Color(.92f,.76f,.52f),  // p273 Luxor pale sandstone
    new Color(.62f,.80f,.94f),  // p274 Aswan pale Nile blue
    new Color(.62f,.86f,.78f),  // p275 Siwa pale oasis
-   new Color(.55f,.82f,.95f)}; // p276 Dahab pale sea
+   new Color(.55f,.82f,.95f),  // p276 Dahab pale sea
+   new Color(.88f,.72f,.55f)}; // p278 Saint Catherine pale granite
   // World anchors for the minimap labels (district centres).
   public static readonly Vector2[] MapAnchor={
    new Vector2(-156f,-156f), new Vector2(39f,-117f),
@@ -67,13 +70,15 @@ namespace OjolEgypt.City {
    new Vector2(-468f,-438f),  // p273 Luxor corniche centre
    new Vector2(468f,-438f),  // p274 Aswan corniche centre
    new Vector2(468f,438f),  // p275 Siwa oasis centre
-   new Vector2(468f,156f)};  // p276 Dahab boardwalk centre
+   new Vector2(468f,156f),   // p276 Dahab boardwalk centre
+   new Vector2(-468f,156f)}; // p278 Saint Catherine town centre
   public static int At(Vector3 p){
    if(p.x<-330f&&p.z>300f) return 8; // p272 Alexandria NW coast
    if(p.x<-330f&&p.z<-330f) return 9; // p273 Luxor SW Nile
    if(p.x>330f&&p.z<-330f) return 10; // p274 Aswan SE Nile (before museum)
    if(p.x>330f&&p.z>330f) return 11; // p275 Siwa NE oasis (before airport)
    if(p.x>330f&&p.z>20f&&p.z<=330f) return 12; // p276 Dahab east coast
+   if(p.x<-330f&&p.z>-20f&&p.z<=330f) return 13; // p278 Saint Catherine west mountains
    if(p.x>322f&&p.z>-205f&&p.z<-30f) return 4; // p257 port district
    if(p.x<-330f&&p.z>-300f&&p.z<-20f) return 5; // p259 pyramids plateau
    if(p.z>360f&&p.x>120f) return 7; // p261 airport north-east
