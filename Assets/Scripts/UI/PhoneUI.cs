@@ -28,6 +28,74 @@ namespace OjolEgypt.UI {
   Text statusText, earnText, routeText; Button onlineBtn; Button[] navBtns=new Button[18]; // p276 +Dahab tab
   GameObject screenBg, notch; int tab249; bool online249=true;
   public bool Online249=>online249; public int Tab249=>tab249;
+  // p277 HUGE phone v2: 18 tabs grouped شغل/فلوس/أماكن/حسابي +
+  // home (favorites+recent) + search. Bottom nav = الرئيسية + 4
+  // categories (big targets); tabs become large tiles in home/
+  // category/search grids. Every old panel stays reachable.
+  Button[] catBtns277=new Button[5]; Button[] catCard277=new Button[4];
+  Button[] favBtns277=new Button[18]; InputField search277;
+  Text favLbl277,recentLbl277,gridLbl277;
+  int view277,cat277=-1; string query277=""; // 0 content 1 home 2 cat 3 search
+  readonly HashSet<int> fav277=new HashSet<int>();
+  readonly List<int> recent277=new List<int>(); bool prefs277;
+  public int View277=>view277; public int Cat277=>cat277;
+  public int FavCount277{get{LoadPrefs277();return fav277.Count;}}
+  public int RecentCount277{get{LoadPrefs277();return recent277.Count;}}
+  static readonly int[][] Cats277={new[]{0,3,4,7},new[]{1,6,8},
+    new[]{5,12,13,14,15,16,17},new[]{2,9,10,11}}; // شغل فلوس أماكن حسابي
+  static readonly string[] CatNames277={"شغل","فلوس","أماكن","حسابي"};
+  static readonly string[] Keys277={"طلبات jobs orders","أرباح earnings money",
+   "حسابي account profile","محلي shop koshary","خطي microbus line",
+   "خريطة map city","دوري league rivals","شركتي company","فيلتي villa home",
+   "الفرح wedding","رمضان ramadan","السنة new year","منتجع resort sea",
+   "اسكندرية alexandria","الأقصر luxor","أسوان aswan","سيوة siwa",
+   "دهب dahab dive snorkel"};
+  void LoadPrefs277(){ if(prefs277)return; prefs277=true;
+    string f=PlayerPrefs.GetString("ojol.phone.fav277","");
+    if(f.Length==0){ fav277.UnionWith(new[]{0,1,5,2}); }
+    else foreach(var x in f.Split(',')) if(int.TryParse(x,out int v)&&v>=0&&v<18)fav277.Add(v);
+    foreach(var x in PlayerPrefs.GetString("ojol.phone.recent277","").Split(','))
+      if(int.TryParse(x,out int v)&&v>=0&&v<18&&!recent277.Contains(v))recent277.Add(v); }
+  void SavePrefs277(){ PlayerPrefs.SetString("ojol.phone.fav277",
+      string.Join(",",fav277.OrderBy(x=>x)));
+    PlayerPrefs.SetString("ojol.phone.recent277",string.Join(",",recent277));
+    PlayerPrefs.Save(); }
+  public bool IsFav277(int i){LoadPrefs277();return fav277.Contains(i);}
+  public void ToggleFav277(int i){LoadPrefs277();
+    if(!fav277.Remove(i))fav277.Add(i); SavePrefs277(); Refresh();}
+  public List<int> SearchResults277(){ string q=(query277??"").Trim().ToLowerInvariant();
+    var r=new List<int>(); if(q.Length==0)return r;
+    for(int i=0;i<18;i++) if(Keys277[i].ToLowerInvariant().Contains(q))r.Add(i);
+    return r; }
+  public void OpenHome277(){view277=1;cat277=-1;query277="";
+    if(search277)search277.SetTextWithoutNotify(""); Refresh();}
+  public void OpenCategory277(int c){view277=2;cat277=Mathf.Clamp(c,0,3);
+    query277=""; if(search277)search277.SetTextWithoutNotify(""); Refresh();}
+  public void SetSearch277(string q){query277=q??"";
+    if(search277)search277.SetTextWithoutNotify(query277);
+    view277=query277.Trim().Length>0?3:1; Refresh();}
+  public void OpenTab277(int idx){ LoadPrefs277();
+    recent277.Remove(idx); recent277.Insert(0,idx);
+    if(recent277.Count>6)recent277.RemoveRange(6,recent277.Count-6);
+    SavePrefs277();
+    if(AudioManager.I)AudioManager.I.Click();
+    System.Action open=null;
+    if(idx==3&&KosharyBusiness.I)open=()=>KosharyBusiness.I.Open();
+    else if(idx==4&&MicrobusMode.I)open=()=>MicrobusMode.I.Open();
+    else if(idx==5&&CityMap.I)open=()=>CityMap.I.Open();
+    else if(idx==7&&DeliveryCompany.I)open=()=>DeliveryCompany.I.Open();
+    else if(idx==8&&Villa.I)open=()=>Villa.I.Open();
+    else if(idx==9&&WeddingParty.I)open=()=>WeddingParty.I.Open();
+    else if(idx==10&&RamadanFestival.I)open=()=>RamadanFestival.I.Open();
+    else if(idx==11&&NewYearFestival.I)open=()=>NewYearFestival.I.Open();
+    else if(idx==12&&RedSeaResort.I)open=()=>RedSeaResort.I.Open();
+    else if(idx==13&&Alexandria.I)open=()=>Alexandria.I.Open();
+    else if(idx==14&&Luxor.I)open=()=>Luxor.I.Open();
+    else if(idx==15&&Aswan.I)open=()=>Aswan.I.Open();
+    else if(idx==16&&Siwa.I)open=()=>Siwa.I.Open();
+    else if(idx==17&&Dahab.I)open=()=>Dahab.I.Open();
+    if(open!=null){ if(panel)panel.SetActive(false); open(); return; }
+    tab249=idx; view277=0; Refresh(); }
   float panelW=600f, panelH=640f;
   void OnEnable(){ Refresh(); }
   public void Toggle(){ if(!panel) return; Bootstrap.PanelCanvas(panel);
@@ -43,8 +111,8 @@ namespace OjolEgypt.UI {
     // left a huge empty navy slab, phase234-phone). 0=art+line, else
     // header 106 + cards + close row 58.
     int nOffers=JobSystem.I?JobSystem.I.Offers.Count:0;
-    float wantH=nOffers==0?560f:300f+nOffers*150f+(nOffers-1)*8f; // p249 chrome+nav
-    panelH=Mathf.Min(Mathf.Min(640f,Mathf.Max(560f,wantH)),s.y-20f);
+    float wantH=view277!=0?640f:nOffers==0?560f:300f+nOffers*150f+(nOffers-1)*8f; // p277 grids need full phone
+    panelH=Mathf.Min(Mathf.Min(640f,Mathf.Max(560f,wantH)),Mathf.Max(420f,s.y-20f));
     var prt=panel.GetComponent<RectTransform>();
     prt.anchorMin=prt.anchorMax=new Vector2(.5f,.5f);
     prt.sizeDelta=new Vector2(panelW,panelH);
@@ -91,7 +159,10 @@ namespace OjolEgypt.UI {
     if(!routeText){ routeText=Bootstrap.Txt(panel.transform,"",16,
         new Vector2(.5f,1f),new Vector2(0f,-112f),Color.white);
       routeText.name="PhoneRoute249"; routeText.raycastTarget=false; }
-    routeText.text=ArabicShaper.Shape(tab249==1?"أرباحك وطلباتك النهاردة"
+    routeText.text=ArabicShaper.Shape(view277==1?"كل حاجة في مكانها يا كابتن"
+       :view277==2?CatNames277[Mathf.Clamp(cat277,0,3)]+" — اختار اللي عايزه"
+       :view277==3?"نتايج البحث"
+       :tab249==1?"أرباحك وطلباتك النهاردة"
        :tab249==6?"دوري الكباتن الأسبوعي"
       :tab249==2?"حساب الكابتن ومستواك":"● إنت هنا  ←  طلبات قريبة منك  ←  الزبون");
     routeText.rectTransform.anchoredPosition=new Vector2(0f,-112f);
@@ -121,71 +192,173 @@ namespace OjolEgypt.UI {
         $"معاك {d249.money} ج.م • {d249.jobsDone} طلب • ★{d249.rating:0.00}");
       earnText.rectTransform.anchoredPosition=new Vector2(-(panelW/2f-150f),-152f);
       earnText.rectTransform.sizeDelta=new Vector2(panelW-300f,44f); }
-    string[] nav249={"☎ طلبات","★ أرباح","☺ حسابي","🍲 محلي","🚐 خطي","🗺 خريطة","🏆 دوري","🏢 شركتي","🏡 فيلتي","💒 الفرح","🌙 رمضان","🎆 السنة","🏖 منتجع","🚋 اسكندرية","🎈 الأقصر","⛵ أسوان","🌴 سيوة","🤿 دهب"}; // p276 Dahab tab (short EN)
+    LoadPrefs277();
+    string[] nav249={"☎ طلبات","★ أرباح","☺ حسابي","🍲 محلي","🚐 خطي","🗺 خريطة","🏆 دوري","🏢 شركتي","🏡 فيلتي","💒 الفرح","🌙 رمضان","🎆 السنة","🏖 منتجع","🚋 اسكندرية","🎈 الأقصر","⛵ أسوان","🌴 سيوة","🤿 دهب"};
     for(int ni=0;ni<18;ni++){ int idx=ni;
       if(!navBtns[ni]){ navBtns[ni]=Bootstrap.Btn(panel.transform,nav249[ni],
-          new Vector2(.5f,0f),new Vector2(0f,86f),new Vector2(150f,50f),
+          new Vector2(.5f,1f),new Vector2(0f,-300f),new Vector2(150f,64f),
           Bootstrap.BrandNavySoft);
         navBtns[ni].name="PhoneNav249_"+ni;
-        navBtns[ni].onClick.AddListener(()=>{ // p255 محلي tab opens shop management
-          if(idx==3){ if(AudioManager.I) AudioManager.I.Click();
-            if(panel)panel.SetActive(false);
-            if(KosharyBusiness.I)KosharyBusiness.I.Open(); return; }
-          if(idx==4){ if(AudioManager.I) AudioManager.I.Click(); // p256 microbus tab
-            if(panel)panel.SetActive(false);
-            if(MicrobusMode.I)MicrobusMode.I.Open(); return; }
-          if(idx==5){ if(AudioManager.I) AudioManager.I.Click(); // p263 city map tab
-            if(panel)panel.SetActive(false);
-            if(CityMap.I)CityMap.I.Open(); return; }
-          if(idx==7){ if(AudioManager.I) AudioManager.I.Click(); // p266 company tab
-            if(panel)panel.SetActive(false);
-            if(DeliveryCompany.I)DeliveryCompany.I.Open(); return; }
-          if(idx==8){ if(AudioManager.I) AudioManager.I.Click(); // p267 villa tab
-            if(panel)panel.SetActive(false);
-            if(Villa.I)Villa.I.Open(); return; }
-          if(idx==9){ if(AudioManager.I) AudioManager.I.Click(); // p268 wedding tab
-            if(panel)panel.SetActive(false);
-            if(WeddingParty.I)WeddingParty.I.Open(); return; }
-          if(idx==10){ if(AudioManager.I) AudioManager.I.Click(); // p269 ramadan tab
-            if(panel)panel.SetActive(false);
-            if(RamadanFestival.I)RamadanFestival.I.Open(); return; }
-          if(idx==11){ if(AudioManager.I) AudioManager.I.Click(); // p270 new year tab
-            if(panel)panel.SetActive(false);
-            if(NewYearFestival.I)NewYearFestival.I.Open(); return; }
-          if(idx==12){ if(AudioManager.I) AudioManager.I.Click(); // p271 resort tab
-            if(panel)panel.SetActive(false);
-            if(RedSeaResort.I)RedSeaResort.I.Open(); return; }
-          if(idx==13){ if(AudioManager.I) AudioManager.I.Click(); // p272 Alexandria tab
-            if(panel)panel.SetActive(false);
-            if(Alexandria.I)Alexandria.I.Open(); return; }
-          if(idx==14){ if(AudioManager.I) AudioManager.I.Click(); // p273 Luxor tab
-            if(panel)panel.SetActive(false);
-            if(Luxor.I)Luxor.I.Open(); return; }
-          if(idx==15){ if(AudioManager.I) AudioManager.I.Click(); // p274 Aswan tab
-            if(panel)panel.SetActive(false);
-            if(Aswan.I)Aswan.I.Open(); return; }
-          if(idx==16){ if(AudioManager.I) AudioManager.I.Click(); // p275 Siwa tab
-            if(panel)panel.SetActive(false);
-            if(Siwa.I)Siwa.I.Open(); return; }
-          if(idx==17){ if(AudioManager.I) AudioManager.I.Click(); // p276 Dahab tab
-            if(panel)panel.SetActive(false);
-            if(Dahab.I)Dahab.I.Open(); return; }
-          tab249=idx;
-          if(AudioManager.I) AudioManager.I.Click(); Refresh(); }); }
-      var nrt2=navBtns[ni].GetComponent<RectTransform>();
-      nrt2.anchorMin=nrt2.anchorMax=new Vector2(.5f,0f);
-      float navW=(panelW-170f)/18f; // p276 eighteen tabs inside phone frame
-      nrt2.anchoredPosition=new Vector2((ni-8.5f)*(navW+3f),86f); // p276 centred 18
-      nrt2.sizeDelta=new Vector2(navW,50f);
-      var nimg2=navBtns[ni].GetComponent<Image>();
-      if(nimg2) nimg2.color=tab249==ni?Bootstrap.BrandOrange:Bootstrap.BrandNavySoft;
-      var nlbl=navBtns[ni].GetComponentInChildren<Text>();
-      if(nlbl){ Bootstrap.SetLabelSize(nlbl,20);
-        nlbl.rectTransform.sizeDelta=new Vector2(navW,50f); } }
+        navBtns[ni].onClick.AddListener(()=>OpenTab277(idx));
+        // p277 favorite star on tile corner
+        var fb=Bootstrap.Btn(navBtns[ni].transform,"★",new Vector2(1f,1f),
+          new Vector2(-16f,-16f),new Vector2(32f,32f),
+          new Color(.96f,.62f,.10f,1f));
+        fb.name="PhoneFav277_"+ni;
+        fb.onClick.AddListener(()=>ToggleFav277(idx));
+        favBtns277[ni]=fb; }
+      navBtns[ni].gameObject.SetActive(false); }
+    // p277 bottom nav: الرئيسية + 4 categories, big targets
+    string[] catNav277={"⌂ الرئيسية","☎ شغل","★ فلوس","🗺 أماكن","☺ حسابي"};
+    for(int ci=0;ci<5;ci++){ int c=ci;
+      if(!catBtns277[ci]){ catBtns277[ci]=Bootstrap.Btn(panel.transform,catNav277[ci],
+          new Vector2(.5f,0f),new Vector2(0f,86f),new Vector2(120f,50f),
+          Bootstrap.BrandNavySoft);
+        catBtns277[ci].name="PhoneCat277_"+ci;
+        catBtns277[ci].onClick.AddListener(()=>{ if(AudioManager.I)AudioManager.I.Click();
+          if(c==0)OpenHome277(); else OpenCategory277(c-1); }); }
+      float cw277=(panelW-56f)/5f;
+      var crt277=catBtns277[ci].GetComponent<RectTransform>();
+      crt277.anchorMin=crt277.anchorMax=new Vector2(.5f,0f);
+      float order277=Loc.English?ci:(4-ci); // RTL: home at right
+      crt277.anchoredPosition=new Vector2((order277-2f)*(cw277+6f),86f);
+      crt277.sizeDelta=new Vector2(cw277,50f);
+      bool on277=(ci==0&&view277==1)||(ci>0&&view277==2&&cat277==ci-1);
+      var cimg277=catBtns277[ci].GetComponent<Image>();
+      if(cimg277)cimg277.color=on277?Bootstrap.BrandOrange:Bootstrap.BrandNavySoft;
+      var clbl277=catBtns277[ci].GetComponentInChildren<Text>();
+      if(clbl277){ clbl277.text=ArabicShaper.Shape(catNav277[ci]);
+        Bootstrap.SetLabelSize(clbl277,19);
+        clbl277.rectTransform.sizeDelta=new Vector2(cw277,50f); } }
+    // p277 search field (home/category/search views)
+    if(!search277){ var sgo=new GameObject("PhoneSearch277");
+      sgo.transform.SetParent(panel.transform,false);
+      var simg2=sgo.AddComponent<Image>(); simg2.sprite=Bootstrap.RoundedSprite;
+      simg2.type=Image.Type.Sliced; simg2.color=Color.white;
+      search277=sgo.AddComponent<InputField>();
+      var stxt=Bootstrap.Txt(sgo.transform,"",19,new Vector2(.5f,.5f),
+        Vector2.zero,new Color(.07f,.11f,.22f));
+      stxt.alignment=Loc.English?TextAnchor.MiddleLeft:TextAnchor.MiddleRight;
+      stxt.raycastTarget=false;
+      var sph=Bootstrap.Txt(sgo.transform,"🔍 دور على أي حاجة…",18,
+        new Vector2(.5f,.5f),Vector2.zero,new Color(.45f,.48f,.52f));
+      sph.alignment=Loc.English?TextAnchor.MiddleLeft:TextAnchor.MiddleRight;
+      sph.raycastTarget=false;
+      search277.textComponent=stxt; search277.placeholder=sph;
+      search277.onValueChanged.AddListener(q=>{ query277=q;
+        int nv=(q??"").Trim().Length>0?3:1;
+        if(nv!=view277){ view277=nv; Refresh(); }
+        else if(view277==3) Refresh(); }); }
+    { var srt2=search277.GetComponent<RectTransform>();
+      srt2.anchorMin=srt2.anchorMax=new Vector2(.5f,1f);
+      srt2.anchoredPosition=new Vector2(0f,-188f);
+      srt2.sizeDelta=new Vector2(panelW-48f,42f);
+      search277.gameObject.SetActive(view277!=0);
+      foreach(var tx277 in search277.GetComponentsInChildren<Text>(true)){
+        tx277.rectTransform.sizeDelta=new Vector2(panelW-80f,42f);
+        tx277.alignment=Loc.English?TextAnchor.MiddleLeft:TextAnchor.MiddleRight;
+        Bootstrap.SetLabelSize(tx277,19); }
+      if(search277.placeholder is Text ph277)
+        ph277.text=ArabicShaper.Shape("🔍 دور على أي حاجة…"); }
+    // p277 section labels
+    System.Func<string,Text> MkLbl277=name=>{
+      var t=Bootstrap.Txt(panel.transform,"",19,new Vector2(.5f,1f),
+        Vector2.zero,new Color(.07f,.11f,.22f));
+      t.name=name; t.raycastTarget=false;
+      t.alignment=Loc.English?TextAnchor.MiddleLeft:TextAnchor.MiddleRight;
+      t.font=Bootstrap.DisplayFont; return t; };
+    if(!favLbl277)favLbl277=MkLbl277("PhoneFavLbl277");
+    if(!recentLbl277)recentLbl277=MkLbl277("PhoneRecentLbl277");
+    if(!gridLbl277)gridLbl277=MkLbl277("PhoneGridLbl277");
+    favLbl277.text=ArabicShaper.Shape("★ المفضلة");
+    recentLbl277.text=ArabicShaper.Shape("◷ الأخيرة");
+    foreach(var lb277 in new[]{favLbl277,recentLbl277,gridLbl277}){
+      lb277.rectTransform.anchorMin=lb277.rectTransform.anchorMax=new Vector2(.5f,1f);
+      lb277.rectTransform.sizeDelta=new Vector2(panelW-56f,36f);
+      lb277.alignment=Loc.English?TextAnchor.MiddleLeft:TextAnchor.MiddleRight;
+      Bootstrap.SetLabelSize(lb277,19); }
+    favLbl277.gameObject.SetActive(view277==1);
+    recentLbl277.gameObject.SetActive(view277==1);
+    gridLbl277.gameObject.SetActive(view277==2||view277==3);
+    favLbl277.rectTransform.anchoredPosition=new Vector2(0f,-228f);
+    recentLbl277.rectTransform.anchoredPosition=new Vector2(0f,-322f);
+    gridLbl277.rectTransform.anchoredPosition=new Vector2(0f,-228f);
+    // p277 tile grids
+    System.Action<System.Collections.Generic.List<int>,float,int,float> Grid277=
+      (idxs,topY,cols,tileH)=>{
+      float tw=(panelW-48f-(cols-1)*10f)/cols;
+      for(int k=0;k<idxs.Count;k++){ int idx=idxs[k];
+        var b=navBtns[idx]; b.gameObject.SetActive(true);
+        int col=k%cols,row=k/cols;
+        float xoff=(col-(cols-1)/2f)*(tw+10f);
+        if(!Loc.English)xoff=-xoff; // RTL first tile at right
+        var rt=b.GetComponent<RectTransform>();
+        rt.anchorMin=rt.anchorMax=new Vector2(.5f,1f);
+        rt.anchoredPosition=new Vector2(xoff,topY-row*(tileH+10f));
+        rt.sizeDelta=new Vector2(tw,tileH);
+        var img=b.GetComponent<Image>();
+        if(img)img.color=tab249==idx&&view277==0?Bootstrap.BrandOrange
+          :new Color(.13f,.22f,.40f,1f);
+        var lbl=b.GetComponentInChildren<Text>();
+        if(lbl){ lbl.text=ArabicShaper.Shape(nav249[idx]);
+          Bootstrap.SetLabelSize(lbl,20);
+          lbl.rectTransform.sizeDelta=new Vector2(tw-8f,tileH); }
+        if(favBtns277[idx]){ var frt=favBtns277[idx].GetComponent<RectTransform>();
+          frt.anchorMin=frt.anchorMax=new Vector2(Loc.English?1f:0f,1f);
+          frt.anchoredPosition=new Vector2(Loc.English?-16f:16f,-16f);
+          frt.sizeDelta=new Vector2(32f,32f);
+          var fimg=favBtns277[idx].GetComponent<Image>();
+          if(fimg)fimg.color=fav277.Contains(idx)
+            ?new Color(.96f,.62f,.10f,1f):new Color(.55f,.58f,.62f,.85f);
+          var flbl=favBtns277[idx].GetComponentInChildren<Text>();
+          if(flbl){ flbl.text=fav277.Contains(idx)?"★":"☆";
+            Bootstrap.SetLabelSize(flbl,18);
+            flbl.rectTransform.sizeDelta=new Vector2(32f,32f); } } } };
+    if(view277==1){ // home: favorites + recent + category cards
+      var favs=new System.Collections.Generic.List<int>();
+      foreach(int i in fav277.OrderBy(x=>x)) if(favs.Count<4)favs.Add(i);
+      if(favs.Count==0)favs.AddRange(new[]{0,1,5,2});
+      Grid277(favs,-272f,4,62f);
+      var rec=new System.Collections.Generic.List<int>();
+      foreach(int i in recent277) if(rec.Count<4&&!favs.Contains(i))rec.Add(i);
+      foreach(int i in new[]{3,13,17,12}) if(rec.Count<4&&!favs.Contains(i)&&!rec.Contains(i))rec.Add(i);
+      Grid277(rec,-366f,4,62f);
+      gridLbl277.gameObject.SetActive(true);
+      gridLbl277.text=ArabicShaper.Shape("الفئات");
+      gridLbl277.rectTransform.anchoredPosition=new Vector2(0f,-416f);
+      for(int ci=0;ci<4;ci++){ int c=ci;
+        if(!catCard277[ci]){ catCard277[ci]=Bootstrap.Btn(panel.transform,
+            CatNames277[ci]+"  ("+Cats277[ci].Length+")",new Vector2(.5f,1f),
+            Vector2.zero,new Vector2(150f,54f),Bootstrap.BrandOrange);
+          catCard277[ci].name="PhoneCatCard277_"+ci;
+          catCard277[ci].onClick.AddListener(()=>OpenCategory277(c)); }
+        catCard277[ci].gameObject.SetActive(true);
+        float tw2=(panelW-58f)/4f;
+        var rt2=catCard277[ci].GetComponent<RectTransform>();
+        rt2.anchorMin=rt2.anchorMax=new Vector2(.5f,1f);
+        float xo=(ci-1.5f)*(tw2+10f); if(!Loc.English)xo=-xo;
+        rt2.anchoredPosition=new Vector2(xo,-458f);
+        rt2.sizeDelta=new Vector2(tw2,54f);
+        var l2=catCard277[ci].GetComponentInChildren<Text>();
+        if(l2){ l2.text=ArabicShaper.Shape(CatNames277[ci]+"  ("+Cats277[ci].Length+")");
+          Bootstrap.SetLabelSize(l2,19);
+          l2.rectTransform.sizeDelta=new Vector2(tw2-6f,54f); } }
+    } else {
+      for(int ci=0;ci<4;ci++) if(catCard277[ci])
+        catCard277[ci].gameObject.SetActive(false);
+      if(view277==2){ var idxs=new System.Collections.Generic.List<int>(
+          Cats277[Mathf.Clamp(cat277,0,3)]);
+        gridLbl277.text=ArabicShaper.Shape(
+          CatNames277[Mathf.Clamp(cat277,0,3)]+"  ("+idxs.Count+")");
+        Grid277(idxs,-276f,3,70f); }
+      else if(view277==3){ var res=SearchResults277();
+        gridLbl277.text=ArabicShaper.Shape(res.Count>0
+          ?"لقينا "+res.Count:"مفيش حاجة بالاسم ده");
+        Grid277(res,-272f,4,52f); } }
     // title (Bootstrap's) + sorting hint under it, close button below
     foreach(var t in panel.GetComponentsInChildren<Text>(true)){
       if(t.transform.parent!=panel.transform) continue;
-      if(t==subHeader||t==statusText||t==routeText||t==earnText) continue; // p249 chrome texts keep own slots
+      if(t==subHeader||t==statusText||t==routeText||t==earnText||t==favLbl277||t==recentLbl277||t==gridLbl277) continue; // p277 labels keep own slots
       t.rectTransform.anchorMin=t.rectTransform.anchorMax=new Vector2(.5f,1f);
       t.rectTransform.anchoredPosition=new Vector2(0f,-62f);
       t.rectTransform.sizeDelta=new Vector2(panelW-32f,38f);
@@ -195,6 +368,7 @@ namespace OjolEgypt.UI {
         "مرتبة بالأحسن صافي لكل كم ★",14,new Vector2(.5f,1f),
         new Vector2(0f,-178f),new Color(.85f,.38f,.05f)); // p249
       subHeader.raycastTarget=false; }
+    subHeader.gameObject.SetActive(view277==0); // p277 search takes its slot
     subHeader.rectTransform.anchoredPosition=new Vector2(0f,-186f);
     subHeader.rectTransform.sizeDelta=new Vector2(panelW-32f,22f);
     // p222 cancel-active-job button (AbandonActive existed with no UI):
@@ -218,7 +392,7 @@ namespace OjolEgypt.UI {
     crt2.anchoredPosition=new Vector2(-Mathf.Min(150f,panelW/2f-95f),34f);
     crt2.sizeDelta=new Vector2(170f,46f);
     foreach(var b in panel.GetComponentsInChildren<Button>(true)){
-      if(b.transform.parent!=panel.transform||b==cancelBtn||b==onlineBtn||System.Array.IndexOf(navBtns,b)>=0) continue; // close button
+      if(b.transform.parent!=panel.transform||b==cancelBtn||b==onlineBtn||System.Array.IndexOf(navBtns,b)>=0||System.Array.IndexOf(catBtns277,b)>=0||System.Array.IndexOf(catCard277,b)>=0) continue; // close button
       var brt=b.GetComponent<RectTransform>();
       brt.anchorMin=brt.anchorMax=new Vector2(.5f,0f);
       brt.anchoredPosition=new Vector2( // p222 make room for cancel
@@ -242,6 +416,8 @@ namespace OjolEgypt.UI {
     var stale=new List<GameObject>();
     foreach(Transform c in listRoot) stale.Add(c.gameObject);
     foreach(var g in stale) DestroyImmediate(g); // p222 deferred Destroy left ghost cards; collect first (hierarchy mutates)
+    if(listRoot)listRoot.gameObject.SetActive(view277==0); // p277 grids are panel tiles
+    if(view277!=0)return;
     if(JobSystem.I==null) return;
     if(tab249!=0||!online249){ // p249 earnings/account/offline screens
       var d249=SaveSystem.Data;
