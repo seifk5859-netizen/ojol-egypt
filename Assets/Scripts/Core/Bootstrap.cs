@@ -181,6 +181,7 @@ namespace OjolEgypt.Core {
     var football=new GameObject("FootballPitch").AddComponent<FootballPitch>(); football.player=pc; // p254 shaabi pitch
     var busMode=new GameObject("MicrobusMode").AddComponent<MicrobusMode>(); busMode.player=pc; // p256 microbus route
     var biz=new GameObject("KosharyBusiness").AddComponent<KosharyBusiness>(); biz.player=pc; // p255 own koshary shop
+    var port=new GameObject("PortDistrict").AddComponent<PortDistrict>(); port.player=pc; // p257 industrial port
   }
 
   // Phase 32: puffy billboard clouds, one combined mesh = one draw
@@ -293,6 +294,7 @@ namespace OjolEgypt.Core {
    for(int i=0;i<120;i++){ // far rooftops
     if(rng.NextDouble()<0.14) continue; // sky gaps between clusters
     float ang=i/120f*Mathf.PI*2f+R(-0.02f,0.02f);
+    if(ang>1.42f&&ang<2.28f) continue; // p257 port district sector (east)
     float cluster=0.5f+0.5f*Mathf.Sin(ang*3f+1.7f)*Mathf.Sin(ang*7f);
     float rad=R(395f,435f), w=R(16f,34f), h=R(8f,16f)+cluster*13f;
     BoxAt(ang,rad,w,h,R(12f,22f),Jit(rng.NextDouble()<0.38?new Color(.62f,.55f,.46f):far,0.05f)); // p245 warm rooftops among cool haze
@@ -304,6 +306,7 @@ namespace OjolEgypt.Core {
    for(int i=0;i<70;i++){ // nearer, lower band (dunes / low blocks)
     if(rng.NextDouble()<0.22) continue;
     float ang=i/70f*Mathf.PI*2f+R(-0.03f,0.03f);
+    if(ang>1.42f&&ang<2.28f) continue; // p257 port sector
     BoxAt(ang,R(335f,370f),R(20f,42f),R(2.8f,6f),R(14f,24f),Jit(rng.NextDouble()<0.45?new Color(.42f,.50f,.38f):near,0.04f)); // p245 lower green/dune band
    }
    var mesh=new Mesh();

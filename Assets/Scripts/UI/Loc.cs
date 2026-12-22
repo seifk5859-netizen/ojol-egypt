@@ -410,6 +410,12 @@ namespace OjolEgypt.UI {
    ("أكل","Food"),("مشوار","Errand"),("نقل عفش","Furniture move"),
    ("مية","Water"),("ورق","Documents"),("ورد","Flowers"),("وصلة بطارية","Jump start"),("طلب","Job"), // p240 EN offer leak (phase239-phone مية)
    ("نقل الحارة","Alley transport"),
+   ("شحن ميناء","Port cargo"),("الميناء","Port"),("ميناء الشحن","Cargo Port"),
+   ("مخزن الميناء الرئيسي","Main port warehouse"),("ساحة الحاويات","Container yard"),
+   ("رصيف السفينة","Ship quay"),("مستودع الشاحنات","Truck depot"),
+   ("مكتب الميناء والجمارك","Port & customs office"),("مخزن البضايع","Goods warehouse"),
+   ("شحنة من الميناء، تقيلة شوية يا كابتن","Port shipment, a bit heavy Captain"),
+   ("البضاعة وصلت بالسفينة، وصّلها بسرعة","Goods arrived by ship, deliver fast"), // p257
    ("الأكل سخن يا كابتن، متتأخرش عليّا","Food is hot Captain, do not be late"),
    ("الأكل سخن، متتأخرش","Food is hot, do not be late"),
    ("الخضار طازة، وصّله بسرعة","Vegetables are fresh, deliver fast"),

@@ -233,6 +233,19 @@ namespace OjolEgypt.Jobs {
        new Vector3(0f,0.0f,0.15f),new Vector3(0.24f,0.09f,0.04f),
        new Color(.15f,.25f,.40f),default,0.7f);
      break;
+    case JobType.PortCargo: // p257 wooden shipping crate, anchor stencil band
+     CargoKind="portcrate";
+     Part(tilt.transform,"CargoCrate",PrimitiveType.Cube,
+       Vector3.zero,new Vector3(0.52f,0.44f,0.42f),new Color(.62f,.48f,.30f));
+     foreach(float sx in new[]{-0.18f,0.18f})
+       Part(tilt.transform,"CargoCrateSlat",PrimitiveType.Cube,
+         new Vector3(sx,0f,-0.22f),new Vector3(0.08f,0.46f,0.02f),
+         new Color(.45f,.32f,.18f));
+     Part(tilt.transform,"CargoCrateBand",PrimitiveType.Cube,
+       new Vector3(0f,0.10f,-0.22f),new Vector3(0.54f,0.10f,0.02f),
+       new Color(.05f,.42f,.44f));
+     Straps(0.54f,0.46f);
+     break;
     default: // Parcel / Pharmacy / fragile: taped box, red fragile stripe
      CargoKind=j.fragile?"fragile":"parcel";
      Part(tilt.transform,"CargoBox",PrimitiveType.Cube,

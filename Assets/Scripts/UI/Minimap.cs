@@ -26,6 +26,7 @@ namespace OjolEgypt.UI {
   RectTransform footballMarker; // p254 shaabi pitch
   RectTransform bizMarker; // p255 own koshary shop
   RectTransform busMarker, busStopMarker; // p256 microbus + next stop
+  RectTransform portMarker; // p257 port gate
   Vector2 lastCanvas=Vector2.zero;
   void Start(){
    if(!playerArrow) return;
@@ -200,6 +201,15 @@ namespace OjolEgypt.UI {
      var bt256=Bootstrap.Txt(bm256.transform,txt256,11,new Vector2(.5f,.5f),Vector2.zero,Color.white);
      bt256.rectTransform.sizeDelta=new Vector2(18f,18f); bt256.raycastTarget=false;
      if(nm256=="BusMapMarker") busMarker=brt256; else busStopMarker=brt256; } }
+   // p257 port marker: teal anchor disc at the gate (332,-78)
+   if(frame){ var pm257=new GameObject("PortMapMarker"); pm257.transform.SetParent(frame,false);
+     portMarker=pm257.AddComponent<RectTransform>();
+     portMarker.anchorMin=portMarker.anchorMax=new Vector2(.5f,.5f);
+     portMarker.sizeDelta=new Vector2(18f,18f);
+     var pimg257=pm257.AddComponent<Image>(); pimg257.sprite=Bootstrap.CircleSprite;
+     pimg257.color=new Color(.05f,.48f,.52f,.98f); pimg257.raycastTarget=false;
+     var pt257=Bootstrap.Txt(pm257.transform,"⚓",11,new Vector2(.5f,.5f),Vector2.zero,Color.white);
+     pt257.rectTransform.sizeDelta=new Vector2(18f,18f); pt257.raycastTarget=false; }
    if(jobMarker) jobMarker.SetAsLastSibling();
    if(playerArrow) playerArrow.SetAsLastSibling();
    playerArrow.sizeDelta=new Vector2(30f,30f);
@@ -354,6 +364,10 @@ namespace OjolEgypt.UI {
           Vector2 ps256=new Vector2(relS256.x,relS256.z)/worldRadius*(mapPixels/2f);
           ps256=Vector2.ClampMagnitude(ps256,mapPixels/2f-9f);
           busStopMarker.anchoredPosition=ps256; busStopMarker.SetAsLastSibling(); } } }
+    if(portMarker){ Vector3 relP=new Vector3(332f,0f,-78f)-player.position; relP.y=0;
+      Vector2 pp257=new Vector2(relP.x,relP.z)/worldRadius*(mapPixels/2f);
+      pp257=Vector2.ClampMagnitude(pp257,mapPixels/2f-9f);
+      portMarker.anchoredPosition=pp257; portMarker.SetAsLastSibling(); }
     var job=JobSystem.I?.Active;
     if(jobMarker){
       jobMarker.gameObject.SetActive(job!=null);
