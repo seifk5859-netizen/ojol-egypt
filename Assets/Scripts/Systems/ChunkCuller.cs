@@ -27,7 +27,7 @@ namespace OjolEgypt.Systems {
   public Transform player; public float chunkDist=240f, actorDist=180f;
   // Phase 208 detail LOD: a chunk stays visible to chunkDist (building
   // mass/skyline), but its small stuff -- Combined groups whose bounds
-  // are under 7m tall (props, ground detail, awnings, stalls) and the
+  // are under 9m tall (p260: 7->9 keeps spawn renderer budget with 7 districts) (props, ground detail, awnings, stalls) and the
   // Arabic SignText meshes (unreadable past ~90m) -- is disabled past
   // detailDist from the chunk centre (near edge is ~32m closer, fog
   // starts at 165m). At spawn this hides most of the ~8.8M enabled
@@ -59,7 +59,7 @@ namespace OjolEgypt.Systems {
    var list=new List<Renderer>(); var verts=new List<long>();
    foreach(var r in chunk.GetComponentsInChildren<Renderer>(true)){
     bool detail=r.gameObject.name=="SignText"
-      ||(r.gameObject.name=="Combined"&&r.bounds.size.y<7f);
+      ||(r.gameObject.name=="Combined"&&r.bounds.size.y<9f);
     if(!detail) continue;
     list.Add(r);
     var mf=r.GetComponent<MeshFilter>();

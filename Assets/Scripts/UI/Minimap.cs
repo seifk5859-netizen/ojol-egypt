@@ -28,6 +28,7 @@ namespace OjolEgypt.UI {
   RectTransform busMarker, busStopMarker; // p256 microbus + next stop
   RectTransform portMarker; // p257 port gate
   RectTransform pyramidMarker; // p259 pyramids gate
+  RectTransform museumMarker; // p260 museum entrance
   Vector2 lastCanvas=Vector2.zero;
   void Start(){
    if(!playerArrow) return;
@@ -220,6 +221,16 @@ namespace OjolEgypt.UI {
      pimg259.color=new Color(.72f,.50f,.16f,.98f); pimg259.raycastTarget=false;
      var pt259=Bootstrap.Txt(pm259.transform,"P",11,new Vector2(.5f,.5f),Vector2.zero,Color.white);
      pt259.rectTransform.sizeDelta=new Vector2(18f,18f); pt259.raycastTarget=false; }
+   // p260 museum marker: lapis disc at the entrance (195,-392)
+   if(frame){ var mm260=new GameObject("MuseumMapMarker"); mm260.transform.SetParent(frame,false);
+     museumMarker=mm260.AddComponent<RectTransform>();
+     museumMarker.anchorMin=museumMarker.anchorMax=new Vector2(.5f,.5f);
+     museumMarker.sizeDelta=new Vector2(18f,18f);
+     var mimg260=mm260.AddComponent<Image>(); mimg260.sprite=Bootstrap.CircleSprite;
+     mimg260.color=new Color(.10f,.20f,.55f,.98f); mimg260.raycastTarget=false;
+     var mt260=Bootstrap.Txt(mm260.transform,"M",11,new Vector2(.5f,.5f),
+       Vector2.zero,Color.white);
+     mt260.rectTransform.sizeDelta=new Vector2(18f,18f); mt260.raycastTarget=false; }
    if(jobMarker) jobMarker.SetAsLastSibling();
    if(playerArrow) playerArrow.SetAsLastSibling();
    playerArrow.sizeDelta=new Vector2(30f,30f);
@@ -382,6 +393,10 @@ namespace OjolEgypt.UI {
       Vector2 pp259=new Vector2(relP259.x,relP259.z)/worldRadius*(mapPixels/2f);
       pp259=Vector2.ClampMagnitude(pp259,mapPixels/2f-9f);
       pyramidMarker.anchoredPosition=pp259; pyramidMarker.SetAsLastSibling(); }
+    if(museumMarker){ Vector3 relM260=new Vector3(195f,0f,-392f)-player.position; relM260.y=0;
+      Vector2 pm260=new Vector2(relM260.x,relM260.z)/worldRadius*(mapPixels/2f);
+      pm260=Vector2.ClampMagnitude(pm260,mapPixels/2f-9f);
+      museumMarker.anchoredPosition=pm260; museumMarker.SetAsLastSibling(); }
     var job=JobSystem.I?.Active;
     if(jobMarker){
       jobMarker.gameObject.SetActive(job!=null);

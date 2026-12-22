@@ -422,6 +422,11 @@ namespace OjolEgypt.UI {
    ("سوق الهدايا التذكارية","Souvenir market"),("منصة الغروب","Sunset deck"),
    ("صور وهدايا سياح من الأهرامات، خلي بالك عليها","Tourist photos and souvenirs from the pyramids, handle with care"),
    ("السياح مستنيين عند أبو الهول يا كابتن","The tourists are waiting at the Sphinx, Captain"), // p259
+   ("آثار متحف","Museum artifact"),("المتحف","Museum"),("المتحف المصري","Egyptian Museum"),
+   ("مدخل المتحف المصري","Egyptian Museum entrance"),("رصيف تحميل الآثار","Artifact loading dock"),
+   ("محل هدايا المتحف","Museum gift shop"),("كشك تذاكر المتحف","Museum ticket booth"),
+   ("صندوق آثار للترميم، خلي بالك عليه قوي","Artifact crate for restoration, handle with great care"),
+   ("قطعة متحف لازم توصل سليمة يا كابتن","A museum piece that must arrive intact, Captain"), // p260
    ("الأكل سخن يا كابتن، متتأخرش عليّا","Food is hot Captain, do not be late"),
    ("الأكل سخن، متتأخرش","Food is hot, do not be late"),
    ("الخضار طازة، وصّله بسرعة","Vegetables are fresh, deliver fast"),

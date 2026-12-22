@@ -155,7 +155,7 @@ namespace OjolEgypt.Core {
     // phase 18: culling follows the quality preset (was fixed 240/180,
     // so Medium paid High's chunk/actor cost)
     if(PerformanceManager.I){ culler.chunkDist=PerformanceManager.I.cullDistance;
-      culler.actorDist=Mathf.Min(150f,PerformanceManager.I.cullDistance-35f); }
+      culler.actorDist=Mathf.Min(132f,PerformanceManager.I.cullDistance-35f); }
     culler.chunks=cityGen.chunks;
     foreach(var t in FindObjectsByType<TrafficAI>(FindObjectsSortMode.None)) culler.actors.Add(t.gameObject);
     foreach(var t in FindObjectsByType<PedestrianAI>(FindObjectsSortMode.None)) culler.actors.Add(t.gameObject);
@@ -184,6 +184,7 @@ namespace OjolEgypt.Core {
     var port=new GameObject("PortDistrict").AddComponent<PortDistrict>(); port.player=pc; // p257 industrial port
     var cargo=new GameObject("PortCargoMode").AddComponent<PortCargoMode>(); cargo.player=pc; // p258 forklift + cargo truck
     var pyramids=new GameObject("PyramidsDistrict").AddComponent<PyramidsDistrict>(); pyramids.player=pc; // p259 pyramids excursion
+    var museum=new GameObject("MuseumDistrict").AddComponent<MuseumDistrict>(); museum.player=pc; // p260 Egyptian museum
   }
 
   // Phase 32: puffy billboard clouds, one combined mesh = one draw

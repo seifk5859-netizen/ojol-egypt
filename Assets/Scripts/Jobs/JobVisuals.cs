@@ -258,6 +258,18 @@ namespace OjolEgypt.Jobs {
        new Color(.85f,.62f,.18f),new Vector3(0f,45f,0f),0.6f);
      Straps(0.50f,0.40f);
      break;
+    case JobType.Museum: // p260 artifact crate, gold mask stencil + teal band
+     CargoKind="museum";
+     Part(tilt.transform,"CargoArtifactCrate",PrimitiveType.Cube,
+       Vector3.zero,new Vector3(0.52f,0.46f,0.44f),new Color(.55f,.40f,.24f));
+     Part(tilt.transform,"CargoCrateBand",PrimitiveType.Cube,
+       new Vector3(0f,0.12f,-0.23f),new Vector3(0.54f,0.12f,0.02f),
+       new Color(.05f,.45f,.46f));
+     Part(tilt.transform,"CargoMaskStencil",PrimitiveType.Sphere,
+       new Vector3(0f,-0.08f,-0.23f),new Vector3(0.26f,0.32f,0.05f),
+       new Color(.96f,.78f,.32f),default,0.7f);
+     Straps(0.54f,0.48f);
+     break;
     default: // Parcel / Pharmacy / fragile: taped box, red fragile stripe
      CargoKind=j.fragile?"fragile":"parcel";
      Part(tilt.transform,"CargoBox",PrimitiveType.Cube,
