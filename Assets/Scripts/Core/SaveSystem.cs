@@ -72,6 +72,10 @@ namespace OjolEgypt.Core {
   // tourist photos, resort jobs delivered, resort earnings
   public int resortSwims=0,resortJetski=0,resortSeafood=0;
   public int resortPhotos=0,resortJobs=0,resortEarned=0;
+  // p272 Alexandria: tram rides, library books, seafood meals,
+  // citadel photos, seafood jobs delivered, Alexandria earnings
+  public int alexTram=0,alexLibrary=0,alexSeafood=0;
+  public int alexPhotos=0,alexJobs=0,alexEarned=0;
   public int language=0; // p226 0 Arabic RTL, 1 English LTR (PlayerPrefs ojol.lang is authority)
  }
  public static class SaveSystem {
@@ -139,7 +143,7 @@ namespace OjolEgypt.Core {
    d.uiScale=float.IsNaN(d.uiScale)?1f:Mathf.Clamp(d.uiScale,0.85f,1.4f);
    d.steeringAssist=float.IsNaN(d.steeringAssist)?0f:Mathf.Clamp01(d.steeringAssist);
    d.language=Mathf.Clamp(d.language,0,1);
-   d.discoveredDistricts=(d.discoveredDistricts&0xFF)|3; // p263 home districts always known
+   d.discoveredDistricts=(d.discoveredDistricts&0x1FF)|3; // p272 ninth district // p263 home districts always known
    d.taxiTrips=Mathf.Max(0,d.taxiTrips); d.taxiSpent=Mathf.Max(0,d.taxiSpent);
    d.leagueWeek=Mathf.Max(0,d.leagueWeek); d.leaguePoints=Mathf.Max(0,d.leaguePoints);
    d.leagueRaces=Mathf.Max(0,d.leagueRaces); d.leagueWins=Mathf.Max(0,d.leagueWins);
@@ -184,6 +188,12 @@ namespace OjolEgypt.Core {
    d.resortPhotos=Mathf.Max(0,d.resortPhotos);
    d.resortJobs=Mathf.Max(0,d.resortJobs);
    d.resortEarned=Mathf.Max(0,d.resortEarned);
+   d.alexTram=Mathf.Max(0,d.alexTram);
+   d.alexLibrary=Mathf.Max(0,d.alexLibrary);
+   d.alexSeafood=Mathf.Max(0,d.alexSeafood);
+   d.alexPhotos=Mathf.Max(0,d.alexPhotos);
+   d.alexJobs=Mathf.Max(0,d.alexJobs);
+   d.alexEarned=Mathf.Max(0,d.alexEarned);
    d.ramTaraweeh=Mathf.Max(0,d.ramTaraweeh);
    d.ramFanous=Mathf.Max(0,d.ramFanous);
    d.ramEarned=Mathf.Max(0,d.ramEarned);

@@ -36,7 +36,8 @@ namespace OjolEgypt.UI {
    new[]{322f,-215f,535f,-25f},     // port
    new[]{-640f,-310f,-330f,-10f},   // pyramids
    new[]{80f,-535f,330f,-330f},     // museum
-   new[]{110f,370f,440f,650f}};     // airport
+   new[]{110f,370f,440f,650f},      // airport
+   new[]{-640f,330f,-330f,560f}};   // p272 Alexandria NW coast
   static readonly float[] MarketSE={90f,-330f,330f,0f};
   // taxi arrival points: on asphalt/plaza at each district gate,
   // never inside a building or on a sidewalk
@@ -44,8 +45,9 @@ namespace OjolEgypt.UI {
    new Vector3(-74f,0f,-74f), new Vector3(39f,0f,-117f),
    new Vector3(-74f,0f,230f), new Vector3(152f,0f,152f),
    new Vector3(332f,0f,-78f), new Vector3(-408f,0f,-156f),
-   new Vector3(195f,0f,-392f), new Vector3(234f,0f,434f)};
-  static readonly string[] Icons={"⌂","▣","≈","▦","⚓","▲","♜","✈"};
+   new Vector3(195f,0f,-392f), new Vector3(234f,0f,434f),
+   new Vector3(-468f,0f,442f)}; // p272 corniche road arrival
+  static readonly string[] Icons={"⌂","▣","≈","▦","⚓","▲","♜","✈","🚋"}; // p272
   struct Landmark{ public string name,icon; public Vector3 pos; public int district;
    public Landmark(string n,string i,float x,float z,int d){
      name=n;icon=i;pos=new Vector3(x,0f,z);district=d; } }
@@ -63,7 +65,11 @@ namespace OjolEgypt.UI {
    new Landmark("أبو الهول","♞",-470f,-196f,5),
    new Landmark("مدخل المتحف المصري","♜",195f,-392f,6),
    new Landmark("صالة المطار","✈",234f,434f,7),
-   new Landmark("مدرج المطار","✈",234f,592f,7)};
+   new Landmark("مدرج المطار","✈",234f,592f,7),
+   new Landmark("مكتبة الإسكندرية","📚",-548f,424f,8),
+   new Landmark("قلعة قايتباي","🏰",-384f,488f,8),
+   new Landmark("محطة الرمل","🚋",-468f,460f,8),
+   new Landmark("سوق السمك","🦐",-428f,420f,8)};
   public static bool Discovered(int d)=>
     d>=0&&d<Districts.Count&&(SaveSystem.Data.discoveredDistricts&(1<<d))!=0;
   public int DiscoveredCount{ get{ int n=0;
@@ -376,7 +382,8 @@ namespace OjolEgypt.UI {
     for(int i=0;i<Districts.Count;i++){
       var rt=districtLbl[i].rectTransform;
       rt.anchoredPosition=i==1?new Vector2(58f,-52f) // market label over its SE quadrant, not the narrow column
-        :i==5?new Vector2(-18f,30f):i==7?new Vector2(34f,-34f):Vector2.zero;
+        :i==5?new Vector2(-18f,30f):i==7?new Vector2(34f,-34f)
+        :i==8?new Vector2(6f,-54f):Vector2.zero; // p272 label clear of landmark pins
       var parentRt=districtImg[i].rectTransform;
       rt.sizeDelta=new Vector2(Mathf.Max(60f,parentRt.sizeDelta.x-8f),
                                Mathf.Min(64f,Mathf.Max(30f,parentRt.sizeDelta.y-8f))); }
@@ -425,7 +432,7 @@ namespace OjolEgypt.UI {
       "▲ إنت  •  ★ الطلب  •  دوس على حي عشان تعرف تفاصيله");
     SetBtnLabel(closeBtn,"اقفل ✕",20);
     moneyText.text=ArabicShaper.Shape(
-      $"{d.money} ج.م • اكتشفت {DiscoveredCount}/8");
+      $"{d.money} ج.م • اكتشفت {DiscoveredCount}/{Districts.Count}"); // p272
     for(int i=0;i<Districts.Count;i++){
       bool disc=Discovered(i);
       var tint=Districts.MapTint[i];

@@ -10,7 +10,7 @@ namespace OjolEgypt.Jobs {
  // tip), a pickup wait, and an extra stop. All of it is encoded in `note`
  // too, so the existing phone UI shows it without changes.
  public enum JobType { Food, Passenger, Parcel, Grocery, Pharmacy, Document, Flower, FurnitureHelp,
-                       GasCylinder, Water, Catering, VipPassenger, Errand, Iftar, SchoolRun, PetVet, JumpStart, PortCargo, Tourist, Museum, Airport, Resort } // p257/p259/p260/p261/p271 appended, order kept for old saves
+                       GasCylinder, Water, Catering, VipPassenger, Errand, Iftar, SchoolRun, PetVet, JumpStart, PortCargo, Tourist, Museum, Airport, Resort, Seafood } // p257/p259/p260/p261/p271/p272 appended, order kept for old saves
  public enum JobStage { Offered, ToPickup, WaitingPickup, ToDropoff, Done, Failed }
  public enum JobEventKind { None, AddressChange, PromisedTip, RegularCustomer, WeatherBonus, GateMeet } // GateMeet appended: old saves keep their values
  [Serializable] public class Job {
@@ -266,7 +266,7 @@ namespace OjolEgypt.Jobs {
       customerName=customer,
       rush=EconomySystem.IsRushHour(hour), night=EconomySystem.IsNightShift(hour),
       vip=type==JobType.VipPassenger,
-      fragile=type==JobType.Parcel||type==JobType.Flower||type==JobType.Pharmacy||type==JobType.PetVet||type==JobType.Tourist||type==JobType.Museum||type==JobType.Airport||type==JobType.Resort,
+      fragile=type==JobType.Parcel||type==JobType.Flower||type==JobType.Pharmacy||type==JobType.PetVet||type==JobType.Tourist||type==JobType.Museum||type==JobType.Airport||type==JobType.Resort||type==JobType.Seafood, // p272 seafood on ice
       heavy=type==JobType.GasCylinder||type==JobType.Water||type==JobType.FurnitureHelp||type==JobType.PortCargo };
     for(int t=0;t<3;t++){ bool dup=false; // same shop twice reads as a bug
       foreach(var o in Offers) if(o.pickupName==j.pickupName) dup=true;
@@ -317,6 +317,14 @@ namespace OjolEgypt.Jobs {
       pickup=rp271.pos; j.pickup=rp271.pos; j.pickupName=rp271.name; ResortOffers++; }
     else if(UnityEngine.Random.value<0.10f){ var rp271=ResortPoints[UnityEngine.Random.Range(0,ResortPoints.Length)];
       dropoff=rp271.pos; j.dropoff=rp271.pos; j.dropoffName=rp271.name; ResortOffers++; }
+    // p272: seafood jobs always pick up at a real Alexandria point
+    // (fish market / corniche shrimp restaurant / citadel / library
+    // book desk) and deliver into the city; ~1 in 10 other offers
+    // drops in Alexandria so the corniche run is in the daily loop
+    if(type==JobType.Seafood){ var ap272=AlexPoints[UnityEngine.Random.Range(0,AlexPoints.Length)];
+      pickup=ap272.pos; j.pickup=ap272.pos; j.pickupName=ap272.name; AlexOffers++; }
+    else if(UnityEngine.Random.value<0.10f){ var ap272=AlexPoints[UnityEngine.Random.Range(0,AlexPoints.Length)];
+      dropoff=ap272.pos; j.dropoff=ap272.pos; j.dropoffName=ap272.name; AlexOffers++; }
     // p267: ~1 in 8 offers delivers to the new-district villa gate (on
     // the asphalt lane, never the sidewalk); once it is yours the board
     // says so -- delivering to your own villa is part of the loop
@@ -473,6 +481,15 @@ namespace OjolEgypt.Jobs {
     (new Vector3(524f,0f,-430f),"رصيف نقطة الغروب"),
     (new Vector3(378f,0f,-424f),"بوابة منتجع البحر الأحمر")};
   public static int ResortOffers;
+  // p272 Alexandria delivery points (fish market / shrimp
+  // restaurant / citadel viewpoint / library entrance), all on
+  // Alexandria paving by the corniche, never on a sidewalk
+  public static readonly (Vector3 pos,string name)[] AlexPoints={
+    (new Vector3(-428f,0f,420f),"سوق السمك في إسكندرية"),
+    (new Vector3(-500f,0f,420f),"مطعم جمبري الكورنيش"),
+    (new Vector3(-384f,0f,486f),"قلعة قايتباي"),
+    (new Vector3(-548f,0f,424f),"مكتبة الإسكندرية")};
+  public static int AlexOffers;
   // p267 villa gate dropoff: west avenue lane x=237.2 (asphalt), z=195
   public static readonly Vector3 VillaGatePoint=new Vector3(237.2f,0f,195f);
   public static int VillaOffers;
@@ -487,7 +504,7 @@ namespace OjolEgypt.Jobs {
       JobType.GasCylinder=>5f, JobType.Water=>5f, JobType.Errand=>6f,
       JobType.Catering=>d.level>=2?3f:0f,
       JobType.Iftar=>(hour>=16f&&hour<=20f)?9f:1.5f, JobType.SchoolRun=>(hour>=6f&&hour<=9f)||(hour>=13f&&hour<=16f)?8f:1f,
-      JobType.PetVet=>3f, JobType.JumpStart=>4f, JobType.PortCargo=>d.level>=2?7f:3f, JobType.Tourist=>d.level>=2?6f:2.5f, JobType.Museum=>d.level>=2?6f:2.5f, JobType.Airport=>d.level>=2?6f:2.5f, JobType.Resort=>d.level>=2?6f:2.5f,
+      JobType.PetVet=>3f, JobType.JumpStart=>4f, JobType.PortCargo=>d.level>=2?7f:3f, JobType.Tourist=>d.level>=2?6f:2.5f, JobType.Museum=>d.level>=2?6f:2.5f, JobType.Airport=>d.level>=2?6f:2.5f, JobType.Resort=>d.level>=2?6f:2.5f, JobType.Seafood=>d.level>=2?6f:2.5f,
       JobType.VipPassenger=>(d.level>=3||d.rating>=4.8f)?2f+Mathf.Max(0f,d.rating-4.5f)*4f:0f, _=>1f };
       if(rush&&(t==JobType.Food||t==JobType.Catering)) w*=1.8f;
       var evW=EventsSystem.I; // p204 event demand shapes the board
@@ -511,12 +528,12 @@ namespace OjolEgypt.Jobs {
     JobType.GasCylinder=>1.32f, JobType.Water=>1.25f, JobType.FurnitureHelp=>1.35f,
     JobType.Pharmacy=>1.18f, JobType.Grocery=>1.1f, JobType.Errand=>1.15f,
     JobType.Flower=>1.1f, JobType.Document=>1.0f, JobType.Iftar=>1.22f,
-    JobType.SchoolRun=>1.15f, JobType.PetVet=>1.18f, JobType.JumpStart=>1.25f, JobType.PortCargo=>1.38f, JobType.Tourist=>1.42f, JobType.Museum=>1.5f, JobType.Airport=>1.45f, JobType.Resort=>1.48f, _=>1f };
+    JobType.SchoolRun=>1.15f, JobType.PetVet=>1.18f, JobType.JumpStart=>1.25f, JobType.PortCargo=>1.38f, JobType.Tourist=>1.42f, JobType.Museum=>1.5f, JobType.Airport=>1.45f, JobType.Resort=>1.48f, JobType.Seafood=>1.5f, _=>1f };
   static float TimerMul(JobType t)=>t switch{
     JobType.Food=>0.9f, JobType.Pharmacy=>0.85f, JobType.Passenger=>0.95f,
     JobType.VipPassenger=>0.95f, JobType.GasCylinder=>1.3f, JobType.Water=>1.25f,
     JobType.FurnitureHelp=>1.3f, JobType.Catering=>1.15f, JobType.Iftar=>0.8f,
-    JobType.SchoolRun=>0.9f, JobType.Flower=>0.95f, JobType.PetVet=>1.1f, JobType.PortCargo=>1.3f, JobType.Tourist=>1.35f, JobType.Museum=>1.4f, JobType.Airport=>1.35f, JobType.Resort=>1.4f,
+    JobType.SchoolRun=>0.9f, JobType.Flower=>0.95f, JobType.PetVet=>1.1f, JobType.PortCargo=>1.3f, JobType.Tourist=>1.35f, JobType.Museum=>1.4f, JobType.Airport=>1.35f, JobType.Resort=>1.4f, JobType.Seafood=>1.35f,
     _=>1f };
   static void DistRange(JobType t,out float min,out float max){
     switch(t){ case JobType.VipPassenger: min=350f; max=750f; break;
@@ -534,7 +551,7 @@ namespace OjolEgypt.Jobs {
       default: min=2f; max=6f; break; } }
   static int XpBonus(JobType t)=>t switch{
     JobType.VipPassenger=>15, JobType.Catering=>15, JobType.PortCargo=>12, JobType.Tourist=>12, JobType.GasCylinder=>8,
-    JobType.Water=>8, JobType.FurnitureHelp=>8, JobType.Errand=>6, JobType.Museum=>14, JobType.Airport=>13, JobType.Resort=>13, _=>0 };
+    JobType.Water=>8, JobType.FurnitureHelp=>8, JobType.Errand=>6, JobType.Museum=>14, JobType.Airport=>13, JobType.Resort=>13, JobType.Seafood=>13, _=>0 };
   static string PickupName(JobType t){
     string[] names=t switch{
       JobType.Food=>new[]{"كشري الحارة","مطعم الحاج","قهوة الحتة","محل عصير قصب","فرن بلدي","حلواني السكر","فول وطعمية الأصيل","مشويات أبو علي"},
@@ -557,6 +574,7 @@ namespace OjolEgypt.Jobs {
       JobType.Museum=>new[]{"مدخل المتحف المصري","رصيف تحميل الآثار","محل هدايا المتحف"},
       JobType.Airport=>new[]{"مدخل مطار المدينة","موقف تاكسي المطار","شحن المطار"},
       JobType.Resort=>new[]{"لوبي فندق البحر الأحمر","مطعم السمك في المنتجع","بوابة منتجع البحر الأحمر"},
+      JobType.Seafood=>new[]{"سوق السمك في إسكندرية","مطعم جمبري الكورنيش","مكتبة الإسكندرية"},
       JobType.Passenger=>new[]{"موقف الميكروباص","محطة المترو","ميدان المحطة"},
       _=>new[]{"مخزن الطرود","محل موبايلات"} };
     return names[UnityEngine.Random.Range(0,names.Length)]; }
@@ -584,6 +602,7 @@ namespace OjolEgypt.Jobs {
       JobType.Museum=>new[]{"صندوق آثار للترميم، خلي بالك عليه قوي","قطعة متحف لازم توصل سليمة يا كابتن"},
       JobType.Airport=>new[]{"شنط مسافر لسه واصل، وصّلها بسرعة يا كابتن","طيارتي قربت، الشنطة دي لازم توصل المطار"},
       JobType.Resort=>new[]{"هدايا وشنط سياح من المنتجع، خلي بالك عليها","السياح مستنيين عند بوابة المنتجع يا كابتن"},
+      JobType.Seafood=>new[]{"سمك وجمبري على التلج، وصّله طازة يا كابتن","طلبية مطعم من سوق السمك، متتأخرش"},
       _=>new[]{"شكرًا يا كابتن"} };
     return notes[UnityEngine.Random.Range(0,notes.Length)]; }
 
@@ -709,6 +728,8 @@ namespace OjolEgypt.Jobs {
       d.villaDeliveries++; // p267 deliveries to the villa
     if(j.type==JobType.Resort){ d.resortJobs++; // p271 resort loop
       d.resortEarned+=final; }
+    if(j.type==JobType.Seafood){ d.alexJobs++; // p272 seafood loop
+      d.alexEarned+=final; }
     // customer review: stars from punctuality + care, in their own words
     int stars=5;
     if(j.late) stars-=2;
@@ -815,14 +836,14 @@ namespace OjolEgypt.Jobs {
     JobType.Flower=>"ورد", JobType.FurnitureHelp=>"نقل عفش", JobType.GasCylinder=>"أنبوبة غاز",
     JobType.Water=>"مية", JobType.Catering=>"عزومة", JobType.VipPassenger=>"راكب VIP",
     JobType.Errand=>"مشوار", JobType.Iftar=>"إفطار صايم", JobType.SchoolRun=>"مشوار مدرسة",
-    JobType.PetVet=>"بيطري", JobType.JumpStart=>"وصلة بطارية", JobType.PortCargo=>"شحن ميناء", JobType.Tourist=>"سياح أهرامات", JobType.Museum=>"آثار متحف", JobType.Airport=>"شنط مطار", JobType.Resort=>"طلبات منتجع", _=>"طلب" };
+    JobType.PetVet=>"بيطري", JobType.JumpStart=>"وصلة بطارية", JobType.PortCargo=>"شحن ميناء", JobType.Tourist=>"سياح أهرامات", JobType.Museum=>"آثار متحف", JobType.Airport=>"شنط مطار", JobType.Resort=>"طلبات منتجع", JobType.Seafood=>"سمك إسكندرية", _=>"طلب" };
   public static string IconFor(JobType t)=>t switch{
     JobType.Food=>"🍔", JobType.Passenger=>"🧍", JobType.Parcel=>"📦", JobType.Grocery=>"🛒",
     JobType.Pharmacy=>"💊", JobType.Document=>"✉️", JobType.Flower=>"🌹",
     JobType.FurnitureHelp=>"🛋️", JobType.GasCylinder=>"🔥", JobType.Water=>"💧",
     JobType.Catering=>"🎉", JobType.VipPassenger=>"⭐", JobType.Errand=>"🧾",
     JobType.Iftar=>"🌙", JobType.SchoolRun=>"🎒", JobType.PetVet=>"🐱",
-    JobType.JumpStart=>"🔋", JobType.PortCargo=>"⚓", JobType.Tourist=>"🔺", JobType.Museum=>"🏛️", JobType.Airport=>"✈️", JobType.Resort=>"🏖️", _=>"📦" };
+    JobType.JumpStart=>"🔋", JobType.PortCargo=>"⚓", JobType.Tourist=>"🔺", JobType.Museum=>"🏛️", JobType.Airport=>"✈️", JobType.Resort=>"🏖️", JobType.Seafood=>"🦐", _=>"📦" };
   public static int EstimatedNet(Job j)=> // p221 fuel + food/repair reserve
     j.pay-EconomySystem.EstimatedFuelCost(j.pickupKm+j.distanceKm)
          -EconomySystem.OperatingReservePerJob;

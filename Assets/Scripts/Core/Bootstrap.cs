@@ -194,6 +194,7 @@ namespace OjolEgypt.Core {
     var ramadan=new GameObject("RamadanFestival").AddComponent<RamadanFestival>(); ramadan.player=pc; // p269 Ramadan night festival mosque/market/cannon/mesaharati
     var newyear=new GameObject("NewYearFestival").AddComponent<NewYearFestival>(); newyear.player=pc; // p270 corniche New Year concert stage/band/lasers/fireworks/countdown
     var resort=new GameObject("RedSeaResort").AddComponent<RedSeaResort>(); resort.player=pc; // p271 Red Sea beach resort: highway, hotel, beach, swim, jet ski, seafood
+    var alex=new GameObject("Alexandria").AddComponent<Alexandria>(); alex.player=pc; // p272 Alexandria: corniche, tram, library, Qaitbey citadel, seafood jobs
   }
 
   // Phase 32: puffy billboard clouds, one combined mesh = one draw

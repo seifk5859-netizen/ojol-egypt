@@ -246,6 +246,21 @@ namespace OjolEgypt.Jobs {
        new Color(.05f,.42f,.44f));
      Straps(0.54f,0.46f);
      break;
+    case JobType.Seafood: // p272 ice box with fish + shrimp on top
+     CargoKind="seafood";
+     Part(tilt.transform,"CargoIceBox",PrimitiveType.Cube,
+       Vector3.zero,new Vector3(0.54f,0.36f,0.42f),new Color(.85f,.92f,.95f));
+     Part(tilt.transform,"CargoIceLid",PrimitiveType.Cube,
+       new Vector3(0f,0.21f,0f),new Vector3(0.56f,0.08f,0.44f),
+       new Color(.10f,.45f,.65f));
+     Part(tilt.transform,"CargoFish",PrimitiveType.Sphere,
+       new Vector3(-0.08f,0.30f,0f),new Vector3(0.42f,0.12f,0.16f),
+       new Color(.72f,.78f,.84f),default,0.6f);
+     Part(tilt.transform,"CargoShrimp",PrimitiveType.Sphere,
+       new Vector3(0.20f,0.30f,0.08f),new Vector3(0.16f,0.12f,0.16f),
+       new Color(.95f,.45f,.15f));
+     Straps(0.56f,0.44f);
+     break;
     case JobType.Tourist: // p259 camera bag + mini pyramid souvenir
      CargoKind="tourist";
      Part(tilt.transform,"CargoCamBag",PrimitiveType.Cube,
