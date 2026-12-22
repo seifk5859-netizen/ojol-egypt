@@ -25,6 +25,7 @@ namespace OjolEgypt.UI {
   RectTransform tukMarker, tukTargetMarker; // p253 tuk-tuk + passenger target
   RectTransform footballMarker; // p254 shaabi pitch
   RectTransform bizMarker; // p255 own koshary shop
+  RectTransform busMarker, busStopMarker; // p256 microbus + next stop
   Vector2 lastCanvas=Vector2.zero;
   void Start(){
    if(!playerArrow) return;
@@ -186,6 +187,19 @@ namespace OjolEgypt.UI {
      bimg.color=new Color(.96f,.45f,.08f,.98f); bimg.raycastTarget=false;
      var bt=Bootstrap.Txt(bm.transform,"🍲",11,new Vector2(.5f,.5f),Vector2.zero,Color.white);
      bt.rectTransform.sizeDelta=new Vector2(18f,18f); bt.raycastTarget=false; }
+   // p256 microbus markers: teal bus disc + green next-stop disc
+   if(frame){ foreach(var (nm256,col256,txt256) in new[]{
+       ("BusMapMarker",new Color(.05f,.42f,.44f,.98f),"🚐"),
+       ("BusStopMapMarker",new Color(.20f,.75f,.35f,.98f),"م")}){
+     var bm256=new GameObject(nm256); bm256.transform.SetParent(frame,false);
+     var brt256=bm256.AddComponent<RectTransform>();
+     brt256.anchorMin=brt256.anchorMax=new Vector2(.5f,.5f);
+     brt256.sizeDelta=new Vector2(18f,18f);
+     var bimg256=bm256.AddComponent<Image>(); bimg256.sprite=Bootstrap.CircleSprite;
+     bimg256.color=col256; bimg256.raycastTarget=false;
+     var bt256=Bootstrap.Txt(bm256.transform,txt256,11,new Vector2(.5f,.5f),Vector2.zero,Color.white);
+     bt256.rectTransform.sizeDelta=new Vector2(18f,18f); bt256.raycastTarget=false;
+     if(nm256=="BusMapMarker") busMarker=brt256; else busStopMarker=brt256; } }
    if(jobMarker) jobMarker.SetAsLastSibling();
    if(playerArrow) playerArrow.SetAsLastSibling();
    playerArrow.sizeDelta=new Vector2(30f,30f);
@@ -329,6 +343,17 @@ namespace OjolEgypt.UI {
       Vector2 pz=new Vector2(relZ.x,relZ.z)/worldRadius*(mapPixels/2f);
       pz=Vector2.ClampMagnitude(pz,mapPixels/2f-9f);
       bizMarker.anchoredPosition=pz; bizMarker.SetAsLastSibling(); }
+    { var bus256=OjolEgypt.Systems.MicrobusMode.I;
+      if(busMarker){ busMarker.gameObject.SetActive(bus256!=null&&!bus256.Driving);
+        if(bus256){ Vector3 relB256=bus256.BusPos-player.position; relB256.y=0;
+          Vector2 pb256=new Vector2(relB256.x,relB256.z)/worldRadius*(mapPixels/2f);
+          pb256=Vector2.ClampMagnitude(pb256,mapPixels/2f-9f);
+          busMarker.anchoredPosition=pb256; busMarker.SetAsLastSibling(); } }
+      if(busStopMarker){ busStopMarker.gameObject.SetActive(bus256!=null&&bus256.Driving);
+        if(bus256&&bus256.Driving){ Vector3 relS256=bus256.TargetPos-player.position; relS256.y=0;
+          Vector2 ps256=new Vector2(relS256.x,relS256.z)/worldRadius*(mapPixels/2f);
+          ps256=Vector2.ClampMagnitude(ps256,mapPixels/2f-9f);
+          busStopMarker.anchoredPosition=ps256; busStopMarker.SetAsLastSibling(); } } }
     var job=JobSystem.I?.Active;
     if(jobMarker){
       jobMarker.gameObject.SetActive(job!=null);

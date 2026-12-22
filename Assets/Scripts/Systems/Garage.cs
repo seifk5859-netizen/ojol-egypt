@@ -163,8 +163,9 @@ namespace OjolEgypt.Systems {
      24,new Vector2(0,-100),Bootstrap.BrandCream,new Vector2(1000,40));
    Txt(content.transform,$"معاك {d.money} ج.م  •  مستوى التطوير {d.bikeTier+1}",
      22,new Vector2(0,-136),Gold,new Vector2(700,36));
-   for(int c=0;c<3;c++) Card(c,new Vector2((1.5f-c)*292f,-400f),near);
-   TukCard(new Vector2(-438f,-400f),near); // p253 tuk-tuk 4th card
+   for(int c=0;c<3;c++) Card(c,new Vector2((1.5f-c)*292f,-378f),near);
+   TukCard(new Vector2(-438f,-378f),near); // p253 tuk-tuk 4th card
+   BusStrip(near); // p256 microbus route strip
   }
   void StatBar(Transform card,string label,float pct,float y,Color col){
    var t=Txt(card,label,17,new Vector2(72,y),Bootstrap.BrandCream,
@@ -177,7 +178,7 @@ namespace OjolEgypt.Systems {
   void Card(int c,Vector2 pos,bool near){
    var d=SaveSystem.Data;
    bool owned=BikeClasses.Owns(c), current=d.bikeClass==c&&!TestRideActive;
-   var card=Box(content.transform,pos,new Vector2(275,470),CardCols[c]);
+   var card=Box(content.transform,pos,new Vector2(275,426),CardCols[c]);
    Bootstrap.PanelOutline(card,current?Gold:new Color(1f,.62f,.22f,.4f));
    Txt(card.transform,BikeClasses.Names[c],30,new Vector2(0,-38),
      current?Gold:Color.white,new Vector2(262,46),true);
@@ -221,7 +222,7 @@ namespace OjolEgypt.Systems {
   void TukCard(Vector2 pos,bool near){
    var d=SaveSystem.Data; var tuk=TukTukMode.I;
    bool owned=d.tukOwned, rented=tuk&&tuk.RentedToday;
-   var card=Box(content.transform,pos,new Vector2(275,470),
+   var card=Box(content.transform,pos,new Vector2(275,426),
      new Color(.05f,.34f,.36f,.97f));
    Bootstrap.PanelOutline(card,owned||rented?Gold:new Color(1f,.62f,.22f,.4f));
    Txt(card.transform,"توكتوك الحارة 🛺",28,new Vector2(0,-38),
@@ -260,6 +261,45 @@ namespace OjolEgypt.Systems {
       new Vector2(-70f,-408f),new Vector2(128,56),Bootstrap.BrandNavySoft);
     buy.gameObject.name="GarageTukBuy"; buy.interactable=near&&tuk!=null;
     buy.onClick.AddListener(()=>{ Click(); if(tuk&&tuk.Buy())Refresh(); });
+   }
+  }
+
+  // p256: microbus route strip — rent / buy / drive / refuel
+  void BusStrip(bool near){
+   var d=SaveSystem.Data; var bus=MicrobusMode.I;
+   bool owned=d.busOwned, rented=bus&&bus.RentedToday;
+   var card=Box(content.transform,new Vector2(0,-648f),new Vector2(1150,86),
+     new Color(.06f,.30f,.34f,.97f));
+   Bootstrap.PanelOutline(card,owned||rented?Gold:new Color(1f,.62f,.22f,.4f));
+   var title=Txt(card.transform,"ميكروباص الخط 🚐",26,new Vector2(400,-24),
+     owned||rented?Gold:Color.white,new Vector2(320,40),true);
+   title.alignment=TextAnchor.MiddleRight;
+   var info=Txt(card.transform,
+     $"خط ٨ محطات • أجرة {MicrobusMode.Fare} ج.م • سولار {Mathf.RoundToInt(d.busFuel)}% • لفات {d.busLoops} • "+
+     (owned?"بتاعك ✓":rented?"مأجره النهاردة ✓":$"إيجار {MicrobusMode.RentPrice} / شراء {MicrobusMode.BuyPrice} ج.م"),
+     19,new Vector2(60,-58),Bootstrap.BrandCream,new Vector2(760,32));
+   info.alignment=TextAnchor.MiddleRight;
+   if(owned||rented){
+    var drive=Bootstrap.Btn(card.transform,"سوق الخط 🚐",new Vector2(.5f,1f),
+      new Vector2(-330f,-44f),new Vector2(220,58),Bootstrap.BrandOrange);
+    drive.gameObject.name="GarageBusDrive"; drive.interactable=near&&bus!=null;
+    drive.onClick.AddListener(()=>{ Click(); Close();
+      if(player&&player.Riding)player.ToggleRide();
+      if(player)player.transform.position=MicrobusMode.Bay+new Vector3(1.9f,0.3f,0);
+      if(bus)bus.TryEnter(); });
+    var fuel=Bootstrap.Btn(card.transform,"فوّل ⛽",new Vector2(.5f,1f),
+      new Vector2(-510f,-44f),new Vector2(130,58),Bootstrap.BrandNavySoft);
+    fuel.gameObject.name="GarageBusFuel"; fuel.interactable=near&&bus!=null;
+    fuel.onClick.AddListener(()=>{ Click(); if(bus&&bus.Refuel())Refresh(); });
+   } else {
+    var rent=Bootstrap.Btn(card.transform,"أجّر اليوم",new Vector2(.5f,1f),
+      new Vector2(-330f,-44f),new Vector2(220,58),Bootstrap.BrandOrange);
+    rent.gameObject.name="GarageBusRent"; rent.interactable=near&&bus!=null;
+    rent.onClick.AddListener(()=>{ Click(); if(bus&&bus.Rent())Refresh(); });
+    var buy=Bootstrap.Btn(card.transform,"اشتريه",new Vector2(.5f,1f),
+      new Vector2(-510f,-44f),new Vector2(130,58),Bootstrap.BrandNavySoft);
+    buy.gameObject.name="GarageBusBuy"; buy.interactable=near&&bus!=null;
+    buy.onClick.AddListener(()=>{ Click(); if(bus&&bus.Buy())Refresh(); });
    }
   }
   // ---- actions ----------------------------------------------------------

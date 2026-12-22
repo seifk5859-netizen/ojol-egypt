@@ -179,11 +179,12 @@ namespace OjolEgypt.UI {
     if(OjolEgypt.Systems.PhotoMode.I&&OjolEgypt.Systems.PhotoMode.I.PanelActive) return true;
     if(Tutorial.I&&Tutorial.I.PanelActive) return true;
     if(OjolEgypt.Systems.FootballPitch.I&&OjolEgypt.Systems.FootballPitch.I.Mode!="idle") return true; // p254 match banners yield
+    if(OjolEgypt.Systems.MicrobusMode.I&&OjolEgypt.Systems.MicrobusMode.I.Driving) return true; // p256 bus banners yield
     if(modalPanels238==null){ var l=new System.Collections.Generic.List<GameObject>();
       var names244=new System.Collections.Generic.HashSet<string>{"ProgressPanel","ChallengePanel","GaragePanel",
           "ProfilePanel","PhonePanel","SettingsPanel","AccessPanel",
           "CustomizationPanel","HomeEditPanel","SaveSlotsPanel","StoryPanel",
-          "TutorialPanel","ChapterCard","PhotoBar","CustomerReview"};
+          "TutorialPanel","ChapterCard","MicrobusPanel","PhotoBar","CustomerReview"};
       // p244: collect EVERY match -- a duplicate inactive StoryPanel/
       // PhotoBar shadowed the live one in FindDeep, so dialogue/photo
       // never isolated. Panels are canvas siblings of HUD root.
