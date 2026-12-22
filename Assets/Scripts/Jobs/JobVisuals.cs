@@ -279,6 +279,24 @@ namespace OjolEgypt.Jobs {
        new Color(.10f,.72f,.74f),default,0.7f);
      Straps(0.56f,0.44f);
      break;
+    case JobType.Aswan: // p274 spice crate + hibiscus sack + mini dome
+     CargoKind="aswan";
+     Part(tilt.transform,"CargoSpiceCrate",PrimitiveType.Cube,
+       Vector3.zero,new Vector3(0.54f,0.38f,0.42f),new Color(.08f,.42f,.78f));
+     Part(tilt.transform,"CargoCrateBandAsw",PrimitiveType.Cube,
+       new Vector3(0f,0.10f,-0.22f),new Vector3(0.56f,0.10f,0.02f),
+       new Color(.94f,.48f,.62f),default,0.6f);
+     Part(tilt.transform,"CargoHibiscusSack",PrimitiveType.Sphere,
+       new Vector3(-0.16f,0.34f,0f),new Vector3(0.30f,0.34f,0.30f),
+       new Color(.62f,.10f,.30f));
+     Part(tilt.transform,"CargoSpiceMound",PrimitiveType.Sphere,
+       new Vector3(0.17f,0.30f,0.05f),new Vector3(0.26f,0.22f,0.26f),
+       new Color(.94f,.62f,.08f),default,0.6f);
+     Part(tilt.transform,"CargoMiniDome",PrimitiveType.Sphere,
+       new Vector3(0.17f,0.48f,0.05f),new Vector3(0.20f,0.16f,0.20f),
+       new Color(.08f,.68f,.66f),default,0.7f);
+     Straps(0.56f,0.44f);
+     break;
     case JobType.Tourist: // p259 camera bag + mini pyramid souvenir
      CargoKind="tourist";
      Part(tilt.transform,"CargoCamBag",PrimitiveType.Cube,
