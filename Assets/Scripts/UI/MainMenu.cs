@@ -127,8 +127,20 @@ namespace OjolEgypt.UI {
      new Vector2(.5f,1),new Vector2(300,-612),new Vector2(190,52),Bootstrap.BrandOrange);
    langBtn.gameObject.name="LanguageBtn";
    langBtn.onClick.AddListener(()=>{ Click(); Loc.SetEnglish(!Loc.English); });
-   T(panel.transform,"تقدمك بيتحفظ تلقائيًا في الخانة المختارة",21,
-     new Vector2(.5f,1),new Vector2(0,-612),Bootstrap.BrandMuted,700f,34f);
+   var trailerBtn=Bootstrap.Btn(panel.transform,"🎬 الترايلر",
+     new Vector2(.5f,1),new Vector2(-300,-612),new Vector2(190,52),Bootstrap.BrandNavySoft); // p282
+   trailerBtn.gameObject.name="MainMenuTrailerBtn282";
+   Bootstrap.SetLabelSize(trailerBtn.GetComponentInChildren<Text>(),22);
+   trailerBtn.onClick.AddListener(()=>{ Click();
+     if(TrailerMode.I)TrailerMode.I.StartTrailer(); });
+   var creditsBtn=Bootstrap.Btn(panel.transform,"صنّاع اللعبة",
+     new Vector2(.5f,1),new Vector2(-95,-612),new Vector2(190,52),Bootstrap.BrandNavySoft); // p282
+   creditsBtn.gameObject.name="MainMenuCreditsBtn282";
+   Bootstrap.SetLabelSize(creditsBtn.GetComponentInChildren<Text>(),22);
+   creditsBtn.onClick.AddListener(()=>{ Click();
+     if(CreditsPanel.I)CreditsPanel.I.Open(); });
+   T(panel.transform,"الحفظ تلقائي في الخانة المختارة",18,
+     new Vector2(.5f,1),new Vector2(95,-612),Bootstrap.BrandMuted,190f,40f);
    HUD.FitPanel(panel); RefreshMenu();
   }
   static void Click(){ if(AudioManager.I) AudioManager.I.Click(); }
@@ -158,6 +170,7 @@ namespace OjolEgypt.UI {
    if(menu) menu.SetActive(false); SetLoadProgress(progress); }
   public void HideLoading(){ loadManual=false;
    if(loading) loading.SetActive(false); ShowMenu(); }
+  public void HideMenuOnly(){ if(menu) menu.SetActive(false); } // p282 trailer tour
   public void ShowMenu(){ if(loading) loading.SetActive(false);
    if(menu){ menu.SetActive(true); menu.transform.SetAsLastSibling(); }
    RefreshMenu();
@@ -183,7 +196,9 @@ namespace OjolEgypt.UI {
    // p232: never bury settings/progress/etc opened above the menu
    bool otherPanel=(settings&&settings.PanelActive)
      ||(ProgressPanel.I&&ProgressPanel.I.PanelActive)
-     ||(ChallengePanel.I&&ChallengePanel.I.PanelActive);
+     ||(ChallengePanel.I&&ChallengePanel.I.PanelActive)
+     ||(TrailerMode.I&&TrailerMode.I.Active) // p282
+     ||(CreditsPanel.I&&CreditsPanel.I.PanelOpen);
    if(IsLoading) loading.transform.SetAsLastSibling();
    else if(IsMenuOpen&&!otherPanel) menu.transform.SetAsLastSibling();
    if(IsLoading&&!loadManual){

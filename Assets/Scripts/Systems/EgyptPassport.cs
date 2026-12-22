@@ -171,6 +171,7 @@ namespace OjolEgypt.Systems {
    if(flashT>0f){ flashT-=dt;
     if(flashT<=0f&&flashGo)flashGo.SetActive(false); }
    checkT-=dt;
+   if(TrailerMode.I&&TrailerMode.I.Active)checkT=0.4f; // p282 tour teleports: no stamp flash mid-trailer
    if(checkT<=0f){ checkT=0.4f;
     for(int i=0;i<StampCount;i++)
      if(!Has(i)&&DistTo(i)<(Stamps[i].landmark?24f:30f)) Collect(i); }

@@ -95,7 +95,8 @@ namespace OjolEgypt.Systems {
    var list=casters[i]; if(list==null) return;
    for(int k=0;k<list.Length;k++){ var r=list[k]; if(!r) continue;
     r.shadowCastingMode=on?casterMode[i][k]:ShadowCastingMode.Off; } }
-  void Update(){ timer-=Time.deltaTime; if(timer>0||!player) return; timer=0.5f;
+  public void ForceRefresh(){ timer=0f; Update(); } // p282 trailer stop teleport
+ void Update(){ timer-=Time.deltaTime; if(timer>0||!player) return; timer=0.5f;
    Vector3 p=player.position;
    // --- chunks (static): cached positions, skip when player still
    bool distChanged=Mathf.Abs(chunkDist-lastChunkDist)>0.01f

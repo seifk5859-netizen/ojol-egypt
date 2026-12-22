@@ -1,7 +1,7 @@
 # Google Play store page — Wasselha: Delivery Egypt (draft, EN)
 
-> English listing draft matching the Arabic one (phase 224), updated phase 226
-> with the in-game English language toggle. Before publishing: check the final
+> English listing draft matching the Arabic one, refreshed phase 282
+> (16 districts + Egypt Passport + trailer mode). Before publishing: check the final
 > name/trademark availability, use real screenshots, and fill the Play Console
 > Data safety form to match the privacy section.
 
@@ -39,7 +39,7 @@ Delivery captain in an Egyptian city: deliver, earn, upgrade bike & home!
 ```
 
 ```
-Offline Egyptian delivery game: 17 job types, story, Ramadan & weddings
+Delivery Egypt across 16 districts: alley to pyramids to Dahab!
 ```
 
 ---
@@ -62,13 +62,23 @@ and pay. You see your estimated net profit before accepting, so there are no
 surprises and no grind: decline any job with no penalty, and if you are a
 little late your pay drops but the order never cancels at the customer's door.
 
-**An Egyptian city you will recognise**
-Ride through 4 districts: the popular alley with its balconies, laundry and
-pigeon towers; the market street with striped awnings, lanterns and vegetable
-carts; the Nile corniche with palms and feluccas; and the new district. Pass
-the big mosque with its dome and minaret, cross the arched bridge over the
-canal, and mind the microbuses, tuk-tuks and traffic lights… and the police
-watching your speed and red lights!
+**All of Egypt in one game — 16 districts**
+Start in the popular alley with its balconies and laundry, ride the market,
+the Nile corniche, the new district and the cargo port, then travel: the
+Pyramids plateau and the Sphinx, the Egyptian Museum and its golden mask,
+the city airport, Alexandria with its tram, Qaitbey Citadel and library,
+Luxor with Karnak Temple, a hot-air balloon and horse carriage, Aswan and
+the Nubian village, Siwa with Shali Fortress, Cleopatra's spring and the
+salt lake, Dahab and Blue Hole diving, Saint Catherine's monastery and
+Mount Sinai, Fayoum's Wadi El Rayan waterfalls, and the White Desert chalk
+formations under the stars. Mind the microbuses, tuk-tuks and traffic
+lights… and the police watching your speed and red lights!
+
+**Egypt Passport and trailer mode**
+Collect 32 stamps in the Egypt Passport — one per district and landmark —
+snap photo stamps and earn milestone rewards up to "Ambassador of Egypt".
+Or start trailer mode from the main menu: a cinematic auto tour of all 16
+districts that captures a frame from each stop.
 
 **A life that grows with you**
 Earn, spend and upgrade: 5 motorbike levels and 4 home levels, all visible —
@@ -78,10 +88,10 @@ into your home, the koshary shop, the ahwa, the pharmacy and the workshop,
 drink tea with Haj Mahmoud and repair at Osta Ramadan for half price.
 
 **The neighbourhood and its story**
-Meet the locals in a 10-chapter story in Egyptian dialect: Haj Mahmoud of the
+Meet the locals in a 16-chapter story (two seasons) in Egyptian dialect: Haj Mahmoud of the
 ahwa, Am Hassan the grocer, Ms Mona the pharmacist, Hajja Umm Karim of the
 koshary shop, Am Fouad the corniche tea man, and more. Finish daily quests
-and a weekly goal, collect 19 achievements, and climb the local leaderboard.
+and a weekly goal, collect achievements, and climb the local leaderboard.
 
 **Events all year**
 Ramadan with lanterns, charity tables and the pre-iftar rush; a wedding
@@ -100,6 +110,10 @@ colourblind-safe colours, reduced shake/flash and sound subtitles.
 **Arabic and English**
 Full Egyptian-Arabic UI (RTL) with an English toggle (LTR) in the main menu
 and settings. The city's shop signs stay Arabic, just like the real streets.
+
+Grow your own delivery company with a fleet, run your koshary shop, buy a
+villa, ride the metro, felucca, tram, balloon and camel, and drive a
+tuk-tuk, microbus and port forklift.
 
 Offline, no forced ads, no pay-to-win. Your progress saves on your device in
 3 save slots, with backup export/import.

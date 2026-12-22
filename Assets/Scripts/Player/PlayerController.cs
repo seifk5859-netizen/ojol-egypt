@@ -100,7 +100,7 @@ namespace OjolEgypt.Player {
         (pad!=null&&pad.dpad.down.isPressed);
       if(Rig&&lbSrc!=lookBackSrc){ lookBackSrc=lbSrc; Rig.SetLookBack(lbSrc); }
       if(kb.lKey.wasPressedThisFrame&&bike) bike.ToggleLights();
-      bool photo=PhotoMode.I&&PhotoMode.I.PanelActive;
+      bool photo=(PhotoMode.I&&PhotoMode.I.PanelActive)||(TrailerMode.I&&TrailerMode.I.Active); // p282 trailer parks + owns camera
       if(!photo){
         if(kb.cKey.wasPressedThisFrame) CycleCamera();
         if(kb.digit1Key.wasPressedThisFrame) SetCameraMode(CameraMode.ChaseNear);
@@ -113,7 +113,7 @@ namespace OjolEgypt.Player {
         if(Rig&&kb.minusKey.wasPressedThisFrame) Rig.Zoom(-1f);
       }
     }
-    if(PhotoMode.I&&PhotoMode.I.PanelActive){ // panel open: park, don't drive blind
+    if((PhotoMode.I&&PhotoMode.I.PanelActive)||(TrailerMode.I&&TrailerMode.I.Active)){ // panel open: park, don't drive blind
       hT=vT=lean=0f; brake=Riding; handbrake=wheelie=stoppie=false; }
     // Digital keys exp-damp to analog (phase 15B: replaces linear ramps,
     // whose constant rate + hard stop felt steppy at the ends). Fast
@@ -174,7 +174,7 @@ namespace OjolEgypt.Player {
         // assist fills in, never fights a deliberate strong input
         float w=Accessibility.SteeringAssist*0.6f*(1f-Mathf.Abs(h)*0.7f);
         h=Mathf.Clamp(Mathf.Lerp(h,desired,w),-1f,1f); } }
-    if(PhotoMode.I&&PhotoMode.I.PanelActive){ h=v=lean=0f;
+    if((PhotoMode.I&&PhotoMode.I.PanelActive)||(TrailerMode.I&&TrailerMode.I.Active)){ h=v=lean=0f;
       brake=Riding; handbrake=wheelie=stoppie=false; }
 
     // lean was binary (Q/E, bumpers): damp it so roll eases in/out
@@ -301,7 +301,7 @@ namespace OjolEgypt.Player {
 
   void LateUpdate(){
     // PhotoMode's orbit runs in its own LateUpdate and must win while open.
-    if(Rig&&!(PhotoMode.I&&PhotoMode.I.PanelActive))
+    if(Rig&&!(PhotoMode.I&&PhotoMode.I.PanelActive)&&!(TrailerMode.I&&TrailerMode.I.Active))
       Rig.Tick(Time.deltaTime);
   }
 
