@@ -33,6 +33,7 @@ namespace OjolEgypt.Core {
   public int bizSettledDay=0,bizLastSales=0,bizLastProfit=0,bizTotalProfit=0,bizCustomers=0;
   public float bizRep=3f;
   public int portJobs=0, portEarned=0; // p257 port cargo contracts
+  public int cargoContracts=0, cargoEarned=0; // p258 forklift/truck contracts
   public bool busOwned=false; public int busRentedDay=-1; public float busFuel=80f; public int busLoops=0, busEarned=0, busPassengers=0; // p256 microbus route
   public bool tukOwned=false; public int tukRentedDay=-1; public float tukFuel=80f; public int tukTrips=0, tukEarned=0; // p253 drivable tuk-tuk
   public int language=0; // p226 0 Arabic RTL, 1 English LTR (PlayerPrefs ojol.lang is authority)

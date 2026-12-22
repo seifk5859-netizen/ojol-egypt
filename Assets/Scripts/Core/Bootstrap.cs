@@ -182,6 +182,7 @@ namespace OjolEgypt.Core {
     var busMode=new GameObject("MicrobusMode").AddComponent<MicrobusMode>(); busMode.player=pc; // p256 microbus route
     var biz=new GameObject("KosharyBusiness").AddComponent<KosharyBusiness>(); biz.player=pc; // p255 own koshary shop
     var port=new GameObject("PortDistrict").AddComponent<PortDistrict>(); port.player=pc; // p257 industrial port
+    var cargo=new GameObject("PortCargoMode").AddComponent<PortCargoMode>(); cargo.player=pc; // p258 forklift + cargo truck
   }
 
   // Phase 32: puffy billboard clouds, one combined mesh = one draw

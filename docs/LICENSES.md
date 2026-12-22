@@ -143,3 +143,10 @@ buildings were) and KayKit props reuse `CityKayKit.png`.
 - **OjolKufiDisplay.ttf (phase213)** — display font derivative of
   Noto Kufi Arabic ExtraBold (Google, SIL OFL 1.1) merged with
   OjolArabicUI-Bold; see `Assets/Resources/Fonts/README-fonts.md`.
+- **Forklift (phase258)** — "Counterbalance forklift (Fish Market and
+  Trawler Quay)" ready model from 3DAssets.dev, CC0 1.0 Universal:
+  https://3dassets.dev/assets/fish-market-and-trawler-quay-fish-market-and-trawler-q-094c9548
+  Downloaded GLB converted to FBX with Blender (no geometry changes)
+  as `Assets/Resources/Models/Forklift.fbx`; fork carriage and wheels
+  are separate nodes animated by the game. Cargo truck reuses the
+  licensed PickupLoad ready model above.
