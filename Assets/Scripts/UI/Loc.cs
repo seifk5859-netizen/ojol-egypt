@@ -1659,6 +1659,24 @@ namespace OjolEgypt.UI {
     "White Desert safari tickets for the tourists, deliver before the run, Captain"),
    ("صحراء الطباشير — مشروم وكريستال وكامب تحت النجوم",
     "Chalk desert - mushroom, crystal and a camp under the stars"),
+   // p281 Egypt Passport
+   ("🛂 جوازي","🛂 My Passport"),("جواز مصر — الجولة الكبيرة","Egypt Passport - Grand Tour"),
+   ("جواز مصر","Egypt Passport"),("الجولة الكبيرة","Grand Tour"),
+   ("أختامك","Your stamps"),("كسبت من الجواز","earned from the passport"),
+   ("سفير مصر","Ambassador of Egypt"),("رحّالة مصر","Egypt Explorer"),
+   ("ابن البلد","Son of the Land"),("مسافر الحتة","Hood Traveller"),
+   ("لسه بيبدأ","Just starting"),("الختم في جوازك","stamp in your passport"),
+   ("لسه ما وصلتش، على بعد","not reached yet,"),
+   ("ابدأ الجولة الكبيرة","Start the Grand Tour"),("وقّف الجولة","Stop the tour"),
+   ("صوّر ختم","Photo stamp"),("ختم جديد في جوازك","New stamp in your passport"),
+   ("إنجاز جواز مصر","Egypt Passport milestone"),("ختم","stamp"),
+   ("جوازك كامل","Your passport is complete"),
+   ("الجولة الكبيرة بدأت: روح لختم","Grand tour started: head to the stamp"),
+   ("الجولة الكبيرة خلصت — جواز مصر كامل","Grand tour done - Egypt Passport complete"),
+   ("قرّب من معلم أو منطقة عشان تصوّر ختم الصورة","Get near a landmark or district for a photo stamp"),
+   ("صورة ختم","Photo stamp"),("القناع الدهبي","Golden Mask"),
+   ("برج المراقبة","Control Tower"),("دهب البحر","Dahab"),
+   ("دير سانت كاترين","Saint Catherine Monastery"),
   };
   public static string Translate(string s){
    if(string.IsNullOrEmpty(s)) return s;

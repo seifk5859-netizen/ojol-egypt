@@ -104,6 +104,10 @@ namespace OjolEgypt.Core {
   // mushroom photos, tourist jobs, earnings
   public int wdSafari=0,wdCamp=0,wdCrystal=0;
   public int wdTea=0,wdPhotos=0,wdJobs=0,wdEarned=0;
+  // p281 Egypt Passport: 32 stamp bits as 0/1 string, photo
+  // stamps, passport earnings, tours finished, milestone mask
+  public string passStamps=""; public int passPhotos=0,passEarned=0;
+  public int passTourDone=0,passMilestones=0;
   public int language=0; // p226 0 Arabic RTL, 1 English LTR (PlayerPrefs ojol.lang is authority)
  }
  public static class SaveSystem {
@@ -171,6 +175,10 @@ namespace OjolEgypt.Core {
    d.uiScale=float.IsNaN(d.uiScale)?1f:Mathf.Clamp(d.uiScale,0.85f,1.4f);
    d.steeringAssist=float.IsNaN(d.steeringAssist)?0f:Mathf.Clamp01(d.steeringAssist);
    d.language=Mathf.Clamp(d.language,0,1);
+   if(d.passStamps==null)d.passStamps="";
+   if(d.passStamps.Length>32)d.passStamps=d.passStamps.Substring(0,32);
+   d.passPhotos=Mathf.Max(0,d.passPhotos); d.passEarned=Mathf.Max(0,d.passEarned);
+   d.passTourDone=Mathf.Max(0,d.passTourDone); d.passMilestones&=0xF;
    d.discoveredDistricts=(d.discoveredDistricts&0xFFFF)|3; // p280 sixteenth district // p263 home districts always known
    d.taxiTrips=Mathf.Max(0,d.taxiTrips); d.taxiSpent=Mathf.Max(0,d.taxiSpent);
    d.leagueWeek=Mathf.Max(0,d.leagueWeek); d.leaguePoints=Mathf.Max(0,d.leaguePoints);
