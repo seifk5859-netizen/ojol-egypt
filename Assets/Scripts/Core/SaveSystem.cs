@@ -56,6 +56,10 @@ namespace OjolEgypt.Core {
   public bool villaOwned=false, villaMoved=false;
   public int villaUpGarden=0,villaUpPool=0,villaUpInterior=0;
   public int villaParties=0,villaGuests=0,villaDeliveries=0,villaSleeps=0;
+  // p268 street wedding by the villa: zaffa escorts done, DJ best
+  // score + plays, photos taken, catering jobs done, wedding earnings
+  public int wedZaffaDone=0,wedDjBest=0,wedDjPlays=0;
+  public int wedPhotos=0,wedCatering=0,wedEarned=0;
   public int language=0; // p226 0 Arabic RTL, 1 English LTR (PlayerPrefs ojol.lang is authority)
  }
  public static class SaveSystem {
@@ -147,6 +151,12 @@ namespace OjolEgypt.Core {
    d.villaGuests=Mathf.Max(0,d.villaGuests);
    d.villaDeliveries=Mathf.Max(0,d.villaDeliveries);
    d.villaSleeps=Mathf.Max(0,d.villaSleeps);
+   d.wedZaffaDone=Mathf.Max(0,d.wedZaffaDone);
+   d.wedDjBest=Mathf.Max(0,d.wedDjBest);
+   d.wedDjPlays=Mathf.Max(0,d.wedDjPlays);
+   d.wedPhotos=Mathf.Max(0,d.wedPhotos);
+   d.wedCatering=Mathf.Max(0,d.wedCatering);
+   d.wedEarned=Mathf.Max(0,d.wedEarned);
    d.bizPrice0=Mathf.Clamp(d.bizPrice0,10,150); d.bizPrice1=Mathf.Clamp(d.bizPrice1,10,150);
    d.bizPrice2=Mathf.Clamp(d.bizPrice2,10,150); d.bizPrice3=Mathf.Clamp(d.bizPrice3,10,150);
    d.bizStaff=Mathf.Clamp(d.bizStaff,1,6);
