@@ -27,6 +27,11 @@ namespace OjolEgypt.Core {
   public float steeringAssist=0f; // 0..1 gentle pull toward job target
   public int eventWins=0, lanternsLit=0;
   public int footballWins=0, footballGoals=0, footballPens=0; // p254 shaabi pitch
+  // p255 own koshary business: owned, menu prices, staff, upgrades, daily P/L
+  public bool bizOwned=false; public int bizPrice0=35,bizPrice1=50,bizPrice2=65,bizPrice3=20;
+  public int bizStaff=2,bizUpSeat=0,bizUpKitchen=0,bizUpSign=0,bizUpDelivery=0;
+  public int bizSettledDay=0,bizLastSales=0,bizLastProfit=0,bizTotalProfit=0,bizCustomers=0;
+  public float bizRep=3f;
   public bool tukOwned=false; public int tukRentedDay=-1; public float tukFuel=80f; public int tukTrips=0, tukEarned=0; // p253 drivable tuk-tuk
   public int language=0; // p226 0 Arabic RTL, 1 English LTR (PlayerPrefs ojol.lang is authority)
  }
@@ -95,6 +100,13 @@ namespace OjolEgypt.Core {
    d.uiScale=float.IsNaN(d.uiScale)?1f:Mathf.Clamp(d.uiScale,0.85f,1.4f);
    d.steeringAssist=float.IsNaN(d.steeringAssist)?0f:Mathf.Clamp01(d.steeringAssist);
    d.language=Mathf.Clamp(d.language,0,1);
+   d.bizPrice0=Mathf.Clamp(d.bizPrice0,10,150); d.bizPrice1=Mathf.Clamp(d.bizPrice1,10,150);
+   d.bizPrice2=Mathf.Clamp(d.bizPrice2,10,150); d.bizPrice3=Mathf.Clamp(d.bizPrice3,10,150);
+   d.bizStaff=Mathf.Clamp(d.bizStaff,1,6);
+   d.bizUpSeat=Mathf.Clamp(d.bizUpSeat,0,3); d.bizUpKitchen=Mathf.Clamp(d.bizUpKitchen,0,3);
+   d.bizUpSign=Mathf.Clamp(d.bizUpSign,0,3); d.bizUpDelivery=Mathf.Clamp(d.bizUpDelivery,0,3);
+   d.bizRep=float.IsNaN(d.bizRep)?3f:Mathf.Clamp(d.bizRep,1f,5f);
+   d.bizCustomers=Mathf.Max(0,d.bizCustomers); d.bizSettledDay=Mathf.Max(0,d.bizSettledDay);
    d.footballWins=Mathf.Max(0,d.footballWins); d.footballGoals=Mathf.Max(0,d.footballGoals); d.footballPens=Mathf.Max(0,d.footballPens);
    d.eventWins=Mathf.Max(0,d.eventWins); d.lanternsLit=Mathf.Max(0,d.lanternsLit);
    if(d.challengeRecords==null) d.challengeRecords=new List<string>();

@@ -179,6 +179,7 @@ namespace OjolEgypt.Core {
    var upgrades=new GameObject("UpgradeVisuals").AddComponent<UpgradeVisuals>(); upgrades.bikeVisual=visual.transform;
     BuildUI(bike,jobs,bikeGo.transform,pc);
     var football=new GameObject("FootballPitch").AddComponent<FootballPitch>(); football.player=pc; // p254 shaabi pitch
+    var biz=new GameObject("KosharyBusiness").AddComponent<KosharyBusiness>(); biz.player=pc; // p255 own koshary shop
   }
 
   // Phase 32: puffy billboard clouds, one combined mesh = one draw
