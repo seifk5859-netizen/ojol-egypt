@@ -19,8 +19,15 @@ namespace OjolEgypt.Systems {
   class Chapter {
    public string title, npc, role; public int jobs, reward;
    public Vector3 at; public Color coat; public Line[] lines;
+   // p264 Season 2: place/objective/choice texts + choice bonus (EGP)
+   public string objective, choiceA, choiceB; public int bonusA, bonusB;
    public Chapter(string ti,string n,string r,int j,int rew,Vector3 a,Color c,params Line[] l){
-    title=ti; npc=n; role=r; jobs=j; reward=rew; at=a; coat=c; lines=l; } }
+    title=ti; npc=n; role=r; jobs=j; reward=rew; at=a; coat=c; lines=l;
+    objective="كلّم "+n; choiceA="أنا قدّها ★"; choiceB="علّمني أكتر"; }
+   public Chapter(string ti,string n,string r,int j,int rew,Vector3 a,Color c,
+     string obj,string ca,int ba,string cb,int bb,params Line[] l){
+    title=ti; npc=n; role=r; jobs=j; reward=rew; at=a; coat=c; lines=l;
+    objective=obj; choiceA=ca; bonusA=ba; choiceB=cb; bonusB=bb; } }
   static Line N(string t)=>new Line(false,t);
   static Line P(string t)=>new Line(true,t);
 
@@ -106,6 +113,60 @@ namespace OjolEgypt.Systems {
     P("ده حلم عمري… بس بشرط: الفريق يبقى\nمن شباب الحتة، ونتعلم كلنا مع بعض."),
     N("اتفقنا يا كابتن. دي مكافأة التوقيع،\nومن النهاردة إنت أسطورة الدليفري رسمياً."),
     P("الحمد لله! المشوار لسه بيبدأ.")),
+   new Chapter("خط المترو","نادية","صاحبة محل الموبايلات",165,2600,new Vector3(92f,0,-39f),
+    new Color(.55f,.30f,.65f),"قابل نادية عند محطة المترو",
+    "أركب المترو وأوصل أسرع 🚇",600,"أفضل على الموتوسيكل 🏍️",300,
+    N("كابتن! الشركة فتحت خط توصيل جديد\nمن محطة المترو للكورنيش، وإنت أول اسم."),
+    P("أبدأ منين يا نادية؟\nالمترو ولا الموتوسيكل؟"),
+    N("المترو بيعدّي الزحمة، بس الموتوسيكل\nبيوصلك لباب الزبون على طول."),
+    P("تمام، هجرّب وأشوف الوقت بنفسي،\nوالأسرع هو اللي هيكمل معايا."),
+    N("دي مكافأة بداية الخط الجديد،\nواختيارك هيفرق في اللي جاي."),
+    P("الموسم التاني بدأ رسمياً يا نادية!")),
+   new Chapter("شحنة الميناء","الأسطى رمضان","الميكانيكي",185,3200,new Vector3(338f,0,-60f),
+    new Color(.20f,.25f,.45f),"قابل الأسطى رمضان في الميناء",
+    "أشيل الشحنة التقيلة 💪",750,"أبدأ بالخفيفة 📦",350,
+    N("يا كابتن، شحنة قطع غيار وصلت الميناء\nومحتاجينها في الورشة قبل المغرب."),
+    P("أشيل التقيلة مرة واحدة يا أسطى،\nولا أقسّمها على كذا مشوار؟"),
+    N("التقيلة بتخلّص بسرعة بس بتتعب المكنة،\nوالخفيفة أأمن على الطريق."),
+    P("هحسبها صح: سلامة الشحنة\nوسلامة الموتوسيكل قبل السرعة."),
+    N("خد مكافأة الميناء دي،\nإنت بقيت راجل المهام الصعبة."),
+    P("الميناء بقى ملعبي يا أسطى رمضان.")),
+   new Chapter("ظل الهرم","عم فؤاد","بتاع الشاي على الكورنيش",210,4000,new Vector3(-424f,0,-130f),
+    new Color(.15f,.40f,.70f),"قابل عم فؤاد عند الأهرامات",
+    "أصور السياح عند أبو الهول 📸",900,"أوصل الطلبات الأول 🛵",450,
+    N("جيت لحد الأهرامات يا وحش؟\nالسياح هنا بيسألوا على الكابتن المشهور."),
+    P("أصور السياح عند أبو الهول يا عم فؤاد،\nولا أخلّص طلبات الأكشاك الأول؟"),
+    N("الصورة بتجيب زباين جداد،\nوالطلبات بتجيب فلوس النهاردة."),
+    P("هعمل الاتنين بترتيب صح،\nالشمس هنا ما بترحمش حد."),
+    N("خد مكافأة الهرم دي،\nواشرب شاي في ظل التاريخ."),
+    P("من الكورنيش للأهرامات… المشوار بيكبر!")),
+   new Chapter("كنز المتحف","أستاذة منى","الصيدلانية",240,4800,new Vector3(188f,0,-388f),
+    new Color(.85f,.85f,.88f),"قابل أستاذة منى عند المتحف",
+    "أرافق القطعة الأثرية 🏺",1100,"أوصل الدوا الأول 💊",550,
+    N("كابتن، المتحف بينقل قطعة أثرية حساسة\nومحتاجين مرافقة أمينة على الطريق."),
+    P("أرافق القطعة الأثرية يا أستاذة،\nولا أوصل طلبات الدوا الأول؟"),
+    N("الأثرية مسؤولية كبيرة ومكافأتها أكبر،\nوالدوا ما يستناش على حد."),
+    P("هظبط المواعيد بحيث محدش يتأخر،\nدي أمانة في الحالتين."),
+    N("خد مكافأة المتحف دي،\nثقة الناس فيك بقت كنز لوحدها."),
+    P("من الصيدلية للمتحف… شرف كبير يا أستاذة.")),
+   new Chapter("وفد المطار","أستاذ وليد","مدير شركة وصّلها",275,5800,new Vector3(200f,0,442f),
+    new Color(.12f,.14f,.22f),"قابل أستاذ وليد في المطار",
+    "أستقبل الوفد بنفسي ✈️",1400,"أبعت فريقي وأشرف 👥",700,
+    N("وفد شركاء وصّلها وصل المطار يا كابتن،\nوعايزين يقابلوا أسطورة الدليفري بنفسهم."),
+    P("أستقبلهم بنفسي يا أستاذ وليد،\nولا أبعت فريقي وأشرف عليهم؟"),
+    N("حضورك بيبهرهم، وإشرافك بيكبّر فريقك.\nالاختيار اختيار القائد."),
+    P("هختار اللي يفيد الشركة والفريق،\nمش اللي يلمع اسمي بس."),
+    N("دي مكافأة الوفد،\nالشركة كلها فخورة بيك النهاردة."),
+    P("من أول طلب في الحتة لوفد المطار… الحمد لله.")),
+   new Chapter("ماتش الحتة","الحاج محمود","صاحب القهوة",315,7500,new Vector3(-112f,0,-326f),
+    new Color(.45f,.30f,.18f),"قابل الحاج محمود عند ملعب الحارة",
+    "ألعب الماتش مع شباب الحتة ⚽",2000,"أدربهم من الخط 🏆",1000,
+    N("فاكر أول يوم يا ابني؟ النهاردة شباب الحتة\nعاملين ماتش على شرفك في الملعب."),
+    P("ألعب معاهم يا حاج محمود،\nولا أدربهم من على الخط؟"),
+    N("اللعب بيفرّحهم، والتدريب بيعلّمهم.\nإنت بقيت القدوة في الحالتين."),
+    P("هخلي اليوم ده ذكرى للحتة كلها،\nزي ما الحتة عملتني."),
+    N("خد مكافأة الموسم دي يا بطل،\nالقهوة والملعب والحتة فخورين بيك."),
+    P("المشوار لسه بيبدأ… والموسم الجاي أكبر!")),
   };
 
   const string Pref="ojol.story.";
@@ -113,7 +174,7 @@ namespace OjolEgypt.Systems {
   Transform player;
   GameObject panel; Text titleText, speakerText, lineText, countText, nextLabel;
   // p206 BIG LEAP 12: portrait/nameplate/reward chip/dots/choices/intro card
-  GameObject introRoot, portraitRoot, choiceRow; Text roleText, rewardText, reactText;
+  GameObject introRoot, portraitRoot, choiceRow, letterbox; Text roleText, rewardText, reactText, introObjective;
   Text introChapter, introTitle, introNpc, introReward, introPlace;
   Image portraitBg, portraitFace, portraitHat, portraitRing; Text portraitInitial;
   Image[] dots=new Image[6]; Button choiceA, choiceB;
@@ -122,12 +183,14 @@ namespace OjolEgypt.Systems {
   bool introActive, choiceChosen; string fullLine=""; float typeT; int visibleChars;
   static readonly string[] Places={"عند القهوة في الحتة","في السوق عند البقّال","قدام الصيدلية",
    "عند الورشة","قدام محل الكشري","عند الجامع الكبير","عند موقف الميكروباص",
-   "على كورنيش النيل","قدام محل الموبايلات","على الكورنيش عند الشركة"};
+   "على كورنيش النيل","قدام محل الموبايلات","على الكورنيش عند الشركة",
+   "عند محطة مترو الحارة","في ميناء الشحن","عند مركز زوار الأهرامات",
+   "قدام المتحف المصري","في صالة وصول المطار","عند ملعب كورة الحارة"};
   // p54 home yaw per chapter, toward the street/lane each NPC serves:
   // ahwa SE, market E, pharmacy SW, workshop SE, koshary S, mosque S,
   // microbus E, corniche S, mobile shop W, corniche S.
-  static readonly float[] HomeYaw={135f,110f,-135f,135f,165f,175f,105f,190f,-105f,185f};
-  int chapter=-1, line; float dwell, cooldown, pollTimer;
+  static readonly float[] HomeYaw={135f,110f,-135f,135f,165f,175f,105f,190f,-105f,185f,180f,135f,150f,180f,170f,160f};
+  int chapter=-1, line; float dwell, cooldown, pollTimer, cutsceneT;
   int nearNpc=-1; bool prompted, armed=true; Vector3 lastPlayerPos;
   static readonly Dictionary<Color,Material> Mats=new Dictionary<Color,Material>();
   static Material Mat(Color c){ if(!Mats.TryGetValue(c,out var m)){
@@ -145,8 +208,10 @@ namespace OjolEgypt.Systems {
   public bool IntroActive=>introActive&&introRoot&&introRoot.activeSelf;
   public bool PortraitActive=>portraitRoot&&portraitRoot.activeInHierarchy;
   public string RewardLabel=>chapter>=0?RewardOf(chapter):"";
-  static string RewardOf(int i)=>IsClaimedStatic(i)
-    ?"المكافأة اتاخدت ✓":$"+{Chapters[i].reward} ج.م  •  +{Mathf.Max(10,Chapters[i].reward/5)} XP";
+  static string RewardOf(int i){ if(IsClaimedStatic(i)) return "المكافأة اتاخدت ✓";
+    int b=Mathf.Max(Chapters[i].bonusA,Chapters[i].bonusB);
+    return b>0? $"+{Chapters[i].reward} ج.م + اختيار لحد {b}"
+      :$"+{Chapters[i].reward} ج.م  •  +{Mathf.Max(10,Chapters[i].reward/5)} XP"; }
   static bool IsClaimedStatic(int i)=>PlayerPrefs.GetInt(Pref+"ch"+i,0)==1;
   public int NextChapterIndex{get{ for(int i=0;i<Chapters.Length;i++)
     if(!IsClaimed(i)) return i; return -1; }}
@@ -161,13 +226,25 @@ namespace OjolEgypt.Systems {
   public int VisibleChars=>visibleChars; public int FullChars=>fullLine.Length;
   public bool TypewriterDone=>visibleChars>=fullLine.Length;
   public bool ChoiceVisible=>choiceRow&&choiceRow.activeInHierarchy;
+  // p264 Season 2 surface
+  public int Season2Count=>6;
+  public string NextObjective{get{ int i=NextChapterIndex;
+    return i<0?"خلصت القصة 👑":Chapters[i].objective; }}
+  public string ObjectiveOf(int i)=>Chapters[i].objective;
+  public int ChoiceBonusOf(int i,int c)=>c==0?Chapters[i].bonusA:Chapters[i].bonusB;
+  public string ChoiceTextOf(int i,int c)=>c==0?Chapters[i].choiceA:Chapters[i].choiceB;
+  public int StoredChoice(int i)=>PlayerPrefs.GetInt(Pref+"choice"+i,-1);
+  public bool CutsceneActive=>PanelActive;
+  public bool LetterboxActive=>letterbox!=null&&letterbox.activeInHierarchy;
   public int CurrentLine=>line;
   public void ChooseReply(int i){
    if(!ChoiceVisible) return; choiceChosen=true;
    PlayerPrefs.SetInt(Pref+"choice"+chapter,i); PlayerPrefs.Save();
-   if(reactText) reactText.text=ArabicShaper.Shape(i==0
-     ?$"{Chapters[chapter].npc} ابتسم: هو ده الكلام يا كابتن! ★"
-     :$"{Chapters[chapter].npc}: اسأل براحتك، أنا معاك خطوة بخطوة.");
+   int bonus264=i==0?Chapters[chapter].bonusA:Chapters[chapter].bonusB;
+   if(reactText) reactText.text=ArabicShaper.Shape(bonus264>0
+     ?$"{Chapters[chapter].npc} ابتسم: اختيارك زوّد المكافأة +{bonus264} ج.م ★"
+     :(i==0?$"{Chapters[chapter].npc} ابتسم: هو ده الكلام يا كابتن! ★"
+     :$"{Chapters[chapter].npc}: اسأل براحتك، أنا معاك خطوة بخطوة."));
    if(AudioManager.I) AudioManager.I.Click();
    AdvanceLine(); }
 
@@ -307,6 +384,19 @@ namespace OjolEgypt.Systems {
      nr.anchorMin=nr.anchorMax=new Vector2(Loc.English?1f:0f,1f);
      nr.anchoredPosition=new Vector2(Loc.English?-64:64,-36); }
    panel.SetActive(false);
+   // p264 cutscene letterbox bars (top/bottom), shown while dialogue open
+   letterbox=new GameObject("StoryLetterbox"); letterbox.transform.SetParent(root,false);
+   var lrt=letterbox.AddComponent<RectTransform>();
+   lrt.anchorMin=Vector2.zero; lrt.anchorMax=Vector2.one; lrt.offsetMin=lrt.offsetMax=Vector2.zero;
+   foreach(float ay in new[]{1f,0f}){ var bar=new GameObject("LetterboxBar");
+     bar.transform.SetParent(letterbox.transform,false);
+     var brt=bar.AddComponent<RectTransform>();
+     brt.anchorMin=new Vector2(0f,ay); brt.anchorMax=new Vector2(1f,ay);
+     brt.pivot=new Vector2(.5f,ay); brt.anchoredPosition=Vector2.zero;
+     brt.sizeDelta=new Vector2(0f,54f);
+     var bimg=bar.AddComponent<Image>(); bimg.color=new Color(0f,0f,0f,.92f);
+     bimg.raycastTarget=false; }
+   letterbox.SetActive(false);
    BuildIntro(root);
   }
   void BuildIntro(Transform root){
@@ -333,9 +423,12 @@ namespace OjolEgypt.Systems {
    introPlace=Bootstrap.Txt(card.transform,"",24,new Vector2(.5f,1),new Vector2(0,-226),
     Bootstrap.BrandMuted);
    introPlace.rectTransform.sizeDelta=new Vector2(700,38); introPlace.raycastTarget=false;
-   Img(card.transform,"IntroRewardChip",new Vector2(.5f,1),new Vector2(0,-278),
+   introObjective=Bootstrap.Txt(card.transform,"",23,new Vector2(.5f,1),new Vector2(0,-262),
+    Bootstrap.BrandOrangeSoft);
+   introObjective.rectTransform.sizeDelta=new Vector2(720,36); introObjective.raycastTarget=false;
+   Img(card.transform,"IntroRewardChip",new Vector2(.5f,1),new Vector2(0,-306),
     new Vector2(330,50),new Color(.08f,.38f,.20f,.97f));
-   introReward=Bootstrap.Txt(card.transform,"",24,new Vector2(.5f,1),new Vector2(0,-278),
+   introReward=Bootstrap.Txt(card.transform,"",24,new Vector2(.5f,1),new Vector2(0,-306),
     new Color(.65f,1f,.75f));
    introReward.rectTransform.sizeDelta=new Vector2(324,44); introReward.raycastTarget=false;
    var begin=Bootstrap.Btn(card.transform,"ابدأ الحوار ▶",new Vector2(.5f,0),new Vector2(0,42),
@@ -356,12 +449,14 @@ namespace OjolEgypt.Systems {
     // Phase 70: ready-made licensed model per story NPC (Mint Egyptian
     // dress / Quaternius CC0), Idle clip via shared PedAnim controller.
     string[] npcModels={"PedGalabeya","PedGalabeya","PedHijab","PedWorker",
-      "PedHijab","PedGalabeya","PedCasual","PedWoman","PedAbaya","PedBusiness"};
+      "PedHijab","PedGalabeya","PedCasual","PedWoman","PedAbaya","PedBusiness",
+      // p264 Season 2: same ready model as each returning character (S1 index)
+      "PedAbaya","PedWorker","PedWoman","PedHijab","PedBusiness","PedGalabeya"};
     var visual=new GameObject("Visual"); visual.transform.SetParent(go.transform,false);
     // TryModelPed expects ped root scale hgt + root y=0.9 convention:
     // emulate with hgt=0.81 and offset so feet land on go origin.
     visual.transform.localPosition=new Vector3(0f,0.74f/0.81f,0f);
-    bool female=i==2||i==4||i==7||i==8;
+    bool female=i==2||i==4||i==7||i==8||i==10||i==13; // p264 Nadia/Mona return
     OjolEgypt.AI.PedestrianVariants.TryModelPed(visual,npcModels[i],0.81f,female,
       female?1.68f:1.78f);
     npcVisuals[i]=visual.transform; npcVisualBase[i]=visual.transform.localPosition;
@@ -426,24 +521,30 @@ namespace OjolEgypt.Systems {
      $"الفصل ده بيفتح بعد {Chapters[i].jobs} طلب — إنت عملت {SaveSystem.Data.jobsDone} 🔒");
     return false;
    }
-   chapter=i; line=0; choiceChosen=false;
+   chapter=i; line=0; choiceChosen=false; cutsceneT=0f;
+   if(letterbox){ letterbox.SetActive(true); letterbox.transform.SetAsLastSibling(); }
+   panel.transform.SetAsLastSibling();
    if(reactText) reactText.text="";
    ShowLine(); panel.SetActive(true);
    introActive=true;
    if(introRoot){ introRoot.SetActive(true); introRoot.transform.SetAsLastSibling();
     var ch=Chapters[i];
-    introChapter.text=ArabicShaper.Shape($"★ الفصل {i+1} من {Chapters.Length} ★");
+    introChapter.text=ArabicShaper.Shape(i>=10
+      ?$"★ الموسم التاني • الفصل {i-9} من 6 ★"
+      :$"★ الفصل {i+1} من {Chapters.Length} ★");
     introTitle.text=ArabicShaper.Shape(ch.title);
     introNpc.text=ArabicShaper.Shape($"{ch.npc} — {ch.role}");
     introPlace.text=ArabicShaper.Shape(Places[i]);
-    introReward.text=ArabicShaper.Shape("المكافأة: "+RewardOf(i)); }
+    introReward.text=ArabicShaper.Shape("المكافأة: "+RewardOf(i));
+    if(introObjective) introObjective.text=ArabicShaper.Shape("🎯 الهدف: "+ch.objective); }
    if(GameManager.I) GameManager.I.PushPause(this); else Time.timeScale=0f;
    return true;
   }
   void ShowLine(){
    var ch=Chapters[chapter]; var l=ch.lines[line];
-   titleText.text=ArabicShaper.Shape(
-    $"📖 الفصل {chapter+1}/{Chapters.Length}: {ch.title}");
+   titleText.text=ArabicShaper.Shape(chapter>=10
+    ?$"📖 الموسم التاني {chapter-9}/6: {ch.title}"
+    :$"📖 الفصل {chapter+1}/{Chapters.Length}: {ch.title}");
    speakerText.text=ArabicShaper.Shape(l.player
     ?SaveSystem.Data.riderName:ch.npc);
    roleText.text=ArabicShaper.Shape(l.player?"كابتن التوصيل":ch.role);
@@ -462,6 +563,10 @@ namespace OjolEgypt.Systems {
        :i==line?Bootstrap.BrandOrange:new Color(1,1,1,.28f);
    bool showChoice=line==1&&l.player&&!choiceChosen;
    if(choiceRow) choiceRow.SetActive(showChoice);
+   if(showChoice){ // p264 choice labels carry their reward bonus
+     var la=choiceA.GetComponentInChildren<Text>(); var lb=choiceB.GetComponentInChildren<Text>();
+     if(la) la.text=ArabicShaper.Shape(ch.bonusA>0? $"{ch.choiceA}  +{ch.bonusA}":ch.choiceA);
+     if(lb) lb.text=ArabicShaper.Shape(ch.bonusB>0? $"{ch.choiceB}  +{ch.bonusB}":ch.choiceB); }
    countText.text=ArabicShaper.Shape($"{line+1}/{ch.lines.Length}");
    if(nextLabel) nextLabel.text=ArabicShaper.Shape(
     line>=ch.lines.Length-1?"تمام ✓":"كمّل ▶");
@@ -483,20 +588,52 @@ namespace OjolEgypt.Systems {
    PlayerPrefs.SetInt(Pref+"ch"+i,1);
    PlayerPrefs.SetInt(Pref+"lastJobs",SaveSystem.Data.jobsDone); PlayerPrefs.Save();
    var ch=Chapters[i];
-   EconomySystem.Earn(ch.reward,"story chapter "+(i+1));
-   EconomySystem.AddXp(Mathf.Max(10,ch.reward/5));
-   if(Toast.I) Toast.I.Show($"📖 خلّصت فصل «{ch.title}»  +{ch.reward} ج.م 🎉");
+   int c264=StoredChoice(i);
+   int bonus264=c264==0?ch.bonusA:c264==1?ch.bonusB:0; // p264 choice pays
+   EconomySystem.Earn(ch.reward+bonus264,"story chapter "+(i+1));
+   EconomySystem.AddXp(Mathf.Max(10,(ch.reward+bonus264)/5));
+   if(Toast.I) Toast.I.Show(bonus264>0
+     ?$"📖 خلّصت فصل «{ch.title}»  +{ch.reward+bonus264} ج.م (اختيارك +{bonus264}) 🎉"
+     :$"📖 خلّصت فصل «{ch.title}»  +{ch.reward} ج.م 🎉");
    if(AudioManager.I) AudioManager.I.Cash();
    RefreshMarkers(); OnChapterCompleted?.Invoke(i);
   }
   public void Close(){
    bool was=PanelActive;
    introActive=false; if(introRoot) introRoot.SetActive(false);
+   if(letterbox) letterbox.SetActive(false);
    if(choiceRow) choiceRow.SetActive(false);
    if(panel) panel.SetActive(false);
    cooldown=2f; dwell=0f; prompted=false; armed=false; // dwell won't reopen instantly
    if(!was) return; // defensive Close() must not unpause someone else's panel
    if(GameManager.I) GameManager.I.PopPause(this); else Time.timeScale=1f;
+  }
+  // p264 cutscene camera: slow dolly/orbit framing NPC + player while the
+  // dialogue is open (CameraRig yields via CutsceneActive). Unscaled time:
+  // the game is paused during dialogue.
+  void LateUpdate(){
+   if(!PanelActive||chapter<0||player==null) return;
+   var cam=Camera.main; if(!cam) return;
+   cutsceneT+=Time.unscaledDeltaTime;
+   Vector3 npc=Chapters[chapter].at; Vector3 pp=player.position;
+   // opened via prev/next from far away: frame the NPC, not the midpoint
+   Vector3 away=pp-npc; away.y=0f;
+   if(away.magnitude>6f) pp=npc+away.normalized*6f;
+   Vector3 mid=(npc+pp)*0.5f+Vector3.up*1.25f;
+   Vector3 axis=pp-npc; axis.y=0f;
+   if(axis.sqrMagnitude<0.04f) axis=Vector3.forward; axis.Normalize();
+   Vector3 side=new Vector3(-axis.z,0f,axis.x);
+   float dolly=Mathf.Lerp(7.2f,5.4f,Mathf.Clamp01(cutsceneT/6f));
+   float sway=Mathf.Sin(cutsceneT*0.35f)*0.9f;
+   Vector3 eye=mid+side*dolly+axis*sway+Vector3.up*1.15f;
+   eye.y=Mathf.Max(eye.y,1.6f);
+   // snap when opening far away (teleport/fast-travel), else smooth dolly
+   cam.transform.position=Vector3.Distance(cam.transform.position,eye)>12f
+     ?eye:Vector3.Lerp(cam.transform.position,eye,
+     1f-Mathf.Exp(-2.6f*Time.unscaledDeltaTime));
+   cam.transform.LookAt(mid);
+   cam.fieldOfView=Mathf.Lerp(cam.fieldOfView,46f,
+     1f-Mathf.Exp(-2f*Time.unscaledDeltaTime));
   }
   void Update(){
    if(panel==null||player==null) return;

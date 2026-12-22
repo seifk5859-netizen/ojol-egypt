@@ -755,7 +755,7 @@ namespace OjolEgypt.UI {
     if(guideDist&&!(js&&js.Active!=null)&&player&&sd206t&&sd206t.NextChapterIndex>=0){
       float sdist=Vector3.Distance(player.transform.position,sd206t.NextTarget);
       guideDist.text=ArabicShaper.Shape(sd206t.NextUnlocked
-        ?$"★ كلّم {sd206t.NextLabel} • {sdist:0} م"
+        ?$"★ {sd206t.NextObjective} • {sdist:0} م"
         :$"★ {sd206t.NextLabel} بعد {sd206t.NextJobsLeft} طلب • {sdist:0} م");
       guideDist.color=new Color(1f,.88f,.55f); }
     if(guideDist&&js&&js.Active!=null&&player){

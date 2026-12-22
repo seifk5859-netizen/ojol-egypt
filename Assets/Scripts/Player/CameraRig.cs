@@ -173,6 +173,7 @@ namespace OjolEgypt.Player {
 
   // Called from PlayerController.LateUpdate (after movement, before render).
   public void Tick(float dt) {
+    if (OjolEgypt.Systems.StoryDialogue.I && OjolEgypt.Systems.StoryDialogue.I.CutsceneActive) return; // p264 story cutscene owns camera
     if (!target || !EnsureCam() || dt <= 0f) return;
     dt = Mathf.Min(dt, 0.05f);
     manualTimer -= dt;
