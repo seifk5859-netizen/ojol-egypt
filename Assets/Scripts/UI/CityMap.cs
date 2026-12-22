@@ -40,7 +40,8 @@ namespace OjolEgypt.UI {
    new[]{-640f,330f,-330f,560f},    // p272 Alexandria NW coast
    new[]{-640f,-560f,-330f,-330f},  // p273 Luxor SW Nile
    new[]{330f,-560f,640f,-330f},    // p274 Aswan SE Nile
-   new[]{440f,330f,640f,620f}};    // p275 Siwa NE oasis
+   new[]{440f,330f,640f,620f},    // p275 Siwa NE oasis
+   new[]{330f,20f,660f,320f}};    // p276 Dahab east coast
   static readonly float[] MarketSE={90f,-330f,330f,0f};
   // taxi arrival points: on asphalt/plaza at each district gate,
   // never inside a building or on a sidewalk
@@ -52,8 +53,9 @@ namespace OjolEgypt.UI {
    new Vector3(-468f,0f,442f),   // p272 corniche road arrival
    new Vector3(-468f,0f,-442f),  // p273 Luxor corniche arrival
    new Vector3(468f,0f,-442f),  // p274 Aswan corniche arrival
-   new Vector3(468f,0f,442f)};   // p275 Siwa main-street arrival
-  static readonly string[] Icons={"⌂","▣","≈","▦","⚓","▲","♜","✈","🚋","🎈","⛵","🌴"}; // p272-275
+   new Vector3(468f,0f,442f),   // p275 Siwa main-street arrival
+   new Vector3(468f,0f,160f)};   // p276 Dahab main-street arrival
+  static readonly string[] Icons={"⌂","▣","≈","▦","⚓","▲","♜","✈","🚋","🎈","⛵","🌴","🤿"}; // p272-276
   struct Landmark{ public string name,icon; public Vector3 pos; public int district;
    public Landmark(string n,string i,float x,float z,int d){
      name=n;icon=i;pos=new Vector3(x,0f,z);district=d; } }
@@ -88,7 +90,12 @@ namespace OjolEgypt.UI {
    new Landmark("غابات النخل","🌴",388f,506f,11),
    new Landmark("عين كليوباترا","💧",568f,478f,11),
    new Landmark("بحيرة الملح","🏊",468f,566f,11),
-   new Landmark("سفاري سيوة","🏜️",560f,452f,11)};
+   new Landmark("سفاري سيوة","🏜️",560f,452f,11),
+   new Landmark("البلو هول","🤿",585f,258f,12),
+   new Landmark("ممشى دهب","🌊",528f,160f,12),
+   new Landmark("كافيهات الممشى","☕",505f,160f,12),
+   new Landmark("مركز الغوص","🐠",470f,182f,12),
+   new Landmark("شعاب السنوركل","🪸",545f,110f,12)};
   public static bool Discovered(int d)=>
     d>=0&&d<Districts.Count&&(SaveSystem.Data.discoveredDistricts&(1<<d))!=0;
   public int DiscoveredCount{ get{ int n=0;

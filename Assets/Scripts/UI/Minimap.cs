@@ -34,6 +34,7 @@ namespace OjolEgypt.UI {
   RectTransform luxMarker; // p273 Luxor balloon field
   RectTransform aswMarker; // p274 Aswan felucca dock
   RectTransform siwaMarker; // p275 Siwa salt lake
+  RectTransform dahabMarker; // p276 Dahab Blue Hole
   Vector2 lastCanvas=Vector2.zero;
   void Start(){
    if(!playerArrow) return;
@@ -286,6 +287,16 @@ namespace OjolEgypt.UI {
      var st275=Bootstrap.Txt(sm275.transform,"🌴",11,new Vector2(.5f,.5f),
        Vector2.zero,Color.white);
      st275.rectTransform.sizeDelta=new Vector2(18f,18f); st275.raycastTarget=false; }
+   // p276 Dahab marker: deep-blue disc at Blue Hole (585,258)
+   if(frame){ var dm276=new GameObject("DahabMapMarker"); dm276.transform.SetParent(frame,false);
+     dahabMarker=dm276.AddComponent<RectTransform>();
+     dahabMarker.anchorMin=dahabMarker.anchorMax=new Vector2(.5f,.5f);
+     dahabMarker.sizeDelta=new Vector2(18f,18f);
+     var dimg276=dm276.AddComponent<Image>(); dimg276.sprite=Bootstrap.CircleSprite;
+     dimg276.color=new Color(.02f,.42f,.78f,.98f); dimg276.raycastTarget=false;
+     var dt276=Bootstrap.Txt(dm276.transform,"🤿",11,new Vector2(.5f,.5f),
+       Vector2.zero,Color.white);
+     dt276.rectTransform.sizeDelta=new Vector2(18f,18f); dt276.raycastTarget=false; }
    if(jobMarker) jobMarker.SetAsLastSibling();
    if(playerArrow) playerArrow.SetAsLastSibling();
    playerArrow.sizeDelta=new Vector2(30f,30f);
@@ -364,8 +375,8 @@ namespace OjolEgypt.UI {
         if((Districts.MapAnchor[k275]
           -new Vector2(player.position.x,player.position.z)).sqrMagnitude
           <di275)rank275++;
-      lab.gameObject.SetActive(rank275<6);
-      if(rank275>=6)continue;
+      lab.gameObject.SetActive(rank275<5); // p276 five nearest of 13
+      if(rank275>=5)continue;
       Vector2 rel=Districts.MapAnchor[i]
         -new Vector2(player.position.x,player.position.z);
       Vector2 p=rel/worldRadius*(mapPixels/2f);
@@ -483,6 +494,10 @@ namespace OjolEgypt.UI {
       Vector2 ps275=new Vector2(relS275.x,relS275.z)/worldRadius*(mapPixels/2f);
       ps275=Vector2.ClampMagnitude(ps275,mapPixels/2f-9f);
       siwaMarker.anchoredPosition=ps275; siwaMarker.SetAsLastSibling(); }
+    if(dahabMarker){ Vector3 relD276=new Vector3(585f,0f,258f)-player.position; relD276.y=0;
+      Vector2 pd276=new Vector2(relD276.x,relD276.z)/worldRadius*(mapPixels/2f);
+      pd276=Vector2.ClampMagnitude(pd276,mapPixels/2f-9f);
+      dahabMarker.anchoredPosition=pd276; dahabMarker.SetAsLastSibling(); }
     var job=JobSystem.I?.Active;
     if(jobMarker){
       jobMarker.gameObject.SetActive(job!=null);

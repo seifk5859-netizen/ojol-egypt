@@ -315,6 +315,21 @@ namespace OjolEgypt.Jobs {
        new Color(.18f,.50f,.22f),default,0.7f);
      Straps(0.56f,0.44f);
      break;
+    case JobType.Dahab: // p276 dive tank + mask crate + fins
+     CargoKind="dahab";
+     Part(tilt.transform,"CargoDiveCrate",PrimitiveType.Cube,
+       Vector3.zero,new Vector3(0.54f,0.36f,0.42f),new Color(.02f,.42f,.78f));
+     Part(tilt.transform,"CargoDiveTank",PrimitiveType.Cylinder,
+       new Vector3(-0.15f,0.42f,0f),new Vector3(0.20f,0.52f,0.20f),
+       new Color(.85f,.78f,.25f),default,0.7f);
+     Part(tilt.transform,"CargoDiveMask",PrimitiveType.Cube,
+       new Vector3(0.17f,0.34f,-0.10f),new Vector3(0.26f,0.14f,0.10f),
+       new Color(.10f,.75f,.85f),default,0.8f);
+     Part(tilt.transform,"CargoDiveFin",PrimitiveType.Cube,
+       new Vector3(0.17f,0.52f,0.10f),new Vector3(0.08f,0.34f,0.30f),
+       new Color(.96f,.45f,.08f),default,0.7f);
+     Straps(0.56f,0.44f);
+     break;
     case JobType.Tourist: // p259 camera bag + mini pyramid souvenir
      CargoKind="tourist";
      Part(tilt.transform,"CargoCamBag",PrimitiveType.Cube,
