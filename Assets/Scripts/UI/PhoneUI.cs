@@ -25,7 +25,7 @@ namespace OjolEgypt.UI {
   // p249 HUGE phone redesign: real delivery-app phone (frame, notch,
   // status bar, map header+route, online toggle, earnings strip,
   // bottom nav طلبات/أرباح/حسابي, AI thumb on every offer card).
-  Text statusText, earnText, routeText; Button onlineBtn; Button[] navBtns=new Button[6]; // p263 +city map tab
+  Text statusText, earnText, routeText; Button onlineBtn; Button[] navBtns=new Button[7]; // p265 +league tab
   GameObject screenBg, notch; int tab249; bool online249=true;
   public bool Online249=>online249; public int Tab249=>tab249;
   float panelW=600f, panelH=640f;
@@ -92,6 +92,7 @@ namespace OjolEgypt.UI {
         new Vector2(.5f,1f),new Vector2(0f,-112f),Color.white);
       routeText.name="PhoneRoute249"; routeText.raycastTarget=false; }
     routeText.text=ArabicShaper.Shape(tab249==1?"أرباحك وطلباتك النهاردة"
+       :tab249==6?"دوري الكباتن الأسبوعي"
       :tab249==2?"حساب الكابتن ومستواك":"● إنت هنا  ←  طلبات قريبة منك  ←  الزبون");
     routeText.rectTransform.anchoredPosition=new Vector2(0f,-112f);
     routeText.rectTransform.sizeDelta=new Vector2(panelW-48f,24f);
@@ -120,8 +121,8 @@ namespace OjolEgypt.UI {
         $"معاك {d249.money} ج.م • {d249.jobsDone} طلب • ★{d249.rating:0.00}");
       earnText.rectTransform.anchoredPosition=new Vector2(-(panelW/2f-150f),-152f);
       earnText.rectTransform.sizeDelta=new Vector2(panelW-300f,44f); }
-    string[] nav249={"☎ طلبات","★ أرباح","☺ حسابي","🍲 محلي","🚐 خطي","🗺 خريطة"}; // p263 map tab
-    for(int ni=0;ni<6;ni++){ int idx=ni;
+    string[] nav249={"☎ طلبات","★ أرباح","☺ حسابي","🍲 محلي","🚐 خطي","🗺 خريطة","🏆 دوري"}; // p265 league tab
+    for(int ni=0;ni<7;ni++){ int idx=ni;
       if(!navBtns[ni]){ navBtns[ni]=Bootstrap.Btn(panel.transform,nav249[ni],
           new Vector2(.5f,0f),new Vector2(0f,86f),new Vector2(150f,50f),
           Bootstrap.BrandNavySoft);
@@ -140,8 +141,8 @@ namespace OjolEgypt.UI {
           if(AudioManager.I) AudioManager.I.Click(); Refresh(); }); }
       var nrt2=navBtns[ni].GetComponent<RectTransform>();
       nrt2.anchorMin=nrt2.anchorMax=new Vector2(.5f,0f);
-      float navW=(panelW-66f)/6f; // p263 six tabs
-      nrt2.anchoredPosition=new Vector2((ni-2.5f)*(navW+5f),86f);
+      float navW=(panelW-72f)/7f; // p265 seven tabs
+      nrt2.anchoredPosition=new Vector2((ni-3f)*(navW+4f),86f);
       nrt2.sizeDelta=new Vector2(navW,50f);
       var nimg2=navBtns[ni].GetComponent<Image>();
       if(nimg2) nimg2.color=tab249==ni?Bootstrap.BrandOrange:Bootstrap.BrandNavySoft;
@@ -211,10 +212,11 @@ namespace OjolEgypt.UI {
     if(JobSystem.I==null) return;
     if(tab249!=0||!online249){ // p249 earnings/account/offline screens
       var d249=SaveSystem.Data;
-      string body249=!online249?"إنت غير متصل ○\nدوس «غير متصل» فوق عشان تستقبل طلبات"
+      string body249=tab249==6&&GhostRivals.I?GhostRivals.I.PhoneLeagueText()
+        :!online249?"إنت غير متصل ○\nدوس «غير متصل» فوق عشان تستقبل طلبات"
         :tab249==1?$"أرباح النهاردة\nمعاك {d249.money} ج.م\nخلصت {d249.jobsDone} طلب • مستوى {d249.level}\nتقييمك ★{d249.rating:0.00}"
         :$"حساب الكابتن\nمستوى {d249.level} • {d249.xp} XP\nيوم {d249.day} • بنزين {d249.fuel:0}%\nحالة الموتوسيكل {d249.bikeHealth:0}%";
-      var art249=Bootstrap.ArtBanner(listRoot,tab249==1?"quests-banner":"menu-hero-banner",
+      var art249=Bootstrap.ArtBanner(listRoot,tab249==6?"achievements-banner":tab249==1?"quests-banner":"menu-hero-banner",
         new Vector2(.5f,.5f),Vector2.zero,new Vector2(panelW-72f,180f),.97f,.18f);
       art249.AddComponent<LayoutElement>().preferredHeight=180f;
       var txt249=Bootstrap.Txt(listRoot,body249,23,new Vector2(.5f,.5f),

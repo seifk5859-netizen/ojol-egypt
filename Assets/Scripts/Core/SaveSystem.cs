@@ -41,6 +41,10 @@ namespace OjolEgypt.Core {
   public bool busOwned=false; public int busRentedDay=-1; public float busFuel=80f; public int busLoops=0, busEarned=0, busPassengers=0; // p256 microbus route
   public bool tukOwned=false; public int tukRentedDay=-1; public float tukFuel=80f; public int tukTrips=0, tukEarned=0; // p253 drivable tuk-tuk
   public int discoveredDistricts=3; public int taxiTrips=0, taxiSpent=0; // p263 city map fast travel
+  // p265 ghost rivals weekly league
+  public int leagueWeek=0, leaguePoints=0, leagueRaces=0, leagueWins=0;
+  public int leagueTitles=0, leagueEarned=0, leagueBestPos=0;
+  public string leagueRivalPoints="0,0,0";
   public int language=0; // p226 0 Arabic RTL, 1 English LTR (PlayerPrefs ojol.lang is authority)
  }
  public static class SaveSystem {
@@ -110,6 +114,12 @@ namespace OjolEgypt.Core {
    d.language=Mathf.Clamp(d.language,0,1);
    d.discoveredDistricts=(d.discoveredDistricts&0xFF)|3; // p263 home districts always known
    d.taxiTrips=Mathf.Max(0,d.taxiTrips); d.taxiSpent=Mathf.Max(0,d.taxiSpent);
+   d.leagueWeek=Mathf.Max(0,d.leagueWeek); d.leaguePoints=Mathf.Max(0,d.leaguePoints);
+   d.leagueRaces=Mathf.Max(0,d.leagueRaces); d.leagueWins=Mathf.Max(0,d.leagueWins);
+   d.leagueTitles=Mathf.Max(0,d.leagueTitles); d.leagueEarned=Mathf.Max(0,d.leagueEarned);
+   d.leagueBestPos=Mathf.Clamp(d.leagueBestPos,0,4);
+   if(string.IsNullOrEmpty(d.leagueRivalPoints)
+      ||d.leagueRivalPoints.Split(',').Length!=3) d.leagueRivalPoints="0,0,0";
    d.bizPrice0=Mathf.Clamp(d.bizPrice0,10,150); d.bizPrice1=Mathf.Clamp(d.bizPrice1,10,150);
    d.bizPrice2=Mathf.Clamp(d.bizPrice2,10,150); d.bizPrice3=Mathf.Clamp(d.bizPrice3,10,150);
    d.bizStaff=Mathf.Clamp(d.bizStaff,1,6);

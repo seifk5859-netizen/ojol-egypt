@@ -187,6 +187,7 @@ namespace OjolEgypt.Core {
     var museum=new GameObject("MuseumDistrict").AddComponent<MuseumDistrict>(); museum.player=pc; // p260 Egyptian museum
     var airport=new GameObject("AirportDistrict").AddComponent<AirportDistrict>(); airport.player=pc; // p261 airport outside city
     var pilot=new GameObject("PilotMode").AddComponent<PilotMode>(); pilot.player=pc; // p262 pilot small plane aerial tour
+    var rivals=new GameObject("GhostRivals").AddComponent<GhostRivals>(); rivals.player=pc; // p265 ghost rival riders + weekly league
   }
 
   // Phase 32: puffy billboard clouds, one combined mesh = one draw
@@ -762,7 +763,8 @@ namespace OjolEgypt.Core {
    foreach(var pn in new[]{"ProgressPanel","ChallengePanel","GaragePanel",
        "ProfilePanel","PhonePanel","SettingsPanel","AccessPanel",
        "CustomizationPanel","HomeEditPanel","SaveSlotsPanel","StoryPanel",
-       "CustomerReview","TutorialPanel","ChapterCard","PhotoBar","CityMapPanel"}) // p263
+       "CustomerReview","TutorialPanel","ChapterCard","PhotoBar","CityMapPanel",
+       "LeaguePanel265","LeagueFinishPanel265"}) // p265
      { var pg=HUD.FindDeep(root,pn); PanelCanvas(pg,50);
        if(pg&&!pg.GetComponent<OjolEgypt.UI.ModalIsolation238>())
          pg.AddComponent<OjolEgypt.UI.ModalIsolation238>(); } // p238
