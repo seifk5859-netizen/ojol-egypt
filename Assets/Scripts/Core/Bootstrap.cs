@@ -186,6 +186,7 @@ namespace OjolEgypt.Core {
     var pyramids=new GameObject("PyramidsDistrict").AddComponent<PyramidsDistrict>(); pyramids.player=pc; // p259 pyramids excursion
     var museum=new GameObject("MuseumDistrict").AddComponent<MuseumDistrict>(); museum.player=pc; // p260 Egyptian museum
     var airport=new GameObject("AirportDistrict").AddComponent<AirportDistrict>(); airport.player=pc; // p261 airport outside city
+    var pilot=new GameObject("PilotMode").AddComponent<PilotMode>(); pilot.player=pc; // p262 pilot small plane aerial tour
   }
 
   // Phase 32: puffy billboard clouds, one combined mesh = one draw
