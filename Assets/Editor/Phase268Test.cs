@@ -4954,9 +4954,48 @@ namespace OjolEgypt.EditorTools {
             pc268.transform.position=new Vector3(244f,0.9f,156f);
             if(pc268.bike)pc268.bike.transform.position=
               new Vector3(240f,0.65f,152.8f); }
-          cam268.transform.position=new Vector3(234f,8.5f,134f);
-          cam268.transform.LookAt(new Vector3(278f,2f,158f));
+          // p268 review fix: whole block runs in one Tick, so DayCycle/HUD
+          // never saw the dayTime writes (fireworks shot was daytime).
+          // Force both so lighting + HUD clock match the staged hour.
+          void ForceClock268(){
+            // clear sky too: a cloudy roll turned the night shot olive
+            var ws268=OjolEgypt.World.WeatherSystem.I;
+            if(ws268){ ws268.SetWeather(OjolEgypt.World.WeatherKind.Clear);
+              foreach(var pn268 in new[]{"RainAmount","DustAmount",
+                  "CloudAmount","Wetness"})
+                typeof(OjolEgypt.World.WeatherSystem).GetProperty(pn268)
+                  ?.GetSetMethod(true)?.Invoke(ws268,new object[]{0f});
+              float hr268=d268.dayTime;
+              typeof(OjolEgypt.World.WeatherSystem).GetProperty("LampAmount")
+                ?.GetSetMethod(true)?.Invoke(ws268,new object[]{
+                  (hr268>18.6f||hr268<5.4f)?1f:0.1f});
+              ws268.SendMessage("Update"); }
+            var dc268=Object.FindFirstObjectByType<OjolEgypt.World.DayCycle>();
+            if(dc268)dc268.SendMessage("Update");
+            var hud268=Object.FindFirstObjectByType<OjolEgypt.UI.HUD>();
+            if(hud268)for(int i268=0;i268<30;i268++)hud268.SendMessage("Update");
+            // proof framing stays clean: hide objective/guide/event/toast
+            // pills + the Prev bar the HUD update just revived
+            foreach(var tr268 in RootCanvas()
+                .GetComponentsInChildren<Transform>(true))
+              if(tr268.name=="HudJobCard"||tr268.name=="HudGuide"
+                 ||tr268.name=="HudEventBanner"||tr268.name=="ToastPanel"
+                 ||tr268.name.StartsWith("HudPill_"))
+                tr268.gameObject.SetActive(false);
+            foreach(var tx268 in RootCanvas()
+                .GetComponentsInChildren<UnityEngine.UI.Text>(true))
+              if(tx268.text!=null&&tx268.text.Contains("Prev")
+                 &&tx268.transform.parent)
+                tx268.transform.parent.gameObject.SetActive(false); }
+          ForceClock268();
+          // close NW-diagonal party shot: arch big on the right,
+          // guests/tables + dance floor + DJ centre, kosha backdrop
+          // centre-left, villa garden/street foreground, no sand mass.
+          cam268.fieldOfView=56f;
+          cam268.transform.position=new Vector3(232f,9f,170f);
+          cam268.transform.LookAt(new Vector3(285f,1.5f,155f));
           Shot("phase268-wedding-venue.png",true);
+          cam268.fieldOfView=58f;
           cam268.transform.position=new Vector3(262f,5f,138f);
           cam268.transform.LookAt(new Vector3(292f,2.2f,157f));
           Shot("phase268-wedding-stage.png",true);
@@ -4975,9 +5014,11 @@ namespace OjolEgypt.EditorTools {
           Check("p268_panel",wp268.PanelOpen&&panel268.Length>100
             &&logo268&&logo268.GetComponent<UnityEngine.UI.Image>().sprite!=null,
             panel268);
-          cam268.transform.position=new Vector3(234f,8.5f,134f);
-          cam268.transform.LookAt(new Vector3(278f,2f,158f));
+          cam268.fieldOfView=56f;
+          cam268.transform.position=new Vector3(232f,9f,170f);
+          cam268.transform.LookAt(new Vector3(285f,1.5f,155f));
           Shot("phase268-wedding-panel.png",true);
+          cam268.fieldOfView=58f;
           { var crt268=RootCanvas().GetComponent<RectTransform>();
             crt268.sizeDelta=new Vector2(720f,1280f);
             wp268.Open();
@@ -5039,15 +5080,18 @@ namespace OjolEgypt.EditorTools {
             &&wp268.DjHits>=15&&wp268.DjScore>1000
             &&d268.wedDjBest==wp268.DjScore&&d268.money>money268);
           wp268.CloseDj();
-          // fireworks multi-burst over the venue
-          d268.dayTime=20.6f;
-          wp268.DebugFireworksSimulate(0.55f);
+          // fireworks multi-burst over the venue, at night: force the
+          // clock through DayCycle/HUD first (one-Tick block, see above)
+          d268.dayTime=21.8f;
+          ForceClock268();
+          wp268.DebugFireworksSimulate(0.5f);
           Check("p268_fireworks_bursts",wp268.FireworksBursts>=4,
             $"bursts={wp268.FireworksBursts}");
-          cam268.transform.position=new Vector3(240f,9f,124f);
-          cam268.transform.LookAt(new Vector3(276f,15f,158f));
+          cam268.transform.position=new Vector3(234f,6f,168f);
+          cam268.transform.LookAt(new Vector3(280f,13f,155f));
           Shot("phase268-wedding-fireworks.png",true);
           d268.dayTime=17.5f;
+          ForceClock268();
           // catering: pickup trays, cargo visual, deliver to the arch
           money268=d268.money;
           Check("p268_catering_starts",wp268.StartCatering()

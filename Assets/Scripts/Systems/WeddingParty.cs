@@ -520,18 +520,18 @@ namespace OjolEgypt.Systems {
    for(int i=0;i<6;i++){
      var go=new GameObject("WeddingFirework"+i);
      go.transform.SetParent(fxRoot.transform,false);
-     go.transform.localPosition=new Vector3(-16f+i*6.5f,27f+(i%3)*4f,
-       (i%2==0?-4f:4f));
+     go.transform.localPosition=new Vector3(-18f+i*7.6f,19f+(i%3)*3.2f,
+       (i%2==0?-3f:3f));
      var ps=go.AddComponent<ParticleSystem>();
      var main=ps.main;
      main.duration=0.2f; main.loop=false; main.playOnAwake=false;
-     main.startLifetime=new ParticleSystem.MinMaxCurve(1.1f,1.9f);
-     main.startSpeed=new ParticleSystem.MinMaxCurve(9f,15f);
-     main.startSize=new ParticleSystem.MinMaxCurve(0.22f,0.42f);
-     main.startColor=cols[i];
-     main.gravityModifier=0.38f;
+     main.startLifetime=new ParticleSystem.MinMaxCurve(1.3f,2.1f);
+     main.startSpeed=new ParticleSystem.MinMaxCurve(11f,19f);
+     main.startSize=new ParticleSystem.MinMaxCurve(0.4f,0.75f);
+     main.startColor=cols[i]*1.7f; // HDR-bright: reads as a burst, not dots
+     main.gravityModifier=0.34f;
      main.simulationSpace=ParticleSystemSimulationSpace.World;
-     main.maxParticles=220;
+     main.maxParticles=340;
      var em=ps.emission; em.enabled=false;
      var shape=ps.shape; shape.shapeType=ParticleSystemShapeType.Sphere;
      shape.radius=0.35f;
@@ -545,22 +545,22 @@ namespace OjolEgypt.Systems {
              new GradientAlphaKey(0f,1f)});
      col.color=new ParticleSystem.MinMaxGradient(grad);
      var rend=go.GetComponent<ParticleSystemRenderer>();
-     var m=new Material(sh); m.color=cols[i];
-     if(m.HasProperty("_BaseColor"))m.SetColor("_BaseColor",cols[i]);
+     var m=new Material(sh); m.color=cols[i]*1.35f;
+     if(m.HasProperty("_BaseColor"))m.SetColor("_BaseColor",cols[i]*1.35f);
      // round soft dots, not squares (p203 weather alpha-blend recipe)
      m.mainTexture=SoftDotTex();
      if(m.HasProperty("_BaseMap"))m.SetTexture("_BaseMap",SoftDotTex());
      if(m.HasProperty("_Surface"))m.SetFloat("_Surface",1f);
-     if(m.HasProperty("_Blend"))m.SetFloat("_Blend",0f);
+     if(m.HasProperty("_Blend"))m.SetFloat("_Blend",1f); // additive
      m.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
      m.EnableKeyword("_ALPHABLEND_ON");
      if(m.HasProperty("_SrcBlend")){ m.SetFloat("_SrcBlend",
        (float)UnityEngine.Rendering.BlendMode.SrcAlpha);
        m.SetInt("_SrcBlend",(int)UnityEngine.Rendering.BlendMode.SrcAlpha); }
      if(m.HasProperty("_DstBlend")){ m.SetFloat("_DstBlend",
-       (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+       (float)UnityEngine.Rendering.BlendMode.One);
        m.SetInt("_DstBlend",
-         (int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha); }
+         (int)UnityEngine.Rendering.BlendMode.One); }
      if(m.HasProperty("_ZWrite")){ m.SetFloat("_ZWrite",0f);
        m.SetInt("_ZWrite",0); }
      m.renderQueue=(int)UnityEngine.Rendering.RenderQueue.Transparent;
@@ -586,14 +586,16 @@ namespace OjolEgypt.Systems {
    if(fwTimer>0f)return;
    fwTimer=0.5f; fwBurstsLeft--;
    var ps=fireworks[fwIdx%fireworks.Count]; fwIdx++;
-   ps.Emit(110); FireworksBursts++;
+   ps.Emit(165); FireworksBursts++;
    if(AudioManager.I){
      AudioManager.I.PlayAt(ps.transform.position,"claps",0.7f,0.9f);
      AudioManager.I.WeddingHorn(Centre); } }
   public void DebugFireworksSimulate(float seconds){
    if(fwBurstsLeft<=0)StartFireworks();
-   for(int i=0;i<4;i++){ fwTimer=0f; StepFireworks(0.01f); }
-   foreach(var ps in fireworks)ps.Simulate(seconds,true,false,true); }
+   // stagger six bursts so they hang at different ages/radii together
+   for(int i=0;i<6;i++){ fwTimer=0f; StepFireworks(0.01f);
+     foreach(var ps in fireworks)
+       ps.Simulate(Mathf.Max(0.05f,seconds/6f),true,false,true); } }
   // ---- zaffa escort ----
   public bool StartZaffa(){
    if(ZaffaActive)return false;
