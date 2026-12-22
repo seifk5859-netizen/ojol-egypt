@@ -285,6 +285,22 @@ namespace OjolEgypt.Jobs {
        new Color(.88f,.64f,.16f));
      Straps(0.52f,0.60f);
      break;
+    case JobType.Resort: // p271 beach bag + rolled towel + snorkel mask
+     CargoKind="resort";
+     Part(tilt.transform,"CargoBeachBag",PrimitiveType.Cube,
+       Vector3.zero,new Vector3(0.52f,0.44f,0.34f),
+       new Color(.92f,.35f,.58f));
+     Part(tilt.transform,"CargoBeachBagBand",PrimitiveType.Cube,
+       new Vector3(0f,0.06f,-0.18f),new Vector3(0.54f,0.14f,0.02f),
+       new Color(.10f,.72f,.74f));
+     Part(tilt.transform,"CargoTowelRoll",PrimitiveType.Cylinder,
+       new Vector3(0f,0.34f,0.02f),new Vector3(0.20f,0.26f,0.20f),
+       new Color(.96f,.78f,.18f),new Vector3(0f,0f,90f));
+     Part(tilt.transform,"CargoSnorkelMask",PrimitiveType.Cube,
+       new Vector3(-0.14f,-0.10f,-0.19f),new Vector3(0.24f,0.12f,0.04f),
+       new Color(.35f,.65f,.95f),default,0.7f);
+     Straps(0.54f,0.46f);
+     break;
     default: // Parcel / Pharmacy / fragile: taped box, red fragile stripe
      CargoKind=j.fragile?"fragile":"parcel";
      Part(tilt.transform,"CargoBox",PrimitiveType.Cube,

@@ -68,6 +68,10 @@ namespace OjolEgypt.Core {
   // photos, party hats, festival earnings
   public int nyCountdown=0,nyConcerts=0,nyJobs=0;
   public int nyPhotos=0,nyHats=0,nyEarned=0;
+  // p271 Red Sea beach resort: swims, jet-ski rides, seafood meals,
+  // tourist photos, resort jobs delivered, resort earnings
+  public int resortSwims=0,resortJetski=0,resortSeafood=0;
+  public int resortPhotos=0,resortJobs=0,resortEarned=0;
   public int language=0; // p226 0 Arabic RTL, 1 English LTR (PlayerPrefs ojol.lang is authority)
  }
  public static class SaveSystem {
@@ -168,6 +172,18 @@ namespace OjolEgypt.Core {
    d.ramCannon=Mathf.Max(0,d.ramCannon);
    d.ramMesaharati=Mathf.Max(0,d.ramMesaharati);
    d.ramJobs=Mathf.Max(0,d.ramJobs);
+   d.nyCountdown=Mathf.Max(0,d.nyCountdown);
+   d.nyConcerts=Mathf.Max(0,d.nyConcerts);
+   d.nyJobs=Mathf.Max(0,d.nyJobs);
+   d.nyPhotos=Mathf.Max(0,d.nyPhotos);
+   d.nyHats=Mathf.Max(0,d.nyHats);
+   d.nyEarned=Mathf.Max(0,d.nyEarned);
+   d.resortSwims=Mathf.Max(0,d.resortSwims);
+   d.resortJetski=Mathf.Max(0,d.resortJetski);
+   d.resortSeafood=Mathf.Max(0,d.resortSeafood);
+   d.resortPhotos=Mathf.Max(0,d.resortPhotos);
+   d.resortJobs=Mathf.Max(0,d.resortJobs);
+   d.resortEarned=Mathf.Max(0,d.resortEarned);
    d.ramTaraweeh=Mathf.Max(0,d.ramTaraweeh);
    d.ramFanous=Mathf.Max(0,d.ramFanous);
    d.ramEarned=Mathf.Max(0,d.ramEarned);
