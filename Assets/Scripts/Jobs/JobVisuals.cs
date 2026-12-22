@@ -354,6 +354,18 @@ namespace OjolEgypt.Jobs {
        new Color(.05f,.50f,.50f),default,0.7f);
      Straps(0.56f,0.44f);
      break;
+    case JobType.WhiteDesert: // p280 chalk-white crystal crate
+     CargoKind="whitedesert";
+     Part(tilt.transform,"CargoChalkCrate",PrimitiveType.Cube,
+       Vector3.zero,new Vector3(0.54f,0.34f,0.42f),new Color(.92f,.88f,.78f));
+     Part(tilt.transform,"CargoCrystal",PrimitiveType.Cube,
+       new Vector3(-0.13f,0.38f,0f),new Vector3(0.2f,0.42f,0.2f),
+       new Color(.75f,.92f,1f),default,0.7f);
+     Part(tilt.transform,"CargoCrystal2",PrimitiveType.Cube,
+       new Vector3(0.16f,0.33f,0f),new Vector3(0.16f,0.32f,0.16f),
+       new Color(1f,.72f,.30f),default,0.7f);
+     Straps(0.56f,0.44f);
+     break;
     case JobType.Tourist: // p259 camera bag + mini pyramid souvenir
      CargoKind="tourist";
      Part(tilt.transform,"CargoCamBag",PrimitiveType.Cube,

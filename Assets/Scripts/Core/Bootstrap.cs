@@ -201,6 +201,7 @@ namespace OjolEgypt.Core {
     var dahab=new GameObject("Dahab").AddComponent<Dahab>(); dahab.player=pc; // p276 Dahab: Blue Hole diving, coral/fish, boardwalk cafes, snorkeling, tourist jobs
     var cath=new GameObject("SaintCatherine").AddComponent<SaintCatherine>(); cath.player=pc; // p278 Saint Catherine: monastery, Mount Sinai sunrise climb, camel, star camp, tourist jobs
     var fay=new GameObject("Fayoum").AddComponent<Fayoum>(); fay.player=pc; // p279 Fayoum/Wadi El Rayan: waterfalls, lake boat, sandboarding dunes, pottery village, tourist jobs
+    var wd=new GameObject("WhiteDesert").AddComponent<WhiteDesert>(); wd.player=pc; // p280 White Desert: chalk formations, crystal mountain, star camp, safari, tourist jobs
   }
 
   // Phase 32: puffy billboard clouds, one combined mesh = one draw
