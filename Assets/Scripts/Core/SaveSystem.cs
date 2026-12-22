@@ -40,6 +40,7 @@ namespace OjolEgypt.Core {
   public int flights=0, flightRings=0, flightEarned=0, bestTourSec=0; // p262 pilot aerial tour
   public bool busOwned=false; public int busRentedDay=-1; public float busFuel=80f; public int busLoops=0, busEarned=0, busPassengers=0; // p256 microbus route
   public bool tukOwned=false; public int tukRentedDay=-1; public float tukFuel=80f; public int tukTrips=0, tukEarned=0; // p253 drivable tuk-tuk
+  public int discoveredDistricts=3; public int taxiTrips=0, taxiSpent=0; // p263 city map fast travel
   public int language=0; // p226 0 Arabic RTL, 1 English LTR (PlayerPrefs ojol.lang is authority)
  }
  public static class SaveSystem {
@@ -107,6 +108,8 @@ namespace OjolEgypt.Core {
    d.uiScale=float.IsNaN(d.uiScale)?1f:Mathf.Clamp(d.uiScale,0.85f,1.4f);
    d.steeringAssist=float.IsNaN(d.steeringAssist)?0f:Mathf.Clamp01(d.steeringAssist);
    d.language=Mathf.Clamp(d.language,0,1);
+   d.discoveredDistricts=(d.discoveredDistricts&0xFF)|3; // p263 home districts always known
+   d.taxiTrips=Mathf.Max(0,d.taxiTrips); d.taxiSpent=Mathf.Max(0,d.taxiSpent);
    d.bizPrice0=Mathf.Clamp(d.bizPrice0,10,150); d.bizPrice1=Mathf.Clamp(d.bizPrice1,10,150);
    d.bizPrice2=Mathf.Clamp(d.bizPrice2,10,150); d.bizPrice3=Mathf.Clamp(d.bizPrice3,10,150);
    d.bizStaff=Mathf.Clamp(d.bizStaff,1,6);

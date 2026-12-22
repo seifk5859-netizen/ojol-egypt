@@ -678,8 +678,8 @@ namespace OjolEgypt.Core {
    var drawer=new GameObject("MenuDrawer"); drawer.transform.SetParent(root,false);
    var drt=drawer.AddComponent<RectTransform>();
    drt.anchorMin=drt.anchorMax=new Vector2(0,1);
-   drt.anchoredPosition=new Vector2(122+safe.x,-584-safe.w); // p213 +progress, p228 +challenges, p230 +garage, p231 +home
-   drt.sizeDelta=new Vector2(220,560);
+   drt.anchoredPosition=new Vector2(122+safe.x,-612-safe.w); // p263 +map
+   drt.sizeDelta=new Vector2(220,616);
    var dimg=drawer.AddComponent<Image>();
    dimg.sprite=RoundedSprite; dimg.type=Image.Type.Sliced;
    dimg.color=BrandNavy; PanelOutline(drawer); AccentStrip(drawer.transform,6f);
@@ -743,6 +743,11 @@ namespace OjolEgypt.Core {
    var homeBtn=MenuBtn(drawer.transform,"⌂","بيتي",new Vector2(0,-516),menuCol);
    menuBtns.Add(homeBtn);
    homeBtn.onClick.AddListener(()=>{ homeEdit.Toggle(); if(AudioManager.I) AudioManager.I.Click(); });
+   var cityMap=new GameObject("CityMap").AddComponent<CityMap>(); // p263 full city map
+   cityMap.player=pc; cityMap.Build(root);
+   var mapBtn=MenuBtn(drawer.transform,"◎","خريطة المدينة",new Vector2(0,-572),menuCol);
+   menuBtns.Add(mapBtn);
+   mapBtn.onClick.AddListener(()=>{ cityMap.Open(); if(AudioManager.I) AudioManager.I.Click(); });
    foreach(var mb in menuBtns) mb.onClick.AddListener(()=>drawer.SetActive(false));
    saveBtn.onClick.AddListener(()=>{ saves.Toggle(); if(AudioManager.I) AudioManager.I.Click(); });
    var tutorial=new GameObject("Tutorial").AddComponent<Tutorial>();
@@ -757,7 +762,7 @@ namespace OjolEgypt.Core {
    foreach(var pn in new[]{"ProgressPanel","ChallengePanel","GaragePanel",
        "ProfilePanel","PhonePanel","SettingsPanel","AccessPanel",
        "CustomizationPanel","HomeEditPanel","SaveSlotsPanel","StoryPanel",
-       "CustomerReview","TutorialPanel","ChapterCard","PhotoBar"}) // p244
+       "CustomerReview","TutorialPanel","ChapterCard","PhotoBar","CityMapPanel"}) // p263
      { var pg=HUD.FindDeep(root,pn); PanelCanvas(pg,50);
        if(pg&&!pg.GetComponent<OjolEgypt.UI.ModalIsolation238>())
          pg.AddComponent<OjolEgypt.UI.ModalIsolation238>(); } // p238
