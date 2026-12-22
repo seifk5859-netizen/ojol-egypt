@@ -117,7 +117,7 @@ namespace OjolEgypt.Core {
       cam.layerCullDistances=lcd; }
     if(!culler) culler=FindFirstObjectByType<Systems.ChunkCuller>();
     if(culler){ culler.chunkDist=cull;
-      culler.actorDist=Mathf.Min(132f,cull-35f); // p260 actor LOD cap
+      culler.actorDist=Mathf.Min(124f,cull-35f); // p261 actor LOD cap (8 districts)
       culler.shadowDist=ActorShadowDistance;
       culler.detailDist=DetailDistance; }
   }

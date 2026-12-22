@@ -427,6 +427,11 @@ namespace OjolEgypt.UI {
    ("محل هدايا المتحف","Museum gift shop"),("كشك تذاكر المتحف","Museum ticket booth"),
    ("صندوق آثار للترميم، خلي بالك عليه قوي","Artifact crate for restoration, handle with great care"),
    ("قطعة متحف لازم توصل سليمة يا كابتن","A museum piece that must arrive intact, Captain"), // p260
+   ("شنط مطار","Airport luggage"),("المطار","Airport"),("مطار المدينة الدولي","City International Airport"),
+   ("مدخل مطار المدينة","City Airport entrance"),("موقف تاكسي المطار","Airport taxi rank"),
+   ("استعلامات المطار","Airport information"),("شحن المطار","Airport cargo"),
+   ("شنط مسافر لسه واصل، وصّلها بسرعة يا كابتن","A traveller just landed, deliver the bags fast Captain"),
+   ("طيارتي قربت، الشنطة دي لازم توصل المطار","My flight is soon, this bag must reach the airport"), // p261
    ("الأكل سخن يا كابتن، متتأخرش عليّا","Food is hot Captain, do not be late"),
    ("الأكل سخن، متتأخرش","Food is hot, do not be late"),
    ("الخضار طازة، وصّله بسرعة","Vegetables are fresh, deliver fast"),

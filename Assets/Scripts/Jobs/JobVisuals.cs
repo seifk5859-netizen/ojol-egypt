@@ -270,6 +270,21 @@ namespace OjolEgypt.Jobs {
        new Color(.96f,.78f,.32f),default,0.7f);
      Straps(0.54f,0.48f);
      break;
+    case JobType.Airport: // p261 suitcase with handle + travel stickers
+     CargoKind="airport";
+     Part(tilt.transform,"CargoSuitcase",PrimitiveType.Cube,
+       Vector3.zero,new Vector3(0.50f,0.58f,0.30f),new Color(.04f,.48f,.52f));
+     Part(tilt.transform,"CargoSuitcaseStrap",PrimitiveType.Cube,
+       new Vector3(0f,0f,-0.16f),new Vector3(0.52f,0.12f,0.02f),
+       new Color(.96f,.45f,.08f));
+     Part(tilt.transform,"CargoSuitcaseHandle",PrimitiveType.Cube,
+       new Vector3(0f,0.36f,0f),new Vector3(0.28f,0.07f,0.10f),
+       new Color(.16f,.17f,.20f));
+     Part(tilt.transform,"CargoSticker",PrimitiveType.Cube,
+       new Vector3(-0.13f,0.14f,-0.16f),new Vector3(0.14f,0.14f,0.02f),
+       new Color(.88f,.64f,.16f));
+     Straps(0.52f,0.60f);
+     break;
     default: // Parcel / Pharmacy / fragile: taped box, red fragile stripe
      CargoKind=j.fragile?"fragile":"parcel";
      Part(tilt.transform,"CargoBox",PrimitiveType.Cube,

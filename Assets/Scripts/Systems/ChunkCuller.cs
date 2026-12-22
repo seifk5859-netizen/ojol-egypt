@@ -59,7 +59,7 @@ namespace OjolEgypt.Systems {
    var list=new List<Renderer>(); var verts=new List<long>();
    foreach(var r in chunk.GetComponentsInChildren<Renderer>(true)){
     bool detail=r.gameObject.name=="SignText"
-      ||(r.gameObject.name=="Combined"&&r.bounds.size.y<9f);
+      ||(r.gameObject.name=="Combined"&&r.bounds.size.y<10f);
     if(!detail) continue;
     list.Add(r);
     var mf=r.GetComponent<MeshFilter>();
