@@ -60,6 +60,10 @@ namespace OjolEgypt.Core {
   // score + plays, photos taken, catering jobs done, wedding earnings
   public int wedZaffaDone=0,wedDjBest=0,wedDjPlays=0;
   public int wedPhotos=0,wedCatering=0,wedEarned=0;
+  // p269 Ramadan night festival: cannon shots, mesaharati rounds,
+  // special jobs, taraweeh, fanous bought, festival earnings
+  public int ramCannon=0,ramMesaharati=0,ramJobs=0;
+  public int ramTaraweeh=0,ramFanous=0,ramEarned=0;
   public int language=0; // p226 0 Arabic RTL, 1 English LTR (PlayerPrefs ojol.lang is authority)
  }
  public static class SaveSystem {
@@ -157,6 +161,12 @@ namespace OjolEgypt.Core {
    d.wedPhotos=Mathf.Max(0,d.wedPhotos);
    d.wedCatering=Mathf.Max(0,d.wedCatering);
    d.wedEarned=Mathf.Max(0,d.wedEarned);
+   d.ramCannon=Mathf.Max(0,d.ramCannon);
+   d.ramMesaharati=Mathf.Max(0,d.ramMesaharati);
+   d.ramJobs=Mathf.Max(0,d.ramJobs);
+   d.ramTaraweeh=Mathf.Max(0,d.ramTaraweeh);
+   d.ramFanous=Mathf.Max(0,d.ramFanous);
+   d.ramEarned=Mathf.Max(0,d.ramEarned);
    d.bizPrice0=Mathf.Clamp(d.bizPrice0,10,150); d.bizPrice1=Mathf.Clamp(d.bizPrice1,10,150);
    d.bizPrice2=Mathf.Clamp(d.bizPrice2,10,150); d.bizPrice3=Mathf.Clamp(d.bizPrice3,10,150);
    d.bizStaff=Mathf.Clamp(d.bizStaff,1,6);
