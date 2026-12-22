@@ -197,6 +197,7 @@ namespace OjolEgypt.Core {
     var alex=new GameObject("Alexandria").AddComponent<Alexandria>(); alex.player=pc; // p272 Alexandria: corniche, tram, library, Qaitbey citadel, seafood jobs
     var lux=new GameObject("Luxor").AddComponent<Luxor>(); lux.player=pc; // p273 Luxor: Karnak temple, balloon ride, horse carriage, tourist jobs
     var asw=new GameObject("Aswan").AddComponent<Aswan>(); asw.player=pc; // p274 Aswan: Nubian village, spice market, crocodile house, felucca, tourist jobs
+    var siwa=new GameObject("Siwa").AddComponent<Siwa>(); siwa.player=pc; // p275 Siwa oasis: palm groves, Shali fortress, Cleopatra spring, salt lake swim, 4x4 safari, tourist jobs
   }
 
   // Phase 32: puffy billboard clouds, one combined mesh = one draw

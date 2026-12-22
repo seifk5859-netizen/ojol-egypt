@@ -84,6 +84,10 @@ namespace OjolEgypt.Core {
   // village photos, tourist jobs delivered, Aswan earnings
   public int aswFelucca=0,aswCroc=0,aswSpice=0;
   public int aswPhotos=0,aswJobs=0,aswEarned=0;
+  // p275 Siwa: safari rides, salt-lake swims, spring visits,
+  // date buys, Shali photos, tourist jobs, Siwa earnings
+  public int siwaSafari=0,siwaSwim=0,siwaSpring=0;
+  public int siwaDates=0,siwaPhotos=0,siwaJobs=0,siwaEarned=0;
   public int language=0; // p226 0 Arabic RTL, 1 English LTR (PlayerPrefs ojol.lang is authority)
  }
  public static class SaveSystem {
@@ -151,7 +155,7 @@ namespace OjolEgypt.Core {
    d.uiScale=float.IsNaN(d.uiScale)?1f:Mathf.Clamp(d.uiScale,0.85f,1.4f);
    d.steeringAssist=float.IsNaN(d.steeringAssist)?0f:Mathf.Clamp01(d.steeringAssist);
    d.language=Mathf.Clamp(d.language,0,1);
-   d.discoveredDistricts=(d.discoveredDistricts&0x7FF)|3; // p274 eleventh district // p263 home districts always known
+   d.discoveredDistricts=(d.discoveredDistricts&0xFFF)|3; // p275 twelfth district // p263 home districts always known
    d.taxiTrips=Mathf.Max(0,d.taxiTrips); d.taxiSpent=Mathf.Max(0,d.taxiSpent);
    d.leagueWeek=Mathf.Max(0,d.leagueWeek); d.leaguePoints=Mathf.Max(0,d.leaguePoints);
    d.leagueRaces=Mathf.Max(0,d.leagueRaces); d.leagueWins=Mathf.Max(0,d.leagueWins);
@@ -214,6 +218,13 @@ namespace OjolEgypt.Core {
    d.aswPhotos=Mathf.Max(0,d.aswPhotos);
    d.aswJobs=Mathf.Max(0,d.aswJobs);
    d.aswEarned=Mathf.Max(0,d.aswEarned);
+   d.siwaSafari=Mathf.Max(0,d.siwaSafari);
+   d.siwaSwim=Mathf.Max(0,d.siwaSwim);
+   d.siwaSpring=Mathf.Max(0,d.siwaSpring);
+   d.siwaDates=Mathf.Max(0,d.siwaDates);
+   d.siwaPhotos=Mathf.Max(0,d.siwaPhotos);
+   d.siwaJobs=Mathf.Max(0,d.siwaJobs);
+   d.siwaEarned=Mathf.Max(0,d.siwaEarned);
    d.ramTaraweeh=Mathf.Max(0,d.ramTaraweeh);
    d.ramFanous=Mathf.Max(0,d.ramFanous);
    d.ramEarned=Mathf.Max(0,d.ramEarned);

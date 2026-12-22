@@ -39,7 +39,8 @@ namespace OjolEgypt.UI {
    new[]{110f,370f,440f,650f},      // airport
    new[]{-640f,330f,-330f,560f},    // p272 Alexandria NW coast
    new[]{-640f,-560f,-330f,-330f},  // p273 Luxor SW Nile
-   new[]{330f,-560f,640f,-330f}};   // p274 Aswan SE Nile
+   new[]{330f,-560f,640f,-330f},    // p274 Aswan SE Nile
+   new[]{440f,330f,640f,620f}};    // p275 Siwa NE oasis
   static readonly float[] MarketSE={90f,-330f,330f,0f};
   // taxi arrival points: on asphalt/plaza at each district gate,
   // never inside a building or on a sidewalk
@@ -50,8 +51,9 @@ namespace OjolEgypt.UI {
    new Vector3(195f,0f,-392f), new Vector3(234f,0f,434f),
    new Vector3(-468f,0f,442f),   // p272 corniche road arrival
    new Vector3(-468f,0f,-442f),  // p273 Luxor corniche arrival
-   new Vector3(468f,0f,-442f)};  // p274 Aswan corniche arrival
-  static readonly string[] Icons={"⌂","▣","≈","▦","⚓","▲","♜","✈","🚋","🎈","⛵"}; // p272-274
+   new Vector3(468f,0f,-442f),  // p274 Aswan corniche arrival
+   new Vector3(468f,0f,442f)};   // p275 Siwa main-street arrival
+  static readonly string[] Icons={"⌂","▣","≈","▦","⚓","▲","♜","✈","🚋","🎈","⛵","🌴"}; // p272-275
   struct Landmark{ public string name,icon; public Vector3 pos; public int district;
    public Landmark(string n,string i,float x,float z,int d){
      name=n;icon=i;pos=new Vector3(x,0f,z);district=d; } }
@@ -81,7 +83,12 @@ namespace OjolEgypt.UI {
    new Landmark("القرية النوبية","💙",398f,-404f,10),
    new Landmark("سوق البهارات","🌶️",516f,-408f,10),
    new Landmark("بيت التماسيح","🐊",568f,-406f,10),
-   new Landmark("مرسى الفلوكة","⛵",468f,-468f,10)};
+   new Landmark("مرسى الفلوكة","⛵",468f,-468f,10),
+   new Landmark("قلعة شالي","🏰",398f,486f,11),
+   new Landmark("غابات النخل","🌴",388f,506f,11),
+   new Landmark("عين كليوباترا","💧",568f,478f,11),
+   new Landmark("بحيرة الملح","🏊",468f,566f,11),
+   new Landmark("سفاري سيوة","🏜️",560f,452f,11)};
   public static bool Discovered(int d)=>
     d>=0&&d<Districts.Count&&(SaveSystem.Data.discoveredDistricts&(1<<d))!=0;
   public int DiscoveredCount{ get{ int n=0;

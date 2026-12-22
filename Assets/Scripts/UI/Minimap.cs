@@ -33,6 +33,7 @@ namespace OjolEgypt.UI {
   RectTransform alexMarker; // p272 Alexandria tram station
   RectTransform luxMarker; // p273 Luxor balloon field
   RectTransform aswMarker; // p274 Aswan felucca dock
+  RectTransform siwaMarker; // p275 Siwa salt lake
   Vector2 lastCanvas=Vector2.zero;
   void Start(){
    if(!playerArrow) return;
@@ -275,6 +276,16 @@ namespace OjolEgypt.UI {
      var at274=Bootstrap.Txt(am274.transform,"⛵",11,new Vector2(.5f,.5f),
        Vector2.zero,Color.white);
      at274.rectTransform.sizeDelta=new Vector2(18f,18f); at274.raycastTarget=false; }
+   // p275 Siwa marker: oasis teal disc at salt lake (468,566)
+   if(frame){ var sm275=new GameObject("SiwaMapMarker"); sm275.transform.SetParent(frame,false);
+     siwaMarker=sm275.AddComponent<RectTransform>();
+     siwaMarker.anchorMin=siwaMarker.anchorMax=new Vector2(.5f,.5f);
+     siwaMarker.sizeDelta=new Vector2(18f,18f);
+     var simg275=sm275.AddComponent<Image>(); simg275.sprite=Bootstrap.CircleSprite;
+     simg275.color=new Color(.05f,.45f,.40f,.98f); simg275.raycastTarget=false;
+     var st275=Bootstrap.Txt(sm275.transform,"🌴",11,new Vector2(.5f,.5f),
+       Vector2.zero,Color.white);
+     st275.rectTransform.sizeDelta=new Vector2(18f,18f); st275.raycastTarget=false; }
    if(jobMarker) jobMarker.SetAsLastSibling();
    if(playerArrow) playerArrow.SetAsLastSibling();
    playerArrow.sizeDelta=new Vector2(30f,30f);
@@ -342,8 +353,19 @@ namespace OjolEgypt.UI {
             blockImgs[i].color=new Color(tint.r*vary,tint.g*vary,tint.b*vary,.95f); }
           } } }
     // p211 district label pills follow their district centres
+    // p275: twelve districts cannot fit the 120px frame without
+    // stacking, so only the current + five nearest chips show
     if(districtLabels!=null) for(int i=0;i<districtLabels.Length;i++){
       var lab=districtLabels[i]; if(!lab) continue;
+      float di275=(Districts.MapAnchor[i]
+        -new Vector2(player.position.x,player.position.z)).sqrMagnitude;
+      int rank275=0;
+      for(int k275=0;k275<districtLabels.Length;k275++)
+        if((Districts.MapAnchor[k275]
+          -new Vector2(player.position.x,player.position.z)).sqrMagnitude
+          <di275)rank275++;
+      lab.gameObject.SetActive(rank275<6);
+      if(rank275>=6)continue;
       Vector2 rel=Districts.MapAnchor[i]
         -new Vector2(player.position.x,player.position.z);
       Vector2 p=rel/worldRadius*(mapPixels/2f);
@@ -356,7 +378,7 @@ namespace OjolEgypt.UI {
     // moves to the nearest free horizontal lane inside the frame.
     if(districtLabels!=null){
      var placed=new System.Collections.Generic.List<Vector2>();
-     foreach(var lab in districtLabels){ if(!lab) continue;
+     foreach(var lab in districtLabels){ if(!lab||!lab.gameObject.activeSelf) continue;
       Vector2 p=lab.anchoredPosition;
       bool Hit(Vector2 q){ foreach(var r in placed)
         if(Mathf.Abs(q.x-r.x)<54f&&Mathf.Abs(q.y-r.y)<17f) return true;
@@ -457,6 +479,10 @@ namespace OjolEgypt.UI {
       Vector2 pa274=new Vector2(relA274.x,relA274.z)/worldRadius*(mapPixels/2f);
       pa274=Vector2.ClampMagnitude(pa274,mapPixels/2f-9f);
       aswMarker.anchoredPosition=pa274; aswMarker.SetAsLastSibling(); }
+    if(siwaMarker){ Vector3 relS275=new Vector3(468f,0f,566f)-player.position; relS275.y=0;
+      Vector2 ps275=new Vector2(relS275.x,relS275.z)/worldRadius*(mapPixels/2f);
+      ps275=Vector2.ClampMagnitude(ps275,mapPixels/2f-9f);
+      siwaMarker.anchoredPosition=ps275; siwaMarker.SetAsLastSibling(); }
     var job=JobSystem.I?.Active;
     if(jobMarker){
       jobMarker.gameObject.SetActive(job!=null);

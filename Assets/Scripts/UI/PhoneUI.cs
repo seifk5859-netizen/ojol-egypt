@@ -25,7 +25,7 @@ namespace OjolEgypt.UI {
   // p249 HUGE phone redesign: real delivery-app phone (frame, notch,
   // status bar, map header+route, online toggle, earnings strip,
   // bottom nav طلبات/أرباح/حسابي, AI thumb on every offer card).
-  Text statusText, earnText, routeText; Button onlineBtn; Button[] navBtns=new Button[16]; // p274 +Aswan tab
+  Text statusText, earnText, routeText; Button onlineBtn; Button[] navBtns=new Button[17]; // p275 +Siwa tab
   GameObject screenBg, notch; int tab249; bool online249=true;
   public bool Online249=>online249; public int Tab249=>tab249;
   float panelW=600f, panelH=640f;
@@ -121,8 +121,8 @@ namespace OjolEgypt.UI {
         $"معاك {d249.money} ج.م • {d249.jobsDone} طلب • ★{d249.rating:0.00}");
       earnText.rectTransform.anchoredPosition=new Vector2(-(panelW/2f-150f),-152f);
       earnText.rectTransform.sizeDelta=new Vector2(panelW-300f,44f); }
-    string[] nav249={"☎ طلبات","★ أرباح","☺ حسابي","🍲 محلي","🚐 خطي","🗺 خريطة","🏆 دوري","🏢 شركتي","🏡 فيلتي","💒 الفرح","🌙 رمضان","🎆 السنة","🏖 منتجع","🚋 اسكندرية","🎈 الأقصر","⛵ أسوان"}; // p274 Aswan tab (short EN)
-    for(int ni=0;ni<16;ni++){ int idx=ni;
+    string[] nav249={"☎ طلبات","★ أرباح","☺ حسابي","🍲 محلي","🚐 خطي","🗺 خريطة","🏆 دوري","🏢 شركتي","🏡 فيلتي","💒 الفرح","🌙 رمضان","🎆 السنة","🏖 منتجع","🚋 اسكندرية","🎈 الأقصر","⛵ أسوان","🌴 سيوة"}; // p275 Siwa tab (short EN)
+    for(int ni=0;ni<17;ni++){ int idx=ni;
       if(!navBtns[ni]){ navBtns[ni]=Bootstrap.Btn(panel.transform,nav249[ni],
           new Vector2(.5f,0f),new Vector2(0f,86f),new Vector2(150f,50f),
           Bootstrap.BrandNavySoft);
@@ -164,12 +164,15 @@ namespace OjolEgypt.UI {
           if(idx==15){ if(AudioManager.I) AudioManager.I.Click(); // p274 Aswan tab
             if(panel)panel.SetActive(false);
             if(Aswan.I)Aswan.I.Open(); return; }
+          if(idx==16){ if(AudioManager.I) AudioManager.I.Click(); // p275 Siwa tab
+            if(panel)panel.SetActive(false);
+            if(Siwa.I)Siwa.I.Open(); return; }
           tab249=idx;
           if(AudioManager.I) AudioManager.I.Click(); Refresh(); }); }
       var nrt2=navBtns[ni].GetComponent<RectTransform>();
       nrt2.anchorMin=nrt2.anchorMax=new Vector2(.5f,0f);
-      float navW=(panelW-72f)/16f; // p274 sixteen tabs
-      nrt2.anchoredPosition=new Vector2((ni-7.5f)*(navW+4f),86f); // p274 centred 16
+      float navW=(panelW-150f)/17f; // p275 seventeen tabs inside phone frame
+      nrt2.anchoredPosition=new Vector2((ni-8f)*(navW+3f),86f); // p275 centred 17
       nrt2.sizeDelta=new Vector2(navW,50f);
       var nimg2=navBtns[ni].GetComponent<Image>();
       if(nimg2) nimg2.color=tab249==ni?Bootstrap.BrandOrange:Bootstrap.BrandNavySoft;
