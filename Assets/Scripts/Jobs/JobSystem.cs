@@ -309,6 +309,14 @@ namespace OjolEgypt.Jobs {
       pickup=ap261.pos; j.pickup=ap261.pos; j.pickupName=ap261.name; AirportOffers++; }
     else if(UnityEngine.Random.value<0.10f){ var ap261=AirportPoints[UnityEngine.Random.Range(0,AirportPoints.Length)];
       dropoff=ap261.pos; j.dropoff=ap261.pos; j.dropoffName=ap261.name; AirportOffers++; }
+    // p267: ~1 in 8 offers delivers to the new-district villa gate (on
+    // the asphalt lane, never the sidewalk); once it is yours the board
+    // says so -- delivering to your own villa is part of the loop
+    if(UnityEngine.Random.value<0.12f){
+      dropoff=VillaGatePoint; j.dropoff=VillaGatePoint;
+      j.dropoffName=SaveSystem.Data.villaOwned
+        ?"فيلتك في الحي الجديد":"فيلا الحي الجديد";
+      VillaOffers++; }
     // phase23: pay/timer on ROAD distance, not crow-flight through blocks
     j.pickupKm=RoadDistance(centre,pickup)/1000f;
     j.distanceKm=RoadDistance(pickup,dropoff)/1000f;
@@ -449,6 +457,9 @@ namespace OjolEgypt.Jobs {
     (new Vector3(234f,0f,446f),"استعلامات المطار"),
     (new Vector3(352f,0f,502f),"شحن المطار")};
   public static int AirportOffers;
+  // p267 villa gate dropoff: west avenue lane x=237.2 (asphalt), z=195
+  public static readonly Vector3 VillaGatePoint=new Vector3(237.2f,0f,195f);
+  public static int VillaOffers;
   static string DropoffName()=>Areas[UnityEngine.Random.Range(0,Areas.Length)]
     +"، شارع "+UnityEngine.Random.Range(1,90);
 
@@ -676,6 +687,8 @@ namespace OjolEgypt.Jobs {
       +(j.late?0:6)+((j.fragile||passenger)&&j.careScore>=0.9f?4:0)
       +(j.StopsTotal-1)*3); // each extra stop is extra work
     var d=SaveSystem.Data; d.jobsDone++;
+    if(j.dropoffName!=null&&(j.dropoffName.Contains("فيلا")||j.dropoffName.Contains("فيلتك")))
+      d.villaDeliveries++; // p267 deliveries to the villa
     // customer review: stars from punctuality + care, in their own words
     int stars=5;
     if(j.late) stars-=2;

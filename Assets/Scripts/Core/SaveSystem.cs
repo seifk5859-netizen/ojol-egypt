@@ -51,6 +51,11 @@ namespace OjolEgypt.Core {
   public int coOrders=0,coEarned=0,coDayRevenue=0;
   public int coSettledDay=0,coLastRevenue=0,coLastProfit=0,coProfitTotal=0;
   public float coRep=3f;
+  // p267 buyable villa in the new district: owned, moved in from the
+  // apartment, 3 upgrade tracks (garden/pool/interior), party + delivery stats
+  public bool villaOwned=false, villaMoved=false;
+  public int villaUpGarden=0,villaUpPool=0,villaUpInterior=0;
+  public int villaParties=0,villaGuests=0,villaDeliveries=0,villaSleeps=0;
   public int language=0; // p226 0 Arabic RTL, 1 English LTR (PlayerPrefs ojol.lang is authority)
  }
  public static class SaveSystem {
@@ -134,6 +139,14 @@ namespace OjolEgypt.Core {
    d.coDayRevenue=Mathf.Max(0,d.coDayRevenue);
    d.coSettledDay=Mathf.Max(0,d.coSettledDay);
    d.coRep=float.IsNaN(d.coRep)?3f:Mathf.Clamp(d.coRep,1f,5f);
+   d.villaUpGarden=Mathf.Clamp(d.villaUpGarden,0,3);
+   d.villaUpPool=Mathf.Clamp(d.villaUpPool,0,3);
+   d.villaUpInterior=Mathf.Clamp(d.villaUpInterior,0,3);
+   if(d.villaMoved)d.villaOwned=true;
+   d.villaParties=Mathf.Max(0,d.villaParties);
+   d.villaGuests=Mathf.Max(0,d.villaGuests);
+   d.villaDeliveries=Mathf.Max(0,d.villaDeliveries);
+   d.villaSleeps=Mathf.Max(0,d.villaSleeps);
    d.bizPrice0=Mathf.Clamp(d.bizPrice0,10,150); d.bizPrice1=Mathf.Clamp(d.bizPrice1,10,150);
    d.bizPrice2=Mathf.Clamp(d.bizPrice2,10,150); d.bizPrice3=Mathf.Clamp(d.bizPrice3,10,150);
    d.bizStaff=Mathf.Clamp(d.bizStaff,1,6);

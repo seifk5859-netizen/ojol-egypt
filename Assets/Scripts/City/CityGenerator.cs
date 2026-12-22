@@ -757,6 +757,8 @@ namespace OjolEgypt.City {
      HeroSidewalks(chunk.transform,rng,2,0.6f,false); } // curbs/markings round the courtyard
     else if(bx==5&&bz==3) MetroBlock(chunk.transform,rng,"الحارة"); // p250 metro station corner
     else if(bx==5&&bz==7) MetroBlock(chunk.transform,rng,"الكورنيش"); // p251 corniche station
+    else if(bx==7&&bz==6){ /* p267 villa plot: Systems.Villa builds the
+       compound on this whole new-district block (273,195) */ }
     else if(bx==blocksX/2) MarketStreet(chunk.transform,rng,bz);
     else DistrictBlock(chunk.transform,district,rng,bx,bz); // hero quality, every district
     EndBatch();
